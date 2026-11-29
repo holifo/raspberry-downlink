@@ -1,5 +1,26 @@
 # Changelog
 
+## Raspberry-LRPT v1.53.0 (2026-11-29)
+
+- **ISS voice, recorded and playable on the site.** New setting `iss_voice` (Admin > Settings,
+  "ISS voice"; off by default) with `iss_voice_frequency` (145.800 MHz, or 437.800 for the
+  cross-band repeater). Every ISS pass then also records the ISS's FM voice on a second RTL-SDR,
+  at the same time as its SSTV or APRS. With `sdr_2m: meteor` that is the Meteors' dongle and
+  antenna, and Meteor passes still come first.
+- **Only the talking is kept, with the noise filtered out** (`image_processors/voice_clean.py`):
+  - the carrier is found by how much it quiets the receiver's hiss above the voice band
+  - SSTV/data tones and a carrier with nothing on it are left out
+  - clicks are removed, then de-emphasis, a steep 300-3000 Hz band-pass, and Wiener noise
+    reduction measured in the pauses between words (no warbling "musical noise")
+  - levelled to the same loudness
+  - on test recordings the noise between words dropped by about 20 dB
+- **On the pass's page:** a "Voice heard" player with a button per stretch (its time and length),
+  a **Noise filter** switch to hear the same stretches unfiltered, and a card with the pass's
+  timeline and the voice's spectrogram. Captures cards say "voice". A pass with voice stays on
+  the site even when nothing else was decoded; a pass without keeps no voice files.
+- Needs a second RTL-SDR: when the voice would need the dongle the pass itself is using, it isn't
+  recorded. See [ISS SSTV, Voice](docs/iss_sstv.md#voice).
+
 ## Raspberry-LRPT v1.52.2 (2026-11-29)
 
 - **Passes page:** long satellite names (MONITOR-3, SAKHACUBE, QMR-KWT-2) no longer run into the

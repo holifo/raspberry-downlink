@@ -72,6 +72,9 @@ pictures. Between Meteor passes the station records the ISS's passes and decodes
 - **Between events, APRS:** outside the event dates it records the ISS's APRS digipeater
   (437.825 MHz since 2026, decoded with Dire Wolf): the stations heard show up live on the Satellites map,
   and each pass gets a page with a map and a list of the stations (`iss_aprs`).
+- **ISS voice:** with a second RTL-SDR, every ISS pass also records the ISS's FM voice on 145.800
+  MHz. Only the stretches with someone talking are kept, noise-filtered, playable on the pass's
+  page with a filter on/off switch (`iss_voice`, off by default).
 - Needs an RTL-SDR (it can be a second one beside another receiver); off by default, with an on/off switch on Admin > Passes (`iss_sstv`). See [ISS SSTV](docs/iss_sstv.md).
 - **Other amateur satellites:** the same way, SSTV pictures from UmKA-1, VIZARD-meteo,
   SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2 and SONATE-2, and the APRS digipeaters of

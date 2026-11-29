@@ -215,6 +215,46 @@ With one RTL-SDR (shared with the Meteors) nothing changes: the ISS records with
 no spectrogram. The wide recording needs `python3-scipy` (the install adds it); without it the
 station falls back to `rtl_fm`. On a Pi 4 the processing takes well under half of one core.
 
+## Voice
+
+With `iss_voice: true` every ISS pass also records the ISS's FM voice downlink (`iss_voice_frequency`,
+145.800 MHz) on a second RTL-SDR, at the same time as the pass's SSTV or APRS. Most of the time
+nobody is talking; the voice is on during ARISS school contacts (scheduled, a few a month, each
+about ten minutes over one area) and when a crew member calls. Only the stretches with someone
+talking are kept, noise-filtered, and the pass's page gets a player.
+
+- **Which RTL-SDR:** the one the frequency's band uses. With `sdr_2m: meteor`, 145.800 goes to the
+  Meteors' dongle and its 137 MHz antenna (which hears 2 m when nothing on it filters 2 m out),
+  while the pass itself records 70 cm on the ISS's dongle. That dongle is shared with the Meteors,
+  so Meteor passes come first: the voice recording waits for a Meteor capture to finish, ends 20 s
+  before the next Meteor pass, and a Meteor pass stops it. When the voice would need the dongle the
+  pass itself uses (one RTL-SDR, or SSTV on 145.800), the voice isn't recorded.
+- **Recording:** `rtl_fm -M fm -s 32000 -r 16000` (48 kHz wide on 70 cm, for the larger Doppler
+  shift), started by `receive_iss.sh` (`scripts/iss_voice.sh`).
+- **Finding the voice** (`image_processors/voice_clean.py`): an FM receiver with no signal gives
+  loud hiss that rises with frequency, and a carrier quiets it. The hiss above the voice band
+  (about 4.5-7.5 kHz) is measured every 20 ms: 6 dB below its no-signal level starts a carrier,
+  under 4 dB ends it; drop-outs under 0.8 s are bridged, bursts under 1.2 s ignored. Each carrier is
+  then sorted: SSTV and data tones (most of the energy in one narrow peak) and a carrier with
+  nothing on it (no level changes) are left out; speech (several harmonics, syllables) is kept.
+- **Noise filtering:** clicks (FM "popcorn" near the noise threshold) are replaced; NBFM
+  de-emphasis (6 dB/octave from 300 Hz); a steep 300-3000 Hz band-pass (hum, CTCSS and the hiss
+  above speech gone); spectral noise reduction, with the noise measured in the pauses between words
+  and removed by a Wiener gain with the decision-directed SNR, which avoids the warbling "musical
+  noise" of plain spectral subtraction, never by more than 18 dB; the parts of a stretch without a
+  carrier muted; then each stretch levelled to about -20 dBFS with a soft peak limiter. On test
+  recordings (speech through a simulated FM channel) the noise in the pauses dropped by about 20 dB
+  and the speech came out closer to the original at every signal level. Below about 6 dB
+  carrier-to-noise the voice is lost in the noise and isn't kept.
+- **On the site:** the pass's page gets a "Voice heard" box: a player with the stretches one after
+  another (AAC, about 40 kbit/s), a button per stretch with its time, and a **Noise filter**
+  switch that plays the same stretches unfiltered to compare. A card shows the pass's timeline
+  (voice, tones, carrier) and the cleaned voice's spectrogram; the Captures card says "voice". A
+  pass with voice stays on the site even when nothing else was decoded, with the voice card as its
+  picture; a pass without leaves no voice files.
+- **Files:** `<pass>-voice.m4a`, `-voice-raw.m4a` (unfiltered), `-voice.json` (the stretches) and
+  `-voice.png` in the images folder; deleting the capture deletes them too.
+
 ## Settings
 
 | Setting | Default | What it does |
@@ -226,6 +266,8 @@ station falls back to `rtl_fm`. On a Pi 4 the processing takes well under half o
 | `iss_sstv_gain` | 40 | The RTL-SDR's gain for the ISS |
 | `iss_aprs` | true | Between SSTV events (outside `iss_sstv_dates`), record the ISS's APRS digipeater |
 | `iss_aprs_frequency` | 437.825 | The ISS's APRS frequency (MHz): 437.825 (70 cm, since 2026) or 145.825 (2 m) |
+| `iss_voice` | false | Also record the ISS's FM voice on every ISS pass, on a second RTL-SDR (see [Voice](#voice)) |
+| `iss_voice_frequency` | 145.800 | The voice downlink (MHz): 145.800 (crew and school contacts) or 437.800 (the cross-band repeater) |
 | `iss_sdr_device` | "" | Which RTL-SDR records the ISS: empty = automatic (a second one if there is one), or an index, a serial or part of the model name |
 | `iss_bias_tee` | false | Bias tee on the ISS's own RTL-SDR (with a shared one the Meteor M2 3 setting is used) |
 

@@ -170,7 +170,7 @@ PY
 ISS_LIVE_SSTV="${IMAGE_OUTPUT}/iss-live-sstv.jpg ${IMAGE_OUTPUT}/iss-live-sstv.json"
 [ "$WIDE" == "true" ] || ISS_LIVE_SSTV=""
 live_sstv_pid=""
-trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO" $ISS_LIVE_SSTV' EXIT
+trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO" $ISS_LIVE_SSTV' EXIT
 
 # iss_audio MHZ RATE: FM audio of the pass on stdout (signed 16-bit mono)
 iss_audio() {
@@ -202,6 +202,22 @@ iss_spectrogram() {
   log "Spectrogram of the whole band saved (with full-resolution pictures)" "INFO"
 }
 
+# The ISS's voice (iss_voice) on a second RTL-SDR, at the same time: iss_voice.sh keeps only the
+# stretches with someone talking, noise-filtered. Waited for (voice_wait) before the pass decides
+# what it keeps: a pass with voice stays on the site even when nothing else was decoded.
+voice_pid=""
+VOICE=0
+if [ "$SAT_NAME" == "ISS" ] && [ "${ISS_VOICE:-false}" == "true" ]; then
+  "$LRPT_HOME/scripts/iss_voice.sh" "$FILENAME_BASE" "$EPOCH_START" "$CAPTURE_TIME" "$SDR_INDEX" > /dev/null 2>> "$LRPT_LOG" &
+  voice_pid=$!
+fi
+voice_wait() {
+  [ -n "$voice_pid" ] && wait "$voice_pid" 2>/dev/null
+  voice_pid=""
+  [ -s "${IMAGE_FILE_BASE}-voice.json" ] && VOICE=1
+  return 0
+}
+
 if [ "$mode" == "aprs" ]; then
   LIVE_JSON="${IMAGE_OUTPUT}/aprs-live.json"
   LIVE_CSV="${IMAGE_OUTPUT}/aprs-live.csv"
@@ -209,7 +225,7 @@ if [ "$mode" == "aprs" ]; then
     # another APRS pass is live on the other dongle (sdr_2m): this one keeps its packets to itself
     LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"
   fi
-  trap 'pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO"' EXIT
+  trap '[ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO"' EXIT
   ARATE=22050
   printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
   rm -f "$LIVE_CSV"
@@ -228,6 +244,7 @@ if [ "$mode" == "aprs" ]; then
   # [+]: a bare + is a pattern character for pkill, so "tail -n +1" never matched (v1.37.3)
   pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null
   rm -f "$LIVE_JSON"
+  voice_wait
 
   stations=$(python3 "$IMAGE_PROC_DIR/aprs_pass.py" "$LIVE_CSV" "$WORK_DIR/direwolf.out" "$TLE_FILE" "$SAT_NAME" \
              "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) "$LAT" "$LON" "$IMAGE_FILE_BASE" "$APRS_FREQ" 2>> "$LRPT_LOG" | tail -1)
@@ -236,12 +253,16 @@ if [ "$mode" == "aprs" ]; then
   if [ "${stations:-0}" -eq 0 ] 2>/dev/null || [ -z "$stations" ]; then
     stations=0
     log "No APRS packets heard in this ${LABEL} pass" "INFO"
-    if [ "$has_spectrogram" -eq 0 ] || [ "$HAM" == "true" ]; then
+    if [ "$VOICE" -eq 0 ] && { [ "$has_spectrogram" -eq 0 ] || [ "$HAM" == "true" ]; }; then
       forget_pass
       exit 0
     fi
-    # the pass stays on the site with its spectrogram
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+    # the pass stays on the site with its voice, else its spectrogram
+    if [ "$VOICE" -eq 1 ] && [ -f "${IMAGE_FILE_BASE}-voice.png" ]; then
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+    else
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+    fi
   else
     log "APRS: ${stations} station(s), ${packets:-?} packet(s) heard through ${LABEL}" "INFO"
     "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-aprs-map.png" >> "$LRPT_LOG" 2>&1
@@ -261,7 +282,7 @@ if [ "$mode" == "aprs" ]; then
                        VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 4, $stations, $has_spectrogram, 0, 0, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
   pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
   $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$LRPT_LOG" 2>&1
-  log "${LABEL} APRS pass added to the site (${stations} station(s))" "INFO"
+  log "${LABEL} APRS pass added to the site (${stations} station(s)$([ "$VOICE" -eq 1 ] && echo ", with voice"))" "INFO"
   [ "$stations" -gt 0 ] && { discord_pass "$FILENAME_BASE" "$daylight" "${SAT_NAME}-APRS" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
                "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }
   log "Total processing time: $(date -ud "@$(( $(date +%s) - TIMER_START ))" +'%H:%M.%S')" "INFO"
@@ -280,6 +301,7 @@ if [ "$WIDE" == "true" ] && [ -f "$ISS_LIVE_INFO" ]; then     # the live panel e
 fi
 iss_audio "$SSTV_FREQ" $RATE > "$RAW"
 [ -n "$live_sstv_pid" ] && { kill "$live_sstv_pid" 2>/dev/null; wait "$live_sstv_pid" 2>/dev/null; live_sstv_pid=""; }
+voice_wait
 size=$(stat -c %s "$RAW" 2>/dev/null || echo 0)
 log "Recorded $((size / 2 / RATE)) s of audio" "INFO"
 
@@ -299,12 +321,16 @@ done <<< "$decoded"
 iss_spectrogram "SSTV"
 if [ "$n" -eq 0 ]; then
   log "No SSTV pictures in this ${LABEL} pass (no event, or too weak)" "INFO"
-  if [ "$has_spectrogram" -eq 0 ] || [ "$HAM" == "true" ]; then
+  if [ "$VOICE" -eq 0 ] && { [ "$has_spectrogram" -eq 0 ] || [ "$HAM" == "true" ]; }; then
     forget_pass
     exit 0
   fi
-  # the pass stays on the site with its spectrogram
-  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+  # the pass stays on the site with its voice, else its spectrogram
+  if [ "$VOICE" -eq 1 ] && [ -f "${IMAGE_FILE_BASE}-voice.png" ]; then
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+  else
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+  fi
 else
   cp "${IMAGE_THUMB_BASE}-SSTV_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
 fi
@@ -332,7 +358,7 @@ $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_pat
                      VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 3, $n, $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
 $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$LRPT_LOG" 2>&1
-log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")" "INFO"
+log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
 
 [ "$n" -gt 0 ] && { discord_pass "$FILENAME_BASE" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
              "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }

@@ -258,6 +258,21 @@ elif have_im:
     for src, dst in (('-aprs-map.png', '-aprs-map.png'), ('-aprs-map.png', '-website-thumbnail.jpg')):
         subprocess.run(['convert', os.path.join(srv, 'images', 'ISS-aprs-sample' + src), '-resize', '300x',
                         os.path.join(srv, 'images/thumb', 'ISS-aprs-sample' + dst)], check=False)
+# ISS voice (iss_voice.sh): speech-like test sound through a simulated FM channel, cleaned by
+# the station's own voice_clean.py, on the APRS sample pass (TEST_VOICE=0 leaves it out)
+if os.environ.get('TEST_VOICE', '1') == '1':
+    vraw = os.path.join(work, 'voice-sample.raw')
+    r = subprocess.run([sys.executable, '-I', os.path.join(repo, 'scripts/dev/fake_voice_pass.py'), vraw, '120',
+                        '15:babble:14:12', '50:babble:22:20', '90:tone:12'], capture_output=True, text=True)
+    if r.returncode == 0:
+        r = subprocess.run([sys.executable, '-I', os.path.join(repo, 'scripts/image_processors/voice_clean.py'),
+                            vraw, '16000', str(aprs_ps + 60), os.path.join(srv, 'images', 'ISS-aprs-sample-voice'),
+                            '--freq', '145.8', '--sat', 'ISS'], capture_output=True, text=True)
+    if r.returncode != 0:
+        print('Voice sample not made:', r.stderr.strip()[-300:])
+    elif have_im and os.path.exists(os.path.join(srv, 'images', 'ISS-aprs-sample-voice.png')):
+        subprocess.run(['convert', os.path.join(srv, 'images', 'ISS-aprs-sample-voice.png'), '-resize', '300x',
+                        os.path.join(srv, 'images/thumb', 'ISS-aprs-sample-voice.png')], check=False)
 json.dump({'base': 'ISS-live', 'start': now - 200, 'end': now + 400, 'frequency': '437.825'},
           open(os.path.join(srv, 'images', 'aprs-live.json'), 'w'))
 aprs_csv(os.path.join(srv, 'images', 'aprs-live.csv'), now - 180, 5)

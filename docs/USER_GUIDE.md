@@ -244,6 +244,9 @@ an RTL-SDR, and a pass where nothing was decoded leaves nothing behind.
   day; `2m` for 145.800 MHz). After the last day the ISS goes back to APRS by itself;
   `./scripts/iss_event.sh` shows what it records now. With `iss_aprs: false` only the event's
   days are recorded (or every pass, for SSTV, when no event is set).
+- **Voice** (`iss_voice`): with a second RTL-SDR, every ISS pass also records the ISS's FM voice
+  (145.800 MHz). Only the stretches with someone talking are kept, noise-filtered; the pass's page
+  plays them, with a switch to hear them unfiltered. Turn it on in Admin > Settings ("ISS voice").
 - **Turn it off:** `./scripts/switch.sh iss off`, or the switch on Admin > Passes.
 
 More in [ISS SSTV](iss_sstv.md).
@@ -414,6 +417,8 @@ install ntpsec; `ntp_server` is then not used.
 | `iss_sstv_dates`, `iss_sstv_min_elevation`, `iss_sstv_gain` | "", 20, 40 | SSTV event days (empty = none with APRS on, every pass without), lowest pass, gain |
 | `iss_aprs` | true | Outside the SSTV dates, record the ISS's APRS digipeater ([ISS SSTV](iss_sstv.md)) |
 | `iss_aprs_frequency` | 437.825 | The ISS's APRS frequency in MHz (145.825 before 2026) |
+| `iss_voice` | false | Also record the ISS's FM voice on a second RTL-SDR; only the talking is kept, noise-filtered ([Voice](iss_sstv.md#voice)) |
+| `iss_voice_frequency` | 145.800 | The ISS voice downlink in MHz (437.800 for the cross-band repeater) |
 | `iss_sdr_device` | "" | Which RTL-SDR records the ISS: empty = automatic (a second one records at the same time as the Meteors), or an index, serial or part of the model name |
 | `iss_bias_tee` | false | Bias tee on the ISS's own RTL-SDR |
 | `discord_webhook` | | Post each pass to Discord: asked by the install, kept in `settings.local.yml`; empty = off ([Discord](discord.md)) |

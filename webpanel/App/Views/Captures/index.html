@@ -128,7 +128,7 @@
             <span class="elev-val">{{ c.max_elev }}&deg;</span>
           </div>
           <div class="cap-meta">
-            {% if c.sat_type == 3 %}<span class="sstv-count"><i class="fas fa-tv"></i> {{ c.img_count }} SSTV</span> · {% endif %}{% if c.sat_type == 4 %}<span class="sstv-count"><i class="fas fa-satellite-dish"></i> {{ c.img_count }} APRS</span> · {% endif %}
+            {% if c.sat_type == 3 %}<span class="sstv-count"><i class="fas fa-tv"></i> {{ c.img_count }} SSTV</span> · {% endif %}{% if c.sat_type == 4 %}<span class="sstv-count"><i class="fas fa-satellite-dish"></i> {{ c.img_count }} APRS</span> · {% endif %}{% if c.voice %}<span class="sstv-count voice-count" title="{{ lang['voice_title']|default('Voice heard') }}"><i class="fas fa-microphone"></i> {{ lang['voice_tag']|default('voice') }}</span> · {% endif %}
             {% if c.quality is not null %}<span class="q-val q-{{ c.quality >= 70 ? 'good' : (c.quality >= 40 ? 'fair' : 'poor') }}" title="{{ lang['quality']|default('Quality') }}">{{ c.quality }} %</span> · {% endif %}
             {% if c.direction == 'Northbound' %}<i class="fas fa-arrow-up"></i>{% elseif c.direction == 'Southbound' %}<i class="fas fa-arrow-down"></i>{% endif %}
             {{ c.direction == 'Northbound' ? lang['northbound']|default('Northbound') : (c.direction == 'Southbound' ? lang['southbound']|default('Southbound') : c.direction) }}{% if c.gain != '' %} · {{ lang['gain'] }} {{ c.gain == '0' ? lang['auto']|default('auto') : c.gain }}{% endif %}

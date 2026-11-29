@@ -259,6 +259,18 @@ a.cap-card.sat-ham:hover { border-color: var(--ham); }
 .sstv-note a { color: inherit; text-decoration: underline; }
 .sstv-note.ham-note { background: var(--ham-bg); color: var(--ham-text); }
 /* ISS APRS pass (sat_type 4): stations heard, packets as received; colours from the shared variables */
+/* ISS voice on a capture's page (Captures/show.html, assets/js/voice.js) */
+.voice-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-card); }
+.voice-note { margin: 0 0 10px; font-size: .88rem; color: var(--pl-dim); }
+.voice-box audio { display: block; width: 100%; max-width: 640px; }
+.voice-filter { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: .88rem; cursor: pointer; }
+.voice-segs { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; }
+.voice-segs li { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 16px;
+  background: var(--iss-bg); color: var(--iss-text); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.voice-segs button { border: 0; border-radius: 14px; padding: 2px 8px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
+.voice-segs button:hover, .voice-segs li.playing button { background: var(--iss); color: #fff; }
+.voice-segs .fa-play { font-size: .7em; margin-right: 2px; }
+.voice-dur { opacity: .8; }
 .aprs-list { margin: 18px 0 8px; }
 .aprs-h { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }
 .aprs-n { display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 10px; text-align: center;
