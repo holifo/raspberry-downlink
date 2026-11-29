@@ -1,5 +1,13 @@
 # Changelog
 
+## Raspberry-LRPT v1.52.1 (2026-11-29)
+
+- **New satellites show up right after an update.** The scheduler used to keep the passes it had
+  already planned when the following days were already scheduled, so satellites added by an
+  update or a setting (the other amateur satellites, `sdr_2m`, the switches) only appeared days
+  later. It now notices when the list of satellites to record has changed and schedules every
+  pass again, once.
+
 ## Raspberry-LRPT v1.52.0 (2026-11-29)
 
 - **2 m satellites can use the Meteor antenna.** New setting `sdr_2m` (Admin > Settings,

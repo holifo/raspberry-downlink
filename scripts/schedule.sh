@@ -230,6 +230,16 @@ fi
 
 # section to remove all existing scheduled jobs/captures and clear
 # all future database captures, making room for a brand new schedule
+# What is scheduled depends on these settings: when they changed since the last run (an update
+# that added satellites, ham_sats, sdr_2m, the switches), schedule everything again. Without this
+# a station whose days were already scheduled kept the old list until those days had passed.
+SCHED_SIG_FILE="${LRPT_HOME}/tmp/schedule.sig"
+sched_sig="v1|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}"
+if [ "${wipe_existing}" != "1" ] && [ "$(cat "$SCHED_SIG_FILE" 2>/dev/null)" != "$sched_sig" ]; then
+  log "The satellites to record changed since the last schedule - scheduling every pass again" "INFO"
+  wipe_existing=1
+fi
+
 atq_date=""
 if [ "${wipe_existing}" == "1" ]; then
   # remove 'at' jobs to make way for new jobs
@@ -312,6 +322,7 @@ for n in $ham_names; do
   $LRPT_HOME/scripts/schedule_captures.sh "$n" "receive_iss.sh" $HAM_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
 done
 log "Done scheduling jobs!" "INFO"
+echo "$sched_sig" > "$SCHED_SIG_FILE" 2>/dev/null
 
 # Check if the variable is set and true
 if [ "$SELECT_BEST_OVERLAPPING_PASSES" == true ]; then
