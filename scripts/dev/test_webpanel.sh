@@ -191,6 +191,9 @@ for k, (sat, s) in enumerate((('MONITOR-4', now + 3 * 3600 + 37), ('NO-44', now 
     db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
                'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
                (sat, s, s + 600, [47, 38][k], 1, [20, 300][k], 'Southbound', 100))
+# schedule.sh's ham-sats.json (the enabled ones, for the Satellites tab's map and details)
+subprocess.run(['python3', os.path.join(repo, 'scripts/tools/ham_sats.py'), 'json', 'MONITOR-4 NO-44 UMKA-1'],
+               stdout=open(os.path.join(srv, 'images', 'ham-sats.json'), 'w'), check=False)
 ham_ps = now - 86400 - 9013
 db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
            'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
@@ -316,6 +319,8 @@ if lis in ('aprs', 'sstv'):
     f = 437.825 if lis == 'aprs' else 437.550
     json.dump({'sat': live_sat, 'mode': lis.upper(), 'start': now - 200, 'end': now + 400, 'frequency': f, 'max_elev': '52',
                'center_hz': f * 1e6 - 264600, 'rate': 2381400, 'zoom_span': 44100,
+               # TEST_LIVE_LITE=1: an rtl_fm recording (a 2 m satellite on the Meteors' dongle), no spectra
+               'spectra': os.environ.get('TEST_LIVE_LITE') != '1',
                'doppler': [[t, round(9800 * math.cos(math.pi * (t - now + 200) / 600))] for t in range(now - 200, now + 401, 5)]},
               open(os.path.join(srv, 'images', 'iss-live-info.json'), 'w'))
     dop = 9800 * math.cos(math.pi * 200 / 600)

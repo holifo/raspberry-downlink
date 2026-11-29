@@ -78,7 +78,10 @@ class PassesController extends \Lib\Controller {
     $info = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-info.json'), true);
     if (is_array($info) && isset($info['end']) && time() <= $info['end'] + 120) {
       $out = array_merge($out, $info, array('active' => true, 'live' => false));
-      $f = Config::IMAGE_PATH . '/iss-live.json';
+      # the spectra of the pass that has the panel (iss-live-<pid>.json since v1.55.0; iss-live.json before)
+      $lf = (string) ($info['live_file'] ?? '');
+      $f = Config::IMAGE_PATH . '/' . (preg_match('/^iss-live(-\d+)?\.json$/', $lf) ? $lf : 'iss-live.json');
+      unset($out['pid'], $out['live_file']);
       $data = @json_decode((string) @file_get_contents($f), true);
       if (is_array($data) && time() - (int) ($data['t'] ?? 0) <= 10) {
         $out['live'] = true;

@@ -206,3 +206,8 @@
 @media (max-width: 575.98px) {
   .live-map-frame { height: 280px; min-height: 220px; }
 }
+
+/* the live panel of an rtl_fm recording (a 2 m satellite on the Meteors' dongle, sdr_2m): no spectra */
+.iss-live.il-lite .live-spec, .iss-live.il-lite .il-zoombox, .iss-live.il-lite .live-stats,
+.iss-live.il-lite .il-sstv { display: none; }
+.iss-live .il-lite-note { grid-column: 1 / -1; margin: 0; }

@@ -130,47 +130,70 @@ else
   [ "$ISS_BIAS_TEE" == "true" ] && bias_args="-T"
 fi
 
-# The ISS on its own RTL-SDR (two dongles) records the whole band the dongle sees (2.38 MS/s)
-# with rtl_sdr: iq_fm.py demodulates the ISS frequency on the way (audio at 22 050 Hz) and keeps
-# a spectrum a second for the pass's spectrogram, drawn every pass, heard or not. A dongle shared
-# with the Meteors keeps the plain rtl_fm recording.
+# Every pass records the whole band the dongle sees (2.38 MS/s) with rtl_sdr: iq_fm.py demodulates
+# the satellite's frequency on the way (audio at 22 050 Hz) and keeps a spectrum a second for the
+# pass's spectrogram and the live panel. On the Meteors' dongle (a 2 m satellite with sdr_2m, or
+# one RTL-SDR for everything) too since v1.55.0: receive_meteor.sh stops rtl_sdr there like it
+# stopped rtl_fm. Without rtl_sdr or scipy it falls back to the plain rtl_fm recording.
 WIDE=false
 SPEC_NPZ="$WORK_DIR/iss-spectrum.npz"
-if [ "$SDR_MODE" == "dedicated" ] && command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null; then
+if command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null; then
   WIDE=true
   RATE=22050
 fi
-# the Passes page's live ISS panel (PassesController::issliveAction, assets/js/iss_live.js):
-# iss-live-info.json (mode, times, frequencies, the expected Doppler every 5 s) from here,
-# iss-live.json (the spectra, once a second) from iq_fm.py; both go when the script ends
-ISS_LIVE="${IMAGE_OUTPUT}/iss-live.json"
+# the Passes page's live panel (PassesController::issliveAction, assets/js/iss_live.js):
+# iss-live-info.json (mode, times, frequencies, the expected Doppler every 5 s, this script's pid
+# and its spectra file) from here, iss-live-<pid>.json (the spectra, once a second) from iq_fm.py;
+# both go when the script ends. Two passes at once (a 2 m one on the Meteors' dongle and a 70 cm
+# one on the ISS's): the panel shows the one that started first, the ISS always.
+ISS_LIVE="${IMAGE_OUTPUT}/iss-live-$$.json"
 ISS_LIVE_INFO="${IMAGE_OUTPUT}/iss-live-info.json"
-if [ "$WIDE" != "true" ]; then   # only the wide recording has the live panel: leave its files alone
-  ISS_LIVE="" ISS_LIVE_INFO=""
+LIVE_START=""
+LIVE_SPECTRA=true
+if [ "$WIDE" != "true" ]; then        # rtl_fm: no spectra; the map, APRS list and SSTV picture still
+  ISS_LIVE=""
+  LIVE_SPECTRA=false
+fi
+other_pid=$(sed -n 's/.*"pid": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO" 2>/dev/null)
+other_end=$(sed -n 's/.*"end": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO" 2>/dev/null)
+if [ "$SAT_NAME" != "ISS" ] && [ -n "$other_pid" ] && [ "$other_pid" != "$$" ] && kill -0 "$other_pid" 2>/dev/null &&
+   [ -n "$other_end" ] && [ $(( other_end + 120 )) -ge "$(date +%s)" ]; then
+  ISS_LIVE="" ISS_LIVE_INFO=""        # another pass has the panel
 fi
 iss_live_info() {     # MODE MHZ
-  [ "$WIDE" == "true" ] || return 0
-  python3 - "$1" "$2" "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$(date +%s)" "$CAPTURE_TIME" "$SAT_MAX_ELEVATION" \
-      "$ISS_LIVE_INFO" "$IMAGE_PROC_DIR" "$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" sstv_mode "$SAT_NAME" 2>/dev/null)" <<'PY' 2>> "$LRPT_LOG"
+  [ -n "$ISS_LIVE_INFO" ] || return 0
+  LIVE_START=$(date +%s)
+  python3 - "$1" "$2" "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$LIVE_START" "$CAPTURE_TIME" "$SAT_MAX_ELEVATION" \
+      "$ISS_LIVE_INFO" "$IMAGE_PROC_DIR" "$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" sstv_mode "$SAT_NAME" 2>/dev/null)" \
+      "$LIVE_SPECTRA" "$$" "$(basename "${ISS_LIVE:-none}")" <<'PY' 2>> "$LRPT_LOG"
 import json, os, sys
-mode, mhz, tle, sat, lat, lon, start, cap, maxel, out, proc, sstv_mode = sys.argv[1:]
+mode, mhz, tle, sat, lat, lon, start, cap, maxel, out, proc, sstv_mode, spectra, pid, live_file = sys.argv[1:]
 sys.path.insert(0, proc)
 import spectrogram
 start, cap, target = int(start), int(cap), float(mhz) * 1e6
 times = list(range(start, start + cap + 1, 5))
 dop = spectrogram.doppler(tle, sat, lat, lon, times, target)
 info = {'sat': sat, 'sstv_mode': sstv_mode, 'mode': mode, 'start': start, 'end': start + cap, 'frequency': float(mhz), 'max_elev': maxel,
-        'center_hz': target - 264600, 'rate': 2381400, 'zoom_span': 44100,
+        'center_hz': target - 264600, 'rate': 2381400, 'zoom_span': 44100, 'spectra': spectra == 'true', 'pid': int(pid), 'live_file': live_file,
         'doppler': [[t, round(float(d))] for t, d in zip(times, dop)] if dop is not None else []}
 json.dump(info, open(out + '.tmp', 'w'))
 os.replace(out + '.tmp', out)
 PY
 }
+# remove the panel's files only while they are still this pass's (a wide recording that started
+# on the other dongle meanwhile has written its own)
+drop_live() {
+  rm -f "${IMAGE_OUTPUT}/iss-live-$$.json"           # iq_fm.py's spectra: this pass's own file
+  [ -n "$ISS_LIVE_INFO" ] && [ -n "$LIVE_START" ] || return 0
+  if grep -q "\"start\": ${LIVE_START}[,}]" "$ISS_LIVE_INFO" 2>/dev/null; then
+    rm -f "$ISS_LIVE_INFO" "$ISS_LIVE" $ISS_LIVE_SSTV
+  fi
+}
 # live_sstv.sh's picture of an SSTV pass (iss-live-sstv.jpg/.json), for the same panel
 ISS_LIVE_SSTV="${IMAGE_OUTPUT}/iss-live-sstv.jpg ${IMAGE_OUTPUT}/iss-live-sstv.json"
-[ "$WIDE" == "true" ] || ISS_LIVE_SSTV=""
+[ -n "$ISS_LIVE_INFO" ] || ISS_LIVE_SSTV=""
 live_sstv_pid=""
-trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO" $ISS_LIVE_SSTV' EXIT
+trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"; drop_live' EXIT
 
 # iss_audio MHZ RATE: FM audio of the pass on stdout (signed 16-bit mono)
 iss_audio() {
@@ -255,7 +278,7 @@ if [ "$mode" == "aprs" ]; then
     # another APRS pass is live on the other dongle (sdr_2m): this one keeps its packets to itself
     LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"
   fi
-  trap '[ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO"' EXIT
+  trap '[ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK"; drop_live' EXIT
   ARATE=22050
   printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
   rm -f "$LIVE_CSV"
@@ -323,8 +346,8 @@ fi
 log "Recording ${LABEL} ${SSTV_FREQ} MHz FM for ${CAPTURE_TIME} s (max elevation ${SAT_MAX_ELEVATION}°)" "INFO"
 # 48 kHz: room for the FM signal plus the Doppler shift (±3.5 kHz on 2 m, ±10 kHz on 70 cm); audio 11025 Hz
 iss_live_info SSTV "$SSTV_FREQ"
-rm -f $ISS_LIVE_SSTV
-if [ "$WIDE" == "true" ] && [ -f "$ISS_LIVE_INFO" ]; then     # the live panel exists: a live picture for it
+[ -n "$ISS_LIVE_INFO" ] && rm -f $ISS_LIVE_SSTV
+if [ -n "$ISS_LIVE_INFO" ] && [ -f "$ISS_LIVE_INFO" ]; then     # this pass has the live panel: a live picture for it
   : > "$RAW"
   "$LRPT_HOME/scripts/live_sstv.sh" "$RAW" "$RATE" \
     "$(sed -n 's/.*"start": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO")" >> "$LRPT_LOG" 2>&1 &

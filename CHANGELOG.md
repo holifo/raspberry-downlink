@@ -1,5 +1,25 @@
 # Changelog
 
+## Raspberry-LRPT v1.55.0 (29/11/2026)
+
+### Added
+
+- The other amateur satellites have the same live panel as the ISS on the Passes page: the whole
+  band and the satellite's channel with the expected Doppler, the signal level, a live map of the
+  pass, and the APRS stations or the SSTV picture as they come in.
+- Every amateur satellite pass now records the whole band, also the 2 m ones on the Meteor
+  receiver (`sdr_2m: meteor`), so each gets a spectrum live and a spectrogram afterwards. A
+  Meteor pass still comes first: it stops the recording, which is decoded up to that point.
+- Satellites tab: the amateur satellites are on the map (pink, smaller; footprint and track while
+  above the horizon or when one of their passes is shown), in the legend and the pass list, and
+  "Other sats" beside the tabs shows one's details (position, next pass, orbit, downlink).
+  Tapping one of their passes on the Passes page opens it there.
+
+### Changed
+
+- Two passes recorded at once: the live panel shows the one that started first; the ISS always
+  takes it. Each pass keeps its own spectra file.
+
 ## Raspberry-LRPT v1.54.1 (29/11/2026)
 
 ### Fixed

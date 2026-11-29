@@ -438,6 +438,7 @@ return array(
   "il_picture_note" => "Decoded from the last four minutes of audio, about every 30 seconds. The finished pictures come after the pass.",
   "il_complete" => "complete",
   "il_title_other" => "Amateur satellite live",
+  "il_lite" => "This satellite is recorded on the Meteor receiver, which has no spectrum to show: the map, the packets and the pictures still come in live.",
   "ham_hint" => "Other amateur satellites: SSTV pictures and APRS, recorded like the ISS",
   "ham_legend" => "Other amateur sats",
   "ham_short" => "Other sats",

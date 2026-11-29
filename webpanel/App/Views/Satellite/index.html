@@ -16,6 +16,7 @@
 
 {% block body %}
 {% set sat_colours = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'} %}
+{# the other amateur satellites (ham_sats): pink, picked from a list beside the tabs #}
 {% set now_s = 'now'|date('U') %}
 {% set today = now_s|date('Y-m-d') %}
 {% set tomorrow = (now_s + 86400)|date('Y-m-d') %}
@@ -36,6 +37,12 @@
       <button type="button" class="si-tab sat-m23" data-sat="METEOR-M2 3" role="tab"><span class="sat-dot"></span>M2 3</button>
       <button type="button" class="si-tab sat-m24" data-sat="METEOR-M2 4" role="tab"><span class="sat-dot"></span>M2 4</button>
       {% if constant('Config\\Config::ISS_SSTV') %}<button type="button" class="si-tab sat-iss" data-sat="ISS" role="tab"><span class="sat-dot"></span>ISS</button>{% endif %}
+      {% if ham|length %}
+      <select class="si-tab si-ham sat-ham" id="si-ham" aria-label="{{ lang['ham_legend']|default('Other amateur sats') }}">
+        <option value="">{{ lang['ham_short']|default('Other sats') }}</option>
+        {% for n in ham|keys %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
+      </select>
+      {% endif %}
     </div>
     <div class="si-body" id="si-body">
       <div class="si-wait">{{ lang['loading_map']|default('Loading map…') }}</div>
@@ -52,7 +59,7 @@
     {% else %}
       <ul class="sat-passes" id="sat-passes">
       {% for p in passes %}
-        {% set colour = sat_colours[p.sat_name]|default('other') %}
+        {% set colour = sat_colours[p.sat_name]|default('ham') %}
         {% set day = p.pass_start|date('Y-m-d') %}
         {% set mins = ((p.pass_end - p.pass_start) / 60)|round %}
         <li>
@@ -94,6 +101,7 @@
 
 {% block js_includes %}
   <script>
+    window.RL1_HAM = {{ (ham ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
     window.RL1_ISS_FREQ = '{{ constant('Config\\Config::ISS_SSTV_FREQ') }}';
     window.RL1_ISS_APRS = {{ constant('Config\\Config::ISS_APRS') ? 'true' : 'false' }};
     window.RL1_ISS_APRS_FREQ = '{{ constant('Config\\Config::ISS_APRS_FREQ') }}';

@@ -556,6 +556,7 @@ return array(
   "il_picture_note" => "Aus den letzten vier Minuten Audio dekodiert, etwa alle 30 Sekunden. Die fertigen Bilder kommen nach dem Überflug.",
   "il_complete" => "vollständig",
   "il_title_other" => "Amateurfunksatellit live",
+  "il_lite" => "Dieser Satellit wird mit dem Meteor-Empfänger aufgezeichnet, der kein Spektrum liefert: Karte, Pakete und Bilder kommen trotzdem live.",
   "ham_hint" => "Weitere Amateurfunksatelliten: SSTV-Bilder und APRS, aufgezeichnet wie die ISS",
   "ham_legend" => "Weitere Amateursatelliten",
   "ham_short" => "Weitere",

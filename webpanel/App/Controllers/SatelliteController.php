@@ -29,7 +29,27 @@ class SatelliteController extends \Lib\Controller {
     $now = time();
     $coming = array_values(array_filter($pass->list, function ($p) use ($now) { return $p['pass_end'] >= $now; }));
     View::renderTemplate('Satellite/index.html', array_merge($args, array(
-      'page' => 'satellite', 'passes' => array_slice($coming, 0, 12))));
+      'page' => 'satellite', 'passes' => array_slice($coming, 0, 12), 'ham' => self::hamSats())));
+  }
+
+  # The other amateur satellites the station records (ham_sats): name => {norad, sstv, sstv_mode,
+  # aprs, long, call, band}, from IMAGE_PATH/ham-sats.json (written by schedule.sh with
+  # ham_sats.py json), only those the setting still names; a name without the file's details
+  # still gets an entry, so it is on the map.
+  public static function hamSats() {
+    $setting = defined('Config\\Config::HAM_SATS') ? Config::HAM_SATS : '';
+    $names = array();
+    foreach (preg_split('/\s+/', strtoupper(trim((string) $setting))) as $w) {
+      $n = preg_replace('/@.*$/', '', $w);
+      if ($n !== '' && preg_match('/^[A-Z0-9-]+$/', $n)) { $names[$n] = true; }
+    }
+    if (!$names) { return array(); }
+    $file = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/ham-sats.json'), true);
+    $out = array();
+    foreach (array_keys($names) as $n) {
+      $out[$n] = (is_array($file) && isset($file[$n]) && is_array($file[$n])) ? $file[$n] : array();
+    }
+    return $out;
   }
 
   public function mapAction($args) {
@@ -54,6 +74,8 @@ class SatelliteController extends \Lib\Controller {
     $inject = "<script>window.RL1_OBSERVER = " . $observer . ";";
     $inject .= "\nwindow.RL1_ISS = " . (Config::ISS_SSTV ? 'true' : 'false') . ";";
     $inject .= "\nwindow.RL1_APRS = " . (Config::ISS_SSTV && defined('Config\\Config::ISS_APRS') && Config::ISS_APRS ? 'true' : 'false') . ";";
+    # the other amateur satellites (ham_sats): on the map in pink, with their passes
+    $inject .= "\nwindow.RL1_HAM = " . json_encode((object) self::hamSats(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
     # the visitor's language for the map's own text
     $inject .= "\nwindow.RL1_LANG = " . json_encode(\Lib\Lang::strings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
 

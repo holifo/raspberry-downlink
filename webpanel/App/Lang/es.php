@@ -556,6 +556,7 @@ return array(
   "il_picture_note" => "Decodificada de los últimos cuatro minutos de audio, cada 30 segundos aproximadamente. Las imágenes finales llegan después del pase.",
   "il_complete" => "completa",
   "il_title_other" => "Satélite de radioaficionado en directo",
+  "il_lite" => "Este satélite se graba con el receptor Meteor, que no muestra espectro: el mapa, los paquetes y las imágenes siguen llegando en directo.",
   "ham_hint" => "Otros satélites de radioaficionado: imágenes SSTV y APRS, grabados como la ISS",
   "ham_legend" => "Otros satélites amateur",
   "ham_short" => "Otros",

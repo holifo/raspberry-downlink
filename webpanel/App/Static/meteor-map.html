@@ -50,6 +50,7 @@
   .prog-track { fill: #22324a; }
   .prog-text { font-size: 11px; fill: #dbe4ee; font-variant-numeric: tabular-nums; }
   .prog-text .dim { fill: #8fa3b8; }
+  .sat-label.ham { font-size: 10.5px; font-weight: 500; }
   .sat-label { font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #0a1220;
     stroke-width: 3px; stroke-linejoin: round; }
   .station { fill: #fff; stroke: #0a1220; stroke-width: 1.5; }
@@ -147,6 +148,21 @@
     // the ISS for its SSTV pictures (iss_sstv); optional: the map works without its orbit
     { name: 'ISS', short: 'ISS', id: 25544, color: '#a78bfa', alt: 420, optional: true }
   ].filter(function (s) { return !s.optional || window.RL1_ISS !== false; });
+  // the other amateur satellites the station records (ham_sats, window.RL1_HAM from
+  // SatelliteController): pink like on the Passes page, a smaller marker, and their footprint and
+  // track only while above the horizon or when one of their passes is shown, so the Meteors and
+  // the ISS stay readable. Their orbits are in the station's TLE file (schedule.sh).
+  var HAM = window.RL1_HAM || {};
+  Object.keys(HAM).forEach(function (name) {
+    var norad = +(HAM[name] && HAM[name].norad) || 0;
+    if (!norad) {
+      var tl0 = String(window.RL1_TLE || '').split(/\r?\n/).map(function (l) { return l.trim(); }), i0 = tl0.indexOf(name);
+      if (i0 >= 0 && /^1 /.test(tl0[i0 + 1] || '')) { norad = parseInt(tl0[i0 + 1].substr(2, 5), 10); }
+    }
+    if (norad && !SATS.some(function (s) { return s.id === norad; })) {
+      SATS.push({ name: name, short: name, id: norad, color: '#f472b6', alt: 500, optional: true, ham: true });
+    }
+  });
   if (LIVE && !SATS.some(function (s) { return s.name === LIVE; })) {
     // another amateur satellite (ham_sats): its orbit is in the station's TLE file under its
     // catalogue name (schedule.sh); pink, like on the Passes page
@@ -198,7 +214,14 @@
 
   function attachSatrecs(text) {
     var ok = true;
-    SATS.forEach(function (s) { s.satrec = parseTle(text, s.id); if (!s.satrec && !s.optional) { ok = false; } });
+    SATS.forEach(function (s) {
+      s.satrec = parseTle(text, s.id);
+      if (!s.satrec && !s.optional) { ok = false; }
+      if (s.satrec && s.ham) {                       // its height from the orbit, for the footprint
+        var n = s.satrec.no / 60;                    // rad/s
+        s.alt = Math.max(200, Math.pow(398600.4418 / (n * n), 1 / 3) - 6378.137);
+      }
+    });
     return ok;
   }
 
@@ -347,7 +370,7 @@
     }
     var o = c.orbit;
     return {
-      name: s.name, short: s.short, color: s.color,
+      name: s.name, short: s.short, color: s.color, ham: !!s.ham,
       lat: satellite.degreesLat(gd.latitude), lon: satellite.degreesLong(gd.longitude),
       alt: gd.height, speed: speed,
       az: look.azimuth / rad, el: el, range: look.rangeSat,
@@ -424,10 +447,10 @@
 
     SATS.forEach(function (s) {
       s.footEl = layers.foot.append('path').attr('class', 'foot').attr('fill', s.color).attr('stroke', s.color);
-      s.ringEl = layers.sats.append('circle').attr('class', 'pulse').attr('r', 6)
+      s.ringEl = layers.sats.append('circle').attr('class', 'pulse').attr('r', s.ham ? 4 : 6)
         .attr('fill', 'none').attr('stroke', s.color).attr('stroke-width', 2);
-      s.dotEl = layers.sats.append('circle').attr('class', 'sat-core').attr('r', 6).attr('fill', s.color);
-      s.labelEl = layers.sats.append('text').attr('class', 'sat-label').attr('fill', s.color).text(s.short);
+      s.dotEl = layers.sats.append('circle').attr('class', 'sat-core').attr('r', s.ham ? 4 : 6).attr('fill', s.color);
+      s.labelEl = layers.sats.append('text').attr('class', 'sat-label' + (s.ham ? ' ham' : '')).attr('fill', s.color).text(s.short);
       // progress panel: background, title line, bar track and fill
       s.progEl = layers.sats.append('g').style('display', 'none');
       s.progEl.append('rect').attr('class', 'prog-bg').attr('width', 150).attr('height', 40).attr('rx', 7);
@@ -555,7 +578,7 @@
   function drawTracks(now) {
     var data = [];
     SATS.forEach(function (s) {
-      if (!s.satrec) { return; }
+      if (!s.satrec || !shown(s, now)) { return; }
       data.push({ cls: 'past', color: s.color, geo: track(s.satrec, now - PAST_MIN * 60000, now) });
       data.push({ cls: 'future', color: s.color, geo: track(s.satrec, now, now + FUTURE_MIN * 60000) });
     });
@@ -565,10 +588,35 @@
       .attr('d', function (d) { return path(d.geo); });
   }
 
+  // a ham satellite's footprint and track: while it is above the horizon, or its pass is shown
+  function shown(s, now) {
+    if (!s.ham || LIVE) { return true; }
+    if (hl && hl.sat === s.name) { return true; }
+    var p = propagate(s.satrec, new Date(now));
+    return !!p && p.el >= HORIZON;
+  }
+  // next passes, kept a few minutes (the legend asks every 5 s, for up to a dozen satellites)
+  var nextCache = {};
+  function nextCached(s, now) {
+    var c = nextCache[s.id];
+    if (c && now < c.until) { return c.np; }
+    var np = nextPass(s.satrec, now);
+    nextCache[s.id] = { np: np, until: Math.min(now + 300000, np ? Math.max(np.aos.getTime(), now + 60000) : Infinity) };
+    return np;
+  }
+
   function drawLegend(now) {
-    var html = '';
+    var html = '', hams = [], hamLive = [], hamNext = null;
     SATS.forEach(function (s) {
       if (!s.satrec) { return; }
+      if (s.ham && !LIVE) {                        // one line for all of them, below
+        hams.push(s);
+        var hp = propagate(s.satrec, new Date(now));
+        if (hp && s.pass && !s.pass.low && hp.el >= HORIZON) { hamLive.push(s.short + ' ' + Math.round(hp.el) + '°'); }
+        var hn = nextCached(s, now);
+        if (hn && hn.aos.getTime() > now && (!hamNext || hn.aos < hamNext.aos)) { hamNext = { aos: hn.aos, name: s.short, maxEl: hn.maxEl }; }
+        return;
+      }
       var p = propagate(s.satrec, new Date(now)), info;
       if (p && currentPass(s.satrec, p.el, now)) {
         info = '<span class="live">' + tr('in_range', 'In range') + ' · ' + Math.round(p.el) + '°</span>';
@@ -580,6 +628,13 @@
       html += '<div class="row"><span class="sw" style="background:' + s.color + '"></span>' +
         '<span class="name">' + s.name + '</span><span class="info">' + info + '</span></div>';
     });
+    if (hams.length) {
+      var hinfo = hamLive.length ? '<span class="live">' + tr('in_range', 'In range') + ' · ' + esc(hamLive.join(', ')) + '</span>'
+        : (hamNext ? tr('next_pass_title', 'Next pass') + ' ' + esc(hamNext.name) + ' ' + hhmm(hamNext.aos) + ' · ' +
+                     tr('max', 'max') + ' ' + Math.round(hamNext.maxEl) + '°' : '');
+      html += '<div class="row"><span class="sw" style="background:#f472b6"></span>' +
+        '<span class="name">' + esc(tr('ham_short', 'Other sats')) + ' (' + hams.length + ')</span><span class="info">' + hinfo + '</span></div>';
+    }
     legendEl.innerHTML = html;
   }
 
@@ -589,7 +644,9 @@
       if (!s.satrec) { return; }
       var p = propagate(s.satrec, new Date(now));
       if (!p) { return; }
-      s.footEl.attr('d', path(d3.geoCircle().center([p.lon, p.lat]).radius(rangeDeg(s.alt))()));
+      var foot = !s.ham || LIVE || p.el >= HORIZON || (hl && hl.sat === s.name);
+      s.footEl.attr('d', foot ? path(d3.geoCircle().center([p.lon, p.lat]).radius(rangeDeg(s.alt))()) : null);
+      if (s.ham) { s.ringEl.style('display', p.el >= HORIZON ? null : 'none'); }
       var xy = toScreen([p.lon, p.lat]);
       var show = xy && xy[0] > -30 && xy[0] < w + 30 && xy[1] > -30 && xy[1] < h + 30;
       [s.dotEl, s.ringEl].forEach(function (el) {
@@ -677,11 +734,12 @@
           if (p) { coords.push([p.lon, p.lat]); }
         }
         if (coords.length > 1) {
-          hl = { color: s.color, aos: d.aos, los: d.los, aosText: d.aosText, losText: d.losText, geo: { type: 'LineString', coordinates: coords } };
+          hl = { sat: s.name, color: s.color, aos: d.aos, los: d.los, aosText: d.aosText, losText: d.losText, geo: { type: 'LineString', coordinates: coords } };
         }
       }
     }
     drawHighlight();
+    if (layers.tracks) { drawTracks(Date.now()); lastTrack = Date.now(); }   // a ham satellite's track shows with its pass
     fitLive(true);
   }
   // live mode before the page says which pass: the one in progress, else the next one

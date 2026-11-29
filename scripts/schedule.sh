@@ -213,6 +213,14 @@ if [ -f "${TLE_OUTPUT}" ] && [ -d "${WEB_HOME}/App/Static" ]; then
     log "Could not copy TLE file for the web panel map" "WARN"
 fi
 
+# the enabled amateur satellites (names, NORAD, frequencies) for the Satellites tab's map and details
+if [ -n "$ham_names" ]; then
+  python3 "$LRPT_HOME/scripts/tools/ham_sats.py" json "$HAM_SATS" > "${IMAGE_OUTPUT}/ham-sats.json.tmp" 2>/dev/null &&
+    mv "${IMAGE_OUTPUT}/ham-sats.json.tmp" "${IMAGE_OUTPUT}/ham-sats.json"
+else
+  rm -f "${IMAGE_OUTPUT}/ham-sats.json"
+fi
+
 # the RTL-SDRs and what each records, for the web panel's Live log (sdr_roles, common.sh), and
 # the ISS's dongle for the Passes pages. Written before the "all passes already scheduled" exit
 # below, so a re-install or a dongle swap updates them too.

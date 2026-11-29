@@ -556,6 +556,7 @@ return array(
   "il_picture_note" => "每约 30 秒从最近四分钟的音频中解码。最终图像在过境结束后生成。",
   "il_complete" => "完整",
   "il_title_other" => "业余卫星实时",
+  "il_lite" => "该卫星由 Meteor 接收机录制，无法显示频谱：地图、数据包和图片仍会实时显示。",
   "ham_hint" => "其他业余卫星：SSTV 图像和 APRS，与国际空间站相同方式记录",
   "ham_legend" => "其他业余卫星",
   "ham_short" => "其他",

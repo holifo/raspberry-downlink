@@ -123,7 +123,7 @@
         <canvas id="il-wide" width="640" height="110"></canvas>
         <canvas id="il-wide-wf" width="640" height="170"></canvas>
       </div>
-      <div class="live-box">
+      <div class="live-box il-zoombox">
         <div class="live-cap"><span id="il-chan" data-iss="{{ lang['il_channel']|default('ISS channel') }}" data-other="{{ lang['il_channel_other']|default('Satellite channel') }}">{{ lang['il_channel']|default('ISS channel') }}</span><span class="live-dim">±22 kHz</span></div>
         <canvas id="il-zoom" width="300" height="110"></canvas>
         <canvas id="il-zoom-wf" width="300" height="170"></canvas>
@@ -145,6 +145,8 @@
       </div>
       {# the ISS on a live map (with the APRS stations heard) beside the stations list, or beside
          the SSTV picture decoded so far (live_sstv.sh) #}
+      {# an rtl_fm recording (a 2 m satellite on the Meteors' dongle): no spectra, the rest still live #}
+      <div class="live-note il-lite-note" id="il-lite-note" hidden>{{ lang['il_lite']|default('This satellite is recorded on the Meteor receiver, which has no spectrum to show: the map, the packets and the pictures still come in live.') }}</div>
       <div class="live-split" id="il-split">
         <div class="live-box live-map">
           <div class="live-cap"><span>{{ lang['lv_map']|default('Live map') }}</span><span class="live-dim" id="il-map-info"></span></div>
@@ -294,6 +296,7 @@
       title_other: {{ (lang['il_title_other']|default('Amateur satellite live'))|json_encode|raw }},
       wait: {{ (lang['il_wait']|default('Waiting for the receiver…'))|json_encode|raw }},
       done: {{ (lang['il_done']|default('Recording finished: decoding'))|json_encode|raw }},
+      recording: {{ (lang['recording_now']|default('Recording now'))|json_encode|raw }},
       listening: {{ (lang['il_listening']|default('Listening'))|json_encode|raw }},
       heard: {{ (lang['il_heard']|default('Signal heard'))|json_encode|raw }},
       left: {{ (lang['lv_left']|default('left'))|json_encode|raw }},

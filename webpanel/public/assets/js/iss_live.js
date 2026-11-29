@@ -7,7 +7,8 @@
 //   - APRS: the stations Dire Wolf has decoded so far; SSTV: the FM audio 0-3 kHz as a waterfall
 //   - the ISS on a live map (/satellite/map?live=ISS, with the APRS stations heard) beside the
 //     stations list, or beside the newest SSTV picture live_sstv.sh has decoded
-// Outside an ISS pass, or with the ISS sharing the Meteors' dongle, it shows nothing.
+// An rtl_fm recording (a 2 m satellite on the Meteors' dongle, or one shared RTL-SDR) has no
+// spectra: then only the map, the APRS stations or the SSTV picture show (.il-lite).
 (function () {
   'use strict';
   var card = document.getElementById('iss-card');
@@ -197,6 +198,18 @@
     if (!aprs) { showPicture(d); }
     $('il-count-t').textContent = aprs ? (T.stations || 'Stations heard') : 'SSTV';
     if (aprs) { showAprs(d.stations); } else { $('il-count').textContent = '–'; }
+    // an rtl_fm recording (a 2 m satellite on the Meteors' dongle): no spectra, the rest live
+    var lite = d.spectra === false;
+    card.classList.toggle('il-lite', lite);
+    $('il-lite-note').hidden = !lite;
+    if (lite) {
+      $('il-sstv').hidden = true;
+      var on = d.start && now >= d.start && now <= d.end;
+      card.classList.toggle('is-live', !!on);
+      $('il-state').textContent = d.end && now > d.end ? (T.done || 'Recording finished: decoding')
+                                : (on ? (T.recording || 'Recording') : (T.wait || 'Waiting for the receiver…'));
+      return;
+    }
     if (!d.live) {
       card.classList.remove('is-live');
       $('il-state').textContent = d.end && now > d.end ? (T.done || 'Recording finished: decoding') : (T.wait || 'Waiting for the receiver…');

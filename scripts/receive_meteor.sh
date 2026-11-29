@@ -192,8 +192,10 @@ if pgrep -f "$ISS_RUNNING" >/dev/null 2>&1; then
     [ -f "$mark" ] && read -r idx how < "$mark" || continue
     [ "$how" == "shared" ] || continue
     log "Stopping the ISS / amateur satellite recording on RTL-SDR #${idx}: the Meteor pass has priority" "WARN"
-    pkill -f "rtl_fm -f [0-9.]+M -M fm .*-d ${idx} " 2>/dev/null
-    for _ in 1 2 3 4 5 6; do pgrep -f "rtl_fm -f [0-9.]+M -M fm .*-d ${idx} " >/dev/null || break; sleep 0.5; done
+    # rtl_fm, or rtl_sdr of a whole-band recording (v1.55.0; iq_fm.py then ends with what it has)
+    pat="(rtl_fm -f [0-9.]+M -M fm|rtl_sdr -s [0-9]+ -f [0-9]+) .*-d ${idx} "
+    pkill -f "$pat" 2>/dev/null
+    for _ in 1 2 3 4 5 6; do pgrep -f "$pat" >/dev/null || break; sleep 0.5; done
     sleep 1                                # let the USB device go
   done
 fi

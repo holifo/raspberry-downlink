@@ -556,6 +556,7 @@ return array(
   "il_picture_note" => "Decodificata dagli ultimi quattro minuti di audio, circa ogni 30 secondi. Le immagini finali arrivano dopo il passaggio.",
   "il_complete" => "completa",
   "il_title_other" => "Satellite amatoriale in diretta",
+  "il_lite" => "Questo satellite è registrato con il ricevitore Meteor, che non mostra lo spettro: la mappa, i pacchetti e le immagini arrivano comunque in diretta.",
   "ham_hint" => "Altri satelliti amatoriali: immagini SSTV e APRS, registrati come la ISS",
   "ham_legend" => "Altri satelliti amatoriali",
   "ham_short" => "Altri",

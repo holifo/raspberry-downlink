@@ -90,15 +90,27 @@ are scheduled again. It refuses while a pass is being recorded.
    `sdr_2m: meteor`) Meteor passes win. Among the others, the ISS wins over another satellite,
    then the higher pass wins.
 4. **Recording and decoding:** `receive_iss.sh` tunes the satellite's SSTV or APRS frequency and
-   decodes like an ISS pass. With two RTL-SDRs, Robot 36 (and PD) pictures show live on the Passes
-   page; Martin M1 (SONATE-2) is decoded only after the pass.
+   decodes like an ISS pass. Every pass records the whole band the dongle sees (2.38 MHz, with
+   `rtl_sdr`), on the Meteors' dongle too, so each one gets a spectrum: live on the Passes page and
+   as the pass's spectrogram. A Meteor pass that starts stops a recording on its dongle, which is
+   then decoded up to that point. Robot 36 (and PD) pictures show live on the Passes page; Martin
+   M1 (SONATE-2) is decoded only after the pass. Without `rtl_sdr` or scipy the recording falls
+   back to `rtl_fm`: the live panel then has the map and the packets or picture, no spectrum.
 5. **Nothing decoded:** the pass is forgotten (no row, no files), so a quiet satellite leaves no
    trace.
 
 ## On the site
 
-- Pink rows on the Passes page, a pink live panel while one is recorded (live map of that
-  satellite, SSTV picture or APRS stations), pink capture cards with a filter chip on Captures.
+- Pink rows on the Passes page, a pink live panel while one is recorded (the whole band and the
+  satellite's channel with the expected Doppler, the signal level, a live map of that satellite,
+  the SSTV picture or the APRS stations), pink capture cards with a filter chip on Captures. When
+  two are recorded at once (a 2 m one on the Meteors' dongle and a 70 cm one on the ISS's), the
+  panel shows the one that started first; the ISS always takes it.
+- The **Satellites** tab has them on its map: a smaller pink marker and label, with the
+  footprint and track while the satellite is above the horizon or one of its passes is shown, and
+  one legend line with the next one to rise. Their passes are in the list (tap one for its track),
+  and "Other sats" beside the M2 3 / M2 4 / ISS tabs picks one for its details (position, next
+  pass, orbit, downlink). Tapping one of their rows on the Passes page opens it there.
 - SSTV passes: the pictures, like the ISS. APRS passes: the map of the stations heard and the
   packet list.
 - Discord posts, when Discord is set up, like the ISS's.

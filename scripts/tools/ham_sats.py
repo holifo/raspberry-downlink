@@ -14,6 +14,7 @@ A satellite with both SSTV and APRS records SSTV on an event's days and APRS on 
 passes. An SSTV-only satellite listed plain records every pass and keeps those that had a picture.
 
     ham_sats.py catalogue                     every satellite this knows (name, NORAD, MHz, modes)
+    ham_sats.py json [SETTING]                the enabled ones as JSON, for the web panel's map
     ham_sats.py enabled [SETTING]             the satellites the setting names, one a line
     ham_sats.py norad NAME                    its NORAD number
     ham_sats.py mode NAME EPOCH [SETTING]     sstv / aprs / skip for a pass starting at EPOCH
@@ -138,6 +139,14 @@ def main(argv):
             if aprs:
                 modes.append(f'APRS {aprs:.3f} MHz')
             print(f'{name:13} {long} ({call}), NORAD {nor}: {", ".join(modes)}')
+    elif cmd == 'json':
+        import json
+        out = {}
+        for name in enabled(args[0] if args else env):
+            nor, sstv, smode, aprs, long, call = SATS[name]
+            out[name] = {'norad': nor, 'sstv': sstv, 'sstv_mode': smode, 'aprs': aprs,
+                         'long': long, 'call': call, 'band': band(sstv, aprs)}
+        print(json.dumps(out))
     elif cmd == 'enabled':
         print('\n'.join(enabled(args[0] if args else env)))
     elif cmd in ('norad', 'sstv_mode') and args and args[0] in SATS:

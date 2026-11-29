@@ -556,6 +556,7 @@ return array(
   "il_picture_note" => "Décodée à partir des quatre dernières minutes d’audio, environ toutes les 30 secondes. Les images finales arrivent après le passage.",
   "il_complete" => "complète",
   "il_title_other" => "Satellite amateur en direct",
+  "il_lite" => "Ce satellite est enregistré sur le récepteur Meteor, qui n'affiche pas de spectre : la carte, les paquets et les images arrivent quand même en direct.",
   "ham_hint" => "Autres satellites amateurs : images SSTV et APRS, enregistrés comme l’ISS",
   "ham_legend" => "Autres satellites amateurs",
   "ham_short" => "Autres",

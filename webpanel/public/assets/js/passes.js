@@ -193,14 +193,8 @@
   // ---- show a pass on the map: the Satellites tab draws its track --------------------------
   var mapUrl = list.dataset.map;
   function open(r) {
-    var hash = '#pass=' + encodeURIComponent(r.sat) + '|' + r.start / 1000 + '|' + r.end / 1000;
-    // the Satellites tab shows the Meteors and the ISS; another amateur satellite's pass opens
-    // the map on its own, for that satellite
-    if (r.sat !== 'ISS' && !/^METEOR/.test(r.sat)) {
-      window.location.href = '/satellite/map?live=' + encodeURIComponent(r.sat) + hash;
-      return;
-    }
-    window.location.href = mapUrl + hash;
+    // the Satellites tab shows every satellite the station records, the other amateur ones too
+    window.location.href = mapUrl + '#pass=' + encodeURIComponent(r.sat) + '|' + r.start / 1000 + '|' + r.end / 1000;
   }
   if (mapUrl) {
     rows.forEach(function (r) {

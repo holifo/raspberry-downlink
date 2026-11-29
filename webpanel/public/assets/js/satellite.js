@@ -97,13 +97,23 @@
                    'ISS': (window.RL1_ISS_APRS ? (window.RL1_ISS_APRS_FREQ || '437.825') + ' MHz APRS · ' : '') +                  // iss_aprs
                           (window.RL1_ISS_FREQ || '437.550') + ' MHz FM (SSTV, ARISS events)' };  // iss_sstv_frequency
   var COLOUR = { 'M2 3': 'm23', 'M2 4': 'm24', 'ISS': 'iss' };
+  // the other amateur satellites (ham_sats, window.RL1_HAM from SatelliteController): downlinks
+  var HAM = window.RL1_HAM || {};
+  Object.keys(HAM).forEach(function (n) {
+    var h = HAM[n] || {}, parts = [];
+    if (h.sstv) { parts.push((+h.sstv).toFixed(3) + ' MHz FM (SSTV' + (h.sstv_mode ? ', ' + h.sstv_mode : '') + ')'); }
+    if (h.aprs) { parts.push((+h.aprs).toFixed(3) + ' MHz APRS'); }
+    DOWNLINK[n] = parts.join(' · ') + (h.call ? ' · ' + h.call : '');
+  });
+  var hamSel = document.getElementById('si-ham');
   var lastState = null;
 
   function pick(sat) {
     chosen = sat;
     if (lastState) { render(lastState); }
   }
-  tabs.forEach(function (t) { t.addEventListener('click', function () { pick(t.dataset.sat); }); });
+  tabs.forEach(function (t) { if (t !== hamSel) { t.addEventListener('click', function () { pick(t.dataset.sat); }); } });
+  if (hamSel) { hamSel.addEventListener('change', function () { if (hamSel.value) { pick(hamSel.value); } }); }
 
   function esc(x) { return String(x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function num(x, d) {
@@ -149,6 +159,8 @@
       var r = sats.filter(function (x) { return x.name === rec.dataset.sat; })[0];
       if (r) { return r; }
     }
+    // otherwise the Meteors and the ISS: an amateur satellite only when picked or being recorded
+    sats = sats.filter(function (x) { return !x.ham; });
     var live = sats.filter(function (x) { return x.inRange; })[0];
     if (live) { return live; }
     return sats.slice().sort(function (a, b) {
@@ -158,14 +170,20 @@
 
   function render(state) {
     var s = current(state), now = state.time;
+    if (hamSel) {
+      var isHam = !!s && !!s.ham;
+      hamSel.classList.toggle('active', isHam);
+      if (isHam) { hamSel.value = s.name; } else if (document.activeElement !== hamSel) { hamSel.value = ''; }
+    }
     tabs.forEach(function (t) {
+      if (t === hamSel) { return; }
       var on = !!s && t.dataset.sat === s.name;
       t.classList.toggle('active', on);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     if (!s) { return; }
     var o = s.orbit, html = '';
-    html += '<div class="si-name sat-' + (COLOUR[s.short] || 'm23') + '"><span class="sat-dot"></span>' + esc(s.name) +
+    html += '<div class="si-name sat-' + (s.ham ? 'ham' : (COLOUR[s.short] || 'm23')) + '"><span class="sat-dot"></span>' + esc(s.name) +
       (s.inRange ? '<span class="si-badge on">' + esc(T.in_range || 'In range') + '</span>'
                  : '<span class="si-badge">' + esc(T.below || 'Below the horizon') + '</span>') + '</div>';
     html += '<dl>';
