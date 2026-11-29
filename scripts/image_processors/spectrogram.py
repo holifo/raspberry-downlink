@@ -249,7 +249,7 @@ def render(data_file, out_file, sat_name, tle_file, lat, lon, min_elev):
   fs = float(d['samplerate'])
   fmhz = float(d['frequency_mhz']) if 'frequency_mhz' in d.files else 137.1
   nbin = fft.shape[1]
-  colour = SAT_COLOURS.get(sat_name, '#9fd3ff')
+  colour = SAT_COLOURS.get(sat_name, '#f472b6')
 
   # frequency of each bin (the FFT is centred on the tuned frequency); keep +/- SPAN_HZ
   f_khz = (np.arange(nbin) - nbin / 2) * fs / nbin / 1e3
@@ -382,7 +382,7 @@ def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode=
   for k in range(mid - w, mid + w + 1):
     fft[:, k] = (fft[:, mid - w - 1] + fft[:, mid + w + 1]) / 2
   lo, hi = np.percentile(fft, 5), np.percentile(fft, 99.8)
-  colour = SAT_COLOURS.get(sat_name, '#9fd3ff')
+  colour = SAT_COLOURS.get(sat_name, '#f472b6')
 
   local = [datetime.datetime.fromtimestamp(x).astimezone() for x in t]
   start, end = local[0], local[-1]

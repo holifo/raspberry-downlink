@@ -14,7 +14,9 @@
   if (!card) { return; }
   var T = window.RL1_ISS_LIVE_TEXT || {};
   var $ = function (id) { return document.getElementById(id); };
-  var rows = Array.prototype.slice.call(document.querySelectorAll('.pass-row.sat-iss[data-start]'));
+  // the ISS's passes and the other amateur satellites' (ham_sats), which record the same way
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.pass-row.sat-iss[data-start], .pass-row.sat-ham[data-start]'));
+  var satName = 'ISS', issTitle = document.getElementById('il-title').textContent;
   var C = {};
   ['il-wide', 'il-wide-wf', 'il-zoom', 'il-zoom-wf', 'il-hist', 'il-audio'].forEach(function (id) {
     C[id] = $(id); C[id + 'X'] = C[id].getContext('2d');
@@ -142,7 +144,7 @@
     ul.innerHTML = list.map(function (s) {
       var fresh = !known[s.call + s.last];
       known[s.call + s.last] = 1;
-      var meta = [s.via_iss ? 'via ISS' : (T.direct || 'direct')];
+      var meta = [s.via_iss ? 'via ' + satName : (T.direct || 'direct')];
       if (s.lat !== null && s.lat !== undefined) { meta.push(s.lat.toFixed(2) + ', ' + s.lon.toFixed(2)); }
       if (s.comment) { meta.push(s.comment); }
       return '<li' + (fresh && seen ? ' class="il-new"' : '') + '><span class="il-call">' + esc(s.call) +
@@ -160,8 +162,9 @@
     if (!d.start || !d.end) { return; }
     if (d.max_elev) { $('il-map-info').textContent = (T.max || 'max') + ' ' + Math.round(d.max_elev) + '°'; }
     if (mapPass && mapPass.aos === d.start * 1000) { return; }
-    mapPass = { type: 'rl1-pass', sat: 'ISS', aos: d.start * 1000, los: d.end * 1000 };
-    if (!mapFrame.getAttribute('src')) { mapFrame.src = '/satellite/map?live=ISS'; } else { sendPass(); }
+    mapPass = { type: 'rl1-pass', sat: satName, aos: d.start * 1000, los: d.end * 1000 };
+    var src = '/satellite/map?live=' + encodeURIComponent(satName);
+    if (mapFrame.getAttribute('src') !== src) { mapFrame.src = src; } else { sendPass(); }
   }
   function showPicture(d) {               // live_sstv.sh: the newest picture in the audio so far
     if (!d.picture) { return; }
@@ -174,6 +177,14 @@
 
   function show(d) {
     card.hidden = false;
+    // which satellite: the ISS, or another amateur satellite (pink, its name in the chip)
+    satName = d.sat || 'ISS';
+    var ham = satName !== 'ISS';
+    card.classList.toggle('is-ham', ham);
+    $('il-sat').textContent = satName;
+    $('il-sat').className = 'sat-chip ' + (ham ? 'sat-ham' : 'sat-iss');
+    $('il-title').textContent = ham && T.title_other ? T.title_other : issTitle;
+    $('il-chan').textContent = ham ? $('il-chan').dataset.other : $('il-chan').dataset.iss;
     showMap(d);
     var now = Date.now() / 1000;
     $('il-mode').textContent = (d.mode || '') + (d.frequency ? ' · ' + (+d.frequency).toFixed(3) + ' MHz' : '');

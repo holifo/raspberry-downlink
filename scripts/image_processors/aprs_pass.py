@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 '''
-APRS heard through the ISS during one pass (iss_aprs): turns direwolf's packet log into the pass's
+APRS heard through the ISS (iss_aprs) or another amateur satellite (ham_sats) during one pass: turns direwolf's packet log into the pass's
 data file and map picture.
 
   aprs_pass.py CSV PACKETS TLE SAT START END LAT LON OUT_PREFIX
@@ -32,7 +32,9 @@ import ephem
 import matplotlib.patheffects as pe
 
 COAST = '/usr/share/satdump/resources/maps/ne_10m_coastline.shp'
-ISS_DIGI = re.compile(r'(RS0ISS|NA1SS|ARISS)', re.I)
+# the satellites' own digipeater calls: the ISS's, NO-44's (W3ADO-1, PCSAT) and SONATE-2's; a
+# packet relayed by one of them was "heard through the satellite" (the field keeps its old name)
+ISS_DIGI = re.compile(r'(RS0ISS|NA1SS|ARISS|W3ADO|PCSAT|DP0SNX|SONATE)', re.I)
 PKT_LINE = re.compile(r'^\[[^\]]*\]\s+(\S+?)>(\S*?):(.*)$')
 
 
@@ -125,7 +127,7 @@ def coastlines(box):
   return lines
 
 
-def draw_map(out_file, stations, track, lat, lon, start, n_packets, freq=437.825):
+def draw_map(out_file, stations, track, lat, lon, start, n_packets, freq=437.825, sat='ISS'):
   pts = [(s['lon'], s['lat']) for s in stations if s['lat'] is not None] + [(lon, lat)] + \
         [tuple(p) for p in track]
   xs, ys = [p[0] for p in pts], [p[1] for p in pts]
@@ -141,8 +143,8 @@ def draw_map(out_file, stations, track, lat, lon, start, n_packets, freq=437.825
     s, n = max(s - pad, -85), min(n + pad, 85)
 
   fig, png = pp.new_figure(out_file, 10, 7.4)
-  colour = pp.SAT_COLOURS['ISS']
-  fig.text(0.04, 0.965, 'ISS', fontsize=17, fontweight='bold', color=colour, va='top')
+  colour = pp.SAT_COLOURS.get(sat, pp.HAM_C)
+  fig.text(0.04, 0.965, sat, fontsize=17, fontweight='bold', color=colour, va='top')
   fig.text(0.96, 0.965, 'APRS {:.3f} MHz'.format(freq), fontsize=11, color=pp.DIM, va='top', ha='right')
   fig.text(0.04, 0.915, '{}  ·  {} station{} heard  ·  {} packet{}'.format(
              pp.local(start).strftime('%a %d/%m/%Y %H:%M %Z'), len(stations), '' if len(stations) == 1 else 's',
@@ -172,7 +174,8 @@ def draw_map(out_file, stations, track, lat, lon, start, n_packets, freq=437.825
   ax.tick_params(labelsize=8)
   ax.grid(color=pp.GRID, linewidth=0.5)
   unplaced = [st['call'] for st in stations if st['lat'] is None]
-  note = 'Track of the ISS during the pass  ·  ★ this station  ·  dots: stations heard through the ISS'
+  note = 'Track of the {0} during the pass  ·  ★ this station  ·  dots: stations heard through the {0}'.format(
+    sat if sat == 'ISS' else 'satellite')
   if unplaced:
     note += '  ·  no position: ' + ', '.join(unplaced[:8]) + (' …' if len(unplaced) > 8 else '')
   fig.text(0.5, 0.015, note, fontsize=8.5, color=pp.RING_TXT, ha='center', va='bottom')
@@ -241,7 +244,7 @@ def main():
     json.dump({'start': start, 'end': end, 'frequency': freq, 'station': [lon, lat],
                'stations': stations, 'packets': packets, 'track': track}, f, separators=(',', ':'))
   try:
-    draw_map(prefix + '-aprs-map.png', stations, track, lat, lon, start, len(packets), freq)
+    draw_map(prefix + '-aprs-map.png', stations, track, lat, lon, start, len(packets), freq, sat)
   except Exception as e:                 # keep the pass even without its picture
     print('APRS map failed: {}'.format(e), file=sys.stderr)
   print(len(stations))

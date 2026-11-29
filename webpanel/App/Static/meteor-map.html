@@ -147,6 +147,15 @@
     // the ISS for its SSTV pictures (iss_sstv); optional: the map works without its orbit
     { name: 'ISS', short: 'ISS', id: 25544, color: '#a78bfa', alt: 420, optional: true }
   ].filter(function (s) { return !s.optional || window.RL1_ISS !== false; });
+  if (LIVE && !SATS.some(function (s) { return s.name === LIVE; })) {
+    // another amateur satellite (ham_sats): its orbit is in the station's TLE file under its
+    // catalogue name (schedule.sh); pink, like on the Passes page
+    var tl = String(window.RL1_TLE || '').split(/\r?\n/).map(function (l) { return l.trim(); });
+    var at = tl.indexOf(LIVE);
+    if (at >= 0 && /^1 /.test(tl[at + 1] || '')) {
+      SATS.push({ name: LIVE, short: LIVE, id: parseInt(tl[at + 1].substr(2, 5), 10), color: '#f472b6', alt: 500 });
+    }
+  }
   if (LIVE) {
     var one = SATS.filter(function (s) { return s.name === LIVE; });
     if (one.length) { SATS = one; } else { LIVE = ''; }
@@ -651,6 +660,12 @@
   }
   // a pass sent before the orbit data and the map are ready waits in pendingPass
   var mapReady = false, pendingPass = null;
+  // live mode opened from a Passes page row (another amateur satellite: the Satellites tab only
+  // knows the Meteors and the ISS): #pass=<sat>|<aos>|<los>, Unix seconds
+  (function () {
+    var hm = /pass=([^|]+)\|(\d+)\|(\d+)/.exec(decodeURIComponent(window.location.hash || ''));
+    if (LIVE && hm && hm[1] === LIVE) { pendingPass = { sat: LIVE, aos: +hm[2] * 1000, los: +hm[3] * 1000 }; }
+  })();
   function showPass(d) {
     hl = null;
     if (!d.clear) {
@@ -719,13 +734,16 @@
     });
     if (!aprs.active) { aprsBox.style.display = 'none'; return; }
     var n = aprs.stations.length;
-    aprsBox.innerHTML = '<b>' + esc(tr('aprs_live', 'ISS APRS live')) + '</b> · ' + esc(aprs.frequency || '437.825') + ' MHz · ' +
+    var aprsTitle = aprs.sat && aprs.sat !== 'ISS' ? aprs.sat + ' APRS' : tr('aprs_live', 'ISS APRS live');
+    aprsBox.innerHTML = '<b>' + esc(aprsTitle) + '</b> · ' + esc(aprs.frequency || '437.825') + ' MHz · ' +
       n + ' ' + esc(n === 1 ? tr('aprs_station', 'station') : tr('aprs_stations', 'stations')) +
       (n ? '<div class="calls">' + aprs.stations.map(function (x) { return esc(x.call); }).join(' · ') + '</div>' : '');
     aprsBox.style.display = 'block';
   }
   function pollAprs() {
-    if (window.RL1_ISS === false || !window.RL1_APRS || (LIVE && LIVE !== 'ISS')) { return; }
+    // the ISS's APRS (iss_aprs), or the live map of another amateur satellite's APRS pass
+    var hamLive = LIVE && LIVE !== 'ISS' && !/^METEOR/.test(LIVE);
+    if (!hamLive && (window.RL1_ISS === false || !window.RL1_APRS || /^METEOR/.test(LIVE))) { return; }
     fetch('/passes/aprs', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       aprs = d && d.active ? d : { active: false, stations: [] };
       drawAprs();

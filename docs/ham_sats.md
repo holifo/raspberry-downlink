@@ -1,0 +1,95 @@
+# Extra: other amateur satellites (SSTV and APRS)
+
+Besides the ISS, a few amateur satellites send SSTV pictures or carry an APRS digipeater. The
+station can record them the same way as the ISS: the same recording (`rtl_fm`, or the whole-band
+recording with two RTL-SDRs), the same SSTV decoder and the same APRS decoder (Dire Wolf), on the
+ISS's RTL-SDR. Like the ISS, they are an extra: **the Meteors always come first**.
+
+## The satellites
+
+| Name in the setting | Satellite (callsign) | NORAD | Sends |
+|---|---|---|---|
+| `UMKA-1` | UmKA-1 (RS40S) | 57172 | SSTV 437.625 MHz, Robot 36 |
+| `VIZARD-METEO` | VIZARD-meteo (RS38S) | 57189 | SSTV 437.825 MHz, Robot 36 |
+| `SAKHACUBE` | SakhaCube-Cholbon (RS18S) | 67290 | SSTV 437.350 MHz, Robot 36 |
+| `UTMN-2` | UTMN-2 (RS27S) | 57203 | SSTV 436.125 MHz, Robot 36 |
+| `MONITOR-4` | Monitor-4 (RS57S) | 57182 | SSTV 436.080 MHz, Robot 36 |
+| `MONITOR-3` | Monitor-3 (RS58S) | 57180 | SSTV 435.290 MHz, Robot 36 |
+| `LOBACHEVSKY` | Lobachevsky (RS83S) | 67284 | SSTV 436.320 MHz, Robot 36 |
+| `QMR-KWT-2` | QMR-KWT-2 (RS95S) | 67291 | SSTV 436.950 MHz, Robot 36 |
+| `SONATE-2` | SONATE-2 (DP0SNX) | 59112 | SSTV 145.880 MHz, Martin M1; APRS 145.825 MHz |
+| `NO-44` | NO-44 / PCSat (W3ADO-1) | 26931 | APRS 145.825 MHz |
+
+Frequencies and NORAD numbers come from AMSAT's live lists and the SatNOGS DB (checked
+29/11/2026). They are kept in `SATS` in `scripts/tools/ham_sats.py`; `scripts/ham_sat.sh list`
+prints them.
+
+Most of these satellites only send pictures **during announced events** (a few days at a time), and
+some are switched off for months. Events are announced on
+[community.libre.space](https://community.libre.space/) and in AMSAT's weekly news
+([ANS](https://www.amsat.org/amsat-news/)).
+
+## Antenna and receiver
+
+- They record on the ISS's RTL-SDR (`iss_sdr_device`, see [ISS SSTV](iss_sstv.md)). With a second
+  RTL-SDR they record alongside the Meteors; with one, an overlapping Meteor pass wins.
+- Seven of them are on **70 cm** (435–438 MHz). A 2 m QFH hears 70 cm poorly, and a 137 MHz filter
+  or LNA (like the SAWbird NOAA) blocks it. A 70 cm or dual-band antenna on the ISS's dongle helps.
+- They use the ISS's gain (`iss_sstv_gain`) and minimum elevation (`iss_sstv_min_elevation`, 20°).
+- They don't need the ISS switched on.
+
+## Choosing them: the `ham_sats` setting
+
+Names separated by spaces, each either plain or with an event's dates:
+
+```yaml
+ham_sats: "NO-44 SONATE-2 UMKA-1@2026-12-05..2026-12-08"
+```
+
+- **plain** (`NO-44`): every pass. A satellite with APRS records its APRS; an SSTV-only one records
+  SSTV on every pass and keeps only the passes that gave a picture.
+- **with dates** (`UMKA-1@2026-12-05..2026-12-08`): SSTV on those (local) days only, both included.
+- A satellite with both (SONATE-2) records **SSTV during its events and APRS on its other passes**
+  when it is listed both plain and with dates.
+- Empty (the default) records none.
+
+Set it on Admin > Settings ("Other amateur satellites"), or with the command below.
+
+## The command
+
+```bash
+scripts/ham_sat.sh                                  # what is recorded now and next
+scripts/ham_sat.sh list                             # every satellite it knows
+scripts/ham_sat.sh NO-44                            # every pass of NO-44
+scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08     # an SSTV event
+scripts/ham_sat.sh --off UMKA-1 2026-12-05          # drop only that event
+scripts/ham_sat.sh --off UMKA-1                     # drop UMKA-1 altogether
+scripts/ham_sat.sh --off all                        # none
+```
+
+Names are not case-sensitive. Each change is saved in `config/settings.local.yml` and the passes
+are scheduled again. It refuses while a pass is being recorded.
+
+## How it works
+
+1. **Orbits:** `schedule.sh` downloads each listed satellite's orbit from CelesTrak by NORAD number
+   into `tmp/ham.tle` (the ones CelesTrak lacks from the TLE API, AMSAT, then the SatNOGS DB). A
+   satellite with no orbit keeps its previous one, or isn't scheduled.
+2. **Scheduling:** `schedule_captures.sh NAME receive_iss.sh tmp/ham.tle` for each one; passes
+   outside their dates (or with nothing to record) are skipped. A pass that starts the same second
+   as another pass is skipped too (the database keys passes by their start).
+3. **Overlaps:** with one RTL-SDR, Meteor passes win. Among the passes on the ISS's dongle, the ISS
+   wins over another satellite, then the higher pass wins.
+4. **Recording and decoding:** `receive_iss.sh` tunes the satellite's SSTV or APRS frequency and
+   decodes like an ISS pass. With two RTL-SDRs, Robot 36 (and PD) pictures show live on the Passes
+   page; Martin M1 (SONATE-2) is decoded only after the pass.
+5. **Nothing decoded:** the pass is forgotten (no row, no files), so a quiet satellite leaves no
+   trace.
+
+## On the site
+
+- Pink rows on the Passes page, a pink live panel while one is recorded (live map of that
+  satellite, SSTV picture or APRS stations), pink capture cards with a filter chip on Captures.
+- SSTV passes: the pictures, like the ISS. APRS passes: the map of the stations heard and the
+  packet list.
+- Discord posts, when Discord is set up, like the ISS's.

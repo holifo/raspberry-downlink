@@ -73,6 +73,11 @@ pictures. Between Meteor passes the station records the ISS's passes and decodes
   (437.825 MHz since 2026, decoded with Dire Wolf): the stations heard show up live on the Satellites map,
   and each pass gets a page with a map and a list of the stations (`iss_aprs`).
 - Needs an RTL-SDR (it can be a second one beside another receiver); off by default, with an on/off switch on Admin > Passes (`iss_sstv`). See [ISS SSTV](docs/iss_sstv.md).
+- **Other amateur satellites:** the same way, SSTV pictures from UmKA-1, VIZARD-meteo,
+  SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2 and SONATE-2, and the APRS digipeaters of
+  NO-44 and SONATE-2, on the ISS's RTL-SDR (`ham_sats`, none by default;
+  `scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` for an event). See
+  [other amateur satellites](docs/ham_sats.md).
 
 <p align="center">
   <img src="docs/assets/screenshots/passes-dark.jpg" alt="Passes page" width="49%">
@@ -169,6 +174,7 @@ processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that c
   [TLS for the web panel](docs/tls_webserver.md), [posting to Discord](docs/discord.md),
   [receivers](docs/receivers.md), [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md),
   [Trixie](docs/trixie.md), [the image label](docs/annotation.md), [ISS SSTV](docs/iss_sstv.md),
+  [other amateur satellites](docs/ham_sats.md),
   [troubleshooting](docs/troubleshooting.md)
 
 ## Licence

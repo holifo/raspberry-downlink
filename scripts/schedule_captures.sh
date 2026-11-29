@@ -31,6 +31,11 @@ fi
 if [ "$OBJ_NAME" == "METEOR-M2 4" ]; then
   SAT_MIN_ELEV=$METEOR_M2_4_SAT_MIN_ELEV
 fi
+HAM=false
+if [ "$RECEIVE_SCRIPT" == "receive_iss.sh" ] && [ "$OBJ_NAME" != "ISS" ]; then
+  HAM=true                                 # another amateur satellite (ham_sats): ISS settings
+  SAT_MIN_ELEV=$ISS_SSTV_MIN_ELEV
+fi
 if [ "$OBJ_NAME" == "ISS" ]; then
   SAT_MIN_ELEV=$ISS_SSTV_MIN_ELEV
   # iss_sstv_dates: "YYYY-MM-DD YYYY-MM-DD" (local days, both included); empty = every day
@@ -44,6 +49,10 @@ max_elev=$($PREDICT      -t $TLE_FILE -p "${OBJ_NAME}" "${START_TIME_MS}" | awk 
 azimuth_at_max=$($PREDICT   -t $TLE_FILE -p "${OBJ_NAME}" "${START_TIME_MS}" | awk -v max=0 -v az=0 '{if($5>max){max=$5;az=$6}}END{print az}')
 end_epoch_time=$(echo "${predict_end}" | cut -d " " -f 1)
 starting_azimuth=$(echo "${predict_start}" | awk '{print $6}')
+if ! [[ "$end_epoch_time" =~ ^[0-9]+$ ]]; then   # no orbit for it in the TLE file
+  log "No orbit for ${OBJ_NAME} in ${TLE_FILE} - nothing scheduled for it" "WARN"
+  exit 0
+fi
 
 # get and schedule passes for user-defined days
 while [ "$(date --date="@${end_epoch_time}" +"%s")" -le "${END_TIME_MS}" ]; do
@@ -75,6 +84,19 @@ while [ "$(date --date="@${end_epoch_time}" +"%s")" -le "${END_TIME_MS}" ]; do
     if [[ "$pass_day" < "$iss_from" || "$pass_day" > "$iss_to" ]]; then
       schedule_enabled_by_sun_elev=0       # outside the ARISS event's dates
     fi
+  fi
+
+  # another amateur satellite: only on the days ham_sats asks for (an event's, or every day)
+  if [ "$HAM" == "true" ] && [ "$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" mode "$OBJ_NAME" "$start_epoch_time" "$HAM_SATS")" == "skip" ]; then
+    schedule_enabled_by_sun_elev=0
+  fi
+
+  # predict_passes keys a pass by its start second: another amateur satellite starting the same
+  # second as a pass already scheduled (satellites launched together fly in a train) is left out,
+  # so it can't replace that pass's row and leave both recordings scheduled on one dongle
+  if [ "$HAM" == "true" ] && [ "$($SQLITE3 "$DB_FILE" "SELECT COUNT(*) FROM predict_passes WHERE pass_start = $start_epoch_time;")" != "0" ]; then
+    log "Not scheduling ${OBJ_NAME} at $start_epoch_time: another pass starts the same second" "INFO"
+    schedule_enabled_by_sun_elev=0
   fi
 
   # schedule capture if elevation is above configured minimum

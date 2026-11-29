@@ -162,7 +162,7 @@
       }
       // two passes at once (the ISS on its own RTL-SDR): the card shows the Meteor one, like the
       // Live decode panel below it
-      if (isLive && (!live || (live.sat === 'ISS' && r.sat !== 'ISS'))) { live = r; }
+      if (isLive && (!live || (!/^METEOR/.test(live.sat) && /^METEOR/.test(r.sat)))) { live = r; }
       if (!r.skipped && now < r.start && !next) { next = r; }
     });
 
@@ -192,7 +192,14 @@
   // ---- show a pass on the map: the Satellites tab draws its track --------------------------
   var mapUrl = list.dataset.map;
   function open(r) {
-    window.location.href = mapUrl + '#pass=' + encodeURIComponent(r.sat) + '|' + r.start / 1000 + '|' + r.end / 1000;
+    var hash = '#pass=' + encodeURIComponent(r.sat) + '|' + r.start / 1000 + '|' + r.end / 1000;
+    // the Satellites tab shows the Meteors and the ISS; another amateur satellite's pass opens
+    // the map on its own, for that satellite
+    if (r.sat !== 'ISS' && !/^METEOR/.test(r.sat)) {
+      window.location.href = '/satellite/map?live=' + encodeURIComponent(r.sat) + hash;
+      return;
+    }
+    window.location.href = mapUrl + hash;
   }
   if (mapUrl) {
     rows.forEach(function (r) {

@@ -19,6 +19,9 @@ It is **off by default**; turn it on with the switch on Admin > Passes or
 (below). A pass where nothing was decoded leaves nothing behind, so you only see the ISS on the
 site when something was received.
 
+Other amateur satellites (UmKA-1, NO-44, SONATE-2, …) can be recorded the same way, on the
+same RTL-SDR: see [other amateur satellites](ham_sats.md).
+
 ## How it works
 
 1. **Orbit:** `schedule.sh` downloads the ISS's orbit from CelesTrak (NORAD 25544; if CelesTrak fails, the TLE API, then AMSAT, then the SatNOGS DB) with the Meteor

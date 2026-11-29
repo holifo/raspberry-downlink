@@ -545,5 +545,11 @@ return array(
   "il_picture_wait" => "Pas encore d’image. Pendant un événement, l’ISS en envoie une environ toutes les deux minutes.",
   "il_picture_note" => "Décodée à partir des quatre dernières minutes d’audio, environ toutes les 30 secondes. Les images finales arrivent après le passage.",
   "il_complete" => "complète",
+  "il_title_other" => "Satellite amateur en direct",
+  "ham_hint" => "Autres satellites amateurs : images SSTV et APRS, enregistrés comme l’ISS",
+  "ham_legend" => "Autres satellites amateurs",
+  "ham_short" => "Autres",
+  "ham_note" => "{sat} est un satellite de radioamateur. Ses images SSTV et son relais APRS sont activés lors d’événements annoncés sur le forum Libre Space et dans les nouvelles de l’AMSAT.",
+  "il_channel_other" => "Canal du satellite",
 );
 ?>

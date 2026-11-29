@@ -545,5 +545,11 @@ return array(
   "il_picture_wait" => "Noch kein Bild. Während einer Aktion sendet die ISS etwa alle zwei Minuten eines.",
   "il_picture_note" => "Aus den letzten vier Minuten Audio dekodiert, etwa alle 30 Sekunden. Die fertigen Bilder kommen nach dem Überflug.",
   "il_complete" => "vollständig",
+  "il_title_other" => "Amateurfunksatellit live",
+  "ham_hint" => "Weitere Amateurfunksatelliten: SSTV-Bilder und APRS, aufgezeichnet wie die ISS",
+  "ham_legend" => "Weitere Amateursatelliten",
+  "ham_short" => "Weitere",
+  "ham_note" => "{sat} ist ein Amateurfunksatellit. SSTV-Bilder und APRS-Relais werden für Aktionen eingeschaltet, die im Libre-Space-Forum und in den AMSAT-Nachrichten angekündigt werden.",
+  "il_channel_other" => "Satellitenkanal",
 );
 ?>

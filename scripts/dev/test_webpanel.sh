@@ -186,6 +186,24 @@ if have_im:
                         '-pointsize', '36', '-annotate', '+0+20', 'ARISS SSTV %d/12' % n, img], check=False)
         for suffix in ('-SSTV_%d.jpg' % n,) + (('-website-thumbnail.jpg',) if n == 1 else ()):
             subprocess.run(['convert', img, '-resize', '300x', os.path.join(srv, 'images/thumb', 'ISS-sample' + suffix)], check=False)
+# other amateur satellites (ham_sats): two coming passes, and a Monitor-4 pass with an SSTV picture
+for k, (sat, s) in enumerate((('MONITOR-4', now + 3 * 3600 + 37), ('NO-44', now + 5 * 3600 + 641))):
+    db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
+               'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
+               (sat, s, s + 600, [47, 38][k], 1, [20, 300][k], 'Southbound', 100))
+ham_ps = now - 86400 - 9013
+db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
+           'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
+           ('MONITOR-4', ham_ps, ham_ps + 590, 58, 0, 20, 'Southbound', 110))
+db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, gain, '
+           'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram) '
+           'VALUES (?,?,1,3,1,40,0,0,0,0,0)', (ham_ps, 'MONITOR-4-sample'))
+if have_im:
+    img = os.path.join(srv, 'images', 'MONITOR-4-sample-SSTV_1.jpg')
+    subprocess.run(['convert', '-size', '320x240', 'plasma:pink-navy', '-gravity', 'north', '-fill', 'white',
+                    '-pointsize', '22', '-annotate', '+0+12', 'RS57S Robot 36', img], check=False)
+    for suffix in ('-SSTV_1.jpg', '-website-thumbnail.jpg'):
+        subprocess.run(['convert', img, '-resize', '300x', os.path.join(srv, 'images/thumb', 'MONITOR-4-sample' + suffix)], check=False)
 # ISS APRS (iss_aprs): a pass with stations heard through the ISS (drawn by the station's own
 # aprs_pass.py), and an APRS pass being recorded now for the Satellites map's live layer.
 # N0CALL is APRS's placeholder call sign.
@@ -264,13 +282,14 @@ if os.environ.get('TEST_LIVE_METEOR') == '1':
 # panel (iss-live-info.json from receive_iss.sh, iss-live.json from iq_fm.py; 't' is set ahead so
 # the panel counts it as fresh however long the screenshots take)
 lis = os.environ.get('TEST_LIVE_ISS', '')
+live_sat = os.environ.get('TEST_LIVE_SAT', 'ISS')      # or another amateur satellite, e.g. MONITOR-4
 if lis in ('aprs', 'sstv'):
     import math, random
     db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
                'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
-               ('ISS', now - 200, now + 400, 52, 1, 250, 'Southbound', 180))
+               (live_sat, now - 200, now + 400, 52, 1, 250, 'Southbound', 180))
     f = 437.825 if lis == 'aprs' else 437.550
-    json.dump({'mode': lis.upper(), 'start': now - 200, 'end': now + 400, 'frequency': f, 'max_elev': '52',
+    json.dump({'sat': live_sat, 'mode': lis.upper(), 'start': now - 200, 'end': now + 400, 'frequency': f, 'max_elev': '52',
                'center_hz': f * 1e6 - 264600, 'rate': 2381400, 'zoom_span': 44100,
                'doppler': [[t, round(9800 * math.cos(math.pi * (t - now + 200) / 600))] for t in range(now - 200, now + 401, 5)]},
               open(os.path.join(srv, 'images', 'iss-live-info.json'), 'w'))

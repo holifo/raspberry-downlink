@@ -1,5 +1,24 @@
 # Changelog
 
+## Raspberry-LRPT v1.51.0 (2026-11-29)
+
+- **Other amateur satellites, like the ISS.** The station can now record ten more satellites on
+  the ISS's RTL-SDR, the same way it records the ISS:
+  - **SSTV pictures** from UmKA-1, VIZARD-meteo, SakhaCube, UTMN-2, Monitor-4, Monitor-3,
+    Lobachevsky and QMR-KWT-2 (70 cm, Robot 36) and SONATE-2 (145.880 MHz, Martin M1)
+  - **APRS** through the digipeaters of NO-44 (PCSat) and SONATE-2 (145.825 MHz)
+- Choose them with the new setting `ham_sats` (Admin > Settings, "Other amateur satellites"; none
+  by default) or the new command `scripts/ham_sat.sh`: `list`, `NO-44` for every pass,
+  `UMKA-1 2026-12-05 2026-12-08` for an event's days, `--off NAME` to stop one. Most of these
+  satellites send pictures only during announced events, so a pass with nothing decoded leaves
+  nothing behind.
+- They don't need the ISS switched on. The Meteors still come first; among the others, the ISS
+  comes before them. With two RTL-SDRs they record alongside the Meteors.
+- On the site they are pink: pass rows, the live panel (with a live map of that satellite),
+  capture cards with their own filter chip on Captures, and their APRS maps.
+- Seven of them are on 70 cm: a 2 m antenna hears them poorly, and a 137 MHz filter blocks them.
+  See [other amateur satellites](docs/ham_sats.md).
+
 ## Raspberry-LRPT v1.50.3 (2026-11-26)
 
 - **SDRplay: a lost receiver no longer loses the pass.** When SDRplay's service has lost the

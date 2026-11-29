@@ -33,7 +33,7 @@
       <line class="q-axis" x1="0" y1="{{ H }}" x2="{{ W }}" y2="{{ H }}"/>
       {% for q in qh %}
         {% set h = (q.quality / 100 * (H - 4))|round(1) %}
-        <rect class="q-bar {{ sat_colours[q.sat_name]|default('other') }}" x="{{ (loop.index0 * step + step * 0.15)|round(1) }}"
+        <rect class="q-bar {{ sat_colours[q.sat_name]|default('ham') }}" x="{{ (loop.index0 * step + step * 0.15)|round(1) }}"
               y="{{ H - h }}" width="{{ (step * 0.7)|round(2) }}" height="{{ h }}" rx="1">
           <title>{{ q.pass_start|date('d/m H:i') }} {{ q.sat_name|default('')|replace({'METEOR-': ''}) }} · {{ q.quality }} %{% if q.max_elev %} · {{ q.max_elev }}°{% endif %}</title>
         </rect>
@@ -64,6 +64,7 @@
     <button type="button" class="cap-f" data-f="m23"><span class="sat-dot m23"></span>M2 3</button>
     <button type="button" class="cap-f" data-f="m24"><span class="sat-dot m24"></span>M2 4</button>
     {% if constant('Config\\Config::ISS_SSTV') %}<button type="button" class="cap-f" data-f="iss"><span class="sat-dot iss"></span>ISS</button>{% endif %}
+    {% if constant('Config\\Config::HAM_SATS') %}<button type="button" class="cap-f" data-f="ham"><span class="sat-dot ham"></span>{{ lang['ham_short']|default('Other sats') }}</button>{% endif %}
     <button type="button" class="cap-f" data-f="day"><i class="fas fa-sun dn"></i> {{ lang['day']|default('day')|capitalize }}</button>
     <button type="button" class="cap-f" data-f="night"><i class="fas fa-moon dn"></i> {{ lang['night']|default('night')|capitalize }}</button>
   </div>
@@ -78,6 +79,7 @@
   {% set n23 = items|filter(c => c.sat_name == 'METEOR-M2 3')|length %}
   {% set n24 = items|filter(c => c.sat_name == 'METEOR-M2 4')|length %}
   {% set niss = items|filter(c => c.sat_name == 'ISS')|length %}
+  {% set nham = items|filter(c => c.sat_type >= 3 and c.sat_name != 'ISS')|length %}
   {% set nday = items|filter(c => c.daylight_pass == 1)|length %}
   {# best pass: of the Meteor passes (an ISS pass's elevation says nothing about its pictures) #}
   {% set met = items|filter(c => c.sat_type < 3) %}
@@ -97,6 +99,7 @@
         {% if n23 %}<span class="sum-sat"><span class="sat-dot m23"></span>{{ n23 }}</span>{% endif %}
         {% if n24 %}<span class="sum-sat"><span class="sat-dot m24"></span>{{ n24 }}</span>{% endif %}
         {% if niss %}<span class="sum-sat"><span class="sat-dot iss"></span>{{ niss }}</span>{% endif %}
+        {% if nham %}<span class="sum-sat"><span class="sat-dot ham"></span>{{ nham }}</span>{% endif %}
         <span class="sum-dn">{% if nday %}<i class="fas fa-sun dn"></i> {{ nday }}{% endif %}{% if items|length - nday %} <i class="fas fa-moon dn"></i> {{ items|length - nday }}{% endif %}</span>
         <span class="sum-best" title="{{ lang['best_pass']|default('Best pass') }}"><i class="fas fa-star"></i> {{ best }}&deg;</span>
       </span>
@@ -107,7 +110,7 @@
     </button>
     <div class="cap-grid">
     {% for c in items %}
-      {% set colour = sat_colours[c.sat_name]|default('other') %}
+      {% set colour = sat_colours[c.sat_name]|default('ham') %}
       {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ c.file_path ~ '-website-thumbnail.jpg' %}
       <a class="cap-card sat-{{ colour }}{% if c.id == best_id and items|length > 1 %} is-best{% endif %}" href="/captures/listImages?pass_id={{ c.id }}"
          data-sat="{{ colour }}" data-dn="{{ c.daylight_pass == 1 ? 'day' : 'night' }}">

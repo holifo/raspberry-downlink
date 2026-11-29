@@ -312,6 +312,13 @@ def check_value(key, raw):
         raise ValueError('%s takes one of: %s' % (key, ', '.join(str(v) for v in prop['enum'])))
     if prop.get('pattern') and not re.search(prop['pattern'], str(value)):
         raise ValueError('%s: %r is not valid' % (key, value))
+    if key == 'ham_sats':                 # names from the catalogue, dates that exist
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ham_sats
+        problems = ham_sats.check(value)
+        if problems:
+            raise ValueError('ham_sats: ' + '; '.join(problems))
+        value = ' '.join(value.upper().split())
     return value
 
 

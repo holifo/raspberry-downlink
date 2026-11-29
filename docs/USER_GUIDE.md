@@ -248,6 +248,13 @@ an RTL-SDR, and a pass where nothing was decoded leaves nothing behind.
 
 More in [ISS SSTV](iss_sstv.md).
 
+**Other amateur satellites** (`ham_sats`, none by default): ten satellites that send SSTV pictures
+(mostly 70 cm, Robot 36, during announced events) or carry an APRS digipeater (NO-44, SONATE-2)
+record the same way on the ISS's RTL-SDR, in pink on the site. `./scripts/ham_sat.sh list` shows
+them, `./scripts/ham_sat.sh NO-44` records every pass of one,
+`./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` an event's days, `--off NAME` stops one. More
+in [other amateur satellites](ham_sats.md).
+
 ## Posting to Discord
 
 The station can post every pass that made images to a Discord channel. It is off until you give it
@@ -319,6 +326,7 @@ Run them on the Pi as your normal user (not with `sudo`).
 | Redraw every day that can be | `./scripts/daily_map.sh --all` |
 | Make the time-lapse now | `./scripts/animation.sh` for today, `./scripts/animation.sh 2026-11-14` for one day, `--all` for every day it can (add `--redo` after changing the area) |
 | Show a photo of your station on About | copy it to the Pi (`scp station.jpg pi@<pi-address>:~/`), then `./scripts/station_photo.sh ~/station.jpg "QFH on the roof"`; `--caption "…"` changes the caption, `--remove` takes it off, no argument shows what is set |
+| Record another amateur satellite | `./scripts/ham_sat.sh list`, then `./scripts/ham_sat.sh NO-44` (every pass) or `./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` (an event); `--off NAME` stops it ([how](ham_sats.md)) |
 | Send a test post to Discord | `./scripts/push_discord.sh --test` |
 | Post earlier captures to Discord | `./scripts/discord_post.sh -l` to list them, then `./scripts/discord_post.sh 123`, `--last 3` or `--today` |
 | Follow the log | `tail -f /var/log/raspberry-lrpt/output.log` (or open `/log`) |

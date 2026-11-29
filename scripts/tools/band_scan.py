@@ -106,7 +106,8 @@ def roles():
     meteor = env('METEOR_M2_3_SDR_DEVICE_ID', '0') if env('USE_DEVICE_STRING') == 'true' else '0'
     try:
         r = subprocess.run([sys.executable, os.path.join(HOME, 'scripts', 'tools', 'rtlsdr_list.py'), 'roles',
-                            env('ISS_SDR_DEVICE'), meteor or '0', env('RECEIVER_TYPE', 'rtlsdr'), env('ISS_SSTV', 'false')],
+                            env('ISS_SDR_DEVICE'), meteor or '0', env('RECEIVER_TYPE', 'rtlsdr'),
+                            'true' if env('ISS_SSTV') == 'true' or env('HAM_SATS') else 'false'],
                            capture_output=True, text=True, timeout=20)
         return json.loads(r.stdout or '[]')
     except Exception:
@@ -136,8 +137,8 @@ def conflicts(role, start, end):
     sats = []
     if 'meteor' in role:
         sats.append("sat_name LIKE 'METEOR%'")
-    if 'iss' in role:
-        sats.append("sat_name = 'ISS'")
+    if 'iss' in role:          # the ISS, and the other amateur satellites on its dongle (ham_sats)
+        sats.append("sat_name NOT LIKE 'METEOR%'")
     if not sats:
         return []
     try:

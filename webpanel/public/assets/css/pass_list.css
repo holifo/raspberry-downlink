@@ -163,6 +163,9 @@
 
 .next-card.sat-iss { border-left-color: var(--iss); }
 .pass-row.sat-iss.selected { box-shadow: inset 3px 0 0 var(--iss); }
+.next-card.sat-ham { border-left-color: var(--ham); }
+.pass-row.sat-ham.selected { box-shadow: inset 3px 0 0 var(--ham); }
+.iss-live.is-ham { border-left-color: #f472b6; }
 
 /* why a pass gave nothing (v1.40.0) and the station warning after several such passes */
 .t-fail { font-size: 0.74rem; color: #c0392b; opacity: 0.85; }

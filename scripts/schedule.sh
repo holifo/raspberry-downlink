@@ -158,11 +158,57 @@ if [ "$ISS_SSTV" == "true" ] && { [ "${update_tle}" == "1" ] || [ ! -s "$ISS_TLE
   rm -f "$iss_tmp"
 fi
 
+# Other amateur satellites (ham_sats, scripts/tools/ham_sats.py): their orbits in tmp/ham.tle,
+# each with the catalogue's name as its name line. CelesTrak one by one, then the backups for
+# those still missing; a satellite with no new orbit keeps its previous one.
+HAM_TLE="${LRPT_HOME}/tmp/ham.tle"
+ham_names=$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" enabled "$HAM_SATS" 2>/dev/null)
+ham_missing() {      # the enabled satellites with no orbit in ham.tle
+  local n
+  for n in $ham_names; do grep -qx "$n" "$HAM_TLE" 2>/dev/null || echo "$n"; done
+}
+if [ -n "$ham_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(ham_missing)" ]; }; then
+  ham_new=$(mktemp -d)
+  for n in $ham_names; do
+    norad=$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" norad "$n")
+    if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=${norad}&FORMAT=tle" -O "$ham_new/dl" >> $LRPT_LOG 2>&1 &&
+       sed -n '2p' "$ham_new/dl" | grep -q "^1 ${norad}"; then
+      { echo "$n"; sed -n '2,3p' "$ham_new/dl"; } | tr -d '\r' > "$ham_new/$n"
+    fi
+  done
+  missing=""
+  for n in $ham_names; do [ -s "$ham_new/$n" ] || missing="$missing $(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" norad "$n")=$n"; done
+  for src in tleapi amsat satnogs; do
+    [ -n "$missing" ] || break
+    python3 "$LRPT_HOME/scripts/tools/backup_tle.py" $src "$ham_new/backup" $missing >> $LRPT_LOG 2>&1 || true
+    still=""
+    for pair in $missing; do
+      n=${pair#*=}
+      if grep -qx "$n" "$ham_new/backup" 2>/dev/null; then
+        grep -x -A2 "$n" "$ham_new/backup" | head -3 | tr -d '\r' > "$ham_new/$n"
+        log "${n} orbit from $(tle_source_name $src) (CelesTrak failed)" "WARN"
+      else
+        still="$still $pair"
+      fi
+    done
+    missing=$still
+  done
+  # keep the previous orbit of those that failed everywhere
+  for n in $ham_names; do
+    [ -s "$ham_new/$n" ] || grep -x -A2 "$n" "$HAM_TLE" 2>/dev/null | head -3 > "$ham_new/$n"
+    [ -s "$ham_new/$n" ] || log "No orbit for ${n} anywhere - its passes are not scheduled" "WARN"
+  done
+  for n in $ham_names; do cat "$ham_new/$n" 2>/dev/null; done > "$HAM_TLE.tmp" && mv "$HAM_TLE.tmp" "$HAM_TLE"
+  rm -rf "$ham_new"
+  log "Orbits of the other amateur satellites updated ($(grep -c '^1 ' "$HAM_TLE") of $(echo $ham_names | wc -w))" "INFO"
+fi
+
 # publish the TLEs for the web panel's ground-track map (Satellites tab); the ISS goes on it too
 if [ -f "${TLE_OUTPUT}" ] && [ -d "${WEB_HOME}/App/Static" ]; then
   # (the ISS test is an if: as "[ … ] && cat" it ended the group with "false" whenever the ISS
   # was off, and that was logged as a failed copy although the file was written)
-  { cat "${TLE_OUTPUT}"; if [ "$ISS_SSTV" == "true" ] && [ -s "$ISS_TLE" ]; then cat "$ISS_TLE"; fi; } \
+  { cat "${TLE_OUTPUT}"; if [ "$ISS_SSTV" == "true" ] && [ -s "$ISS_TLE" ]; then cat "$ISS_TLE"; fi
+    if [ -n "$ham_names" ] && [ -s "$HAM_TLE" ]; then cat "$HAM_TLE"; fi; } \
     > "${WEB_HOME}/App/Static/meteor.tle" 2>> $LRPT_LOG ||
     log "Could not copy TLE file for the web panel map" "WARN"
 fi
@@ -171,7 +217,7 @@ fi
 # the ISS's dongle for the Passes pages. Written before the "all passes already scheduled" exit
 # below, so a re-install or a dongle swap updates them too.
 sdr_roles > "${IMAGE_OUTPUT}/sdr.json.tmp" 2>/dev/null && mv "${IMAGE_OUTPUT}/sdr.json.tmp" "${IMAGE_OUTPUT}/sdr.json"
-if [ "$ISS_SSTV" == "true" ]; then
+if [ "$ISS_SSTV" == "true" ] || [ -n "$ham_names" ]; then     # the other amateur satellites use the ISS's dongle
   read -r iss_idx iss_mode <<< "$(iss_sdr)"
   printf '{"index": "%s", "mode": "%s", "made": %s}\n' "$iss_idx" "$iss_mode" "$(date +%s)" > "${IMAGE_OUTPUT}/iss-sdr.json" 2>/dev/null
 fi
@@ -240,6 +286,18 @@ if [ "$ISS_SSTV" == "true" ]; then
     $LRPT_HOME/scripts/schedule_captures.sh "ISS" "receive_iss.sh" $ISS_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
   else
     log "No ISS orbit yet - ISS passes not scheduled" "WARN"
+  fi
+fi
+if [ -n "$ham_names" ]; then
+  if [ "$iss_mode" == "none" ]; then
+    log "The other amateur satellites record with an RTL-SDR and none is connected - not scheduling them" "WARN"
+  else
+    [ "$iss_mode" == "dedicated" ] && iss_own_sdr=true
+    for n in $ham_names; do
+      grep -qx "$n" "$HAM_TLE" 2>/dev/null || continue
+      log "Scheduling ${n} captures (on the ISS's RTL-SDR)..." "INFO"
+      $LRPT_HOME/scripts/schedule_captures.sh "$n" "receive_iss.sh" $HAM_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
+    done
   fi
 fi
 log "Done scheduling jobs!" "INFO"

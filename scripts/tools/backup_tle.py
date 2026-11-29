@@ -100,13 +100,16 @@ def main():
             lines += [name or norad, tle[0], tle[1]]
         else:
             missing.append(norad)
+    # the ones found are written even when some are missing (the other amateur satellites ask for
+    # many at once); the exit status still says that something was missing
+    if lines:
+        tmp = out + '.part'
+        with open(tmp, 'w') as f:
+            f.write('\n'.join(lines) + '\n')
+        os.replace(tmp, out)
     if missing:
         print('{}: no valid TLE for {}'.format(label, ' '.join(missing)), file=sys.stderr)
         sys.exit(1)
-    tmp = out + '.part'
-    with open(tmp, 'w') as f:
-        f.write('\n'.join(lines) + '\n')
-    os.replace(tmp, out)
 
 
 if __name__ == '__main__':

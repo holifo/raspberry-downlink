@@ -58,7 +58,7 @@
         {% else %}
           {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ capture.file_path ~ '-website-thumbnail.jpg' %}
         {% endif %}
-        <div class="admin-row capture sat-{{ sat_colours[capture.sat_name]|default('other') }}">
+        <div class="admin-row capture sat-{{ sat_colours[capture.sat_name]|default('ham') }}">
           <input type="checkbox" class="bulk-select-item" name="capture_ids[]" value="{{ capture.id }}" aria-label="{{ lang['select']|default('Select') }}">
           <button type="button" class="btn-icon delete-capture" data-toggle="modal"
                   data-capture-id="{{ capture.id }}"

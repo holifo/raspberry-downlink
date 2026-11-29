@@ -138,6 +138,12 @@ iss_sstv_frequency: 437.550
 iss_sstv_gain: 40
 iss_aprs: true
 iss_aprs_frequency: 437.825
+# Other amateur satellites (docs/ham_sats.md), recorded like the ISS on the ISS's RTL-SDR: names
+# separated by spaces, each plain (every pass) or with an event's dates, NAME@YYYY-MM-DD..YYYY-MM-DD
+# (only those days). SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3,
+# LOBACHEVSKY, QMR-KWT-2, SONATE-2 (2 m, Martin M1); APRS: SONATE-2, NO-44. A satellite with both
+# records SSTV on its event's days and APRS on its plain passes. scripts/ham_sat.sh sets them.
+ham_sats: ''
 iss_sdr_device: ""
 iss_bias_tee: false
 

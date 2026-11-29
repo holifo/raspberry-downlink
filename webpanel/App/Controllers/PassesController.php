@@ -112,6 +112,7 @@ class PassesController extends \Lib\Controller {
       $out['start'] = $info['start'] ?? null;
       $out['end'] = $info['end'] ?? null;
       $out['frequency'] = $info['frequency'] ?? null;
+      $out['sat'] = $info['sat'] ?? 'ISS';        # the ISS, or another amateur satellite (ham_sats)
       $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/aprs-live.csv');
     }
     header('Content-Type: application/json; charset=utf-8');

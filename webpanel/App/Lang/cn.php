@@ -545,5 +545,11 @@ return array(
   "il_picture_wait" => "尚无图像。活动期间国际空间站大约每两分钟发送一张。",
   "il_picture_note" => "每约 30 秒从最近四分钟的音频中解码。最终图像在过境结束后生成。",
   "il_complete" => "完整",
+  "il_title_other" => "业余卫星实时",
+  "ham_hint" => "其他业余卫星：SSTV 图像和 APRS，与国际空间站相同方式记录",
+  "ham_legend" => "其他业余卫星",
+  "ham_short" => "其他",
+  "ham_note" => "{sat} 是一颗业余无线电卫星。其 SSTV 图像和 APRS 中继在活动期间开启，活动会在 Libre Space 社区论坛和 AMSAT 新闻中公布。",
+  "il_channel_other" => "卫星信道",
 );
 ?>

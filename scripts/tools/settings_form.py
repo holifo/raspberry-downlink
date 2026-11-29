@@ -83,6 +83,7 @@ FORM = [
     ('iss_sstv_gain', '', 'ISS gain', 'The RTL-SDR\'s gain for the ISS (dB).'),
     ('iss_aprs', 'r', 'APRS between SSTV events', 'Record the APRS stations heard through the ISS; they show live on the Satellites map.'),
     ('iss_aprs_frequency', '', 'APRS frequency', 'MHz: 437.825 (70 cm, since 2026) or 145.825 (2 m); ARISS\'s station status page says which is on.'),
+    ('ham_sats', 'r', 'Other amateur satellites', 'Recorded like the ISS on its RTL-SDR. Names separated by spaces, each plain (every pass) or NAME@YYYY-MM-DD..YYYY-MM-DD (an event\'s days). SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3, LOBACHEVSKY, QMR-KWT-2, SONATE-2; APRS: SONATE-2, NO-44. scripts/ham_sat.sh sets them from the command line.'),
     ('iss_sdr_device', 'r', 'ISS RTL-SDR', 'Empty = automatic (a second RTL-SDR records alongside the Meteors), or an index, a serial number or part of the model name.'),
     ('iss_bias_tee', '', 'ISS bias tee', 'Bias tee on the ISS\'s own RTL-SDR (a shared one uses the METEOR-M2 3 setting).'),
   ]),

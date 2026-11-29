@@ -67,12 +67,13 @@ iss_sdr() {
 }
 
 # sdr_roles: JSON list of the RTL-SDRs with each one's role (meteor, iss, meteor+iss, spare), as
-# schedule.sh saves it for the Live log ($IMAGE_OUTPUT/sdr.json)
+# schedule.sh saves it for the Live log ($IMAGE_OUTPUT/sdr.json); the other amateur satellites
+# (ham_sats) record on the ISS's dongle, so they give it its role too
 sdr_roles() {
   local meteor=0
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
   python3 "$LRPT_HOME/scripts/tools/rtlsdr_list.py" roles "${ISS_SDR_DEVICE:-}" "$meteor" \
-    "${RECEIVER_TYPE:-rtlsdr}" "${ISS_SSTV:-false}"
+    "${RECEIVER_TYPE:-rtlsdr}" "$( { [ "${ISS_SSTV:-false}" == "true" ] || [ -n "${HAM_SATS:-}" ]; } && echo true || echo false)"
 }
 
 # the pass's start time: set once, by the script that starts the pass (receive_meteor.sh,
@@ -232,12 +233,13 @@ discord_pass() {
   local base=$1 day=$2 sat=$3 start=$4 elev=$5 dir=$6 secs=$7 id=$8 wait=$9
   [ -n "${DISCORD_WEBHOOK}" ] || return 1
   local order day_word name f
-  if [ "$sat" == "ISS-APRS" ]; then      # an APRS pass: its map and the station count
-    local n
+  if [[ "$sat" == *-APRS ]]; then        # an APRS pass (the ISS or another amateur satellite)
+    local n who="${sat%-APRS}" mhz="${ISS_APRS_FREQ}"
+    [ "$who" != "ISS" ] && mhz=$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" freq "$who" aprs 2>/dev/null)
     n=$($SQLITE3 "$DB_FILE" "SELECT img_count FROM decoded_passes WHERE id = '${id}';" 2>/dev/null)
     [ -f "${IMAGE_OUTPUT}/${base}-aprs-map.png" ] || return 1
-    local amsg="📡 **ISS** APRS · $(date -d "@$start" '+%d/%m/%Y %H:%M') ($(date -u -d "@$start" '+%H:%M') UTC)
-${n:-?} station(s) heard through the ISS on ${ISS_APRS_FREQ} MHz · max elevation ${elev}°
+    local amsg="📡 **${who}** APRS · $(date -d "@$start" '+%d/%m/%Y %H:%M') ($(date -u -d "@$start" '+%H:%M') UTC)
+${n:-?} station(s) heard through ${who} on ${mhz} MHz · max elevation ${elev}°
 ${STATION_TITLE}"
     [ -n "${DISCORD_SITE_URL}" ] && amsg="${amsg}
 ${DISCORD_SITE_URL%/}/captures/listImages?pass_id=${id}"
@@ -249,7 +251,7 @@ ${DISCORD_SITE_URL%/}/captures/listImages?pass_id=${id}"
     fi
     return 0
   fi
-  if [ "$sat" == "ISS" ]; then
+  if [[ "$sat" != METEOR* ]]; then        # the ISS or another amateur satellite: its SSTV pictures
     order=$(cd "${IMAGE_OUTPUT}" && ls "${base}"-SSTV_*.jpg 2>/dev/null | sed "s/^${base}-//; s/\.jpg$//" | sort -t_ -k2n | tr '\n' ' ')
     day_word="SSTV pictures"
   elif [ "$day" == "1" ]; then

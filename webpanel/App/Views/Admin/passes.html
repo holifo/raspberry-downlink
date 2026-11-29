@@ -115,9 +115,9 @@
           </div>
           {% set last_day = day %}
         {% endif %}
-        {% set own = iss_own_sdr and pass.sat_name == 'ISS' %}
+        {% set own = iss_own_sdr and pass.sat_name[:6] != 'METEOR' %}
         {% set conflict = (own ? prev_end_iss : prev_end) >= pass.pass_start %}
-        <div class="admin-row sat-{{ sat_colours[pass.sat_name]|default('other') }}{% if pass.is_active == false or pass.pass_end < now_s %} inactive{% endif %}">
+        <div class="admin-row sat-{{ sat_colours[pass.sat_name]|default('ham') }}{% if pass.is_active == false or pass.pass_end < now_s %} inactive{% endif %}">
           <input type="checkbox" class="bulk-select-item" name="pass_start_ids[]" value="{{ pass.pass_start }}" aria-label="{{ lang['select']|default('Select') }}">
           <button type="button" class="btn-icon delete-capture" data-toggle="modal"
                   data-pass-start-id="{{ pass.pass_start }}"

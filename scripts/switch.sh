@@ -97,7 +97,7 @@ else
   python3 scripts/tools/settings.py set iss_sstv "$state" || exit 1
   vars="ISS_SSTV"
   const="ISS_SSTV"
-  job="receive_iss\.sh"
+  job='receive_iss\.sh "ISS"'       # not the other amateur satellites (ham_sats), which use it too
   sat="sat_name = 'ISS'"
 fi
 python3 scripts/tools/settings.py merged config/.settings.merged.yml
@@ -118,8 +118,9 @@ if [ "$want" == "false" ]; then
     rm -f "$LRPT_HOME/tmp/iss.tle"
     # the Live log's dongle list: the ISS's dongle is free again
     ISS_SSTV=false sdr_roles > "$IMAGE_OUTPUT/sdr.json.tmp" 2>/dev/null && mv "$IMAGE_OUTPUT/sdr.json.tmp" "$IMAGE_OUTPUT/sdr.json"
-    # the web map's orbit copy without the ISS
-    [ -s "$LRPT_HOME/tmp/orbit.tle" ] && cp "$LRPT_HOME/tmp/orbit.tle" "$WEB_HOME/App/Static/meteor.tle"
+    # the web map's orbit copy without the ISS (the other amateur satellites stay on it)
+    [ -s "$LRPT_HOME/tmp/orbit.tle" ] && { cat "$LRPT_HOME/tmp/orbit.tle"
+      if [ -n "$HAM_SATS" ] && [ -s "$LRPT_HOME/tmp/ham.tle" ]; then cat "$LRPT_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/meteor.tle"
   fi
   echo "$([ "$what" == "meteor" ] && echo Meteor || echo "ISS SSTV") is off."
   exit 0

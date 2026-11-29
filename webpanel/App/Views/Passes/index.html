@@ -107,12 +107,12 @@
   </section>
   {# the ISS on its own RTL-SDR: the whole band, the ISS channel and what it carries, live from
      /passes/isslive (PassesController::issliveAction), drawn by assets/js/iss_live.js #}
-  {% if constant('Config\\Config::ISS_SSTV') %}
+  {% if constant('Config\\Config::ISS_SSTV') or constant('Config\\Config::HAM_SATS') %}
   <section class="live-card iss-live" id="iss-card" hidden aria-live="off">
     <div class="live-head">
       <span class="live-dot"></span>
-      <span class="live-title">{{ lang['il_title']|default('ISS live') }}</span>
-      <span class="sat-chip sat-iss">ISS</span>
+      <span class="live-title" id="il-title">{{ lang['il_title']|default('ISS live') }}</span>
+      <span class="sat-chip sat-iss" id="il-sat">ISS</span>
       <span class="il-mode" id="il-mode"></span>
       <span class="live-state" id="il-state">{{ lang['il_wait']|default('Waiting for the receiver…') }}</span>
       <span class="live-left" id="il-left"></span>
@@ -124,7 +124,7 @@
         <canvas id="il-wide-wf" width="640" height="170"></canvas>
       </div>
       <div class="live-box">
-        <div class="live-cap"><span>{{ lang['il_channel']|default('ISS channel') }}</span><span class="live-dim">±22 kHz</span></div>
+        <div class="live-cap"><span id="il-chan" data-iss="{{ lang['il_channel']|default('ISS channel') }}" data-other="{{ lang['il_channel_other']|default('Satellite channel') }}">{{ lang['il_channel']|default('ISS channel') }}</span><span class="live-dim">±22 kHz</span></div>
         <canvas id="il-zoom" width="300" height="110"></canvas>
         <canvas id="il-zoom-wf" width="300" height="170"></canvas>
         <div class="live-note"><span class="il-key il-key-dop"></span> {{ lang['il_doppler']|default('expected Doppler') }}</div>
@@ -213,10 +213,10 @@
           {% set last_day = day %}
         {% endif %}
 
-        {% set colour = sat_colours[p.sat_name]|default('other') %}
+        {% set colour = sat_colours[p.sat_name]|default('ham') %}
         {% set short = p.sat_name|replace({'METEOR-': ''}) %}
         {% set mins = ((p.pass_end - p.pass_start) / 60)|round %}
-        {% set own = iss_own_sdr and p.sat_name == 'ISS' %}
+        {% set own = iss_own_sdr and p.sat_name[:6] != 'METEOR' %}
         {% set conflict = (own ? prev_end_iss : prev_end) >= p.pass_start %}
         {% set az = p.pass_start_azimuth %}
         {% set why = (not p.id and p.fail_reason) ? fail_text[p.fail_reason]|default(p.fail_reason) : '' %}
@@ -263,6 +263,7 @@
     <span><span class="sat-dot sat-m23"></span>M2 3</span>
     <span><span class="sat-dot sat-m24"></span>M2 4</span>
     {% if constant('Config\\Config::ISS_SSTV') %}<span title="{{ lang['iss_sstv_hint']|default('ISS slow-scan TV pictures, ' ~ constant('Config\\Config::ISS_SSTV_FREQ') ~ ' MHz FM (ARISS events)') }}"><span class="sat-dot sat-iss"></span>ISS SSTV{% if constant('Config\\Config::ISS_APRS') %} · APRS{% endif %}</span>{% endif %}
+    {% if constant('Config\\Config::HAM_SATS') %}<span title="{{ lang['ham_hint']|default('Other amateur satellites: SSTV pictures and APRS, recorded like the ISS') }}"><span class="sat-dot sat-ham"></span>{{ lang['ham_legend']|default('Other amateur sats') }}</span>{% endif %}
     <span><span class="elev-bar low mini"><span style="width:60%"></span></span>{{ lang['low_pass']|default('under 30°') }}</span>
     <span><i class="fas fa-sun"></i> / <i class="fas fa-moon"></i> {{ lang['day_night']|default('day / night images') }}</span>
     <span class="legend-tip">{{ lang['tap_pass_hint']|default('Tap a pass to show it on the map') }}</span>
@@ -287,9 +288,10 @@
     };
   </script>
   <script src="{{ asset('/assets/js/live.js') }}"></script>
-  {% if constant('Config\\Config::ISS_SSTV') %}
+  {% if constant('Config\\Config::ISS_SSTV') or constant('Config\\Config::HAM_SATS') %}
   <script>
     window.RL1_ISS_LIVE_TEXT = {
+      title_other: {{ (lang['il_title_other']|default('Amateur satellite live'))|json_encode|raw }},
       wait: {{ (lang['il_wait']|default('Waiting for the receiver…'))|json_encode|raw }},
       done: {{ (lang['il_done']|default('Recording finished: decoding'))|json_encode|raw }},
       listening: {{ (lang['il_listening']|default('Listening'))|json_encode|raw }},
