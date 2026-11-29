@@ -175,7 +175,8 @@
     }
     if (!show) { card.hidden = true; return; }
     card.hidden = false;
-    card.className = 'next-card sat-' + (show.el.classList.contains('sat-m24') ? 'm24' : show.el.classList.contains('sat-iss') ? 'iss' : 'm23') + (live ? ' rec' : '');
+    var nc = /sat-(m2[34]|iss|ham)\b/.exec(show.el.className);
+    card.className = 'next-card sat-' + (nc ? nc[1] : 'ham') + (live ? ' rec' : '');
     el('next-label').textContent = live ? T.recording : T.next;
     el('next-count').textContent = live ? duration(show.end - now, true) + ' ' + T.left
                                         : tr('in_time', 'in') + ' ' + duration(show.start - now, false);

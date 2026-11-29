@@ -1,5 +1,12 @@
 # Changelog
 
+## Raspberry-LRPT v1.54.1 (29/11/2026)
+
+### Fixed
+
+- Passes page: the next-pass card of an amateur satellite (NO-44, MONITOR-4, …) now has the pink
+  colour; it was drawn in METEOR-M2 3's amber.
+
 ## Raspberry-LRPT v1.54.0 (2026-11-29)
 
 - **The ISS's cross-band repeater, recorded from the same recording.** On a station with two
