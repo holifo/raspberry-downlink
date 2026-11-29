@@ -133,11 +133,11 @@
     var rowsOfDay = day.querySelectorAll('.pass-row:not(.skipped)'), best = 0, per = {};
     Array.prototype.forEach.call(rowsOfDay, function (r) {
       best = Math.max(best, parseInt(r.dataset.elev, 10) || 0);
-      var c = /sat-(m2[34]|iss)\b/.exec(r.className); c = c ? c[1] : 'other';
+      var c = /sat-(m2[34]|iss|ham)\b/.exec(r.className); c = c ? c[1] : 'ham';
       per[c] = (per[c] || 0) + 1;
     });
     var html = rowsOfDay.length + ' ' + tr('passes_lower', 'passes');
-    Object.keys(per).sort().forEach(function (c) { html += '<span class="sat-dot sat-' + c + '"></span>' + per[c]; });
+    ['m23', 'm24', 'iss', 'ham'].filter(function (c) { return per[c]; }).forEach(function (c) { html += '<span class="sat-dot sat-' + c + '"></span>' + per[c]; });
     if (best) { html += ' · ' + tr('best', 'best') + ' ' + best + '°'; }
     day.querySelector('.day-sum').innerHTML = html;
   });

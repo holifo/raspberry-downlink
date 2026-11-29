@@ -236,7 +236,7 @@
               <i class="st-live"></i>
             {% endif %}
           </span>
-          <span class="c-sat"><span class="sat-dot"></span>{% if short != p.sat_name %}<span class="sat-prefix">METEOR-</span>{% endif %}{{ short }}</span>
+          <span class="c-sat{% if short|length > 6 %} long{% endif %}" title="{{ p.sat_name }}"><span class="sat-dot"></span>{% if short != p.sat_name %}<span class="sat-prefix">METEOR-</span>{% endif %}{{ short }}</span>
           <span class="c-time">
             <span class="t-main">{{ p.pass_start|date('H:i') }}<span class="t-end">&ndash;{{ p.pass_end|date('H:i') }}</span></span>
             <span class="t-dur">{{ mins }} {{ lang['unit_min']|default('min') }}{% if p.id and p.quality is not null %} · <span class="q-val q-{{ p.quality >= 70 ? 'good' : (p.quality >= 40 ? 'fair' : 'poor') }}" title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ p.quality }} %</span>{% endif %}</span>

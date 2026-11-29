@@ -1,5 +1,11 @@
 # Changelog
 
+## Raspberry-LRPT v1.52.2 (2026-11-29)
+
+- **Passes page:** long satellite names (MONITOR-3, SAKHACUBE, QMR-KWT-2) no longer run into the
+  times on phones: they are set a little smaller and wrap onto a second line. The day summaries
+  now count the other amateur satellites in their own pink colour, after M2 3, M2 4 and the ISS.
+
 ## Raspberry-LRPT v1.52.1 (2026-11-29)
 
 - **New satellites show up right after an update.** The scheduler used to keep the passes it had
