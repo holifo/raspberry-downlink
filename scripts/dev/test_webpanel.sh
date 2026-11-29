@@ -273,6 +273,16 @@ if os.environ.get('TEST_VOICE', '1') == '1':
     elif have_im and os.path.exists(os.path.join(srv, 'images', 'ISS-aprs-sample-voice.png')):
         subprocess.run(['convert', os.path.join(srv, 'images', 'ISS-aprs-sample-voice.png'), '-resize', '300x',
                         os.path.join(srv, 'images/thumb', 'ISS-aprs-sample-voice.png')], check=False)
+    # and the cross-band repeater (437.800, from the whole-band recording)
+    r = subprocess.run([sys.executable, '-I', os.path.join(repo, 'scripts/dev/fake_voice_pass.py'), vraw, '100',
+                        '10:babble:9:16', '40:babble:12:11'], capture_output=True, text=True)
+    if r.returncode == 0:
+        subprocess.run([sys.executable, '-I', os.path.join(repo, 'scripts/image_processors/voice_clean.py'),
+                        vraw, '16000', str(aprs_ps + 120), os.path.join(srv, 'images', 'ISS-aprs-sample-repeater'),
+                        '--freq', '437.8', '--sat', 'ISS', '--label', 'ISS repeater'], capture_output=True, text=True)
+        if have_im and os.path.exists(os.path.join(srv, 'images', 'ISS-aprs-sample-repeater.png')):
+            subprocess.run(['convert', os.path.join(srv, 'images', 'ISS-aprs-sample-repeater.png'), '-resize', '300x',
+                            os.path.join(srv, 'images/thumb', 'ISS-aprs-sample-repeater.png')], check=False)
 json.dump({'base': 'ISS-live', 'start': now - 200, 'end': now + 400, 'frequency': '437.825'},
           open(os.path.join(srv, 'images', 'aprs-live.json'), 'w'))
 aprs_csv(os.path.join(srv, 'images', 'aprs-live.csv'), now - 180, 5)

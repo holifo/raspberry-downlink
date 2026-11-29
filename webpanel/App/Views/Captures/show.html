@@ -11,7 +11,8 @@
   'spectrogram-channel': lang['spectrogram_channel']|default('ISS channel, Doppler removed'),
   'histogram': lang['histogram']|default('Histogram'),
   'aprs-map': lang['aprs_map']|default('APRS stations heard'),
-  'voice': lang['voice_card']|default('Voice: the pass and its spectrogram')
+  'voice': lang['voice_card']|default('Voice: the pass and its spectrogram'),
+  'repeater': lang['repeater_card']|default('Repeater: the pass and its spectrogram')
 } %}
 
 <div class="page-head sat-{{ colour }}">
@@ -58,36 +59,38 @@
 <p class="sstv-note"><i class="fas fa-tv"></i> {{ lang['sstv_note']|default('Slow-scan TV pictures sent by the International Space Station during an ARISS event, decoded by this station.') }}
   <a href="https://www.ariss.org/" target="_blank" rel="noopener">ARISS</a></p>
 {% endif %}
-{% if capture.sat_type >= 3 and capture.img_count == 0 and not capture.voice %}
+{% if capture.sat_type >= 3 and capture.img_count == 0 and not capture.voices %}
 <p class="sstv-note"><i class="fas fa-wave-square"></i> {{ lang['iss_nothing']|default('Nothing was decoded in this pass. The spectrogram shows the whole band the ISS\'s receiver heard.') }}</p>
 {% endif %}
-{% if capture.voice %}
-{% set vs = capture.voice.voice_s|round %}
-<section class="voice-box" id="voice">
-  <h2 class="aprs-h"><i class="fas fa-microphone"></i> {{ lang['voice_title']|default('Voice heard') }}
+{% for v in capture.voices %}
+{% set vs = v.voice_s|round %}
+{% set rep = v.kind == 'repeater' %}
+<section class="voice-box" id="{{ v.kind }}">
+  <h2 class="aprs-h"><i class="fas fa-{{ rep ? 'broadcast-tower' : 'microphone' }}"></i>
+    {{ rep ? lang['repeater_title']|default('Talking through the ISS\'s repeater') : lang['voice_title']|default('Voice heard') }}
     <span class="aprs-n">{{ vs // 60 }}:{{ '%02d'|format(vs % 60) }}</span></h2>
-  <p class="voice-note">{{ (lang['voice_note']|default('The ISS\'s FM voice on {vfreq} MHz: only the stretches with someone talking, one after another, with the noise filtered out. Most ISS voice is a school contact or a crew member calling.'))|replace({'{vfreq}': '%.3f'|format(capture.voice.frequency|default(145.8))})|e }}</p>
-  <audio id="voice-audio" controls preload="metadata" src="/images/{{ capture.image_path }}-voice.m4a"
-         data-clean="/images/{{ capture.image_path }}-voice.m4a" data-raw="/images/{{ capture.image_path }}-voice-raw.m4a"></audio>
-  {% if capture.voice.raw %}
+  <p class="voice-note">{{ (rep ? lang['repeater_note']|default('Radio amateurs talking to each other through the ISS\'s cross-band repeater, heard on {vfreq} MHz: only the stretches with someone talking, with the noise filtered out.') : lang['voice_note']|default('The ISS\'s FM voice on {vfreq} MHz: only the stretches with someone talking, one after another, with the noise filtered out. Most ISS voice is a school contact or a crew member calling.'))|replace({'{vfreq}': '%.3f'|format(v.frequency|default(rep ? 437.8 : 145.8))})|e }}</p>
+  <audio class="voice-audio" controls preload="metadata" src="/images/{{ capture.image_path }}-{{ v.kind }}.m4a"
+         data-clean="/images/{{ capture.image_path }}-{{ v.kind }}.m4a" data-raw="/images/{{ capture.image_path }}-{{ v.kind }}-raw.m4a"></audio>
+  {% if v.raw %}
   <label class="voice-filter" title="{{ lang['voice_filter_hint']|default('Off: the same stretches as received, without the noise filter, to compare') }}">
-    <input type="checkbox" id="voice-filter" checked> {{ lang['voice_filter']|default('Noise filter') }}
+    <input type="checkbox" class="voice-filter-box" checked> {{ lang['voice_filter']|default('Noise filter') }}
   </label>
   {% endif %}
   <ol class="voice-segs">
-    {% for sg in capture.voice.segments %}
+    {% for sg in v.segments %}
     <li><button type="button" data-at="{{ sg.at }}" data-dur="{{ sg.dur }}"><i class="fas fa-play"></i> {{ sg.t|date('H:i:s') }}</button>
       <span class="voice-dur">{{ sg.dur|round }} s</span></li>
     {% endfor %}
   </ol>
 </section>
-{% endif %}
+{% endfor %}
 {% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower} %}
 
 <div class="cap-grid" data-viewer>
   {% for enhancement in capture.enhancements %}
     {% set key = enhancement|trim('-', side='left')|split('.')|slice(0, -1)|join('.') %}
-    {% set graph = key starts with 'polar' or key in ['spectrogram', 'spectrogram-full', 'spectrogram-channel', 'histogram', 'aprs-map', 'voice'] %}
+    {% set graph = key starts with 'polar' or key in ['spectrogram', 'spectrogram-full', 'spectrogram-channel', 'histogram', 'aprs-map', 'voice', 'repeater'] %}
     <a class="cap-card sat-{{ colour }}" href="/images/{{ capture.image_path }}{{ enhancement }}">
       <div class="cap-img{% if graph %} contain{% endif %}">
         <img src="{{ constant('Config\\Config::THUMB_PATH') }}/{{ capture.image_path }}{{ enhancement }}" alt="{{ key }}" loading="lazy">
@@ -139,5 +142,5 @@
 
 {% block js_includes %}
   <script src="{{ asset('/assets/js/viewer.js') }}"></script>
-  {% if capture.voice %}<script src="{{ asset('/assets/js/voice.js') }}"></script>{% endif %}
+  {% if capture.voices %}<script src="{{ asset('/assets/js/voice.js') }}"></script>{% endif %}
 {% endblock %}

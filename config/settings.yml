@@ -142,10 +142,13 @@ iss_aprs_frequency: 437.825
 # on a second RTL-SDR (the one the frequency's band uses: with sdr_2m: meteor, 145.800 goes to the
 # Meteors' dongle and antenna; Meteor passes come first). Only the stretches with someone talking
 # are kept, noise-filtered, playable on the pass's page; a pass with nothing heard keeps nothing.
-#   iss_voice_frequency - MHz: 145.800 (crew and school contacts, worldwide) or 437.800 (the
-#                         cross-band repeater's downlink, when it is on)
+#   iss_voice_frequency - MHz: 145.800 (crew and school contacts, worldwide)
+#   iss_repeater_frequency - MHz, the cross-band repeater's downlink (437.800: radio amateurs talking
+#                            through the ISS). It is taken from the ISS's own whole-band recording
+#                            (two RTL-SDRs), so it needs no extra dongle; 0 = not recorded
 iss_voice: false
 iss_voice_frequency: 145.800
+iss_repeater_frequency: 437.800
 # Other amateur satellites (docs/ham_sats.md), recorded like the ISS on the ISS's RTL-SDR: names
 # separated by spaces, each plain (every pass) or with an event's dates, NAME@YYYY-MM-DD..YYYY-MM-DD
 # (only those days). SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3,

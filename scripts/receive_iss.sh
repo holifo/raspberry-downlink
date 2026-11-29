@@ -181,7 +181,7 @@ iss_audio() {
     center=$((target - 264600))                          # the ISS frequency 264.6 kHz above centre
     timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$ISS_SSTV_GAIN" \
       -n $((2381400 * CAPTURE_TIME)) $dev_args $ppm_args $bias_args - 2>> "$LRPT_LOG" |
-      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$ISS_LIVE" 2>> "$LRPT_LOG"
+      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$ISS_LIVE" $REP_ARGS 2>> "$LRPT_LOG"
   else
     # rtl_fm prints "Tuned to" a frequency 252 kHz higher: it tunes the dongle to one side (a
     # quarter of its 1.008 MS/s) to keep the DC spike off the signal, and still listens on $mhz
@@ -211,10 +211,40 @@ if [ "$SAT_NAME" == "ISS" ] && [ "${ISS_VOICE:-false}" == "true" ]; then
   "$LRPT_HOME/scripts/iss_voice.sh" "$FILENAME_BASE" "$EPOCH_START" "$CAPTURE_TIME" "$SDR_INDEX" > /dev/null 2>> "$LRPT_LOG" &
   voice_pid=$!
 fi
+# The cross-band repeater (iss_repeater_frequency, 437.800: radio amateurs talking through the ISS)
+# needs no dongle of its own: the whole-band recording (WIDE) has it, and iq_fm.py demodulates it
+# into REP_RAW beside the pass's own frequency; repeater_clean keeps the talking, like iss_voice.sh.
+REP_RAW="$WORK_DIR/repeater.raw"
+REP_ARGS=""
+REC_START=$(date +%s)
+if [ "$SAT_NAME" == "ISS" ] && [ "${ISS_VOICE:-false}" == "true" ] && [ "$WIDE" == "true" ] &&
+   awk -v f="${ISS_REPEATER_FREQ:-0}" 'BEGIN { exit !(f > 0) }'; then
+  REP_ARGS="--extra $(awk -v f="$ISS_REPEATER_FREQ" 'BEGIN { printf "%.0f", f * 1e6 }'):$REP_RAW"
+  log "The ISS's cross-band repeater (${ISS_REPEATER_FREQ} MHz) is taken from the same recording" "INFO"
+fi
+repeater_clean() {
+  [ -s "$REP_RAW" ] || return 0
+  local n secs
+  read -r n secs < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$REP_RAW" 22050 "$REC_START" \
+                     "${IMAGE_FILE_BASE}-repeater" --freq "$ISS_REPEATER_FREQ" --sat ISS --label "ISS repeater" 2>> "$LRPT_LOG" | tail -1)
+  if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
+    [ -f "${IMAGE_FILE_BASE}-repeater.png" ] &&
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-repeater.png" "${IMAGE_THUMB_BASE}-repeater.png" >> "$LRPT_LOG" 2>&1
+    log "ISS repeater: ${n} stretch(es) of people talking, ${secs} s, noise-filtered and kept" "INFO"
+  else
+    log "ISS repeater: nobody talking through it in this pass" "INFO"
+  fi
+  rm -f "$REP_RAW"
+}
 voice_wait() {
   [ -n "$voice_pid" ] && wait "$voice_pid" 2>/dev/null
   voice_pid=""
-  [ -s "${IMAGE_FILE_BASE}-voice.json" ] && VOICE=1
+  repeater_clean
+  { [ -s "${IMAGE_FILE_BASE}-voice.json" ] || [ -s "${IMAGE_FILE_BASE}-repeater.json" ]; } && VOICE=1
+  VOICE_PNG=""
+  for v in voice repeater; do
+    [ -f "${IMAGE_FILE_BASE}-${v}.png" ] && { VOICE_PNG="${IMAGE_FILE_BASE}-${v}.png"; break; }
+  done
   return 0
 }
 
@@ -237,6 +267,7 @@ if [ "$mode" == "aprs" ]; then
   ( tail -n +1 -F --pid=$$ "$LIVE_CSV" 2>/dev/null | python3 -u "$IMAGE_PROC_DIR/aprs_pass.py" --follow 2>/dev/null |
       while IFS= read -r heard; do log "APRS heard $heard" "INFO"; done ) &
   iss_live_info APRS "$APRS_FREQ"
+  REC_START=$(date +%s)
   iss_audio "$APRS_FREQ" $ARATE | tee "$RAW" | \
     direwolf -c "$WORK_DIR/direwolf.conf" -r $ARATE -b 16 -n 1 -t 0 -a 0 -q hd -L "$LIVE_CSV" - \
     > "$WORK_DIR/direwolf.out" 2>&1
@@ -258,8 +289,8 @@ if [ "$mode" == "aprs" ]; then
       exit 0
     fi
     # the pass stays on the site with its voice, else its spectrogram
-    if [ "$VOICE" -eq 1 ] && [ -f "${IMAGE_FILE_BASE}-voice.png" ]; then
-      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+    if [ -n "$VOICE_PNG" ]; then
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
     else
       "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
     fi
@@ -299,6 +330,7 @@ if [ "$WIDE" == "true" ] && [ -f "$ISS_LIVE_INFO" ]; then     # the live panel e
     "$(sed -n 's/.*"start": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO")" >> "$LRPT_LOG" 2>&1 &
   live_sstv_pid=$!
 fi
+REC_START=$(date +%s)
 iss_audio "$SSTV_FREQ" $RATE > "$RAW"
 [ -n "$live_sstv_pid" ] && { kill "$live_sstv_pid" 2>/dev/null; wait "$live_sstv_pid" 2>/dev/null; live_sstv_pid=""; }
 voice_wait
@@ -326,8 +358,8 @@ if [ "$n" -eq 0 ]; then
     exit 0
   fi
   # the pass stays on the site with its voice, else its spectrogram
-  if [ "$VOICE" -eq 1 ] && [ -f "${IMAGE_FILE_BASE}-voice.png" ]; then
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+  if [ -n "$VOICE_PNG" ]; then
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
   else
     "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
   fi

@@ -1,5 +1,20 @@
 # Changelog
 
+## Raspberry-LRPT v1.54.0 (2026-11-29)
+
+- **The ISS's cross-band repeater, recorded from the same recording.** On a station with two
+  RTL-SDRs, the ISS's dongle already records the whole 70 cm band it sees. Now `iq_fm.py` also
+  demodulates the repeater's downlink from that recording, beside the pass's own APRS or SSTV,
+  with no extra dongle. That downlink (437.800 MHz, new setting `iss_repeater_frequency`, 0 = off)
+  is where radio amateurs talk to each other through the ISS.
+- **Kept only when people are talking**, with the same voice finding and noise filter as the ISS
+  voice on 145.800.
+- **On the pass's page:** a second player, "Talking through the ISS's repeater", with the same
+  stretch buttons and noise-filter switch. Only one player plays at a time.
+- Found on a real pass (29/11/2026, 18:07): a trace centred on 437.800 MHz, 25 kHz from the APRS
+  frequency. The Doppler shift is only ±10 kHz, so it wasn't APRS, and the APRS decoder didn't
+  hear it.
+
 ## Raspberry-LRPT v1.53.0 (2026-11-29)
 
 - **ISS voice, recorded and playable on the site.** New setting `iss_voice` (Admin > Settings,

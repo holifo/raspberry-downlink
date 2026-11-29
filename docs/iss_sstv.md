@@ -252,8 +252,19 @@ talking are kept, noise-filtered, and the pass's page gets a player.
   (voice, tones, carrier) and the cleaned voice's spectrogram; the Captures card says "voice". A
   pass with voice stays on the site even when nothing else was decoded, with the voice card as its
   picture; a pass without leaves no voice files.
+- **The cross-band repeater** (`iss_repeater_frequency`, 437.800 MHz): radio amateurs talking to
+  each other through the ISS (they transmit on 2 m, the ISS repeats them on 70 cm). It needs no
+  dongle of its own: with two RTL-SDRs the ISS's dongle records the whole 70 cm band it sees
+  (2.38 MHz wide, see [Whole-band spectrogram](#whole-band-spectrogram-two-rtl-sdrs)), and
+  `iq_fm.py --extra` demodulates 437.800 from that recording beside the pass's own APRS or SSTV
+  frequency (about 13 % more processing; within 40 kHz of the pass's frequency it is taken from an
+  already narrowed stage). The audio goes through the same voice finding and filtering, and the
+  pass's page gets a second box, "Talking through the ISS's repeater". On a whole-band spectrogram
+  the repeater is the drifting trace centred on 437.800, 25 kHz left of the APRS mark: the Doppler
+  shift is only about ±10 kHz, so a trace centred there is not APRS on 437.825.
 - **Files:** `<pass>-voice.m4a`, `-voice-raw.m4a` (unfiltered), `-voice.json` (the stretches) and
-  `-voice.png` in the images folder; deleting the capture deletes them too.
+  `-voice.png` in the images folder, and the same with `-repeater` for the repeater; deleting the
+  capture deletes them too.
 
 ## Settings
 
@@ -267,7 +278,8 @@ talking are kept, noise-filtered, and the pass's page gets a player.
 | `iss_aprs` | true | Between SSTV events (outside `iss_sstv_dates`), record the ISS's APRS digipeater |
 | `iss_aprs_frequency` | 437.825 | The ISS's APRS frequency (MHz): 437.825 (70 cm, since 2026) or 145.825 (2 m) |
 | `iss_voice` | false | Also record the ISS's FM voice on every ISS pass, on a second RTL-SDR (see [Voice](#voice)) |
-| `iss_voice_frequency` | 145.800 | The voice downlink (MHz): 145.800 (crew and school contacts) or 437.800 (the cross-band repeater) |
+| `iss_voice_frequency` | 145.800 | The voice downlink (MHz): 145.800 (crew and school contacts) |
+| `iss_repeater_frequency` | 437.800 | The cross-band repeater's downlink (MHz), taken from the whole-band recording; 0 = not recorded |
 | `iss_sdr_device` | "" | Which RTL-SDR records the ISS: empty = automatic (a second one if there is one), or an index, a serial or part of the model name |
 | `iss_bias_tee` | false | Bias tee on the ISS's own RTL-SDR (with a shared one the Meteor M2 3 setting is used) |
 

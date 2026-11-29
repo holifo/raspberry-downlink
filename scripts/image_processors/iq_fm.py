@@ -4,7 +4,8 @@
 #          dongle sees, keep spectra of it and of the ISS channel for the pass's spectrogram, and FM
 #          demodulate the ISS frequency on the way, like rtl_fm did.
 #
-#   rtl_sdr -s 2381400 -f <ISS MHz - 264.6 kHz> ... - | iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json] > audio
+#   rtl_sdr -s 2381400 -f <ISS MHz - 264.6 kHz> ... - | iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json]
+#                                                     [--extra HZ:AUDIO.raw]... > audio
 #
 # stdin   unsigned 8-bit I/Q from rtl_sdr at RATE (2 381 400 S/s = 108 x 22 050: the decimation
 #         steps are whole numbers, and the ISS frequency sits OFFSET (264.6 kHz = RATE / 9) above
@@ -20,6 +21,12 @@
 #         (PassesController::issliveAction): {t, wide: 512 dB values of the whole band, zoom: 256
 #         dB values of the ISS channel (+/-22 kHz around the ISS frequency), audio: dB of the FM
 #         audio 0-3 kHz (SSTV's tones), level: dB of the channel's peak over its median}
+#
+# --extra HZ:AUDIO.raw (v1.53.1) demodulates another FM channel of the same recording into its
+#         own file, like stdout (s16 mono, 22 050 Hz): the ISS's cross-band repeater (437.800 MHz,
+#         people talking) beside its APRS (437.825). Within +/-40 kHz of TARGET it is taken from the
+#         264.6 kHz stage (cheap: a mixer and the /6 filter); further away it gets its own chain
+#         from the full rate.
 #
 # Chain: mix down by OFFSET -> /9 (264.6 kHz) -> /6 (44.1 kHz, +/-22 kHz: the FM signal and
 # the ISS's +/-10 kHz Doppler on 70 cm) -> FM discriminator -> /2 -> DC removed -> 22 050 Hz.
@@ -82,11 +89,66 @@ def write_live(path, wide, zoom, audio):
     pass
 
 
+class Channel:
+  """Another FM channel of the recording (--extra): mixer, decimators and discriminator of its
+  own, written to a file. near: taken from the 264.6 kHz stage (within +/-40 kHz of the target)."""
+
+  def __init__(self, hz, path, center, target):
+    self.near = abs(hz - target) <= 40000
+    self.rate = RATE // 9 if self.near else RATE
+    self.shift = (hz - target) if self.near else (hz - center)
+    self.step = -2 * np.pi * self.shift / self.rate
+    self.phase = 0.0
+    self.table = None
+    self.d1 = None if self.near else Decimator(9, 0.5 / 9, k=4)
+    self.d2 = Decimator(6, 1.0 / 6 * 0.9, k=16)
+    self.d3 = Decimator(2, 0.5 * 0.85, k=20)
+    self.zi = np.zeros(1)
+    self.last = np.complex64(1)
+    self.out = open(path, 'wb')
+
+  def feed(self, x):
+    n = len(x)
+    if not n:
+      return
+    if self.table is None or len(self.table) < n:       # the mixer: a table, turned once per block
+      self.table = np.exp(1j * self.step * np.arange(max(n, BLOCK // 9 + 64))).astype(np.complex64)
+    y = x * (self.table[:n] * np.complex64(np.exp(1j * self.phase)))
+    self.phase = float((self.phase + self.step * n) % (2 * np.pi))
+    if self.d1 is not None:
+      y = self.d1(y)
+    y = self.d2(y)
+    if not len(y):
+      return
+    prev = np.concatenate(([self.last], y[:-1]))
+    self.last = y[-1]
+    fm = np.angle(y * np.conj(prev)).astype(np.float32) * ((1 << 14) / np.pi)
+    a, self.zi = signal.lfilter([1, -1], [1, -0.9995], self.d3(fm), zi=self.zi)
+    self.out.write(np.clip(a, -32767, 32767).astype('<i2').tobytes())
+
+
 def main():
-  if len(sys.argv) not in (4, 5):
-    sys.exit('usage: iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json]  (u8 I/Q on stdin, audio on stdout)')
-  out_file, center, target = sys.argv[1], float(sys.argv[2]), float(sys.argv[3])
-  live = sys.argv[4] if len(sys.argv) == 5 else None
+  args = sys.argv[1:]
+  extra = []
+  while '--extra' in args:
+    i = args.index('--extra')
+    extra.append(args[i + 1])
+    del args[i:i + 2]
+  if len(args) not in (3, 4):
+    sys.exit('usage: iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json] [--extra HZ:AUDIO.raw]...  (u8 I/Q on stdin, audio on stdout)')
+  out_file, center, target = args[0], float(args[1]), float(args[2])
+  live = args[3] if len(args) == 4 else None
+  channels = []
+  for e in extra:
+    hz, _, path = e.partition(':')
+    try:
+      hz = float(hz)
+    except ValueError:
+      continue
+    if abs(hz - center) < RATE * 0.45 and path:     # inside the band the dongle sees
+      channels.append(Channel(hz, path, center, target))
+    else:
+      print('iq_fm.py: {:.0f} Hz is outside the recorded band, not demodulated'.format(hz), file=sys.stderr)
   AN = 1024                                       # audio FFT (22.05 kHz) for the live panel
   zwin, awin = np.hanning(ZN).astype(np.float32), np.hanning(AN).astype(np.float32)
   zacc, aacc = np.zeros(ZN), np.zeros(AN // 2 + 1)    # live panel (once a second)
@@ -142,7 +204,10 @@ def main():
       acc[:], nacc = 0, 0
 
     # the ISS channel: FFTs with 50 % overlap, a row every 0.2 s (and the live panel's zoom)
-    y = d2(d1(x * mix[:n]))
+    y1 = d1(x * mix[:n])
+    y = d2(y1)
+    for ch in channels:
+      ch.feed(y1 if ch.near else x)
     zbuf = np.concatenate((zbuf, y))
     i = 0
     while i + ZN <= len(zbuf):
@@ -177,6 +242,8 @@ def main():
         except BrokenPipeError:            # the decoder ended early: keep the spectrogram going
           stdout = None
 
+  for ch in channels:
+    ch.out.close()
   if rows:
     extra = {'zt': np.array(ztimes), 'zoom': np.stack(zrows), 'zoom_rate': RATE // 54} if zrows else {}
     np.savez_compressed(out_file, t=np.array(times), fft=np.stack(rows), rate=RATE,

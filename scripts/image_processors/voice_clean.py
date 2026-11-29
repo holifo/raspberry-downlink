@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Find and clean up the voice in an FM recording of an ISS pass (iss_voice, scripts/iss_voice.sh).
 
-  voice_clean.py RAW RATE START OUT_BASE [--freq MHZ] [--sat NAME]
+  voice_clean.py RAW RATE START OUT_BASE [--freq MHZ] [--sat NAME] [--label TITLE]
 
 RAW is rtl_fm's audio (signed 16-bit mono at RATE Hz, 16000 recommended) and START the epoch
 of its first sample. Most of a pass is noise: the ISS's voice downlink is on only during a
@@ -245,7 +245,7 @@ def encode(wav_rate, y, out_m4a):
         os.unlink(wav)
 
 
-def card(out_png, rate, total_s, start, segs, kinds, cleaned, freq, sat):
+def card(out_png, rate, total_s, start, segs, kinds, cleaned, freq, sat, label=None):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -258,7 +258,8 @@ def card(out_png, rate, total_s, start, segs, kinds, cleaned, freq, sat):
                                       transform=fig.transFigure, facecolor=bg, edgecolor='#22344d',
                                       linewidth=1.2, zorder=-10))
     when = time.strftime('%d/%m/%Y %H:%M', time.localtime(start))
-    fig.text(0.04, 0.93, '{} voice · {:.3f} MHz FM'.format(sat, freq) if freq else '{} voice'.format(sat),
+    title = label or '{} voice'.format(sat)
+    fig.text(0.04, 0.93, '{} · {:.3f} MHz FM'.format(title, freq) if freq else title,
              color=text, fontsize=12, fontweight='bold')
     fig.text(0.96, 0.93, when, color=dim, fontsize=9, ha='right')
     # the pass: where a carrier was heard, voice in the satellite's colour
@@ -294,7 +295,7 @@ def card(out_png, rate, total_s, start, segs, kinds, cleaned, freq, sat):
 def main():
     args = sys.argv[1:]
     opts = {}
-    for k in ('--freq', '--sat'):
+    for k in ('--freq', '--sat', '--label'):
         if k in args:
             i = args.index(k)
             opts[k] = args[i + 1]
@@ -346,7 +347,7 @@ def main():
         json.dump(data, fh)
     os.replace(base + '.json.tmp', base + '.json')
     try:
-        card(base + '.png', rate, total, start, segs, kinds, clean, freq, sat)
+        card(base + '.png', rate, total, start, segs, kinds, clean, freq, sat, opts.get('--label'))
     except Exception as e:                       # the picture is a nice-to-have
         print('voice card not drawn: {}'.format(e), file=sys.stderr)
     print('{} {}'.format(len(info), voice_s))

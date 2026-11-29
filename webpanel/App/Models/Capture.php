@@ -39,7 +39,8 @@ class Capture extends \Lib\Model {
     $i = 0;
     while ($row = $result->fetchArray()) {
       # ISS voice (iss_voice.sh): the card says so
-      $row['voice'] = is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-voice.json');
+      $row['voice'] = is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-voice.json')
+                      || is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-repeater.json');
       $captures[$i] = $row;
       $i++;
     }
@@ -94,19 +95,22 @@ class Capture extends \Lib\Model {
                             'frequency' => $data['frequency'] ?? null);
       }
     }
-    # ISS voice (iss_voice.sh, voice_clean.py): the stretches with someone talking, noise-filtered
-    $data = @json_decode((string) @file_get_contents($prefix . 'voice.json'), true);
-    if (is_array($data) && !empty($data['segments'])) {
+    # ISS voice (iss_voice.sh, voice_clean.py): the stretches with someone talking, noise-filtered;
+    # 'voice' on 145.800 from its own dongle, 'repeater' (437.800, people talking through the ISS's
+    # cross-band repeater) from the whole-band recording
+    foreach (['voice', 'repeater'] as $kind) {
+      $data = @json_decode((string) @file_get_contents($prefix . $kind . '.json'), true);
+      if (!is_array($data) || empty($data['segments'])) { continue; }
       $segs = array();
       foreach (array_slice($data['segments'], 0, 200) as $sg) {
         $segs[] = array('t' => (int) round((float) ($sg['t'] ?? 0)), 'dur' => (float) ($sg['dur'] ?? 0),
                         'at' => (float) ($sg['at'] ?? 0));
       }
-      $this->voice = array('segments' => $segs,
-                           'voice_s' => (float) ($data['voice_s'] ?? 0),
-                           'frequency' => $data['frequency'] ?? null,
-                           'raw' => file_exists($prefix . 'voice-raw.m4a'));
-      if (file_exists($prefix . 'voice.png')) { $enhancements[] = '-voice.png'; }
+      $this->voices[] = array('kind' => $kind, 'segments' => $segs,
+                              'voice_s' => (float) ($data['voice_s'] ?? 0),
+                              'frequency' => $data['frequency'] ?? null,
+                              'raw' => file_exists($prefix . $kind . '-raw.m4a'));
+      if (file_exists($prefix . $kind . '.png')) { $enhancements[] = '-' . $kind . '.png'; }
     }
     $others = [];
     foreach (glob(addcslashes($prefix, '*?[') . '*.jpg') ?: [] as $file) {
@@ -147,7 +151,7 @@ class Capture extends \Lib\Model {
 
   public $sat_type = 0;
   public $aprs = [];
-  public $voice = [];
+  public $voices = [];
   public $img_count = 0;
 
   # get the image path for the specific capture

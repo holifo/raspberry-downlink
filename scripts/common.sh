@@ -56,6 +56,7 @@ ELEKTRO_L3_FREQ="1691.0000"
 ISS_FREQ="${ISS_SSTV_FREQ:-437.5500}"
 ISS_APRS_FREQ="${ISS_APRS_FREQ:-437.825}"   # ARISS APRS digipeater (packet, 1200 baud AFSK): iss_aprs_frequency
 ISS_VOICE_FREQ="${ISS_VOICE_FREQ:-145.800}"  # ISS FM voice downlink (iss_voice, scripts/iss_voice.sh)
+ISS_REPEATER_FREQ="${ISS_REPEATER_FREQ:-437.800}"  # its cross-band repeater, from the whole-band recording
 ISS_SDR_MARK="${LRPT_HOME}/tmp/iss-sdr"    # while the ISS records: "<index> <dedicated|shared>"
 
 # the RTL-SDR the ISS records with: prints "<index> <mode>", mode dedicated (its own dongle, records
