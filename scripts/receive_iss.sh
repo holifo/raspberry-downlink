@@ -63,9 +63,22 @@ forget_pass() {
   rm -f "${IMAGE_FILE_BASE}"-* "${IMAGE_THUMB_BASE}"-*
 }
 
-# which RTL-SDR (iss_sdr_device): its own dongle records alongside the Meteors; the Meteors' one
-# (a station with one RTL-SDR) is shared, and then Meteor passes come first
-read -r SDR_INDEX SDR_MODE <<< "$(iss_sdr)"
+# SSTV during an event, APRS the rest of the time (iss_aprs); another satellite: as ham_sats says
+mode=sstv
+if [ "$HAM" == "true" ]; then
+  mode=$HAM_MODE
+elif [ "${ISS_APRS}" == "true" ]; then
+  read -r ev_from ev_to <<< "${ISS_SSTV_DATES}"
+  pass_day=$(date -d "@$EPOCH_START" +%F)
+  if [ -z "$ev_from" ] || [[ "$pass_day" < "$ev_from" || "$pass_day" > "$ev_to" ]]; then mode=aprs; fi
+fi
+REC_FREQ=$SSTV_FREQ
+[ "$mode" == "aprs" ] && REC_FREQ=$APRS_FREQ
+
+# which RTL-SDR (iss_sdr_device; sdr_2m sends 2 m to the Meteors' one): the ISS's own dongle
+# records alongside the Meteors; the Meteors' one (a station with one RTL-SDR, or a 2 m pass with
+# sdr_2m: meteor) is shared, and then Meteor passes come first
+read -r SDR_INDEX SDR_MODE <<< "$(iss_sdr_for "$REC_FREQ")"
 if [ "$SDR_MODE" == "none" ]; then
   log "${LABEL} pass skipped: no RTL-SDR found (it records with rtl_fm)" "WARN"
   exit 0
@@ -95,10 +108,14 @@ if [ "$SDR_MODE" == "shared" ]; then
   fi
 fi
 
-band_scan_yield iss        # a band scan (Admin > Band scan) on the ISS's dongle stops
+# a band scan (Admin > Band scan) on this dongle stops
+if [ "$SDR_MODE" == "shared" ]; then band_scan_yield meteor; else band_scan_yield iss; fi
 WORK_DIR=$(work_dir "iss-${FILENAME_BASE}")
-trap 'cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$ISS_SDR_MARK"' EXIT
-echo "$SDR_INDEX $SDR_MODE" > "$ISS_SDR_MARK"     # receive_meteor.sh stops a shared recording only
+trap 'cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
+# receive_meteor.sh stops a shared recording only. One mark per recording: a 2 m pass on the
+# Meteors' dongle (sdr_2m) can run alongside a 70 cm one on the ISS's.
+MARK="${ISS_SDR_MARK}-$$"
+echo "$SDR_INDEX $SDR_MODE" > "$MARK"
 RAW="$WORK_DIR/pass.raw"
 
 # rtl_fm options: the chosen dongle with the ISS gain; a shared dongle keeps the Meteors' ppm and
@@ -128,6 +145,9 @@ fi
 # iss-live.json (the spectra, once a second) from iq_fm.py; both go when the script ends
 ISS_LIVE="${IMAGE_OUTPUT}/iss-live.json"
 ISS_LIVE_INFO="${IMAGE_OUTPUT}/iss-live-info.json"
+if [ "$WIDE" != "true" ]; then   # only the wide recording has the live panel: leave its files alone
+  ISS_LIVE="" ISS_LIVE_INFO=""
+fi
 iss_live_info() {     # MODE MHZ
   [ "$WIDE" == "true" ] || return 0
   python3 - "$1" "$2" "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$(date +%s)" "$CAPTURE_TIME" "$SAT_MAX_ELEVATION" \
@@ -148,8 +168,9 @@ PY
 }
 # live_sstv.sh's picture of an SSTV pass (iss-live-sstv.jpg/.json), for the same panel
 ISS_LIVE_SSTV="${IMAGE_OUTPUT}/iss-live-sstv.jpg ${IMAGE_OUTPUT}/iss-live-sstv.json"
+[ "$WIDE" == "true" ] || ISS_LIVE_SSTV=""
 live_sstv_pid=""
-trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$ISS_SDR_MARK" "$ISS_LIVE" "$ISS_LIVE_INFO" $ISS_LIVE_SSTV' EXIT
+trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO" $ISS_LIVE_SSTV' EXIT
 
 # iss_audio MHZ RATE: FM audio of the pass on stdout (signed 16-bit mono)
 iss_audio() {
@@ -181,19 +202,14 @@ iss_spectrogram() {
   log "Spectrogram of the whole band saved (with full-resolution pictures)" "INFO"
 }
 
-# SSTV during an event, APRS the rest of the time (iss_aprs); another satellite: as ham_sats says
-mode=sstv
-if [ "$HAM" == "true" ]; then
-  mode=$HAM_MODE
-elif [ "${ISS_APRS}" == "true" ]; then
-  read -r ev_from ev_to <<< "${ISS_SSTV_DATES}"
-  pass_day=$(date -d "@$EPOCH_START" +%F)
-  if [ -z "$ev_from" ] || [[ "$pass_day" < "$ev_from" || "$pass_day" > "$ev_to" ]]; then mode=aprs; fi
-fi
 if [ "$mode" == "aprs" ]; then
   LIVE_JSON="${IMAGE_OUTPUT}/aprs-live.json"
   LIVE_CSV="${IMAGE_OUTPUT}/aprs-live.csv"
-  trap 'pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$ISS_SDR_MARK" "$ISS_LIVE" "$ISS_LIVE_INFO"' EXIT
+  if [ -f "$LIVE_JSON" ] && pgrep -f "$ISS_RUNNING" | grep -vqx "$$"; then
+    # another APRS pass is live on the other dongle (sdr_2m): this one keeps its packets to itself
+    LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"
+  fi
+  trap 'pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK" "$ISS_LIVE" "$ISS_LIVE_INFO"' EXIT
   ARATE=22050
   printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
   rm -f "$LIVE_CSV"

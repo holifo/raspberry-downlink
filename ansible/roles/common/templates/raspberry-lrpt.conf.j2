@@ -64,6 +64,7 @@ ISS_SSTV_GAIN={{ iss_sstv_gain|default(40) }}
 ISS_APRS={{ 'true' if iss_aprs|default(true) else 'false' }}
 ISS_APRS_FREQ={{ '%.3f'|format(iss_aprs_frequency|default(437.825)|float) }}
 HAM_SATS={{ ham_sats|default('')|string|quote }}
+SDR_2M={{ sdr_2m|default('iss')|string|quote }}
 ISS_SDR_DEVICE={{ iss_sdr_device|default('')|string|quote }}
 ISS_BIAS_TEE={{ 'true' if iss_bias_tee|default(false) else 'false' }}
 DAILY_MAP={{ daily_map|lower }}

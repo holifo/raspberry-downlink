@@ -65,6 +65,13 @@ class Pass extends \Lib\Model {
     return is_array($sdr) && ($sdr['mode'] ?? '') === 'dedicated';
   }
 
+  # the 2 m satellites that record on the Meteors' dongle (sdr_2m: meteor): their passes compete
+  # with the Meteor passes even when the ISS has its own dongle
+  public static function onMeteorSdr() {
+    $sdr = @json_decode((string) @file_get_contents(\Config\Config::IMAGE_PATH . '/iss-sdr.json'), true);
+    return is_array($sdr) && is_array($sdr['on_meteor'] ?? null) ? array_values(array_filter($sdr['on_meteor'], 'is_string')) : [];
+  }
+
   public function getActiveList() {
     $today = time();
     $query = $this->db_conn->query("SELECT sat_name,

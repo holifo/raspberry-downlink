@@ -250,7 +250,8 @@ More in [ISS SSTV](iss_sstv.md).
 
 **Other amateur satellites** (`ham_sats`, none by default): ten satellites that send SSTV pictures
 (mostly 70 cm, Robot 36, during announced events) or carry an APRS digipeater (NO-44, SONATE-2)
-record the same way on the ISS's RTL-SDR, in pink on the site. `./scripts/ham_sat.sh list` shows
+record the same way on the ISS's RTL-SDR (the 2 m ones on the Meteors' dongle and antenna with
+`sdr_2m: meteor`), in pink on the site. `./scripts/ham_sat.sh list` shows
 them, `./scripts/ham_sat.sh NO-44` records every pass of one,
 `./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` an event's days, `--off NAME` stops one. More
 in [other amateur satellites](ham_sats.md).

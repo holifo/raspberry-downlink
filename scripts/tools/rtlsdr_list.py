@@ -106,7 +106,8 @@ def main():
         if idx is not None and devs[idx][2]:
             print(devs[idx][2])
         return 0
-    if sys.argv[1] == 'roles' and len(sys.argv) == 6:
+    if sys.argv[1] == 'roles' and len(sys.argv) in (6, 7):
+        # a 7th argument 'true': 2 m satellites record on the Meteors' dongle too (sdr_2m: meteor)
         import json
         meteor = resolve(sys.argv[3] or '0', devs)
         if meteor is None:
@@ -119,7 +120,8 @@ def main():
         for i, (m, p, s) in enumerate(devs):
             role = 'spare'
             if rx == 'rtlsdr' and i == meteor:
-                role = 'meteor+iss' if i == iss else 'meteor'
+                both = i == iss or (len(sys.argv) == 7 and sys.argv[6] == 'true')
+                role = 'meteor+iss' if both else 'meteor'
             elif i == iss:
                 role = 'iss'
             out.append({'index': i, 'maker': m, 'model': p, 'serial': s, 'role': role})

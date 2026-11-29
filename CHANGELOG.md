@@ -1,5 +1,20 @@
 # Changelog
 
+## Raspberry-LRPT v1.52.0 (2026-11-29)
+
+- **2 m satellites can use the Meteor antenna.** New setting `sdr_2m` (Admin > Settings,
+  "2 m satellites' RTL-SDR"):
+  - `iss` (the default): everything records on the ISS's RTL-SDR, as before.
+  - `meteor`: the 2 m satellites (SONATE-2, NO-44, and the ISS on 145.800 / 145.825 MHz) record
+    on the Meteors' RTL-SDR and antenna, while the 70 cm ones stay on the ISS's RTL-SDR, which can
+    then have a 70 cm antenna. This needs nothing on the Meteor dongle that filters out 2 m (a SAW
+    filter or a 137 MHz LNA).
+- The Meteors still come first on their dongle: a 2 m pass that overlaps a Meteor pass is not
+  scheduled, and a Meteor pass stops a 2 m recording that is still running. A 2 m pass and a
+  70 cm pass can now record at the same time, each on its own dongle; a Meteor pass stops only the
+  recording on its own dongle.
+- `scripts/ham_sat.sh` and the Live log's receiver card show which dongle each band uses.
+
 ## Raspberry-LRPT v1.51.0 (2026-11-29)
 
 - **Other amateur satellites, like the ISS.** The station can now record ten more satellites on

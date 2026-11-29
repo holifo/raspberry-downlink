@@ -216,7 +216,7 @@
         {% set colour = sat_colours[p.sat_name]|default('ham') %}
         {% set short = p.sat_name|replace({'METEOR-': ''}) %}
         {% set mins = ((p.pass_end - p.pass_start) / 60)|round %}
-        {% set own = iss_own_sdr and p.sat_name[:6] != 'METEOR' %}
+        {% set own = iss_own_sdr and p.sat_name[:6] != 'METEOR' and p.sat_name not in on_meteor_sdr|default([]) %}
         {% set conflict = (own ? prev_end_iss : prev_end) >= p.pass_start %}
         {% set az = p.pass_start_azimuth %}
         {% set why = (not p.id and p.fail_reason) ? fail_text[p.fail_reason]|default(p.fail_reason) : '' %}

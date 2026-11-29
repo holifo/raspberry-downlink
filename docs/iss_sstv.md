@@ -248,6 +248,12 @@ scheduled, run `./scripts/schedule.sh -x` afterwards.
   so a 70 cm event may only decode on high passes, unless you add a 70 cm antenna.
 - **Filtered LNA:** a 137 MHz LNA with a filter (such as the Nooelec SAWbird NOAA) on the dongle
   that records the ISS blocks both ISS bands. Give the ISS a dongle and antenna without it.
+- **Two antennas, one per band:** with `sdr_2m: meteor`, 2 m recordings (the ISS on 145.800 /
+  145.825, and the 2 m [amateur satellites](ham_sats.md)) use the Meteors' dongle and 137 MHz
+  antenna, shared with the Meteors (they come first), while 70 cm stays on the ISS's dongle, which
+  can then carry a 70 cm antenna. Each recording goes by its own frequency. When only one of the
+  ISS's frequencies is 2 m, its passes are scheduled as 70 cm ones, and a 2 m one that overlaps a
+  Meteor pass is cut short or stopped when the Meteor pass starts.
 
 - **Which frequency:** ARISS announces each event on [ariss.org](https://www.ariss.org/), the
   [ARISS SSTV gallery](https://ariss-usa.org/ARISS_SSTV/) and its social media. Set it with

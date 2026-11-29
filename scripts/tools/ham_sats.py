@@ -19,6 +19,7 @@ passes. An SSTV-only satellite listed plain records every pass and keeps those t
     ham_sats.py mode NAME EPOCH [SETTING]     sstv / aprs / skip for a pass starting at EPOCH
     ham_sats.py freq NAME MODE                the MHz of that mode
     ham_sats.py sstv_mode NAME                the SSTV mode it sends (for the log and the page)
+    ham_sats.py band NAME                     2m or 70cm (2 m satellites can use the Meteors' dongle, sdr_2m)
     ham_sats.py check SETTING                 "ok", else what is wrong (exit 1)
     ham_sats.py status [SETTING]              a readable summary
 
@@ -89,6 +90,12 @@ def mode(name, epoch, setting):
     return 'skip'
 
 
+def band(*mhz):
+    """'2m' when every frequency given (None ignored) is below 300 MHz, else '70cm'."""
+    f = [m for m in mhz if m]
+    return '2m' if f and all(m < 300 for m in f) else '70cm'
+
+
 def enabled(setting):
     seen = []
     for name, *_ in entries(setting):
@@ -142,6 +149,9 @@ def main(argv):
         if f is None:
             return 1
         print(f'{f:.3f}')
+    elif cmd == 'band' and args and args[0] in SATS:
+        _, sstv, _, aprs, *_ = SATS[args[0]]
+        print(band(sstv, aprs))
     elif cmd == 'mode' and len(args) >= 2 and args[0] in SATS:
         print(mode(args[0], args[1], args[2] if len(args) > 2 else env))
     elif cmd == 'check':

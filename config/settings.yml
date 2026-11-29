@@ -145,6 +145,11 @@ iss_aprs_frequency: 437.825
 # records SSTV on its event's days and APRS on its plain passes. scripts/ham_sat.sh sets them.
 ham_sats: ''
 iss_sdr_device: ""
+# Which RTL-SDR records the 2 m satellites (144-146 MHz: SONATE-2, NO-44, the ISS on 145.800 or
+# 145.825): iss = the ISS's dongle like the rest; meteor = the Meteors' dongle and antenna (a
+# 137 MHz antenna with no filter hears 2 m well), shared with the Meteors, which come first. The
+# 70 cm satellites always use the ISS's dongle.
+sdr_2m: iss
 iss_bias_tee: false
 
 # Daily map: every pass of a day projected onto one map of the region around the station,

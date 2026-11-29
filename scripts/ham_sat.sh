@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Other amateur satellites (besides the ISS) in one command: which are recorded, and when.
-# They record like the ISS, on the ISS's RTL-SDR (docs/ham_sats.md).
+# They record like the ISS: 70 cm on the ISS's RTL-SDR, 2 m on the one sdr_2m names (docs/ham_sats.md).
 #
 #   scripts/ham_sat.sh                          what is recorded now and next
 #   scripts/ham_sat.sh list                     every satellite this knows, with its frequencies
@@ -20,7 +20,14 @@ TOOL="$LRPT_HOME/scripts/tools/ham_sats.py"
 
 status() {
   python3 "$TOOL" status "$HAM_SATS"
-  [ -n "$HAM_SATS" ] && echo "They record on the ISS's RTL-SDR ($(iss_sdr | awk '{ print ($2 == "dedicated" ? "its own" : ($2 == "shared" ? "shared with the Meteors, which come first" : "none connected")) }'))."
+  if [ -n "$HAM_SATS" ]; then
+    echo "70 cm ones record on the ISS's RTL-SDR ($(iss_sdr | awk '{ print ($2 == "dedicated" ? "its own" : ($2 == "shared" ? "shared with the Meteors, which come first" : "none connected")) }'))."
+    if [ "${SDR_2M:-iss}" == "meteor" ]; then
+      echo "2 m ones (sdr_2m: meteor) on the Meteors' RTL-SDR and antenna; Meteor passes come first."
+    else
+      echo "2 m ones too (sdr_2m: iss; set it to meteor to use the Meteors' 2 m-capable antenna)."
+    fi
+  fi
   echo "Events are announced on community.libre.space and AMSAT's news (ans)."
 }
 

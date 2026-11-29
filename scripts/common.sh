@@ -66,6 +66,31 @@ iss_sdr() {
     echo "- none"
 }
 
+# iss_sdr_for MHZ: the RTL-SDR for a recording on MHZ (receive_iss.sh), like iss_sdr. With
+# sdr_2m: meteor a 2 m frequency (under 300 MHz) goes to the Meteors' RTL-SDR and antenna,
+# shared with them (Meteor passes come first); everything else to the ISS's dongle.
+is_2m() { awk -v f="$1" 'BEGIN { exit !(f > 0 && f < 300) }'; }
+iss_sdr_for() {
+  if [ "${SDR_2M:-iss}" == "meteor" ] && [ "${RECEIVER_TYPE:-rtlsdr}" == "rtlsdr" ] && is_2m "$1"; then
+    local meteor=0
+    [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
+    python3 "$LRPT_HOME/scripts/tools/rtlsdr_list.py" pick "$meteor" "$meteor" rtlsdr 2>> "${LRPT_LOG:-/dev/null}" ||
+      echo "- none"
+  else
+    iss_sdr
+  fi
+}
+# on_meteor_sdr NAME: true when NAME's passes record on the Meteors' RTL-SDR (sdr_2m: meteor and a
+# 2 m satellite; the ISS when both its SSTV and, with iss_aprs, its APRS frequency are 2 m)
+on_meteor_sdr() {
+  [ "${SDR_2M:-iss}" == "meteor" ] && [ "${RECEIVER_TYPE:-rtlsdr}" == "rtlsdr" ] || return 1
+  if [ "$1" == "ISS" ]; then
+    is_2m "$ISS_FREQ" && { [ "${ISS_APRS:-false}" != "true" ] || is_2m "$ISS_APRS_FREQ"; }
+  else
+    [ "$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" band "$1" 2>/dev/null)" == "2m" ]
+  fi
+}
+
 # sdr_roles: JSON list of the RTL-SDRs with each one's role (meteor, iss, meteor+iss, spare), as
 # schedule.sh saves it for the Live log ($IMAGE_OUTPUT/sdr.json); the other amateur satellites
 # (ham_sats) record on the ISS's dongle, so they give it its role too
@@ -73,7 +98,9 @@ sdr_roles() {
   local meteor=0
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
   python3 "$LRPT_HOME/scripts/tools/rtlsdr_list.py" roles "${ISS_SDR_DEVICE:-}" "$meteor" \
-    "${RECEIVER_TYPE:-rtlsdr}" "$( { [ "${ISS_SSTV:-false}" == "true" ] || [ -n "${HAM_SATS:-}" ]; } && echo true || echo false)"
+    "${RECEIVER_TYPE:-rtlsdr}" "$( { [ "${ISS_SSTV:-false}" == "true" ] || [ -n "${HAM_SATS:-}" ]; } && echo true || echo false)" \
+    "$(m2=false; for n in $([ "${ISS_SSTV:-false}" == "true" ] && echo ISS) $(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" enabled "${HAM_SATS:-}" 2>/dev/null); do
+         on_meteor_sdr "$n" && { m2=true; break; }; done; echo $m2)"
 }
 
 # the pass's start time: set once, by the script that starts the pass (receive_meteor.sh,

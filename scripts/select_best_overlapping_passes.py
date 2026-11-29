@@ -6,8 +6,8 @@ import os
 import sys
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4):
-        print("Usage: {} <database_path> <prefer_meteor: true|false> [iss_own_sdr: true|false]".format(sys.argv[0]))
+    if len(sys.argv) not in (3, 4, 5):
+        print("Usage: {} <database_path> <prefer_meteor: true|false> [iss_own_sdr: true|false [ON_METEOR_SDR]]".format(sys.argv[0]))
         sys.exit(1)
 
     database_path = os.path.expanduser(sys.argv[1])
@@ -19,11 +19,14 @@ if __name__ == "__main__":
     passes = cursor.fetchall()
     # the ISS on its own RTL-SDR (iss_sdr_device) records alongside the Meteors, and so do the
     # other amateur satellites (ham_sats), which use the ISS's dongle: then the Meteors are
-    # compared among themselves and the ISS's dongle's satellites among themselves; with one
-    # RTL-SDR all of them compete for it
-    own_sdr = len(sys.argv) == 4 and sys.argv[3].lower() == "true"
+    # compared among themselves and the ISS's dongle's satellites among themselves; with one RTL-SDR all of them compete for it. ON_METEOR_SDR
+    # (comma-separated names) are satellites that record on the Meteors' dongle anyway (sdr_2m:
+    # meteor, the 2 m ones): they go with the Meteors
+    own_sdr = len(sys.argv) >= 4 and sys.argv[3].lower() == "true"
+    on_meteor = set(n for n in (sys.argv[4] if len(sys.argv) == 5 else "").split(",") if n)
     if own_sdr:
-        groups = [[p for p in passes if "METEOR" in p[0]], [p for p in passes if "METEOR" not in p[0]]]
+        mine = lambda p: "METEOR" in p[0] or p[0] in on_meteor
+        groups = [[p for p in passes if mine(p)], [p for p in passes if not mine(p)]]
     else:
         groups = [passes]
 

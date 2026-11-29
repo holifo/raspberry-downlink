@@ -219,7 +219,13 @@ fi
 sdr_roles > "${IMAGE_OUTPUT}/sdr.json.tmp" 2>/dev/null && mv "${IMAGE_OUTPUT}/sdr.json.tmp" "${IMAGE_OUTPUT}/sdr.json"
 if [ "$ISS_SSTV" == "true" ] || [ -n "$ham_names" ]; then     # the other amateur satellites use the ISS's dongle
   read -r iss_idx iss_mode <<< "$(iss_sdr)"
-  printf '{"index": "%s", "mode": "%s", "made": %s}\n' "$iss_idx" "$iss_mode" "$(date +%s)" > "${IMAGE_OUTPUT}/iss-sdr.json" 2>/dev/null
+  # the 2 m satellites that record on the Meteors' dongle (sdr_2m: meteor), for the conflict marks
+  m_list=""
+  for n in $([ "$ISS_SSTV" == "true" ] && echo ISS) $ham_names; do
+    on_meteor_sdr "$n" && m_list="$m_list${m_list:+, }\"$n\""
+  done
+  printf '{"index": "%s", "mode": "%s", "on_meteor": [%s], "made": %s}\n' "$iss_idx" "$iss_mode" "$m_list" "$(date +%s)" \
+    > "${IMAGE_OUTPUT}/iss-sdr.json" 2>/dev/null
 fi
 
 # section to remove all existing scheduled jobs/captures and clear
@@ -273,39 +279,44 @@ if [ "$METEOR_M2_4_SCHEDULE" == "true" ]; then
   $LRPT_HOME/scripts/schedule_captures.sh "METEOR-M2 4" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
 fi
 iss_own_sdr=false
+on_meteor=""         # satellites whose passes record on the Meteors' dongle (sdr_2m: meteor, 2 m)
+meteor_sdr_ok=false
+read -r _ m_mode <<< "$(SDR_2M=meteor iss_sdr_for 145.8)"
+[ "$m_mode" == "shared" ] && meteor_sdr_ok=true
+# sat_sdr NAME LABEL: says where NAME records; false when it has no RTL-SDR to record on
+sat_sdr() {
+  if on_meteor_sdr "$1"; then
+    [ "$meteor_sdr_ok" == "true" ] || { log "$2 is set to record on the Meteors' RTL-SDR (sdr_2m: meteor) and it isn't connected - not scheduled" "WARN"; return 1; }
+    on_meteor="$on_meteor,$1"
+    log "Scheduling $2 captures on the Meteors' RTL-SDR and antenna (2 m; Meteor passes come first)..." "INFO"
+  elif [ "$iss_mode" == "none" ]; then
+    log "$2 records with an RTL-SDR (rtl_fm) and none is connected - not scheduled" "WARN"
+    return 1
+  elif [ "$iss_mode" == "dedicated" ]; then
+    iss_own_sdr=true
+    log "Scheduling $2 captures on RTL-SDR #${iss_idx} (its own: alongside the Meteor passes)..." "INFO"
+  else
+    log "Scheduling $2 captures on the Meteors' RTL-SDR (Meteor passes come first)..." "INFO"
+  fi
+}
 if [ "$ISS_SSTV" == "true" ]; then
-  if [ "$iss_mode" == "none" ]; then
-    log "The ISS records with an RTL-SDR (rtl_fm) and none is connected - not scheduling ISS passes" "WARN"
-  elif [ -s "$ISS_TLE" ]; then
-    if [ "$iss_mode" == "dedicated" ]; then
-      iss_own_sdr=true
-      log "Scheduling ISS captures on RTL-SDR #${iss_idx} (its own: alongside the Meteor passes)..." "INFO"
-    else
-      log "Scheduling ISS captures on the Meteors' RTL-SDR (Meteor passes come first)..." "INFO"
-    fi
-    $LRPT_HOME/scripts/schedule_captures.sh "ISS" "receive_iss.sh" $ISS_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
-  else
+  if [ ! -s "$ISS_TLE" ]; then
     log "No ISS orbit yet - ISS passes not scheduled" "WARN"
+  elif sat_sdr ISS ISS; then
+    $LRPT_HOME/scripts/schedule_captures.sh "ISS" "receive_iss.sh" $ISS_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
   fi
 fi
-if [ -n "$ham_names" ]; then
-  if [ "$iss_mode" == "none" ]; then
-    log "The other amateur satellites record with an RTL-SDR and none is connected - not scheduling them" "WARN"
-  else
-    [ "$iss_mode" == "dedicated" ] && iss_own_sdr=true
-    for n in $ham_names; do
-      grep -qx "$n" "$HAM_TLE" 2>/dev/null || continue
-      log "Scheduling ${n} captures (on the ISS's RTL-SDR)..." "INFO"
-      $LRPT_HOME/scripts/schedule_captures.sh "$n" "receive_iss.sh" $HAM_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
-    done
-  fi
-fi
+for n in $ham_names; do
+  grep -qx "$n" "$HAM_TLE" 2>/dev/null || continue
+  sat_sdr "$n" "$n" || continue
+  $LRPT_HOME/scripts/schedule_captures.sh "$n" "receive_iss.sh" $HAM_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
+done
 log "Done scheduling jobs!" "INFO"
 
 # Check if the variable is set and true
 if [ "$SELECT_BEST_OVERLAPPING_PASSES" == true ]; then
     log "Program automatically selected the best pass!" "INFO"
-    $LRPT_HOME/scripts/select_best_overlapping_passes.py $DB_FILE true $iss_own_sdr
+    $LRPT_HOME/scripts/select_best_overlapping_passes.py $DB_FILE true $iss_own_sdr "${on_meteor#,}"
 else
     log "You should manually remove overlapping passes." "INFO"
 fi

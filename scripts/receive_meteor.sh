@@ -184,11 +184,18 @@ polar_direction=0
 # stopped (its pictures so far are still decoded by receive_iss.sh); one on its own dongle
 # (iss_sdr_device, a second RTL-SDR) keeps recording
 band_scan_yield meteor     # a band scan (Admin > Band scan) on the Meteors' dongle stops
-if pgrep -f "$ISS_RUNNING" >/dev/null 2>&1 && ! grep -q ' dedicated$' "$ISS_SDR_MARK" 2>/dev/null; then
-  log "Stopping the ISS recording: the Meteor pass has priority" "WARN"
-  pkill -f "rtl_fm -f [0-9.]+M -M fm" 2>/dev/null        # the ISS or another amateur satellite (ham_sats)
-  for _ in 1 2 3 4 5 6; do pgrep -f "rtl_fm -f [0-9.]+M -M fm" >/dev/null || break; sleep 0.5; done
-  sleep 1                                  # let the USB device go
+# Each recording leaves a mark "<index> <dedicated|shared>" (tmp/iss-sdr-<pid>); only the shared
+# ones (on this dongle) stop, so a 70 cm pass on the ISS's own dongle goes on while a 2 m one on
+# this dongle (sdr_2m: meteor) stops.
+if pgrep -f "$ISS_RUNNING" >/dev/null 2>&1; then
+  for mark in "$ISS_SDR_MARK" "$ISS_SDR_MARK"-*; do
+    [ -f "$mark" ] && read -r idx how < "$mark" || continue
+    [ "$how" == "shared" ] || continue
+    log "Stopping the ISS / amateur satellite recording on RTL-SDR #${idx}: the Meteor pass has priority" "WARN"
+    pkill -f "rtl_fm -f [0-9.]+M -M fm .*-d ${idx} " 2>/dev/null
+    for _ in 1 2 3 4 5 6; do pgrep -f "rtl_fm -f [0-9.]+M -M fm .*-d ${idx} " >/dev/null || break; sleep 0.5; done
+    sleep 1                                # let the USB device go
+  done
 fi
 
 # SDRplay: make sure SatDump finds the receiver (restarts SDRplay's service when it lost it)
