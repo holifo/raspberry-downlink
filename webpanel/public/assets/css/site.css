@@ -301,22 +301,6 @@ a.cap-card.sat-ham:hover { border-color: var(--ham); }
 .q-poor { color: #c0392b; }
 
 /* ---- Captures (v1.57.0): Weather / Amateur tabs, the overview, results and empty passes ---- */
-.cap-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
-.cap-cat { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center;
-  column-gap: 12px; padding: 10px 14px; border: 1px solid var(--pl-line); border-radius: 10px; color: inherit;
-  background: var(--pl-card); position: relative; overflow: hidden; transition: border-color .15s, background .15s; }
-.cap-cat:hover { color: inherit; text-decoration: none; background: var(--pl-hover); }
-.cap-cat > i { grid-row: 1 / 3; font-size: 1.35rem; color: var(--pl-faint); width: 1.6rem; text-align: center; }
-.cap-cat .cc-name { font-weight: 700; font-size: 1rem; }
-.cap-cat .cc-sub { grid-column: 2; font-size: .78rem; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cap-cat .cc-n { grid-column: 3; grid-row: 1 / 3; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pl-dim); }
-.cap-cat::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; }
-.cap-cat.cat-weather.is-on::after { background: linear-gradient(90deg, var(--m23), var(--m24)); }
-.cap-cat.cat-amateur.is-on::after { background: linear-gradient(90deg, var(--iss), var(--ham)); }
-.cap-cat.cat-weather.is-on > i { color: var(--m23); }
-.cap-cat.cat-amateur.is-on > i { color: var(--iss); }
-.cap-cat.is-on { border-color: var(--pl-low); }
-.cap-cat.is-on .cc-n { color: inherit; }
 
 .cap-ov { margin: 0 0 14px; padding: 12px 14px 10px; border: 1px solid var(--pl-line); border-radius: 12px; background: var(--pl-card); }
 .ov-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -389,8 +373,6 @@ a.cap-card.sat-ham:hover { border-color: var(--ham); }
 
 @media (max-width: 767.98px) {
   .ov-kpis, .cat-amateur .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cap-cat { padding: 8px 10px; column-gap: 8px; }
-  .cap-cat .cc-sub { font-size: .7rem; }
   .ov-plot svg { height: 110px; }
   .ov-y { height: 98px; }
 }

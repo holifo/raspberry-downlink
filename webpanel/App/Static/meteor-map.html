@@ -172,6 +172,13 @@
       SATS.push({ name: LIVE, short: LIVE, id: parseInt(tl[at + 1].substr(2, 5), 10), color: '#f472b6', alt: 500 });
     }
   }
+  // ?cat=weather|amateur (the Satellites tab, Lib\Cat): only the Meteors, or only the ISS and
+  // the other amateur satellites. Opened on its own the map shows them all.
+  var CAT = (new URLSearchParams(window.location.search).get('cat') || '').trim();
+  if (!LIVE && (CAT === 'weather' || CAT === 'amateur')) {
+    var half = SATS.filter(function (s) { return /^METEOR/.test(s.name) === (CAT === 'weather'); });
+    if (half.length) { SATS = half; }
+  }
   if (LIVE) {
     var one = SATS.filter(function (s) { return s.name === LIVE; });
     if (one.length) { SATS = one; } else { LIVE = ''; }

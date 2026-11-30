@@ -13,6 +13,12 @@ Tapping a pass opens it on the Satellites tab. Dark and light mode follow the de
 
 ![Passes, light](assets/screenshots/passes-light.jpg)
 
+The bar under the menu switches the whole site between the **weather** satellites (the Meteors)
+and the **amateur** ones (the ISS and the other amateur satellites, when the station records them):
+Passes, Captures, Satellites and About then show only that half. The choice is remembered.
+
+![Passes, amateur satellites](assets/screenshots/passes-amateur.jpg)
+
 Today is open; the other days are folded to one line with their passes per satellite and the best
 elevation. Times are local, as the note above the list says.
 
@@ -79,6 +85,10 @@ packets as received; while a pass is recorded, the stations also show up live on
 Captures grouped by day:
 
 ![Captures](assets/screenshots/captures.jpg)
+
+The amateur half: a month's overview of the ISS and other amateur satellite passes, then the passes by day.
+
+![Captures, amateur satellites](assets/screenshots/captures-amateur.jpg)
 
 One capture: the pass details, a download link for its recording, every image SatDump made, the
 spectrogram, the elevation/azimuth graph and the sky track.

@@ -1,5 +1,34 @@
 # Changelog
 
+## Raspberry-Downlink v2.0.0 (2026-11-30)
+
+### Added
+
+- **Weather / Amateur for the whole site.** A bar under the menu switches between the weather
+  satellites (the Meteors) and the amateur extras (the ISS and the other amateur satellites).
+  Passes, Captures, Satellites and About then show only that half: its passes, next-pass card and
+  live panel, its captures, its satellites on the map with their details, and its About tab. The
+  choice is remembered in the browser; `?cat=weather` or `?cat=amateur` on any page picks one. The
+  bar shows once the station records an amateur satellite (or has amateur captures); a weather-only
+  station looks as before. The Daily map belongs to the weather half.
+
+### Changed
+
+- **No links to the old names any more.** The update moves what is still under an old name, as
+  before, and at the end removes the links that v1.58.0 and v1.59.0 left: `~/raspberry-lrpt`,
+  `~/.raspberry-lrpt.conf` and `/var/log/raspberry-lrpt`. Passes still scheduled with the old
+  folder are scheduled again first, and cron lines that still name it are rewritten. Use
+  `~/raspberry-downlink` from now on.
+- The Captures page's own Weather / Amateur tabs are gone: the bar under the menu does it.
+
+### Removed
+
+- `scripts/iss_sstv.sh` (use `scripts/switch.sh iss on|off`) and the unused
+  `scripts/image_processors/histogram.sh`.
+
+Update as usual: `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh` (a station still
+on a version before v1.58.0: `cd ~/raspberry-lrpt` the first time).
+
 ## Raspberry-Downlink v1.59.1 (2026-11-30)
 
 ### Changed

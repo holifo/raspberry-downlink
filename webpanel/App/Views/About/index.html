@@ -40,8 +40,9 @@
 
 <nav class="subnav ab-tabs" role="tablist">
   <a href="#station" data-pane="station" role="tab"><i class="fas fa-satellite-dish"></i> {{ lang['about_jump_station']|default('Station') }}</a>
-  <a href="#meteor" data-pane="meteor" role="tab"><span class="sat-dot m23"></span> Meteor-M</a>
-  {% if iss %}<a href="#iss" data-pane="iss" role="tab"><span class="sat-dot iss"></span> ISS</a>{% endif %}
+  {# one satellite tab: the half of the site shown (Lib\Cat) #}
+  {% if cat != 'amateur' %}<a href="#meteor" data-pane="meteor" role="tab"><span class="sat-dot m23"></span> Meteor-M</a>{% endif %}
+  {% if iss and cat == 'amateur' %}<a href="#iss" data-pane="iss" role="tab"><span class="sat-dot iss"></span> ISS</a>{% endif %}
   {% if changes %}<a href="#changes" data-pane="changes" role="tab"><i class="fas fa-history"></i> {{ lang['about_changes']|default('Changes') }}</a>{% endif %}
   <a href="#sources" data-pane="sources" role="tab"><i class="fas fa-book"></i> {{ lang['mi_sources']|default('Sources') }}</a>
 </nav>
@@ -102,6 +103,7 @@
 </div>
 </section>
 
+{% if cat != 'amateur' %}
 <section class="ab-pane" id="pane-meteor" data-tab="meteor" role="tabpanel">
 <h2 class="mi-h mi-h1">{{ lang['mi_title']|default('The Meteor-M series') }}</h2>
 <p class="mi-intro">{{ lang['mi_intro']|default("Russia's polar-orbiting weather satellites, built by VNIIEM for Roshydromet and Roscosmos. Each flies a sun-synchronous orbit about 820 km up and sends its MSU-MR images down on 137.9 MHz as LRPT, which this station receives.") }}</p>
@@ -190,9 +192,10 @@
 </div>
 
 </section>
+{% endif %}
 
 {# ---- extra: the ISS (iss_sstv) ---- #}
-{% if iss %}
+{% if iss and cat == 'amateur' %}
 <section class="ab-pane" id="pane-iss" data-tab="iss" role="tabpanel">
 {% set df = constant('Config\\Config::PASSES_DATE_FORMAT') %}
 <h2 class="mi-h mi-h1">{{ lang['iss_h']|default('Extra: the International Space Station') }}</h2>

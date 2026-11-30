@@ -51,7 +51,7 @@ done
 # v1.59.0: the settings file is ~/.raspberry-downlink.conf and its variables DOWNLINK_HOME and
 # DOWNLINK_LOG (were ~/.raspberry-lrpt.conf, LRPT_HOME, LRPT_LOG). Moved and renamed here, before
 # anything else, so a capture that starts during this install still finds its settings; the old
-# name stays as a link. Step 4 then writes the file afresh.
+# name is a link only until step 7 has rescheduled the passes (v2.0.0). Step 4 writes the file afresh.
 if [ -f "$HOME/.raspberry-lrpt.conf" ] && [ ! -L "$HOME/.raspberry-lrpt.conf" ] && [ ! -e "$HOME/.raspberry-downlink.conf" ]; then
   sed -e 's/LRPT_HOME/DOWNLINK_HOME/g; s/LRPT_LOG/DOWNLINK_LOG/g' "$HOME/.raspberry-lrpt.conf" > "$HOME/.raspberry-downlink.conf" &&
     chmod 600 "$HOME/.raspberry-downlink.conf" && rm -f "$HOME/.raspberry-lrpt.conf" &&
@@ -59,16 +59,16 @@ if [ -f "$HOME/.raspberry-lrpt.conf" ] && [ ! -L "$HOME/.raspberry-lrpt.conf" ] 
     echo " ${GREEN}✓ Settings file: now ~/.raspberry-downlink.conf${RESET}"
 fi
 
-# v1.58.0: the folder is ~/raspberry-downlink. A clone still in ~/raspberry-lrpt is moved there once
-# and the old name is left as a link to it, so passes already scheduled with the old path, old
-# commands and bookmarks keep working. The install then goes on from the new folder.
+# v1.58.0: the folder is ~/raspberry-downlink. A clone still in ~/raspberry-lrpt is moved there once.
+# The old name is a link only while this install runs (passes scheduled with the old path may start
+# meanwhile); step 7 reschedules them and removes it (v2.0.0). The install goes on from the new folder.
 if [ ! -L "$OLD_REPO" ] && [ -d "$OLD_REPO/.git" ] && [ ! -e "$REPO" ]; then
   if [ -e /tmp/rd1-install.lock ] && ! flock -n /tmp/rd1-install.lock true 2>/dev/null; then
     die "Another install is already running"
   fi
   mv "$OLD_REPO" "$REPO" || die "Could not move $OLD_REPO to $REPO"
-  ln -s raspberry-downlink "$OLD_REPO" || warn "Could not leave a link at $OLD_REPO"
-  echo " ${GREEN}✓ The folder is now ~/raspberry-downlink${RESET} (~/raspberry-lrpt still leads there)"
+  ln -s raspberry-downlink "$OLD_REPO" 2>/dev/null   # until step 7
+  echo " ${GREEN}✓ The folder is now ~/raspberry-downlink${RESET}"
   cd "$REPO" && exec "$REPO/install_and_upgrade.sh" "${ARGS[@]}"
 fi
 [ -d "$REPO/.git" ] || die "The repository must be cloned to ~/raspberry-downlink"
@@ -252,6 +252,27 @@ sched_opt=""
 grep -q '^1 57166' "$DOWNLINK_HOME/tmp/orbit.tle" 2>/dev/null && grep -q '^1 59051' "$DOWNLINK_HOME/tmp/orbit.tle" &&
   grep -q '^1 59051' "$DOWNLINK_HOME/tmp/weather.txt" 2>/dev/null || sched_opt="-t"
 if ./scripts/schedule.sh $sched_opt; then ok "Passes scheduled"; else warn "The scheduler reported a problem - see $DOWNLINK_LOG"; fi
+# v2.0.0: no links to the old names (~/raspberry-lrpt, ~/.raspberry-lrpt.conf, /var/log/raspberry-lrpt).
+# Passes still scheduled with the old path are scheduled again first, and old cron lines rewritten.
+old_jobs=false
+for j in $(atq 2>/dev/null | awk '{print $1}'); do at -c "$j" 2>/dev/null | grep -q 'raspberry-lrpt/' && old_jobs=true && break; done
+if $old_jobs; then
+  ./scripts/schedule.sh -x >/dev/null 2>&1 && ok "Passes scheduled again with the new folder" || warn "Could not reschedule the passes - run ./scripts/schedule.sh -x"
+fi
+cron_now=$(crontab -l 2>/dev/null)
+if grep -q 'raspberry-lrpt/' <<<"$cron_now"; then
+  sed 's#raspberry-lrpt/#raspberry-downlink/#g' <<<"$cron_now" | crontab - && ok "Cron jobs point to the new folder"
+fi
+removed=""
+still_old=false
+for j in $(atq 2>/dev/null | awk '{print $1}'); do at -c "$j" 2>/dev/null | grep -q 'raspberry-lrpt/' && still_old=true && break; done
+if [ -L "$OLD_REPO" ]; then
+  if $still_old; then warn "~/raspberry-lrpt kept: passes are still scheduled with it (run ./scripts/schedule.sh -x, then remove it)"
+  else rm -f "$OLD_REPO" && removed+=" ~/raspberry-lrpt"; fi
+fi
+[ -L "$HOME/.raspberry-lrpt.conf" ] && rm -f "$HOME/.raspberry-lrpt.conf" && removed+=" ~/.raspberry-lrpt.conf"
+[ -L /var/log/raspberry-lrpt ] && sudo rm -f /var/log/raspberry-lrpt && removed+=" /var/log/raspberry-lrpt"
+[ -n "$removed" ] && ok "Old names removed:$removed"
 # the About page's update status (git fetch only; daily from cron too)
 ./scripts/update_check.sh >/dev/null 2>&1 || true
 

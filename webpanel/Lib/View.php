@@ -27,6 +27,10 @@ class View {
       $twig->addGlobal('downlink_update', Update::status());
       # the project's public repository (code, issues, releases), linked from the footer and About
       $twig->addGlobal('downlink_repo', 'https://github.com/holifo/raspberry-downlink');
+      # the half of the site shown (Lib\Cat): weather (the Meteors) or amateur (ISS and others)
+      $twig->addGlobal('cat', Cat::current());
+      $twig->addGlobal('cat_on', Cat::amateurOn());
+      $twig->addFunction(new \Twig\TwigFunction('cat_url', function ($c) { return Cat::url($c); }));
       # weekday(ts) / weekday(ts, 'EEEE'): the weekday name in the page's language
       $twig->addFilter(new \Twig\TwigFilter('weekday', function ($ts, $pattern = 'EEE') {
         if (class_exists('IntlDateFormatter')) {

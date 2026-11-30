@@ -568,5 +568,6 @@ return array(
   "empties_weather" => "Überflüge ohne Bilder: ihre Spektrogramme zeigen warum",
   "empties_amateur" => "Überflüge ohne Dekodierung: ihre Spektrogramme",
   "meteor_nothing" => "Dieser Überflug ergab keine Bilder. Das Spektrogramm zeigt, was der Empfänger hörte, und die Himmelsbahn, wo der Satellit war.",
+  "cat_bar" => "Angezeigte Satelliten",
 );
 ?>

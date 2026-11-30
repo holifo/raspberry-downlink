@@ -454,5 +454,6 @@ return array(
   "empties_weather" => "passes without images: their spectrograms show why",
   "empties_amateur" => "passes with nothing decoded: their spectrograms",
   "meteor_nothing" => "This pass gave no images. The spectrogram shows what the receiver heard, and the sky track where the satellite was.",
+  "cat_bar" => "Satellites shown",
 );
 ?>

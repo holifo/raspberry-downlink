@@ -44,8 +44,11 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     instruments), **ISS** as an extra (its orbit, its amateur radio frequencies and the year's ARISS
     SSTV events) and **Sources**. Add a photo of your station to it with
     `./scripts/station_photo.sh photo.jpg "caption"`.
-  - **Captures:** Weather and Amateur tabs, each with a 30-day overview (totals, one mark per
-    pass) and the passes by day; every pass keeps its spectrogram, also the ones that gave
+  - **Weather / Amateur:** a bar under the menu switches the whole site between the weather
+    satellites (the Meteors) and the amateur extras (the ISS and the other amateur satellites):
+    Passes, Captures, Satellites and About show only that half, and the choice is remembered. It
+    appears once the station records an amateur satellite.
+  - **Captures:** a 30-day overview (totals, one mark per pass) and the passes by day; every pass keeps its spectrogram, also the ones that gave
     nothing. Image grid per pass with a zoomable viewer.
   - **Daily map** (`/daily`): every pass of a day projected onto one map of the region, one for the
     daytime passes and one for the night (SatDump's projection tool), plus a time-lapse of the

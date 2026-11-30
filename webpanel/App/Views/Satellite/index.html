@@ -28,20 +28,23 @@
 
 <div class="sat-layout" data-tz="{{ constant('Config\\Config::TIMEZONE') }}">
   <div id="meteor-map" class="sat-map">
-    <iframe id="meteor-map-frame" src="/satellite/map" title="{{ lang['map_title']|default('Satellite ground tracks') }}"></iframe>
+    <iframe id="meteor-map-frame" src="/satellite/map?cat={{ cat }}" title="{{ lang['map_title']|default('Satellite ground tracks') }}"></iframe>
   </div>
 
   {# the selected satellite's details, filled in by satellite.js from the map's 'rd1-sat-state' messages #}
   <section class="sat-info" id="sat-info" aria-live="off">
     <div class="si-tabs" role="tablist">
+      {% if cat != 'amateur' %}
       <button type="button" class="si-tab sat-m23" data-sat="METEOR-M2 3" role="tab"><span class="sat-dot"></span>M2 3</button>
       <button type="button" class="si-tab sat-m24" data-sat="METEOR-M2 4" role="tab"><span class="sat-dot"></span>M2 4</button>
+      {% else %}
       {% if constant('Config\\Config::ISS_SSTV') %}<button type="button" class="si-tab sat-iss" data-sat="ISS" role="tab"><span class="sat-dot"></span>ISS</button>{% endif %}
       {% if ham|length %}
       <select class="si-tab si-ham sat-ham" id="si-ham" aria-label="{{ lang['ham_legend']|default('Other amateur sats') }}">
         <option value="">{{ lang['ham_short']|default('Other sats') }}</option>
         {% for n in ham|keys %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
       </select>
+      {% endif %}
       {% endif %}
     </div>
     <div class="si-body" id="si-body">
@@ -93,7 +96,7 @@
     {% endif %}
     <div class="sat-side-foot">
       <span><i class="far fa-clock" aria-hidden="true"></i> {{ lang['times_local']|default('Times in local time') }}</span>
-      <a href="/passes">{{ lang['all_passes']|default('All passes') }} &rsaquo;</a>
+      <a href="/passes?cat={{ cat }}">{{ lang['all_passes']|default('All passes') }} &rsaquo;</a>
     </div>
   </aside>
 </div>

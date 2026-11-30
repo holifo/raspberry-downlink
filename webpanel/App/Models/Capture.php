@@ -65,15 +65,6 @@ class Capture extends \Lib\Model {
     return max(1, ceil($n / $images_per_page));
   }
 
-  # captures per category, for the tabs
-  public function counts() {
-    $out = array();
-    foreach (array_keys(self::CATEGORIES) as $cat) {
-      $out[$cat] = (int) $this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";");
-    }
-    return $out;
-  }
-
   # every capture of one category since $days days ago, oldest first, for the page's overview
   # (KPIs and the pass chart): pass_start, sat_name, sat_type, img_count, decoded, quality,
   # max_elev, daylight_pass

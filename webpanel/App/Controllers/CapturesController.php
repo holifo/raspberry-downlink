@@ -6,16 +6,14 @@ use Lib\View;
 use Config\Config;
 
 class CapturesController extends \Lib\Controller {
-  # two tabs (v1.57.0): weather (the Meteors) and amateur (the ISS and the other amateur
-  # satellites), each with its own pages, a 30-day overview and filters
+  # two halves (v1.57.0; site-wide since v2.0.0, Lib\Cat): weather (the Meteors) and amateur
+  # (the ISS and the other amateur satellites), each with its own pages, a 30-day overview and filters
   const HISTORY_DAYS = 30;
 
   public function indexAction($args) {
     $capture = $this->loadModel('Capture');
-    $counts = $capture->counts();
-    $cat = (isset($args['cat']) && isset(\App\Models\Capture::CATEGORIES[$args['cat']])) ? $args['cat'] : 'weather';
-    # a station without a Meteor capture yet opens on its amateur ones
-    if (!isset($args['cat']) && $counts['weather'] == 0 && $counts['amateur'] > 0) { $cat = 'amateur'; }
+    # the half of the site shown (Lib\Cat, the bar under the menu; v2.0.0)
+    $cat = \Lib\Cat::current();
     $total_pages = $capture->totalPages(Config::CAPTURES_PER_PAGE, $cat);
 
     # pagination - and check for sanity
@@ -25,13 +23,8 @@ class CapturesController extends \Lib\Controller {
 
     $capture->getList($page_number, Config::CAPTURES_PER_PAGE, $cat);
     $capture->getHistory($cat, self::HISTORY_DAYS);
-    # the amateur tab is offered when the station records the ISS or other amateur satellites,
-    # or has amateur captures from before
-    $amateur_on = $counts['amateur'] > 0 || Config::ISS_SSTV || (defined('Config\\Config::HAM_SATS') && Config::HAM_SATS !== '');
-    $args = array_merge($args, array('capture' => $capture,
+    $args = array_merge($args, array('page' => 'captures', 'capture' => $capture,
                                      'cat' => $cat,
-                                     'counts' => $counts,
-                                     'amateur_on' => $amateur_on,
                                      'history_days' => self::HISTORY_DAYS,
                                      'cur_page' => $page_number,
                                      'page_count' => $total_pages));
@@ -49,7 +42,7 @@ class CapturesController extends \Lib\Controller {
     $capture->getPassInfo($pass_id);
     $capture->getRecording();
 
-    $args = array_merge($args, array('capture' => $capture));
+    $args = array_merge($args, array('page' => 'capture', 'capture' => $capture));
 
     View::renderTemplate('Captures/show.html', $args);
   }

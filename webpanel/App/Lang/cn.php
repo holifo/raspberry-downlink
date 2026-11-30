@@ -568,5 +568,6 @@ return array(
   "empties_weather" => "无图像的过境：频谱图显示原因",
   "empties_amateur" => "未解码的过境：其频谱图",
   "meteor_nothing" => "这次过境没有得到图像。频谱图显示接收机收到的内容，天空轨迹显示卫星的位置。",
+  "cat_bar" => "显示的卫星",
 );
 ?>

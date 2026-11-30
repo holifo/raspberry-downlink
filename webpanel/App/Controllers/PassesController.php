@@ -23,7 +23,7 @@ class PassesController extends \Lib\Controller {
     $recent = $pass->recentResults(self::HEALTH_PASSES);
     $failed = array_filter($recent, function ($r) { return empty($r['id']) || !empty($r['fail_reason']); });
     $health = (count($recent) == self::HEALTH_PASSES && count($failed) == count($recent)) ? array_values($recent) : null;
-    $args = array_merge($args, array('pass' => $pass, 'health' => $health,
+    $args = array_merge($args, array('page' => 'passes', 'pass' => $pass, 'health' => $health,
                                      'iss_own_sdr' => \App\Models\Pass::issOwnSdr(),
                                      'on_meteor_sdr' => \App\Models\Pass::onMeteorSdr()));
     View::renderTemplate('Passes/index.html', $args);

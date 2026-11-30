@@ -15,6 +15,12 @@ class DailyController extends \Lib\Controller {
   const DAYS_PER_PAGE = 7;
 
   public function indexAction($args) {
+    # the daily maps are made from the weather satellites: opening them shows the weather half of
+    # the site (Lib\Cat, v2.0.0)
+    if (\Lib\Cat::current() !== 'weather') {
+      header('Location: /daily?cat=weather', true, 302);
+      exit;
+    }
     $dir = Config::IMAGE_PATH . '/daily';
     $files = glob($dir . '/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json') ?: array();
     rsort($files);

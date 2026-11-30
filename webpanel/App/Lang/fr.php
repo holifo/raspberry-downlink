@@ -568,5 +568,6 @@ return array(
   "empties_weather" => "passages sans images : leurs spectrogrammes montrent pourquoi",
   "empties_amateur" => "passages sans rien de décodé : leurs spectrogrammes",
   "meteor_nothing" => "Ce passage n'a donné aucune image. Le spectrogramme montre ce que le récepteur a entendu, et la trajectoire où était le satellite.",
+  "cat_bar" => "Satellites affichés",
 );
 ?>

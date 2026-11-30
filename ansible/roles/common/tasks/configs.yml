@@ -158,13 +158,13 @@
   register: satdump_settings
   changed_when: "'changed' in satdump_settings.stdout"
 
-# v1.59.0: the log folder was /var/log/raspberry-lrpt; move it (with its rotated logs) and leave a
-# link, and drop the old rotation file
+# v1.59.0: the log folder was /var/log/raspberry-lrpt; move it (with its rotated logs) and drop the
+# old rotation file. The link it left until v2.0.0 is removed at the end of the install (step 7).
 - name: Old log folder moved
   become: yes
   shell: |
     if [ -d /var/log/raspberry-lrpt ] && [ ! -L /var/log/raspberry-lrpt ] && [ ! -e /var/log/raspberry-downlink ]; then
-      mv /var/log/raspberry-lrpt /var/log/raspberry-downlink && ln -s raspberry-downlink /var/log/raspberry-lrpt && echo moved
+      mv /var/log/raspberry-lrpt /var/log/raspberry-downlink && echo moved
     fi
     rm -f /etc/logrotate.d/raspberry-lrpt
   register: old_log

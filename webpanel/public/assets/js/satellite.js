@@ -160,7 +160,8 @@
       if (r) { return r; }
     }
     // otherwise the Meteors and the ISS: an amateur satellite only when picked or being recorded
-    sats = sats.filter(function (x) { return !x.ham; });
+    var main = sats.filter(function (x) { return !x.ham; });
+    if (main.length) { sats = main; }
     var live = sats.filter(function (x) { return x.inRange; })[0];
     if (live) { return live; }
     return sats.slice().sort(function (a, b) {

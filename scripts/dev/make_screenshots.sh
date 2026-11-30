@@ -136,6 +136,8 @@ const [base, out, exe, METEOR_ID] = process.argv.slice(2);
   await page({ name: 'passes-days', url: '/passes', before: async p => { await p.evaluate(() => window.scrollTo(0, document.querySelector('.pass-list').getBoundingClientRect().top + window.scrollY - 80)); await p.waitForTimeout(300); } });
   await page({ name: 'passes-greek', url: '/passes', lang: 'gr' });
   await page({ name: 'language-menu', url: '/passes', before: async p => { await p.click('#lang-btn'); await p.waitForTimeout(400); } });
+  await page({ name: 'passes-amateur', url: '/passes?cat=amateur' });
+  await page({ name: 'captures-amateur', url: '/captures?cat=amateur' });
   await page({ name: 'passes-phone', url: '/passes', viewport: { width: 390, height: 844 }, scale: 2, mobile: true });
   await page({ name: 'satellites', url: '/satellite', viewport: { width: 1680, height: 900 }, wait: 4000, before: async p => {
     await p.click('.sat-pass >> nth=1'); await p.waitForTimeout(1200); } });

@@ -5,6 +5,9 @@
 #   /satellite         - the Satellites tab: the live map framed to fill the window, with
 #                        the coming passes beside it (tap one to draw its track)
 #   /satellite/map     - Meteor live map (App/Static/meteor-map.html), framed by /satellite
+#   /satellite/map?cat=weather|amateur
+#                      - only the Meteors, or only the ISS and the other amateur satellites
+#                        (the Satellites tab passes the half of the site shown, Lib\Cat)
 #   /satellite/map?live=<satellite>
 #                      - the same map for one satellite, framed by the Passes page's live decode
 #                        panels during a pass
@@ -27,7 +30,11 @@ class SatelliteController extends \Lib\Controller {
     $pass->getList();
     # the pass in progress and the next ones
     $now = time();
-    $coming = array_values(array_filter($pass->list, function ($p) use ($now) { return $p['pass_end'] >= $now; }));
+    # only the half of the site shown (Lib\Cat): the Meteors, or the ISS and the other amateur sats
+    $weather = \Lib\Cat::current() === 'weather';
+    $coming = array_values(array_filter($pass->list, function ($p) use ($now, $weather) {
+      return $p['pass_end'] >= $now && \Lib\Cat::isWeather($p['sat_name']) === $weather;
+    }));
     View::renderTemplate('Satellite/index.html', array_merge($args, array(
       'page' => 'satellite', 'passes' => array_slice($coming, 0, 12), 'ham' => self::hamSats())));
   }

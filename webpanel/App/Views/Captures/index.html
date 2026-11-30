@@ -28,24 +28,6 @@
   {% if page_count > 1 %}<div class="page-meta">{{ lang['page'] }} {{ cur_page }} {{ lang['of'] }} {{ page_count }}</div>{% endif %}
 </div>
 
-{# ---- the two kinds of capture ---- #}
-{% if amateur_on %}
-<nav class="cap-cats" aria-label="{{ lang['captures'] }}">
-  <a class="cap-cat cat-weather{% if weather %} is-on{% endif %}" href="/captures?cat=weather"{% if weather %} aria-current="page"{% endif %}>
-    <i class="fas fa-cloud-sun"></i>
-    <span class="cc-name">{{ lang['cat_weather']|default('Weather') }}</span>
-    <span class="cc-sub">METEOR-M2</span>
-    <span class="cc-n">{{ counts.weather }}</span>
-  </a>
-  <a class="cap-cat cat-amateur{% if not weather %} is-on{% endif %}" href="/captures?cat=amateur"{% if not weather %} aria-current="page"{% endif %}>
-    <i class="fas fa-satellite"></i>
-    <span class="cc-name">{{ lang['cat_amateur']|default('Amateur') }}</span>
-    <span class="cc-sub">{{ lang['cat_amateur_sub']|default('ISS and amateur satellites') }}</span>
-    <span class="cc-n">{{ counts.amateur }}</span>
-  </a>
-</nav>
-{% endif %}
-
 {# ---- overview of the last days: KPI tiles and a mark per pass ---- #}
 {% set hist = capture.history|default([]) %}
 {% if cur_page == 1 and hist|length %}
