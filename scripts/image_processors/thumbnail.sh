@@ -11,8 +11,8 @@
 #   ./thumbnail.sh 300 /path/to/input_file.png /path/to/output_thumbnail.png
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 # input params
 WIDTH_PIXELS=$1

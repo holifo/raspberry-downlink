@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Purpose: The purpose of this verification script is to attempt to verify the RL1 environment 
+# Purpose: The purpose of this verification script is to attempt to verify the RD1 environment 
 #          is installed and configured correctly. It checks permissions, file/directory ownership,
 #          group permissions, package dependencies are met, key programs like satdump and nginx
 #          are linked and execute without error during a dry run.
@@ -51,7 +51,7 @@ secs_to_human() {
 }
 
 LANG=POSIX
-VALIDATION_LOG=/var/log/raspberry-lrpt/verification.log
+VALIDATION_LOG=/var/log/raspberry-downlink/verification.log
 PERMISSIONS_LIST=/home/$USER/raspberry-downlink/scripts/tools/verification_tool/config/permissions.list
 PERMISSIONS_OTHER_LIST=/home/$USER/raspberry-downlink/scripts/tools/verification_tool/config/permissions_other.list
 PACKAGE_LIST=/home/$USER/raspberry-downlink/scripts/tools/verification_tool/config/package.list
@@ -157,7 +157,7 @@ if [ $EUID -eq 0 ]; then
   exit 1
 fi
 
-# There is a chance that this verification script is being executed after a fresh install of OS/RL1, so execute dryrun of satdump to precreate satdump configuration directories/files
+# There is a chance that this verification script is being executed after a fresh install of OS/RD1, so execute dryrun of satdump to precreate satdump configuration directories/files
 CMD="/usr/bin/satdump live meteor_m2-x_lrpt . --source rtlsdr --samplerate 1.024e6 --frequency 137.1e6 --gain 49.6 --timeout 1"
 echo ${CMD} > ${BIN_SCRIPT};chmod +x ${BIN_SCRIPT}
 ${BIN_SCRIPT} > ${TEST_LOG} 2>&1
@@ -222,7 +222,7 @@ while IFS= read -r line; do
 done < ${PACKAGE_LIST}
 
 # the receiver's own drivers (receiver_type in settings.yml)
-RECEIVER_SETTING=$(grep -E "^RECEIVER_TYPE=" "$HOME/.raspberry-lrpt.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
+RECEIVER_SETTING=$(grep -E "^RECEIVER_TYPE=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
 loggit "INFO" ""
 loggit "INFO" "*** Checking drivers for the receiver: ${RECEIVER_SETTING:-unknown} ***"
 receiver_packages=""
@@ -243,7 +243,7 @@ case "$RECEIVER_SETTING" in
     receiver_packages="hackrf" ;;
   rtltcp)
     # an RTL-SDR on another computer: SatDump's rtltcp plugin, and the server answering
-    tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-lrpt.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
+    tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
     tcp=${tcp:-127.0.0.1:1234}; [[ "$tcp" == *:* ]] || tcp="$tcp:1234"
     if ls /usr/lib/*/satdump/plugins/librtltcp_support.so > /dev/null 2>&1; then
       loggit "PASS" "SatDump's rtl_tcp plugin is installed"; PASSES=$(expr ${PASSES} + 1)
@@ -303,7 +303,7 @@ fi
 
 loggit "INFO" ""
 loggit "INFO" "*************************************************"
-loggit "INFO" "*** Checking RL1 crontab jobs ***"
+loggit "INFO" "*** Checking RD1 crontab jobs ***"
 loggit "INFO" "*************************************************"
 
 cronjob1="1 0 * * * ${HOME}/raspberry-downlink/scripts/schedule.sh -t"
@@ -315,9 +315,9 @@ cron3=$(crontab -l | grep -v "^#" | grep -F "${cronjob3}" | wc -l)
 crontotal=`expr ${cron1} + ${cron2} + ${cron3}`
 
 if [[ ${crontotal} -eq 3 ]]; then
-  loggit "PASS" "All RL1 enabled crontab jobs found"
+  loggit "PASS" "All RD1 enabled crontab jobs found"
 else
-  loggit "FAIL" "All RL1 enabled crontab jobs NOT found"
+  loggit "FAIL" "All RD1 enabled crontab jobs NOT found"
 fi
 
 loggit "INFO" ""
@@ -330,8 +330,8 @@ loggit "INFO" "*************************************************"
 ###############################
 
 NGINX="/usr/sbin/nginx"
-WEB_PORT=$(grep -E "^WEBPANEL_PORT=" "$HOME/.raspberry-lrpt.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
-if grep -qE "^ENABLE_TLS=true" "$HOME/.raspberry-lrpt.conf" 2>/dev/null; then WEB_URL="https://127.0.0.1"; else WEB_URL="http://127.0.0.1:${WEB_PORT:-80}"; fi
+WEB_PORT=$(grep -E "^WEBPANEL_PORT=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
+if grep -qE "^ENABLE_TLS=true" "$HOME/.raspberry-downlink.conf" 2>/dev/null; then WEB_URL="https://127.0.0.1"; else WEB_URL="http://127.0.0.1:${WEB_PORT:-80}"; fi
 NGINX_CMD="code=\$(curl -sk -o /dev/null -w '%{http_code}' ${WEB_URL}/passes); echo \"web panel at ${WEB_URL}/passes answered HTTP \$code\"; [ \"\$code\" = 200 ]"
 
 SATDUMP="/usr/bin/satdump"

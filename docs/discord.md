@@ -38,7 +38,7 @@ It is off until you give it a webhook.
    A test message appears in the channel. The next pass with images is posted by itself.
 
 **Keep the webhook URL private.** Anyone who has it can post to your channel. The install keeps it
-in `config/settings.local.yml` (not in git, readable by you only) and `~/.raspberry-lrpt.conf`
+in `config/settings.local.yml` (not in git, readable by you only) and `~/.raspberry-downlink.conf`
 (mode 600), and the log never shows it. If it leaks, delete the webhook in Discord and make a new
 one. To stop posting, run the install again and answer `-` to the webhook question.
 

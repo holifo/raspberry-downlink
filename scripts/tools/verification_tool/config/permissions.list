@@ -2,7 +2,7 @@ directory 755 $USER $USER /home/$USER
 directory 755 $USER $USER /home/$USER/.config/satdump
 directory 755 $USER $USER /home/$USER/.predict
 file 644 $USER $USER /home/$USER/.predict/predict.qth
-file 600 $USER $USER /home/$USER/.raspberry-lrpt.conf
+file 600 $USER $USER /home/$USER/.raspberry-downlink.conf
 directory 755 $USER $USER /home/$USER/raspberry-downlink
 directory 770 $USER www-data /home/$USER/raspberry-downlink/db
 file 770 $USER www-data /home/$USER/raspberry-downlink/db/panel.db

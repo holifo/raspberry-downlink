@@ -17,8 +17,8 @@
 # Meteors' dongle Meteor passes come first, as for every recording there: it waits for a running
 # Meteor capture, ends 20 s before the next Meteor pass, and receive_meteor.sh stops it (its mark).
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 FILENAME_BASE=$1
 EPOCH_START=$2
@@ -64,7 +64,7 @@ fi
 WORK_DIR=$(work_dir "iss-voice-${FILENAME_BASE}")
 MARK="${ISS_SDR_MARK}-$$"
 echo "$SDR_INDEX $SDR_MODE" > "$MARK"
-trap 'cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
+trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
 RAW="$WORK_DIR/voice.raw"
 
 dev_args="-d $SDR_INDEX"
@@ -84,7 +84,7 @@ is_2m "$FREQ" || SPAN=48000
 start=$(date +%s)
 log "Recording ISS voice ${FREQ} MHz FM on RTL-SDR #${SDR_INDEX} for ${CAPTURE_TIME} s" "INFO"
 timeout "$CAPTURE_TIME" $RTL_FM -f "${FREQ}M" -M fm -s $SPAN -r $RATE -g "$ISS_SSTV_GAIN" -E dc \
-  $dev_args $ppm_args $bias_args - > "$RAW" 2>> "$LRPT_LOG"
+  $dev_args $ppm_args $bias_args - > "$RAW" 2>> "$DOWNLINK_LOG"
 size=$(stat -c %s "$RAW" 2>/dev/null || echo 0)
 if [ "$size" -lt $((RATE * 2 * 5)) ]; then
   log "ISS voice: the RTL-SDR gave no audio (${size} bytes)" "WARN"
@@ -92,10 +92,10 @@ if [ "$size" -lt $((RATE * 2 * 5)) ]; then
 fi
 
 read -r n secs < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$RAW" $RATE "$start" "${IMAGE_FILE_BASE}-voice" \
-                   --freq "$FREQ" --sat ISS 2>> "$LRPT_LOG" | tail -1)
+                   --freq "$FREQ" --sat ISS 2>> "$DOWNLINK_LOG" | tail -1)
 if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
   [ -f "${IMAGE_FILE_BASE}-voice.png" ] &&
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-voice.png" >> "$LRPT_LOG" 2>&1
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-voice.png" >> "$DOWNLINK_LOG" 2>&1
   log "ISS voice heard: ${n} stretch(es), ${secs} s, noise-filtered and kept" "INFO"
 else
   log "ISS voice: nobody talking in this pass" "INFO"

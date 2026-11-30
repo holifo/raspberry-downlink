@@ -4,8 +4,8 @@
 #          database records and associated images/files on disk.
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 log "Pruning captures..." "INFO"
 for img_path in $(sqlite3 ${DB_FILE} "select file_path from decoded_passes limit ${PRUNE_OLDEST};"); do

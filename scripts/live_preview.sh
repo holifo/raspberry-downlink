@@ -17,8 +17,8 @@
 # skips itself on a Pi with fewer than 4 cores, or a round when memory is short, so the live
 # decode always comes first.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 CADU="$1"; START="$2"; DAYLIGHT="$3"; FLIP="$4"
 PREVIEW_EVERY="${PREVIEW_EVERY:-45}"
@@ -32,7 +32,7 @@ if [ "$(nproc)" -lt "${PREVIEW_MIN_CORES:-4}" ]; then
   exit 0
 fi
 
-TMP_DIR=$(mktemp -d "${LRPT_HOME}/tmp/live-preview.XXXXXX") || exit 0
+TMP_DIR=$(mktemp -d "${DOWNLINK_HOME}/tmp/live-preview.XXXXXX") || exit 0
 child=""
 trap '[ -n "$child" ] && kill "$child" 2>/dev/null; rm -rf "$TMP_DIR"' EXIT
 trap 'exit 0' TERM INT

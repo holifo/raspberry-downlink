@@ -14,7 +14,7 @@ set -u
 PHP_PID=""
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="$REPO/docs/assets/screenshots"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rl1-webtest"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 while getopts "o:" opt; do
   case $opt in o) OUT="$OPTARG" ;; *) echo "Usage: $0 [-o DIR]"; exit 1 ;; esac
 done
@@ -120,8 +120,8 @@ const [base, out, exe, METEOR_ID] = process.argv.slice(2);
   async function page(opts) {
     const ctx = await browser.newContext({ viewport: opts.viewport || { width: 1280, height: 860 },
       deviceScaleFactor: opts.scale || 1, colorScheme: opts.theme || 'dark', isMobile: !!opts.mobile, hasTouch: !!opts.mobile });
-    if (opts.lang) { await ctx.addCookies([{ name: 'rl1-lang', value: opts.lang, url: base }]); }
-    await ctx.addInitScript(t => { try { localStorage.setItem('rl1-theme', t); } catch (e) {} }, opts.theme || 'dark');
+    if (opts.lang) { await ctx.addCookies([{ name: 'rd1-lang', value: opts.lang, url: base }]); }
+    await ctx.addInitScript(t => { try { localStorage.setItem('rd1-theme', t); } catch (e) {} }, opts.theme || 'dark');
     const p = await ctx.newPage();
     await p.goto(base + opts.url);
     await p.waitForTimeout(opts.wait || 2500);

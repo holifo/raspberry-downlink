@@ -280,7 +280,7 @@
 
 {% block js_includes %}
   <script>
-    window.RL1_LIVE_TEXT = {
+    window.RD1_LIVE_TEXT = {
       wait: {{ (lang['lv_wait']|default('Waiting for SatDump…'))|json_encode|raw }},
       done: {{ (lang['lv_done']|default('Recording finished: decoding the images'))|json_encode|raw }},
       locked: {{ (lang['lv_locked']|default('locked'))|json_encode|raw }},
@@ -297,7 +297,7 @@
   <script src="{{ asset('/assets/js/live.js') }}"></script>
   {% if constant('Config\\Config::ISS_SSTV') or constant('Config\\Config::HAM_SATS') %}
   <script>
-    window.RL1_ISS_LIVE_TEXT = {
+    window.RD1_ISS_LIVE_TEXT = {
       title_other: {{ (lang['il_title_other']|default('Amateur satellite live'))|json_encode|raw }},
       wait: {{ (lang['il_wait']|default('Waiting for the receiver…'))|json_encode|raw }},
       done: {{ (lang['il_done']|default('Recording finished: decoding'))|json_encode|raw }},
@@ -318,7 +318,7 @@
   <script src="{{ asset('/assets/js/iss_live.js') }}"></script>
   {% endif %}
   <script>
-    window.RL1_PASS_TEXT = {
+    window.RD1_PASS_TEXT = {
       next: {{ (lang['next_pass_title']|default('Next pass'))|json_encode|raw }},
       recording: {{ (lang['recording_now']|default('Recording now'))|json_encode|raw }},
       waiting: {{ (lang['waiting']|default('Waiting for next pass'))|json_encode|raw }},

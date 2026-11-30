@@ -10,8 +10,8 @@
 #   ./produce_annotation_image.sh /tmp/output.png
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 # make sure an output file is specified
 if [ -z "$1" ]; then
@@ -19,11 +19,11 @@ if [ -z "$1" ]; then
   exit 1
 fi
 
-settings_file="${LRPT_HOME}/config/.settings.merged.yml"
-[ -f "$settings_file" ] || settings_file="${LRPT_HOME}/config/settings.yml"
+settings_file="${DOWNLINK_HOME}/config/.settings.merged.yml"
+[ -f "$settings_file" ] || settings_file="${DOWNLINK_HOME}/config/settings.yml"
 
 if python3 "$SCRIPTS_DIR/image_processors/annotation_panel.py" "$settings_file" \
-     "${LRPT_HOME}/config/annotation/annotation.yml" "$1" \
+     "${DOWNLINK_HOME}/config/annotation/annotation.yml" "$1" \
      "sat_name=METEOR-M2 3" "capture_start=19/02/2026 19:42" "enhancement=MCIR_corrected" \
      "sat_max_elevation=42" "sun_elevation=-12" "pass_direction=Northbound" "pass_side=E" \
      "pass_side_long=East" "gain=40.2"; then

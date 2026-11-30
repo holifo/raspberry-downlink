@@ -3,10 +3,10 @@
 {#
   Satellites tab (/satellite): the live Meteor map (/satellite/map) framed to fill the window,
   with the pass in progress and the next ones beside it. Tapping a pass sends it to the map
-  (postMessage 'rl1-pass'), which draws its track with AOS/LOS markers. The Passes page links
+  (postMessage 'rd1-pass'), which draws its track with AOS/LOS markers. The Passes page links
   here with #pass=<satellite>|<aos>|<los> (Unix seconds) to show one of its passes. Between the
   map and the list, the selected satellite's details (position, look angles, next pass, orbit)
-  come once a second from the map frame (postMessage 'rl1-sat-state').
+  come once a second from the map frame (postMessage 'rd1-sat-state').
   Script: public/assets/js/satellite.js
 #}
 
@@ -31,7 +31,7 @@
     <iframe id="meteor-map-frame" src="/satellite/map" title="{{ lang['map_title']|default('Satellite ground tracks') }}"></iframe>
   </div>
 
-  {# the selected satellite's details, filled in by satellite.js from the map's 'rl1-sat-state' messages #}
+  {# the selected satellite's details, filled in by satellite.js from the map's 'rd1-sat-state' messages #}
   <section class="sat-info" id="sat-info" aria-live="off">
     <div class="si-tabs" role="tablist">
       <button type="button" class="si-tab sat-m23" data-sat="METEOR-M2 3" role="tab"><span class="sat-dot"></span>M2 3</button>
@@ -101,11 +101,11 @@
 
 {% block js_includes %}
   <script>
-    window.RL1_HAM = {{ (ham ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
-    window.RL1_ISS_FREQ = '{{ constant('Config\\Config::ISS_SSTV_FREQ') }}';
-    window.RL1_ISS_APRS = {{ constant('Config\\Config::ISS_APRS') ? 'true' : 'false' }};
-    window.RL1_ISS_APRS_FREQ = '{{ constant('Config\\Config::ISS_APRS_FREQ') }}';
-    window.RL1_SAT_TEXT = {
+    window.RD1_HAM = {{ (ham ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
+    window.RD1_ISS_FREQ = '{{ constant('Config\\Config::ISS_SSTV_FREQ') }}';
+    window.RD1_ISS_APRS = {{ constant('Config\\Config::ISS_APRS') ? 'true' : 'false' }};
+    window.RD1_ISS_APRS_FREQ = '{{ constant('Config\\Config::ISS_APRS_FREQ') }}';
+    window.RD1_SAT_TEXT = {
       in_range: {{ (lang['in_range']|default('In range'))|json_encode|raw }},
       below: {{ (lang['si_below']|default('Below the horizon'))|json_encode|raw }},
       now: {{ (lang['si_now']|default('Now'))|json_encode|raw }},

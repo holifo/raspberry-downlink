@@ -60,7 +60,7 @@ class AdminController extends \Lib\Controller {
       return;
     }
     $cmd = 'sudo -n -H -u ' . escapeshellarg(Config::STATION_USER) . ' '
-         . escapeshellarg(Config::LRPT_HOME . '/scripts/switch.sh') . ' --web ' . $what . ' ' . $state . ' 2>&1';
+         . escapeshellarg(Config::DOWNLINK_HOME . '/scripts/switch.sh') . ' --web ' . $what . ' ' . $state . ' 2>&1';
     exec($cmd, $out, $code);
     $result = [0 => $state, 2 => 'busy', 3 => 'wait'][$code] ?? 'fail';
     if ($result === 'fail') {
@@ -80,7 +80,7 @@ class AdminController extends \Lib\Controller {
   private function stationCmd($script, $what) {
     $me = function_exists('posix_geteuid') ? (posix_getpwuid(posix_geteuid())['name'] ?? '') : '';
     $sudo = $me === Config::STATION_USER ? '' : 'sudo -n -H -u ' . escapeshellarg(Config::STATION_USER) . ' ';
-    return $sudo . escapeshellarg(Config::LRPT_HOME . '/scripts/' . $script) . ' ' . $what;
+    return $sudo . escapeshellarg(Config::DOWNLINK_HOME . '/scripts/' . $script) . ' ' . $what;
   }
 
   private function settingsRun($what, $input = '') {

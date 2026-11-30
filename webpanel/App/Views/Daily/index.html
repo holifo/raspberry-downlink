@@ -58,7 +58,7 @@
           data-open="{{ lang['expand_all']|default('Expand all') }}" data-close="{{ lang['collapse_all']|default('Collapse all') }}">{{ lang['expand_all']|default('Expand all') }}</button>
 </div>
 
-<div class="cap-days daily-days" id="cap-days" data-store="rl1-daily-days">
+<div class="cap-days daily-days" id="cap-days" data-store="rd1-daily-days">
 {% for d in days %}
   {% set npass = 0 %}
   {% for m in d.maps %}{% set npass = npass + m.passes|length %}{% endfor %}

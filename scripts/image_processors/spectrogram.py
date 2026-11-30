@@ -292,7 +292,7 @@ def render(data_file, out_file, sat_name, tle_file, lat, lon, min_elev):
   # waterfall
   ax = fig.add_axes([0.13, 0.36, 0.80, 0.52])
   ax.set_facecolor(PANEL)
-  cmap = LinearSegmentedColormap.from_list('rl1', ['#07101c', '#14284a', '#1f5a8a', '#2fa0a0',
+  cmap = LinearSegmentedColormap.from_list('rd1', ['#07101c', '#14284a', '#1f5a8a', '#2fa0a0',
                                                    '#f2d06b', '#fff6d8'])
   tnum = mdates.date2num(local)
   ax.imshow(pool_cols(wf, 800), aspect='auto', cmap=cmap, vmin=lo, vmax=hi, interpolation='antialiased',
@@ -434,7 +434,7 @@ def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode=
 
   ax = fig.add_axes([0.13, 0.36, 0.80, 0.52])
   ax.set_facecolor(PANEL)
-  cmap = LinearSegmentedColormap.from_list('rl1', ['#07101c', '#14284a', '#1f5a8a', '#2fa0a0',
+  cmap = LinearSegmentedColormap.from_list('rd1', ['#07101c', '#14284a', '#1f5a8a', '#2fa0a0',
                                                    '#f2d06b', '#fff6d8'])
   tnum = mdates.date2num(local)
   ax.imshow(pool_cols(fft, 1000), aspect='auto', cmap=cmap, vmin=lo, vmax=hi, interpolation='antialiased',

@@ -78,8 +78,19 @@
     daemon_reload: yes
 
 # ---- SatDump's plugin ---------------------------------------------------------------------------
+- name: SDRplay plugin marker moved (before v1.59.0 in /usr/local/share/raspberry-lrpt)
+  become: yes
+  shell: |
+    if [ -d /usr/local/share/raspberry-lrpt ]; then
+      mkdir -p /usr/local/share/raspberry-downlink
+      mv -n /usr/local/share/raspberry-lrpt/* /usr/local/share/raspberry-downlink/ 2>/dev/null
+      rm -rf /usr/local/share/raspberry-lrpt && echo moved
+    fi
+  register: sdrplay_marker
+  changed_when: "'moved' in sdrplay_marker.stdout"
+
 - name: SDRplay plugin check
-  command: cat /usr/local/share/raspberry-lrpt/sdrplay_plugin.commit
+  command: cat /usr/local/share/raspberry-downlink/sdrplay_plugin.commit
   register: sdrplay_plugin_commit
   changed_when: false
   failed_when: false
@@ -114,8 +125,8 @@
       shell: |
         set -e
         install -m 0644 /tmp/libsdrplay_sdr_support.so "{{ satdump_plugins }}/libsdrplay_sdr_support.so"
-        mkdir -p /usr/local/share/raspberry-lrpt
-        echo "{{ satdump_commit }}" > /usr/local/share/raspberry-lrpt/sdrplay_plugin.commit
+        mkdir -p /usr/local/share/raspberry-downlink
+        echo "{{ satdump_commit }}" > /usr/local/share/raspberry-downlink/sdrplay_plugin.commit
         rm -rf /tmp/satdump-src /tmp/libsdrplay_sdr_support.so
 
 # the station user may restart SDRplay's service, and nothing else: receive_meteor.sh does it when
@@ -127,7 +138,7 @@
     content: |
       # Raspberry-Downlink: receive_meteor.sh restarts SDRplay's service when it lost the receiver
       {{ target_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart sdrplay, /bin/systemctl restart sdrplay
-    dest: /etc/sudoers.d/040_rl1-sdrplay-restart
+    dest: /etc/sudoers.d/040_rd1-sdrplay-restart
     owner: root
     group: root
     mode: 0440

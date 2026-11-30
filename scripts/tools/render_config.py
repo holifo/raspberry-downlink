@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 #
 # Write the station's two generated settings files without the install, as the station user:
-# ~/.raspberry-lrpt.conf (raspberry-lrpt.conf.j2) and the web panel's Config.php (Config.php.j2),
+# ~/.raspberry-downlink.conf (raspberry-downlink.conf.j2) and the web panel's Config.php (Config.php.j2),
 # from the given settings + ansible/group_vars/all.yml, the same way Ansible's template module
 # does (Jinja2; Ansible's 'quote' filter is shlex.quote). Used by settings_form.py apply.
 #
@@ -18,7 +18,7 @@ import yaml
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEMPLATES = {
-    'conf': os.path.join(REPO, 'ansible/roles/common/templates/raspberry-lrpt.conf.j2'),
+    'conf': os.path.join(REPO, 'ansible/roles/common/templates/raspberry-downlink.conf.j2'),
     'php': os.path.join(REPO, 'ansible/roles/webserver/templates/Config.php.j2'),
 }
 
@@ -80,7 +80,7 @@ def write_all(settings):
     v = variables(settings)
     conf = render('conf', v)
     php = render('php', v)
-    write(os.path.expanduser('~/.raspberry-lrpt.conf'), conf, 0o600)
+    write(os.path.expanduser('~/.raspberry-downlink.conf'), conf, 0o600)
     php_path = os.path.join(v['web_home'], 'Config', 'Config.php')
     if os.path.isdir(os.path.dirname(php_path)):
         write(php_path, php)

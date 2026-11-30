@@ -17,7 +17,7 @@ it is marked in red with what you typed. Otherwise:
 
 - the values go to `config/settings.local.yml`, exactly as `scripts/tools/settings.py set` would,
   so updates and the install keep them;
-- `~/.raspberry-lrpt.conf` and the web panel's `Config.php` are written again from the same
+- `~/.raspberry-downlink.conf` and the web panel's `Config.php` are written again from the same
   templates the install uses (`scripts/tools/render_config.py`), so most settings work from the
   next pass or page;
 - settings marked **reschedules** (which satellites, minimum elevations, days ahead, ISS dates,

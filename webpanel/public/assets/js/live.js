@@ -3,13 +3,13 @@
 // spectrum (with a scrolling waterfall), SNR, Viterbi and frame-sync locks, BER, Reed-Solomon
 // corrections and frequency offset. The constellation is an estimate drawn from the SNR:
 // SatDump 1.2.3 does not share its real one. Below them, the satellite on a live map
-// (/satellite/map?live=<satellite>, told the pass's times with postMessage 'rl1-pass') beside the
+// (/satellite/map?live=<satellite>, told the pass's times with postMessage 'rd1-pass') beside the
 // picture live_preview.sh decodes from the frames so far. Outside a pass it makes no requests.
 (function () {
   'use strict';
   var card = document.getElementById('live-card');
   if (!card) { return; }
-  var T = window.RL1_LIVE_TEXT || {};
+  var T = window.RD1_LIVE_TEXT || {};
   var $ = function (id) { return document.getElementById(id); };
   var fftC = $('live-fft'), wfC = $('live-wf'), iqC = $('live-iq'), histC = $('live-hist');
   var fftX = fftC.getContext('2d'), wfX = wfC.getContext('2d'), iqX = iqC.getContext('2d'), histX = histC.getContext('2d');
@@ -159,7 +159,7 @@
     if (d.max_elev) { $('live-map-info').textContent = (T.max || 'max') + ' ' + Math.round(d.max_elev) + '°'; }
     var key = d.sat + '|' + d.start;
     if (mapPass && mapPass.key === key) { return; }
-    mapPass = { type: 'rl1-pass', key: key, sat: d.sat, aos: d.start * 1000, los: d.end * 1000 };
+    mapPass = { type: 'rd1-pass', key: key, sat: d.sat, aos: d.start * 1000, los: d.end * 1000 };
     if (mapSat !== d.sat) {
       mapSat = d.sat;
       mapFrame.src = '/satellite/map?live=' + encodeURIComponent(d.sat);   // sends the pass on load

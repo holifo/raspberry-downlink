@@ -5,7 +5,7 @@ namespace Lib;
 use Config\Config;
 
 # The web panel's language: the visitor's choice from the language button (cookie
-# rl1-lang), otherwise lang_setting from settings.yml. Only languages in SWITCHABLE can be
+# rd1-lang), otherwise lang_setting from settings.yml. Only languages in SWITCHABLE can be
 # picked with the button; any App/Lang file still works as the station default.
 class Lang {
   # the language menu: code => [name in that language, flag file in public/assets/img/flags].
@@ -28,7 +28,7 @@ class Lang {
   const RTL = ['ar'];
 
   public static function code() {
-    $c = $_COOKIE['rl1-lang'] ?? '';
+    $c = $_COOKIE['rd1-lang'] ?? ($_COOKIE['rl1-lang'] ?? '');   # rl1-: before v1.59.0
     if (isset(self::SWITCHABLE[$c])) { return $c; }
     return Config::LANG;
   }

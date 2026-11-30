@@ -1,12 +1,12 @@
 /*
  * Full-screen panels (Passes map, Live log console).
  *
- * RL1FS.bind(el, onChange) returns a toggle function for el. It uses the browser's
+ * RD1FS.bind(el, onChange) returns a toggle function for el. It uses the browser's
  * Fullscreen API where it works, and otherwise (iPhone Safari, or a refused request)
  * pins the element over the whole window with the .fs-on class. onChange(on) runs after
  * every change, whichever way it happened (button, Esc key, browser UI).
  */
-window.RL1FS = (function () {
+window.RD1FS = (function () {
   var bound = [];
 
   function nativeEl() {

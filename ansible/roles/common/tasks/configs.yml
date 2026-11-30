@@ -1,8 +1,8 @@
 ---
-- name: Station shell settings (~/.raspberry-lrpt.conf)
+- name: Station shell settings (~/.raspberry-downlink.conf)
   template:
-    src: raspberry-lrpt.conf.j2
-    dest: /home/{{ target_user }}/.raspberry-lrpt.conf
+    src: raspberry-downlink.conf.j2
+    dest: /home/{{ target_user }}/.raspberry-downlink.conf
     owner: "{{ target_user }}"
     group: "{{ target_user }}"
     mode: 0600
@@ -36,7 +36,7 @@
 - name: SatDump config restored from the package
   become: yes
   shell: >
-    dpkg-deb --fsys-tarfile "{{ lrpt_home }}/software/satdump_{{ satdump_version }}_{{ raspbian_version.stdout }}_{{ system_architecture }}.deb"
+    dpkg-deb --fsys-tarfile "{{ downlink_home }}/software/satdump_{{ satdump_version }}_{{ raspbian_version.stdout }}_{{ system_architecture }}.deb"
     | tar -xO ./usr/share/satdump/satdump_cfg.json > /usr/share/satdump/satdump_cfg.json.new
     && mv /usr/share/satdump/satdump_cfg.json.new /usr/share/satdump/satdump_cfg.json
     && chmod 0644 /usr/share/satdump/satdump_cfg.json
@@ -65,16 +65,30 @@
     replace: '\g<1>{% for n in range(1, 7) %}"MSU-MR Channel {{ n }}": {"equation": "ch{{ n }}", "geo_correct": true, "normalize": true}, {% endfor %}'
 
 # Rain likelihood from cloud-top temperature (setting rain_images): two composites with the
-# station's own colour table (files/rl1_rain_lut.png, 190-300 K: magenta below -60 C, then red,
+# station's own colour table (files/rd1_rain_lut.png, 190-300 K: magenta below -60 C, then red,
 # orange, yellow, green down to -15 C, plain IR above). SatDump makes them only when the pass carries
 # calibration (the METEORs sent none in 11/2026), so they appear by themselves when it comes back.
 # receive_meteor.sh drops the 3.7 um one by day (reflected sunlight).
 - name: SatDump rain colour table
   become: yes
   copy:
-    src: rl1_rain_lut.png
-    dest: /usr/share/satdump/resources/lut/cal/rl1_rain.png
+    src: rd1_rain_lut.png
+    dest: /usr/share/satdump/resources/lut/cal/rd1_rain.png
     mode: "0644"
+
+# v1.59.0 renamed the station's prefix rl1 -> rd1: point composites added before at the new table
+- name: SatDump config - rain colour table renamed
+  become: yes
+  replace:
+    path: /usr/share/satdump/satdump_cfg.json
+    regexp: 'lut/cal/rl1_rain\.png'
+    replace: 'lut/cal/rd1_rain.png'
+
+- name: Old rain colour table removed
+  become: yes
+  file:
+    path: /usr/share/satdump/resources/lut/cal/rl1_rain.png
+    state: absent
 
 - name: SatDump config - rain likelihood composites
   become: yes
@@ -84,7 +98,7 @@
     replace: "{{ ('\\g<1>' ~ rain_composites) if rain_images | default(true) | bool else '' }}"
   vars:
     rain_composites: >-
-      "Rain Likelihood (10.8 um)": {"channels": "cch5", "lut": "lut/cal/rl1_rain.png", "geo_correct": true, "calib_cfg": {"cch5": {"type": "temperature", "min": 190, "max": 300}}}, "Rain Likelihood (3.7 um night)": {"channels": "cch4", "lut": "lut/cal/rl1_rain.png", "geo_correct": true, "calib_cfg": {"cch4": {"type": "temperature", "min": 190, "max": 300}}},
+      "Rain Likelihood (10.8 um)": {"channels": "cch5", "lut": "lut/cal/rd1_rain.png", "geo_correct": true, "calib_cfg": {"cch5": {"type": "temperature", "min": 190, "max": 300}}}, "Rain Likelihood (3.7 um night)": {"channels": "cch4", "lut": "lut/cal/rd1_rain.png", "geo_correct": true, "calib_cfg": {"cch4": {"type": "temperature", "min": 190, "max": 300}}},
 
 # Capital cities' names on the projected (map) images, which are always north up, when
 # map_capitals is on. Not on the "_map" swath images: a northbound pass's swath is turned 180°
@@ -144,10 +158,22 @@
   register: satdump_settings
   changed_when: "'changed' in satdump_settings.stdout"
 
+# v1.59.0: the log folder was /var/log/raspberry-lrpt; move it (with its rotated logs) and leave a
+# link, and drop the old rotation file
+- name: Old log folder moved
+  become: yes
+  shell: |
+    if [ -d /var/log/raspberry-lrpt ] && [ ! -L /var/log/raspberry-lrpt ] && [ ! -e /var/log/raspberry-downlink ]; then
+      mv /var/log/raspberry-lrpt /var/log/raspberry-downlink && ln -s raspberry-downlink /var/log/raspberry-lrpt && echo moved
+    fi
+    rm -f /etc/logrotate.d/raspberry-lrpt
+  register: old_log
+  changed_when: "'moved' in old_log.stdout"
+
 - name: Log folder
   become: yes
   file:
-    path: /var/log/raspberry-lrpt
+    path: /var/log/raspberry-downlink
     state: directory
     owner: "{{ target_user }}"
     group: "{{ target_user }}"
@@ -168,7 +194,7 @@
   become: yes
   template:
     src: logrotate-settings.j2
-    dest: /etc/logrotate.d/raspberry-lrpt
+    dest: /etc/logrotate.d/raspberry-downlink
     owner: root
     group: root
     mode: 0644
@@ -198,18 +224,23 @@
         enabled: yes
       when: wifi_powermgmt.changed
 
-- name: Backup and uninstall scripts (~/.rl1_utils)
+- name: Backup and uninstall scripts (~/.rd1_utils)
   copy:
     src: "{{ item }}"
-    dest: /home/{{ target_user }}/.rl1_utils/
+    dest: /home/{{ target_user }}/.rd1_utils/
     owner: "{{ target_user }}"
     group: "{{ target_user }}"
     mode: 0755
-  loop: [rl1_backup_restore.sh, rl1_uninstall.sh]
+  loop: [rd1_backup_restore.sh, rd1_uninstall.sh]
+
+- name: Old utilities folder removed (~/.rl1_utils, before v1.59.0)
+  file:
+    path: /home/{{ target_user }}/.rl1_utils
+    state: absent
 
 - name: Script permissions
   file:
-    path: "{{ lrpt_home }}/scripts/{{ item }}"
+    path: "{{ downlink_home }}/scripts/{{ item }}"
     state: file
     owner: "{{ target_user }}"
     group: "{{ target_user }}"

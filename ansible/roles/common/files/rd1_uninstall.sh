@@ -1,13 +1,13 @@
 #!/bin/bash
 #
-# Purpose: The purpose of this uninstall script is to remove the RL1 environment
+# Purpose: The purpose of this uninstall script is to remove the RD1 environment
 #          and key packages like satdump and predict. As well
-#          as removal of RL1 crontab entries and Audio, Videos and Images in /srv
+#          as removal of RD1 crontab entries and Audio, Videos and Images in /srv
 #
 #          Software other programs may share is only removed if you say so: it asks about
 #          the web server (nginx and PHP) and the RTL-SDR driver package (Enter keeps them).
 #          A kept nginx gets its own site back if the install saved one
-#          (default.before-raspberry-lrpt-<date>).
+#          (default.before-raspberry-downlink-<date>).
 #
 # Author:  Richard Creasey (AI4Y)
 #
@@ -25,7 +25,7 @@ case "${OS}" in
 esac
 WEB_PACKAGES="nginx php${PHP}-intl php${PHP}-sqlite3 php${PHP}-mbstring php${PHP}-fpm"
 WEB_SERVICES="phpsessionclean.service phpsessionclean.timer nginx.service"
-PATHS="/srv/audio /srv/videos /srv/images $HOME/.config/composer $HOME/.config/gmic $HOME/.config/matplotlib $HOME/.config/satdump $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.predict $HOME/.raspberry-lrpt.conf /usr/local/bin/rtl_* /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf /usr/share/satdump/resources/lut/cal/rl1_rain.png"
+PATHS="/srv/audio /srv/videos /srv/images $HOME/.config/composer $HOME/.config/gmic $HOME/.config/matplotlib $HOME/.config/satdump $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.predict $HOME/.raspberry-downlink.conf $HOME/.raspberry-lrpt.conf /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /usr/local/share/raspberry-downlink /usr/local/share/raspberry-lrpt /usr/local/bin/rtl_* /var/log/raspberry-downlink /etc/logrotate.d/raspberry-downlink /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rd1-sdrplay-restart /etc/sudoers.d/050_rd1-maintenance-reboot /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf /usr/share/satdump/resources/lut/cal/rd1_rain.png /usr/share/satdump/resources/lut/cal/rl1_rain.png $HOME/.rl1_utils"
 SITES=${NGINX_SITES:-/etc/nginx/sites-available}
 ENABLED=${NGINX_ENABLED:-/etc/nginx/sites-enabled}
 
@@ -97,7 +97,7 @@ remove_services() {
 
   loggit "INFO" ""
   loggit "INFO" "------------------------------"
-  loggit "INFO" "Remove RL1 Services"
+  loggit "INFO" "Remove RD1 Services"
   loggit "INFO" "------------------------------"
   $REMOVE_WEB || { loggit "INFO" "Keeping nginx and PHP running"; return; }
   for svc in `echo ${WEB_SERVICES}`;
@@ -172,7 +172,7 @@ web_site() {
       loggit "PASS" "web panel site ${site} removed"
     fi
     if ! $REMOVE_WEB; then
-      saved=$(ls -1 "$f".before-raspberry-lrpt-* 2>/dev/null | sort | tail -1)
+      saved=$(ls -1t "$f".before-raspberry-downlink-* "$f".before-raspberry-lrpt-* 2>/dev/null | head -1)
       if [ -n "$saved" ] && [ ! -e "$f" ]; then
         sudo mv "$saved" "$f" && sudo ln -sf "$f" "${ENABLED}/${site}" &&
           loggit "PASS" "your own site ${site} is back (from $(basename "$saved"))"
@@ -188,7 +188,7 @@ web_site() {
   fi
 }
 
-# kill any RL1 AT processes as part of clean up, otherwise danglers 
+# kill any RD1 AT processes as part of clean up, otherwise danglers 
 # may have the RTL-SDR open and verification dryrun test will fail
 
 ps aux | grep -E "receive_|satdump" | grep -v grep | awk -F" " '{print $2}' | xargs kill -9 2>/dev/null
@@ -200,7 +200,7 @@ web_site
 
 loggit "INFO" ""
 loggit "INFO" "------------------------------"
-loggit "INFO" "Removing RL1 CRON jobs"
+loggit "INFO" "Removing RD1 CRON jobs"
 loggit "INFO" "------------------------------"
 
 # only the station's jobs (and the "#Ansible: <name>" line above each); other jobs stay
@@ -213,10 +213,10 @@ crontab < $HOME/crontab.stripped
 CronQty=$(crontab -l 2>/dev/null | grep -cE "raspberry-(lrpt|downlink)/scripts/")
 
 if [[ ${CronQty} -eq 0 ]]; then
-  loggit "PASS" "RL1 cronjobs no longer exist"
+  loggit "PASS" "RD1 cronjobs no longer exist"
   \rm -rf $HOME/crontab.stripped
 else
-  loggit "FAIL" "RL1 cronjobs were NOT removed"
+  loggit "FAIL" "RD1 cronjobs were NOT removed"
 fi
 
 # Let's make sure to clean up the library cache so any dangling items are cleared

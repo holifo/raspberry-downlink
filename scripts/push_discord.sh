@@ -10,8 +10,8 @@
 # The webhook URL is a password: anyone who has it can post to the channel. It is kept in
 # config/settings.local.yml (not tracked) and never written to the log.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 DISCORD_MAX_BYTES=$((9 * 1024 * 1024))    # Discord's limit for a webhook file is 10 MB
 

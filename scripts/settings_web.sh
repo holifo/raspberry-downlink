@@ -18,13 +18,13 @@ case "${1:-}" in
   show)
     exec python3 "$REPO/scripts/tools/settings_form.py" show ;;
   apply)
-    . "$HOME/.raspberry-lrpt.conf"
-    . "$LRPT_HOME/scripts/common.sh"
+    . "$HOME/.raspberry-downlink.conf"
+    . "$DOWNLINK_HOME/scripts/common.sh"
     if pgrep -f "$METEOR_RUNNING" > /dev/null || pgrep -f "$ISS_RUNNING" > /dev/null; then
       echo '{"ok": false, "busy": true}'
       exit 2
     fi
-    result=$(python3 "$LRPT_HOME/scripts/tools/settings_form.py" apply)
+    result=$(python3 "$DOWNLINK_HOME/scripts/tools/settings_form.py" apply)
     code=$?
     echo "$result"
     [ $code -eq 0 ] || exit $code
@@ -34,8 +34,8 @@ case "${1:-}" in
     if python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["reschedule"] else 1)' <<< "$result"; then
       log "Scheduling the passes again for the new settings" "INFO" > /dev/null
       # in the background: the page shouldn't wait for the TLE download and predict
-      nohup flock -n "$LRPT_HOME/tmp/settings-schedule.lock" "$LRPT_HOME/scripts/schedule.sh" -t -x \
-        >> "$LRPT_LOG" 2>&1 < /dev/null &
+      nohup flock -n "$DOWNLINK_HOME/tmp/settings-schedule.lock" "$DOWNLINK_HOME/scripts/schedule.sh" -t -x \
+        >> "$DOWNLINK_LOG" 2>&1 < /dev/null &
     fi
     exit 0 ;;
   *)

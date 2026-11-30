@@ -122,7 +122,7 @@ and ends by printing the web panel's address.
 
 **On a Pi that does other jobs too:** the web panel uses nginx's `default` site. If your Pi
 already serves its own site there, the install shows it and asks before replacing it (it keeps a
-copy as `default.before-raspberry-lrpt-<date>`); answer no and nothing is changed. A Pi that
+copy as `default.before-raspberry-downlink-<date>`); answer no and nothing is changed. A Pi that
 already keeps its clock with chrony or openntpd keeps it. Everything the install removes, replaces
 or adds is listed in [what the install changes](docs/install_changes.md).
 
@@ -167,8 +167,8 @@ processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that c
 | What | Where |
 |---|---|
 | Code, database, settings | `~/raspberry-downlink` (`config/settings.yml`, your answers in `config/settings.local.yml`, `db/panel.db`) |
-| Shell settings made by the install | `~/.raspberry-lrpt.conf` |
-| Log | `/var/log/raspberry-lrpt/output.log` |
+| Shell settings made by the install | `~/.raspberry-downlink.conf` |
+| Log | `/var/log/raspberry-downlink/output.log` |
 | Images / recordings | `/srv/images`, `/srv/audio/meteor` |
 | Web panel | `/var/www/wx-new` |
 

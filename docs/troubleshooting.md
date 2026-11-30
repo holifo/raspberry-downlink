@@ -9,7 +9,7 @@ The `at` jobs log their output and you will receive a linux mail in the `pi` use
 results after the pass and processing completes. Use the `mail` application on the command line to view the mail
 messages and investigate the log outputs for any indications of errors.
 
-In addition, all detailed log output is now captured in the directory `/var/log/raspberry-lrpt/` as well - check
+In addition, all detailed log output is now captured in the directory `/var/log/raspberry-downlink/` as well - check
 the `output.log` files in this directory for detailed capture and processing information!
 
 # USB Access Permission
@@ -185,8 +185,8 @@ SDR devices (see your device official documentation).
 Below are some useful commands in a more summary fashion:
 
 * Edit the main configuration file: `nano $HOME/raspberry-downlink/config/settings.yml`
-* View the generated configuration (do not edit this one): `less ~/.raspberry-lrpt.conf`
-* Read the main log file: `less /var/log/raspberry-lrpt/output.log`
+* View the generated configuration (do not edit this one): `less ~/.raspberry-downlink.conf`
+* Read the main log file: `less /var/log/raspberry-downlink/output.log`
 * List the scheduled passes: `atq`
 * Cancel a pass: `atrm <job_id>`
 * Location of the tmp directory: `~/raspberry-downlink/tmp/`

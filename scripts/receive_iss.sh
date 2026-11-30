@@ -23,8 +23,8 @@
 
 TIMER_START=$(date '+%s')
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 export SAT_NAME=$1
 export FILENAME_BASE=$2
@@ -53,18 +53,18 @@ if [ "$SAT_NAME" != "ISS" ]; then
   APRS_FREQ=$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" freq "$SAT_NAME" aprs 2>/dev/null)
   if [ -z "$HAM_MODE" ] || [ "$HAM_MODE" == "skip" ]; then
     log "${LABEL} pass skipped: ham_sats no longer asks for it" "INFO"
-    $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$LRPT_LOG" 2>&1
+    $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
     exit 0
   fi
 fi
 # pass_skipped REASON: a pass that could not be recorded keeps its row with the reason, which the
 # Passes page shows on its ✗ (fail_text in Passes/index.html)
 pass_skipped() {
-  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET fail_reason = '$1', is_active = 0 WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$LRPT_LOG" 2>&1
+  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET fail_reason = '$1', is_active = 0 WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
 }
 # forget_pass: a pass with nothing to show leaves nothing behind (its row and any files)
 forget_pass() {
-  $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$LRPT_LOG" 2>&1
+  $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
   rm -f "${IMAGE_FILE_BASE}"-* "${IMAGE_THUMB_BASE}"-*
 }
 
@@ -108,7 +108,7 @@ if [ "$SDR_MODE" == "shared" ]; then
     left=$(( next_meteor - now - 20 ))
     if [ "$left" -lt 60 ]; then
       log "${LABEL} pass skipped: a Meteor pass starts at $(date -d "@$next_meteor" +%H:%M:%S)" "INFO"
-      $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$LRPT_LOG" 2>&1
+      $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
       exit 0
     fi
     [ "$left" -lt "$CAPTURE_TIME" ] && { log "${LABEL} recording cut to ${left} s: a Meteor pass starts at $(date -d "@$next_meteor" +%H:%M:%S)" "INFO"; CAPTURE_TIME=$left; }
@@ -118,7 +118,7 @@ fi
 # a band scan (Admin > Band scan) on this dongle stops
 if [ "$SDR_MODE" == "shared" ]; then band_scan_yield meteor; else band_scan_yield iss; fi
 WORK_DIR=$(work_dir "iss-${FILENAME_BASE}")
-trap 'cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
+trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
 # receive_meteor.sh stops a shared recording only. One mark per recording: a 2 m pass on the
 # Meteors' dongle (sdr_2m) can run alongside a 70 cm one on the ISS's.
 MARK="${ISS_SDR_MARK}-$$"
@@ -172,7 +172,7 @@ iss_live_info() {     # MODE MHZ
   LIVE_START=$(date +%s)
   python3 - "$1" "$2" "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$LIVE_START" "$CAPTURE_TIME" "$SAT_MAX_ELEVATION" \
       "$ISS_LIVE_INFO" "$IMAGE_PROC_DIR" "$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" sstv_mode "$SAT_NAME" 2>/dev/null)" \
-      "$LIVE_SPECTRA" "$$" "$(basename "${ISS_LIVE:-none}")" <<'PY' 2>> "$LRPT_LOG"
+      "$LIVE_SPECTRA" "$$" "$(basename "${ISS_LIVE:-none}")" <<'PY' 2>> "$DOWNLINK_LOG"
 import json, os, sys
 mode, mhz, tle, sat, lat, lon, start, cap, maxel, out, proc, sstv_mode, spectra, pid, live_file = sys.argv[1:]
 sys.path.insert(0, proc)
@@ -200,7 +200,7 @@ drop_live() {
 ISS_LIVE_SSTV="${IMAGE_OUTPUT}/iss-live-sstv.jpg ${IMAGE_OUTPUT}/iss-live-sstv.json"
 [ -n "$ISS_LIVE_INFO" ] || ISS_LIVE_SSTV=""
 live_sstv_pid=""
-trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"; drop_live' EXIT
+trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"; drop_live' EXIT
 
 # iss_audio MHZ RATE: FM audio of the pass on stdout (signed 16-bit mono)
 iss_audio() {
@@ -210,14 +210,14 @@ iss_audio() {
     target=$(awk -v f="$mhz" 'BEGIN { printf "%.0f", f * 1e6 }')
     center=$((target - 264600))                          # the ISS frequency 264.6 kHz above centre
     timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$ISS_SSTV_GAIN" \
-      -n $((2381400 * CAPTURE_TIME)) $dev_args $ppm_args $bias_args - 2>> "$LRPT_LOG" |
-      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$ISS_LIVE" $REP_ARGS 2>> "$LRPT_LOG"
+      -n $((2381400 * CAPTURE_TIME)) $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG" |
+      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$ISS_LIVE" $REP_ARGS 2>> "$DOWNLINK_LOG"
   else
     # rtl_fm prints "Tuned to" a frequency 252 kHz higher: it tunes the dongle to one side (a
     # quarter of its 1.008 MS/s) to keep the DC spike off the signal, and still listens on $mhz
     log "rtl_fm listens on ${mhz} MHz (its \"Tuned to\" line shows $(awk -v f="$mhz" 'BEGIN { printf "%.3f", f + 0.252 }') MHz: the dongle is tuned 252 kHz to the side, away from its DC spike)" "INFO" > /dev/null   # stdout is the audio
     timeout "$CAPTURE_TIME" $RTL_FM -f "${mhz}M" -M fm -s 48000 -r "$rate" -g "$ISS_SSTV_GAIN" -E dc \
-      $dev_args $ppm_args $bias_args - 2>> "$LRPT_LOG"
+      $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG"
   fi
 }
 # iss_spectrogram MODE: draw the pass's spectrogram (wide recording only); sets has_spectrogram
@@ -225,8 +225,8 @@ has_spectrogram=0
 iss_spectrogram() {
   [ -s "$SPEC_NPZ" ] || return 1
   python3 "$IMAGE_PROC_DIR/spectrogram.py" render-iq "$SPEC_NPZ" "${IMAGE_FILE_BASE}-spectrogram.png" \
-    "$SAT_NAME" "$TLE_FILE" "$LAT" "$LON" "$ISS_SSTV_MIN_ELEV" "$1" >> "$LRPT_LOG" 2>&1 || return 1
-  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-spectrogram.png" >> "$LRPT_LOG" 2>&1
+    "$SAT_NAME" "$TLE_FILE" "$LAT" "$LON" "$ISS_SSTV_MIN_ELEV" "$1" >> "$DOWNLINK_LOG" 2>&1 || return 1
+  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-spectrogram.png" >> "$DOWNLINK_LOG" 2>&1
   spectro_thumbs "${IMAGE_FILE_BASE}" "${IMAGE_THUMB_BASE}"
   has_spectrogram=1
   log "Spectrogram of the whole band saved (with full-resolution pictures)" "INFO"
@@ -238,7 +238,7 @@ iss_spectrogram() {
 voice_pid=""
 VOICE=0
 if [ "$SAT_NAME" == "ISS" ] && [ "${ISS_VOICE:-false}" == "true" ]; then
-  "$LRPT_HOME/scripts/iss_voice.sh" "$FILENAME_BASE" "$EPOCH_START" "$CAPTURE_TIME" "$SDR_INDEX" > /dev/null 2>> "$LRPT_LOG" &
+  "$DOWNLINK_HOME/scripts/iss_voice.sh" "$FILENAME_BASE" "$EPOCH_START" "$CAPTURE_TIME" "$SDR_INDEX" > /dev/null 2>> "$DOWNLINK_LOG" &
   voice_pid=$!
 fi
 # The cross-band repeater (iss_repeater_frequency, 437.800: radio amateurs talking through the ISS)
@@ -256,10 +256,10 @@ repeater_clean() {
   [ -s "$REP_RAW" ] || return 0
   local n secs
   read -r n secs < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$REP_RAW" 22050 "$REC_START" \
-                     "${IMAGE_FILE_BASE}-repeater" --freq "$ISS_REPEATER_FREQ" --sat ISS --label "ISS repeater" 2>> "$LRPT_LOG" | tail -1)
+                     "${IMAGE_FILE_BASE}-repeater" --freq "$ISS_REPEATER_FREQ" --sat ISS --label "ISS repeater" 2>> "$DOWNLINK_LOG" | tail -1)
   if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
     [ -f "${IMAGE_FILE_BASE}-repeater.png" ] &&
-      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-repeater.png" "${IMAGE_THUMB_BASE}-repeater.png" >> "$LRPT_LOG" 2>&1
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-repeater.png" "${IMAGE_THUMB_BASE}-repeater.png" >> "$DOWNLINK_LOG" 2>&1
     log "ISS repeater: ${n} stretch(es) of people talking, ${secs} s, noise-filtered and kept" "INFO"
   else
     log "ISS repeater: nobody talking through it in this pass" "INFO"
@@ -285,7 +285,7 @@ if [ "$mode" == "aprs" ]; then
     # another APRS pass is live on the other dongle (sdr_2m): this one keeps its packets to itself
     LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"
   fi
-  trap '[ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$LRPT_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK"; drop_live' EXIT
+  trap '[ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK"; drop_live' EXIT
   ARATE=22050
   printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
   rm -f "$LIVE_CSV"
@@ -308,7 +308,7 @@ if [ "$mode" == "aprs" ]; then
   voice_wait
 
   stations=$(python3 "$IMAGE_PROC_DIR/aprs_pass.py" "$LIVE_CSV" "$WORK_DIR/direwolf.out" "$TLE_FILE" "$SAT_NAME" \
-             "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) "$LAT" "$LON" "$IMAGE_FILE_BASE" "$APRS_FREQ" 2>> "$LRPT_LOG" | tail -1)
+             "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) "$LAT" "$LON" "$IMAGE_FILE_BASE" "$APRS_FREQ" 2>> "$DOWNLINK_LOG" | tail -1)
   packets=$(grep -c '^\[' "$WORK_DIR/direwolf.out" 2>/dev/null)
   iss_spectrogram "APRS"
   if [ "${stations:-0}" -eq 0 ] 2>/dev/null || [ -z "$stations" ]; then
@@ -320,18 +320,18 @@ if [ "$mode" == "aprs" ]; then
     fi
     # the pass stays on the site with its voice, else its spectrogram
     if [ -n "$VOICE_PNG" ]; then
-      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
     else
-      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
     fi
   else
     log "APRS: ${stations} station(s), ${packets:-?} packet(s) heard through ${LABEL}" "INFO"
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-aprs-map.png" >> "$LRPT_LOG" 2>&1
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-aprs-map.png" >> "$DOWNLINK_LOG" 2>&1
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
   fi
 
   if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
-    $SOX -t raw -r $ARATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}.wav" >> "$LRPT_LOG" 2>&1 &&
+    $SOX -t raw -r $ARATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
       log "Recording kept as ${AUDIO_FILE_BASE}.wav ($(du -h "${AUDIO_FILE_BASE}.wav" | cut -f1))" "INFO"
     ls -1t "${METEOR_AUDIO_OUTPUT}/${FILENAME_BASE%-*-*}"-*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
   fi
@@ -340,9 +340,9 @@ if [ "$mode" == "aprs" ]; then
   [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
   # sat_type 4 = APRS (the ISS or another amateur satellite); img_count = stations heard
   $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 4, $stations, $(( stations > 0 )), $has_spectrogram, 0, 0, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
+                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 4, $stations, $(( stations > 0 )), $has_spectrogram, 0, 0, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
   pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
-  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$LRPT_LOG" 2>&1
+  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
   log "${LABEL} APRS pass added to the site (${stations} station(s)$([ "$VOICE" -eq 1 ] && echo ", with voice"))" "INFO"
   [ "$stations" -gt 0 ] && { discord_pass "$FILENAME_BASE" "$daylight" "${SAT_NAME}-APRS" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
                "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }
@@ -356,8 +356,8 @@ iss_live_info SSTV "$SSTV_FREQ"
 [ -n "$ISS_LIVE_INFO" ] && rm -f $ISS_LIVE_SSTV
 if [ -n "$ISS_LIVE_INFO" ] && [ -f "$ISS_LIVE_INFO" ]; then     # this pass has the live panel: a live picture for it
   : > "$RAW"
-  "$LRPT_HOME/scripts/live_sstv.sh" "$RAW" "$RATE" \
-    "$(sed -n 's/.*"start": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO")" >> "$LRPT_LOG" 2>&1 &
+  "$DOWNLINK_HOME/scripts/live_sstv.sh" "$RAW" "$RATE" \
+    "$(sed -n 's/.*"start": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO")" >> "$DOWNLINK_LOG" 2>&1 &
   live_sstv_pid=$!
 fi
 REC_START=$(date +%s)
@@ -368,15 +368,15 @@ size=$(stat -c %s "$RAW" 2>/dev/null || echo 0)
 log "Recorded $((size / 2 / RATE)) s of audio" "INFO"
 
 log "Decoding SSTV" "INFO"
-decoded=$(python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$RAW" "$WORK_DIR/sstv" --rate $RATE 2>> "$LRPT_LOG")
+decoded=$(python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$RAW" "$WORK_DIR/sstv" --rate $RATE 2>> "$DOWNLINK_LOG")
 n=0
 while read -r line; do
   [ -n "$line" ] || continue
   png=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["file"])' "$line")
   info=$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["mode"], d["rows"], "rows", "complete" if d["complete"] else "partial")' "$line")
   n=$((n + 1))
-  $CONVERT "$png" -quality 95 "${IMAGE_FILE_BASE}-SSTV_${n}.jpg" >> "$LRPT_LOG" 2>&1
-  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-SSTV_${n}.jpg" "${IMAGE_THUMB_BASE}-SSTV_${n}.jpg" >> "$LRPT_LOG" 2>&1
+  $CONVERT "$png" -quality 95 "${IMAGE_FILE_BASE}-SSTV_${n}.jpg" >> "$DOWNLINK_LOG" 2>&1
+  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-SSTV_${n}.jpg" "${IMAGE_THUMB_BASE}-SSTV_${n}.jpg" >> "$DOWNLINK_LOG" 2>&1
   log "SSTV picture ${n}: ${info}" "INFO"
 done <<< "$decoded"
 
@@ -389,9 +389,9 @@ if [ "$n" -eq 0 ]; then
   fi
   # the pass stays on the site with its voice, else its spectrogram
   if [ -n "$VOICE_PNG" ]; then
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
   else
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$LRPT_LOG" 2>&1
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
   fi
 else
   cp "${IMAGE_THUMB_BASE}-SSTV_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
@@ -399,7 +399,7 @@ fi
 
 # the recording, for decoding again later (the same keep_recordings count as the Meteor frames)
 if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
-  $SOX -t raw -r $RATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}.wav" >> "$LRPT_LOG" 2>&1 &&
+  $SOX -t raw -r $RATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
     log "Recording kept as ${AUDIO_FILE_BASE}.wav ($(du -h "${AUDIO_FILE_BASE}.wav" | cut -f1))" "INFO"
   ls -1t "${METEOR_AUDIO_OUTPUT}/${FILENAME_BASE%-*-*}"-*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
 fi
@@ -407,8 +407,8 @@ fi
 polar_direction=0
 if [[ "${PRODUCE_POLAR_DIRECTION}" == "true" ]]; then
   python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$TLE_FILE" "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) \
-    "$LAT" "$LON" "$ISS_SSTV_MIN_ELEV" "$PASS_DIRECTION" "${IMAGE_FILE_BASE}-polar-direction.png" direction >> "$LRPT_LOG" 2>&1 &&
-    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-polar-direction.png" "${IMAGE_THUMB_BASE}-polar-direction.png" >> "$LRPT_LOG" 2>&1 &&
+    "$LAT" "$LON" "$ISS_SSTV_MIN_ELEV" "$PASS_DIRECTION" "${IMAGE_FILE_BASE}-polar-direction.png" direction >> "$DOWNLINK_LOG" 2>&1 &&
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-polar-direction.png" "${IMAGE_THUMB_BASE}-polar-direction.png" >> "$DOWNLINK_LOG" 2>&1 &&
     polar_direction=1
 fi
 
@@ -417,9 +417,9 @@ daylight=0
 
 # sat_type 3 = SSTV, of the ISS or another amateur satellite (0 = Meteor)
 $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                     VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 3, $n, $(( n > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
+                     VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 3, $n, $(( n > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
-$SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$LRPT_LOG" 2>&1
+$SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
 log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
 
 [ "$n" -gt 0 ] && { discord_pass "$FILENAME_BASE" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \

@@ -12,8 +12,8 @@
 #   ./meteor_normalize_annotate.sh /path/to/inputfile.jpg /path/to/outputfile.jpg
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 # input params
 INPUT_JPG=$1
@@ -34,25 +34,25 @@ if [ $(echo "$GAIN==0"|bc) -eq 1 ]; then
 fi
 
 # the install's merged settings (settings.yml + this station's settings.local.yml)
-settings_file="${LRPT_HOME}/config/.settings.merged.yml"
-[ -f "$settings_file" ] || settings_file="${LRPT_HOME}/config/settings.yml"
-layout_file="${LRPT_HOME}/config/annotation/annotation.yml"
+settings_file="${DOWNLINK_HOME}/config/.settings.merged.yml"
+[ -f "$settings_file" ] || settings_file="${DOWNLINK_HOME}/config/settings.yml"
+layout_file="${DOWNLINK_HOME}/config/annotation/annotation.yml"
 pass_values=("sat_name=$SAT_NAME" "capture_start=$START_DATE"
              "sat_max_elevation=$SAT_MAX_ELEVATION" "sun_elevation=$SUN_ELEV"
              "pass_direction=$PASS_DIRECTION" "pass_side=$PASS_SIDE" "pass_side_long=$pass_side_long"
              "gain=$gain")
 
 # a private work folder, so several images can be annotated at once
-tmp_dir=$(mktemp -d "${LRPT_HOME}/tmp/annotation.XXXXXX")
+tmp_dir=$(mktemp -d "${DOWNLINK_HOME}/tmp/annotation.XXXXXX")
 trap 'rm -rf "$tmp_dir"' EXIT
 annotation="${tmp_dir}/annotation.png"
 
 # the panel is the same for every image of a pass: draw it once and keep it, keyed by the
 # settings, pass details and layout (and logo) it is made from
-cache_dir="${LRPT_HOME}/tmp/annotation-cache"
+cache_dir="${DOWNLINK_HOME}/tmp/annotation-cache"
 mkdir -p "$cache_dir"
 find "$cache_dir" -type f -mmin +720 -delete 2>/dev/null
-panel_key=$( { cat "$settings_file"; printf '%s\n' "${pass_values[@]}"; cat "${LRPT_HOME}/config/annotation/"* 2>/dev/null; } \
+panel_key=$( { cat "$settings_file"; printf '%s\n' "${pass_values[@]}"; cat "${DOWNLINK_HOME}/config/annotation/"* 2>/dev/null; } \
              | md5sum | cut -c1-16)
 panel="${cache_dir}/${panel_key}.png"
 
@@ -99,7 +99,7 @@ if [ $extend_annotation -eq 1 ]; then
   annotation_h=$($IDENTIFY -format "%h" "${annotation}")
   img_expand_px=$(($annotation_h + 20))
   out_file=$(basename $OUTPUT_JPG)
-  tmp_out="${LRPT_HOME}/tmp/${out_file%%.*}-tmp.jpg"
+  tmp_out="${DOWNLINK_HOME}/tmp/${out_file%%.*}-tmp.jpg"
 
   # create pixels north or south depending on annotation location
   gravity_var="South"

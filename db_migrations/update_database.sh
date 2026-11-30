@@ -4,11 +4,11 @@
 # 00, creates the tables); it is applied only when that column is not there yet. Only the
 # updates actually applied are logged, plus one summary line.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 SQL_CMD=/usr/bin/sqlite3
-DB="$LRPT_HOME/db/panel.db"
+DB="$DOWNLINK_HOME/db/panel.db"
 
 # script                              table           column that shows it is applied
 MIGRATIONS=(
@@ -32,7 +32,7 @@ for m in "${MIGRATIONS[@]}"; do
   read -r script table column <<< "$m"
   if ! $SQL_CMD "$DB" ".schema $table" | grep -qw "$column"; then
     log "Database: applying ${script}" "INFO"
-    $SQL_CMD "$DB" < "$LRPT_HOME/db_migrations/$script" || { log "Database: ${script} failed" "ERROR"; exit 1; }
+    $SQL_CMD "$DB" < "$DOWNLINK_HOME/db_migrations/$script" || { log "Database: ${script} failed" "ERROR"; exit 1; }
     applied=$((applied + 1))
   fi
 done

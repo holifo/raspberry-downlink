@@ -11,7 +11,7 @@
 #
 # This is RELATIVE: the METEORs currently send no calibration (no temperatures), so "cold" means
 # colder than the rest of this pass, not a set temperature, and it is not a rain measurement.
-# With calibration back, SatDump's own "Rain Likelihood" composites (rl1_rain.png LUT) take over.
+# With calibration back, SatDump's own "Rain Likelihood" composites (rd1_rain.png LUT) take over.
 # Only for night passes: by day channel 4 also sees reflected sunlight, which hides cold tops.
 #
 # Prints one line (logged by receive_meteor.sh). Never fails the pass: on any problem it writes

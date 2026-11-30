@@ -71,20 +71,20 @@ class SatelliteController extends \Lib\Controller {
       'lon'   => floatval(Config::BASE_STATION_LON),
       'label' => 'GROUND STATION',
     ));
-    $inject = "<script>window.RL1_OBSERVER = " . $observer . ";";
-    $inject .= "\nwindow.RL1_ISS = " . (Config::ISS_SSTV ? 'true' : 'false') . ";";
-    $inject .= "\nwindow.RL1_APRS = " . (Config::ISS_SSTV && defined('Config\\Config::ISS_APRS') && Config::ISS_APRS ? 'true' : 'false') . ";";
+    $inject = "<script>window.RD1_OBSERVER = " . $observer . ";";
+    $inject .= "\nwindow.RD1_ISS = " . (Config::ISS_SSTV ? 'true' : 'false') . ";";
+    $inject .= "\nwindow.RD1_APRS = " . (Config::ISS_SSTV && defined('Config\\Config::ISS_APRS') && Config::ISS_APRS ? 'true' : 'false') . ";";
     # the other amateur satellites (ham_sats): on the map in pink, with their passes
-    $inject .= "\nwindow.RL1_HAM = " . json_encode((object) self::hamSats(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
+    $inject .= "\nwindow.RD1_HAM = " . json_encode((object) self::hamSats(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
     # the visitor's language for the map's own text
-    $inject .= "\nwindow.RL1_LANG = " . json_encode(\Lib\Lang::strings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
+    $inject .= "\nwindow.RD1_LANG = " . json_encode(\Lib\Lang::strings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
 
     if ($with_tle) {
       $tle_file = $static_dir . '/meteor.tle';
       $tle = is_readable($tle_file) ? file_get_contents($tle_file) : '';
       # JSON_HEX_* keeps the injected text from closing the <script> tag
       $flags = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT;
-      $inject .= "\nwindow.RL1_TLE = " . json_encode($tle, $flags) . ";";
+      $inject .= "\nwindow.RD1_TLE = " . json_encode($tle, $flags) . ";";
     }
     $inject .= "</script>\n</head>";
 

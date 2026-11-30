@@ -18,8 +18,8 @@
 #
 # Everything is logged to the station log as well.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 if [ -t 1 ]; then B=$'\e[1m'; G=$'\e[32m'; Y=$'\e[33m'; R=$'\e[31m'; D=$'\e[2m'; N=$'\e[0m'; else B=; G=; Y=; R=; D=; N=; fi
 say()  { echo "${B}==>${N} $*"; log "reprocess: $*" "INFO" >/dev/null; }
@@ -116,7 +116,7 @@ process() {
   local work; work=$(work_dir reprocess)   # on the RAM disk with storage: sd, when it has room
   echo "  decoding with SatDump (a few minutes on a Pi)..."
   # SatDump's exit code isn't reliable: what counts is the images it writes
-  (cd "$work" && $SATDUMP meteor_m2-x_lrpt cadu "$cadu" "$work" --fill_missing >> "$LRPT_LOG" 2>&1)
+  (cd "$work" && $SATDUMP meteor_m2-x_lrpt cadu "$cadu" "$work" --fill_missing >> "$DOWNLINK_LOG" 2>&1)
   # SatDump writes the images twice: first in MSU-MR, then (gaps filled) in "MSU-MR (Filled)".
   # Use the filled set when it is complete, otherwise whichever folder has more of them.
   local dir="$work/MSU-MR (Filled)" n_filled n_plain
@@ -151,7 +151,7 @@ process() {
     rm -f "$dir"/*map.png "$dir"/*projected*.png "$dir"/*MCIR*.png
   fi
   if [ "$PASS_DIRECTION" == "Northbound" ] && [ "$FLIP_METEOR_IMG" == "true" ]; then
-    for f in "$dir"/*_corrected.png; do [ -e "$f" ] || continue; $CONVERT "$f" -rotate 180 "$f" >> "$LRPT_LOG" 2>&1 & throttle; done
+    for f in "$dir"/*_corrected.png; do [ -e "$f" ] || continue; $CONVERT "$f" -rotate 180 "$f" >> "$DOWNLINK_LOG" 2>&1 & throttle; done
     wait
   fi
 
@@ -162,7 +162,7 @@ process() {
     name=$(basename "$f" .png)
     name="${name#msu_mr_rgb_}"; name="${name#rgb_msu_mr_rgb_}"; name="${name#rgb_msu_mr_}"; name="${name#msu_mr_}"
     { "$IMAGE_PROC_DIR/meteor_normalize_annotate.sh" "$f" "$image_base-$name.jpg" "$METEOR_IMAGE_QUALITY" &&
-      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$image_base-$name.jpg" "$thumb_base-$name.jpg"; } >> "$LRPT_LOG" 2>&1 &
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$image_base-$name.jpg" "$thumb_base-$name.jpg"; } >> "$DOWNLINK_LOG" 2>&1 &
     throttle
   done
   wait
@@ -180,16 +180,16 @@ process() {
 
   # pass graphs (only with the pass from the schedule)
   local az_el=0 direction=0 spectro=0
-  if [ -n "$row" ] && [ -f "$LRPT_HOME/tmp/orbit.tle" ]; then
+  if [ -n "$row" ] && [ -f "$DOWNLINK_HOME/tmp/orbit.tle" ]; then
     if [ "$PRODUCE_POLAR_AZ_EL" == "true" ]; then
-      python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$LRPT_HOME/tmp/orbit.tle" "$epoch_start" "$end" "$LAT" "$LON" \
-        "$SAT_MIN_ELEV" "$PASS_DIRECTION" "$image_base-polar-azel.jpg" azel >> "$LRPT_LOG" 2>&1 &&
-        "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$image_base-polar-azel.jpg" "$thumb_base-polar-azel.jpg" >> "$LRPT_LOG" 2>&1 && az_el=1
+      python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$DOWNLINK_HOME/tmp/orbit.tle" "$epoch_start" "$end" "$LAT" "$LON" \
+        "$SAT_MIN_ELEV" "$PASS_DIRECTION" "$image_base-polar-azel.jpg" azel >> "$DOWNLINK_LOG" 2>&1 &&
+        "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$image_base-polar-azel.jpg" "$thumb_base-polar-azel.jpg" >> "$DOWNLINK_LOG" 2>&1 && az_el=1
     fi
     if [ "$PRODUCE_POLAR_DIRECTION" == "true" ]; then
-      python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$LRPT_HOME/tmp/orbit.tle" "$epoch_start" "$end" "$LAT" "$LON" \
-        "$SAT_MIN_ELEV" "$PASS_DIRECTION" "$image_base-polar-direction.png" direction >> "$LRPT_LOG" 2>&1 &&
-        "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$image_base-polar-direction.png" "$thumb_base-polar-direction.png" >> "$LRPT_LOG" 2>&1 && direction=1
+      python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$DOWNLINK_HOME/tmp/orbit.tle" "$epoch_start" "$end" "$LAT" "$LON" \
+        "$SAT_MIN_ELEV" "$PASS_DIRECTION" "$image_base-polar-direction.png" direction >> "$DOWNLINK_LOG" 2>&1 &&
+        "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$image_base-polar-direction.png" "$thumb_base-polar-direction.png" >> "$DOWNLINK_LOG" 2>&1 && direction=1
     fi
   fi
   [ -f "$image_base-spectrogram.png" ] && spectro=1
@@ -204,7 +204,7 @@ process() {
                                 has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s)
     VALUES ($epoch_start, '$base', $daylight, 0, $n, $spectro, $az_el, $direction, $GAIN,
             ${q:-NULL}, ${sp:-NULL}, ${sa:-NULL}, ${ls:-NULL});
-    UPDATE predict_passes SET is_active = 0, fail_reason = NULL, fail_detail = NULL WHERE pass_start = $epoch_start;" >> "$LRPT_LOG" 2>&1 \
+    UPDATE predict_passes SET is_active = 0, fail_reason = NULL, fail_detail = NULL WHERE pass_start = $epoch_start;" >> "$DOWNLINK_LOG" 2>&1 \
     || { fail "$base: the database update failed"; return 1; }
   local id; id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE file_path = '$base' LIMIT 1;")
   echo "  ${G}ok${N}  published: /captures/listImages?pass_id=$id"

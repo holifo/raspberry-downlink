@@ -17,7 +17,7 @@ the serial or of the maker/model text (e.g. "Blog V4"). METEOR is the index the 
 receiver than rtlsdr the Meteors use no RTL-SDR, so every dongle is free for the ISS.
 
 The names come from librtlsdr without opening the dongle, so a dongle that is recording is listed
-too. RL1_FAKE_RTLSDR="maker|model|serial;..." replaces the hardware (tests).
+too. RD1_FAKE_RTLSDR="maker|model|serial;..." replaces the hardware (tests).
 """
 import ctypes
 import ctypes.util
@@ -26,7 +26,7 @@ import sys
 
 
 def devices():
-    fake = os.environ.get('RL1_FAKE_RTLSDR')
+    fake = os.environ.get('RD1_FAKE_RTLSDR')
     if fake is not None:
         return [tuple(d.split('|')) for d in fake.split(';') if d]
     name = ctypes.util.find_library('rtlsdr') or 'librtlsdr.so.0'

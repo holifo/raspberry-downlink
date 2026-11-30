@@ -13,8 +13,8 @@
 # Captures are posted oldest first, one at a time. A capture whose images were already deleted
 # (older than delete_older_than_n days) is skipped.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 usage() { sed -n '3,14p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 

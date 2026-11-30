@@ -55,8 +55,8 @@
   loop:
     - { path: "/home/{{ target_user }}", owner: "{{ target_user }}", group: "{{ target_user }}", mode: "0755" }
     - { path: /srv, owner: "{{ target_user }}", group: www-data, mode: "0755" }
-    - { path: "{{ lrpt_home }}/db", group: www-data, mode: "0770" }
-    - { path: "{{ lrpt_home }}/db/panel.db", group: www-data, mode: "0770" }
+    - { path: "{{ downlink_home }}/db", group: www-data, mode: "0770" }
+    - { path: "{{ downlink_home }}/db/panel.db", group: www-data, mode: "0770" }
   loop_control:
     label: "{{ item.path }}"
 

@@ -33,7 +33,7 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
 PAGES="/passes /satellite /about /about#changes /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rl1-webtest"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
   case $opt in
@@ -62,7 +62,7 @@ done
 [ -n "$CHROME" ] || fail "Chrome or Chromium is not installed"
 HAVE_IM=0; command -v convert >/dev/null && HAVE_IM=1
 
-WORK="$(mktemp -d /tmp/rl1-webtest.XXXXXX)"
+WORK="$(mktemp -d /tmp/rd1-webtest.XXXXXX)"
 cleanup() {
   [ -n "${PHP_PID:-}" ] && kill "$PHP_PID" 2>/dev/null
   if [ "$KEEP" -eq 1 ]; then echo "Kept test copy: $WORK"; else rm -rf "$WORK"; fi
@@ -119,7 +119,7 @@ cfg = env.from_string(tpl).render(**v).replace("const LOCK_ADMIN = 'true'", "con
 # (no sudo when PHP already runs as the station user)
 import getpass
 cfg = cfg.replace("const STATION_USER = 'tester'", "const STATION_USER = '%s'" % getpass.getuser())
-cfg = cfg.replace("const LRPT_HOME = '%s'" % v['lrpt_home'], "const LRPT_HOME = '%s'" % repo)
+cfg = cfg.replace("const DOWNLINK_HOME = '%s'" % v['downlink_home'], "const DOWNLINK_HOME = '%s'" % repo)
 os.makedirs(os.path.join(wp, 'Config'), exist_ok=True)
 open(os.path.join(wp, 'Config/Config.php'), 'w').write(cfg)
 
@@ -590,7 +590,7 @@ open(v['log_file'], 'w').write(
   '\x1b[33m\x1b[1m[18:52:41 - 11/11/2026] (W) Viterbi lost lock\x1b[m\n'
   '\x1b[31m\x1b[1m[18:54:02 - 11/11/2026] (E) Error loading plugin librtlsdr_sdr_support.so\x1b[m\n'
   '11-11-2026 18:53 %s/scripts/receive_meteor.sh WARN : Low SNR during part of the pass\n'
-  '11-11-2026 18:55 %s/scripts/receive_meteor.sh ERROR : Example error line\n' % ((v['lrpt_home'],) * 5))
+  '11-11-2026 18:55 %s/scripts/receive_meteor.sh ERROR : Example error line\n' % ((v['downlink_home'],) * 5))
 PY
 
 # router: /images/... from the sample folder, everything else through index.php
@@ -624,7 +624,7 @@ PHP
 PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
 # band_scan.sh status (Admin > Band scan) runs without sudo here: give it the test copy's paths
 (cd "$WORK/wp" && SCAN_DIR="$WORK/srv/scans" DB_FILE="$WORK/panel.db" IMAGE_OUTPUT="$WORK/srv/images" \
-  RL1_FAKE_RTLSDR="Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002" \
+  RD1_FAKE_RTLSDR="Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002" \
   php -d date.timezone=Europe/Athens -S "127.0.0.1:$PORT" -t public router.php >"$WORK/php.log" 2>&1) &
 PHP_PID=$!
 for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/passes" && break; sleep 0.1; done

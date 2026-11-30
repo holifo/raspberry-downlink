@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Purpose: Backup or Restore RL1 key directories 
+# Purpose: Backup or Restore RD1 key directories 
 #          
 #          (audio, videos, images, db and config)
 #
@@ -14,25 +14,25 @@
 #   1. Input mode  [backup|backup_stage|restore|restore_stage]
 #
 # Example:
-#         ./rl1_backup_restore.sh backup
-#         ./rl1_backup_restore.sh backup_stage
-#         ./rl1_backup_restore.sh restore
-#         ./rl1_backup_restore.sh restore_stage
+#         ./rd1_backup_restore.sh backup
+#         ./rd1_backup_restore.sh backup_stage
+#         ./rd1_backup_restore.sh restore
+#         ./rd1_backup_restore.sh restore_stage
 
 # input params
 MODE=$1
 
 echo ""
 if [[ -z ${MODE} ]]; then
-  echo "Argument required:  ./rl1_backup_restore.sh backup    or    ./rl1_backup_restore.sh backup_stage"
-  echo "                    ./rl1_backup_restore.sh restore   or    ./rl1_backup_restore.sh restore_stage"
+  echo "Argument required:  ./rd1_backup_restore.sh backup    or    ./rd1_backup_restore.sh backup_stage"
+  echo "                    ./rd1_backup_restore.sh restore   or    ./rd1_backup_restore.sh restore_stage"
   echo ""
   exit 1
 else
   vMODE=$(echo ${MODE} | tr '[:upper:]' '[:lower:]')
   if [[ ${vMODE} != "backup" && ${vMODE} != "backup_stage" && ${vMODE} != "restore" && ${vMODE} != "restore_stage" ]]; then
-    echo "Argument required:  ./rl1_backup_restore.sh backup    or    ./rl1_backup_restore.sh backup_stage"
-    echo "                    ./rl1_backup_restore.sh restore   or    ./rl1_backup_restore.sh restore_stage"
+    echo "Argument required:  ./rd1_backup_restore.sh backup    or    ./rd1_backup_restore.sh backup_stage"
+    echo "                    ./rd1_backup_restore.sh restore   or    ./rd1_backup_restore.sh restore_stage"
     echo ""
     exit 1
   fi
@@ -52,11 +52,11 @@ secs_to_human() {
     echo "Time Elapsed : ${min} minutes and ${secs} seconds."
 }
 
-# Define RL1 Utils location
-RL1_UTILS="${HOME}/.rl1_utils"
+# Define RD1 Utils location
+RD1_UTILS="${HOME}/.rd1_utils"
 
 # Define backup location
-BACKUP_LOC="${RL1_UTILS}/backup"
+BACKUP_LOC="${RD1_UTILS}/backup"
 
 # Make sure backup location exists
 mkdir -p ${BACKUP_LOC} ${BACKUP_LOC}/srv
@@ -89,7 +89,7 @@ backup() {
       RequiredSpace=$((${srcSIZE} + 2000))
 
       if [[ ${RequiredSpace} -lt ${FreeSpace} ]]; then
-        loggit "INFO" "Required space for backup is ${RequiredSpace} MB and Free space is ${FreeSpace} MB, preceeding to backup RL1 key files..."
+        loggit "INFO" "Required space for backup is ${RequiredSpace} MB and Free space is ${FreeSpace} MB, preceeding to backup RD1 key files..."
 
         loggit "INFO" "Backing up /srv/audio, please wait..."
         cp -pr /srv/audio ${BACKUP_LOC}/srv/audio
@@ -198,7 +198,7 @@ restore() {
       RequiredSpace=$((${srcSIZE} + 2000))
 
       if [[ ${RequiredSpace} -lt ${FreeSpace} ]]; then
-        loggit "INFO" "Required space for restore is ${RequiredSpace} MB and Free space is ${FreeSpace} MB, preceeding to restore RL1 key files..."
+        loggit "INFO" "Required space for restore is ${RequiredSpace} MB and Free space is ${FreeSpace} MB, preceeding to restore RD1 key files..."
 
         loggit "INFO" "Restoring /srv/audio, please wait..."
         cp -pr ${BACKUP_LOC}/srv/audio /srv/audio

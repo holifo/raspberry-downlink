@@ -5,14 +5,14 @@
 #          that are older than 3 days old (reasonable retention).
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 #Generate date since epoch in seconds - days
 dt=$(date +"%Y%m%d")
 
 log "Backing up database..." "INFO"
-$SQLITE3 "${LRPT_HOME}/db/panel.db" ".backup '$LRPT_HOME/db_backups/panel.db.$dt.backup'"
+$SQLITE3 "${DOWNLINK_HOME}/db/panel.db" ".backup '$DOWNLINK_HOME/db_backups/panel.db.$dt.backup'"
 
 log "Pruning database backups older than 3 days..." "INFO"
-find "${LRPT_HOME}/db_backups/" -type f -mtime +3 -name "panel.db.*.backup" -delete
+find "${DOWNLINK_HOME}/db_backups/" -type f -mtime +3 -name "panel.db.*.backup" -delete

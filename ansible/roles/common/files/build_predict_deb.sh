@@ -24,7 +24,7 @@ cat > $pkg/DEBIAN/control <<CTL
 Package: predict
 Version: $version
 Architecture: $(dpkg --print-architecture)
-Maintainer: Raspberry-Downlink <raspberry-lrpt@localhost>
+Maintainer: Raspberry-Downlink <raspberry-downlink@localhost>
 Depends: libc6, libncurses6, libtinfo6, netbase
 Section: hamradio
 Priority: optional

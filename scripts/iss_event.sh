@@ -12,8 +12,8 @@
 # (PD 90/120/180) and as Robot 36. The ISS is switched on if it was off. The changes are saved in
 # config/settings.local.yml (like Admin > Settings) and the passes are scheduled again.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 status() {
   local from to today
@@ -44,17 +44,17 @@ apply() {
     echo "A pass is being recorded - try again when it has finished."
     exit 2
   fi
-  result=$(python3 "$LRPT_HOME/scripts/tools/settings_form.py" apply <<< "$1")
+  result=$(python3 "$DOWNLINK_HOME/scripts/tools/settings_form.py" apply <<< "$1")
   if ! python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["ok"] else 1)' <<< "$result" 2>/dev/null; then
     echo "Not saved: $result"
     exit 1
   fi
   log "ISS SSTV event changed: $1" "INFO" > /dev/null
-  . "$HOME/.raspberry-lrpt.conf"         # the values just written
+  . "$HOME/.raspberry-downlink.conf"         # the values just written
   status
   echo "Scheduling the passes again..."
-  flock "$LRPT_HOME/tmp/settings-schedule.lock" "$LRPT_HOME/scripts/schedule.sh" -t -x >> "$LRPT_LOG" 2>&1 &&
-    echo "Done." || echo "The scheduler reported a problem - see $LRPT_LOG"
+  flock "$DOWNLINK_HOME/tmp/settings-schedule.lock" "$DOWNLINK_HOME/scripts/schedule.sh" -t -x >> "$DOWNLINK_LOG" 2>&1 &&
+    echo "Done." || echo "The scheduler reported a problem - see $DOWNLINK_LOG"
 }
 
 case "${1:-}" in

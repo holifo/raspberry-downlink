@@ -15,8 +15,8 @@
 # the merged settings the label is drawn from. It applies from the next pass; images already made
 # keep their label.
 
-LRPT_HOME="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$LRPT_HOME" || exit 1
+DOWNLINK_HOME="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$DOWNLINK_HOME" || exit 1
 tool=(python3 scripts/tools/settings.py)
 merged="config/.settings.merged.yml"
 
@@ -47,7 +47,7 @@ EOF
 }
 
 preview() {
-  local out="${1:-$LRPT_HOME/tmp/label-preview.png}" sun
+  local out="${1:-$DOWNLINK_HOME/tmp/label-preview.png}" sun
   mkdir -p "$(dirname "$out")"
   [ -f "$merged" ] || "${tool[@]}" merged "$merged"
   draw() {

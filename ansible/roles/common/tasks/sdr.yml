@@ -78,7 +78,7 @@
             {
               printf 'rtl-sdr (%s) unstable; urgency=medium\n\n' "{{ rtlsdr_blog_version }}"
               printf '  * RTL-SDR Blog driver %s, packaged by Raspberry-Downlink.\n\n' "{{ rtlsdr_blog_commit[:7] }}"
-              printf ' -- Raspberry-Downlink <raspberry-lrpt@localhost>  %s\n\n' "$(date -R)"
+              printf ' -- Raspberry-Downlink <raspberry-downlink@localhost>  %s\n\n' "$(date -R)"
               cat debian/changelog
             } > debian/changelog.new
             mv debian/changelog.new debian/changelog
@@ -185,7 +185,7 @@
 - name: SDRplay service restart rule removed (other receivers)
   become: yes
   file:
-    path: /etc/sudoers.d/040_rl1-sdrplay-restart
+    path: /etc/sudoers.d/040_rd1-sdrplay-restart
     state: absent
   when: sdr_family != 'sdrplay'
 

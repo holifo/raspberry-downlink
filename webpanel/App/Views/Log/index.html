@@ -190,7 +190,7 @@
   // level chips: DEBUG is off until switched on; the choice is kept in this browser
   var levels = { ERROR: true, WARN: true, INFO: true, DEBUG: false, OTHER: true }, query = '';
   try {
-    var savedLevels = JSON.parse(localStorage.getItem('rl1-log-levels') || 'null');
+    var savedLevels = JSON.parse(localStorage.getItem('rd1-log-levels') || 'null');
     if (savedLevels) { Object.keys(levels).forEach(function (k) { if (k in savedLevels) { levels[k] = !!savedLevels[k]; } }); }
   } catch (e) {}
   var shown = 0;
@@ -440,7 +440,7 @@
       var on = b.getAttribute('aria-pressed') !== 'true';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       levels[b.dataset.level] = on;
-      try { localStorage.setItem('rl1-log-levels', JSON.stringify(levels)); } catch (e) {}
+      try { localStorage.setItem('rd1-log-levels', JSON.stringify(levels)); } catch (e) {}
       renderAll();
     });
   });
@@ -483,7 +483,7 @@
 
   // full screen console; keeps following the newest line at the new size
   var fsBtn = $('sl-fullscreen');
-  var toggleFs = RL1FS.bind(document.querySelector('.sl-console'), function (on) {
+  var toggleFs = RD1FS.bind(document.querySelector('.sl-console'), function (on) {
     fsBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
     fsBtn.title = on ? tr('exit_full_screen', 'Exit full screen') : tr('full_screen', 'Full screen');
     fsBtn.setAttribute('aria-label', fsBtn.title);

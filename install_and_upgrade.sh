@@ -48,11 +48,22 @@ done
 # ---- checks before touching anything ---------------------------------------------
 [ $EUID -eq 0 ] && die "Don't run this with sudo; run it as your normal user"
 
+# v1.59.0: the settings file is ~/.raspberry-downlink.conf and its variables DOWNLINK_HOME and
+# DOWNLINK_LOG (were ~/.raspberry-lrpt.conf, LRPT_HOME, LRPT_LOG). Moved and renamed here, before
+# anything else, so a capture that starts during this install still finds its settings; the old
+# name stays as a link. Step 4 then writes the file afresh.
+if [ -f "$HOME/.raspberry-lrpt.conf" ] && [ ! -L "$HOME/.raspberry-lrpt.conf" ] && [ ! -e "$HOME/.raspberry-downlink.conf" ]; then
+  sed -e 's/LRPT_HOME/DOWNLINK_HOME/g; s/LRPT_LOG/DOWNLINK_LOG/g' "$HOME/.raspberry-lrpt.conf" > "$HOME/.raspberry-downlink.conf" &&
+    chmod 600 "$HOME/.raspberry-downlink.conf" && rm -f "$HOME/.raspberry-lrpt.conf" &&
+    ln -s .raspberry-downlink.conf "$HOME/.raspberry-lrpt.conf" &&
+    echo " ${GREEN}✓ Settings file: now ~/.raspberry-downlink.conf${RESET}"
+fi
+
 # v1.58.0: the folder is ~/raspberry-downlink. A clone still in ~/raspberry-lrpt is moved there once
 # and the old name is left as a link to it, so passes already scheduled with the old path, old
 # commands and bookmarks keep working. The install then goes on from the new folder.
 if [ ! -L "$OLD_REPO" ] && [ -d "$OLD_REPO/.git" ] && [ ! -e "$REPO" ]; then
-  if [ -e /tmp/rl1-install.lock ] && ! flock -n /tmp/rl1-install.lock true 2>/dev/null; then
+  if [ -e /tmp/rd1-install.lock ] && ! flock -n /tmp/rd1-install.lock true 2>/dev/null; then
     die "Another install is already running"
   fi
   mv "$OLD_REPO" "$REPO" || die "Could not move $OLD_REPO to $REPO"
@@ -64,10 +75,10 @@ fi
 cd "$REPO" || die "Can't change to $REPO"
 
 # only one install at a time
-exec 9>"/tmp/rl1-install.lock"
+exec 9>"/tmp/rd1-install.lock"
 if ! flock -n 9; then
   # the other install's processes (this run's own subshells close the lock first, so only $$ is ours)
-  holder=$( { exec 9>&-; fuser /tmp/rl1-install.lock 2>/dev/null | tr -s " " "\n" | grep -vx "$$" | grep . | xargs -r ps -o pid=,etime=,args= -p 2>/dev/null; } )
+  holder=$( { exec 9>&-; fuser /tmp/rd1-install.lock 2>/dev/null | tr -s " " "\n" | grep -vx "$$" | grep . | xargs -r ps -o pid=,etime=,args= -p 2>/dev/null; } )
   die "Another install is already running${holder:+:
 $holder}"
 fi
@@ -138,7 +149,7 @@ fi
 # a first install reboots at the end; the station's shell settings (or, on stations from before
 # v1.23.0 and raspberry-noaa-v2 ones, the RTL-SDR modprobe config) mark an existing install
 install_type='install'
-{ [ -f "$HOME/.raspberry-lrpt.conf" ] || [ -f /etc/modprobe.d/rtlsdr.conf ]; } && install_type='upgrade'
+{ [ -f "$HOME/.raspberry-downlink.conf" ] || [ -f /etc/modprobe.d/rtlsdr.conf ]; } && install_type='upgrade'
 ok "Mode: $install_type"
 
 # nginx's default site becomes the web panel. If the Pi already serves its own site there (not
@@ -155,14 +166,14 @@ done
 if [ ${#own_sites[@]} -gt 0 ]; then
   warn "nginx on this Pi already serves its own site, which the web panel would replace:"
   printf '     %s\n' "${own_sites[@]}"
-  echo "   A copy is kept next to it as <name>.before-raspberry-lrpt-$(date +%Y%m%d). To keep your"
+  echo "   A copy is kept next to it as <name>.before-raspberry-downlink-$(date +%Y%m%d). To keep your"
   echo "   site running too, move it to a file of its own name in $sites first."
   replace=false
   if $ASSUME_YES; then replace=true
   else read -r -p " Replace it with the web panel? [y/N] " a < /dev/tty; [[ "$a" =~ ^[Yy] ]] && replace=true; fi
   $replace || die "Stopped - nothing was changed"
   for f in "${own_sites[@]}"; do
-    sudo cp -p "$f" "$f.before-raspberry-lrpt-$(date +%Y%m%d)" || die "Could not keep a copy of $f"
+    sudo cp -p "$f" "$f.before-raspberry-downlink-$(date +%Y%m%d)" || die "Could not keep a copy of $f"
   done
   ok "nginx: your site is kept as a copy and will be replaced"
 fi
@@ -212,19 +223,19 @@ ok "Ansible complete"
 # settings changed on the web panel that waited for the install are applied now
 rm -f config/.settings.pending.yml
 
-. "$HOME/.raspberry-lrpt.conf"
+. "$HOME/.raspberry-downlink.conf"
 
 step "Updating the database"
-"$LRPT_HOME/db_migrations/update_database.sh" || die "Database update failed"
+"$DOWNLINK_HOME/db_migrations/update_database.sh" || die "Database update failed"
 ok "Database schema up to date"
 
 step "Updating the web panel"
 # mirror webpanel/ into the web root; keep the generated Config.php, the composer
 # packages and the map's orbit file, which are not in the repo
 rsync -a --delete --exclude /Config/ --exclude /vendor/ --exclude /App/Static/meteor.tle \
-  "$LRPT_HOME"/webpanel/ "$WEB_HOME"/ || die "Copying the web panel failed"
-cp -f "$LRPT_HOME"/VERSION "$WEB_HOME"/VERSION || die "Copying VERSION failed"   # shown in the footer
-cp -f "$LRPT_HOME"/CHANGELOG.md "$WEB_HOME"/CHANGELOG.md || warn "Copying CHANGELOG.md failed"   # About > Changes
+  "$DOWNLINK_HOME"/webpanel/ "$WEB_HOME"/ || die "Copying the web panel failed"
+cp -f "$DOWNLINK_HOME"/VERSION "$WEB_HOME"/VERSION || die "Copying VERSION failed"   # shown in the footer
+cp -f "$DOWNLINK_HOME"/CHANGELOG.md "$WEB_HOME"/CHANGELOG.md || warn "Copying CHANGELOG.md failed"   # About > Changes
 sudo chown -R "$USER":www-data "$WEB_HOME"/ || die "Setting web panel ownership failed"
 composer install -q --no-interaction -d "$WEB_HOME"/ || die "composer install failed"
 if [ "$ENABLE_NON_TLS" = true ]; then
@@ -238,9 +249,9 @@ step "Scheduling passes"
 # reuse today's orbit data (CelesTrak limits repeat downloads); download it on a first run
 sched_opt=""
 # download TLEs when there are none, or the last download left them empty or broken
-grep -q '^1 57166' "$LRPT_HOME/tmp/orbit.tle" 2>/dev/null && grep -q '^1 59051' "$LRPT_HOME/tmp/orbit.tle" &&
-  grep -q '^1 59051' "$LRPT_HOME/tmp/weather.txt" 2>/dev/null || sched_opt="-t"
-if ./scripts/schedule.sh $sched_opt; then ok "Passes scheduled"; else warn "The scheduler reported a problem - see $LRPT_LOG"; fi
+grep -q '^1 57166' "$DOWNLINK_HOME/tmp/orbit.tle" 2>/dev/null && grep -q '^1 59051' "$DOWNLINK_HOME/tmp/orbit.tle" &&
+  grep -q '^1 59051' "$DOWNLINK_HOME/tmp/weather.txt" 2>/dev/null || sched_opt="-t"
+if ./scripts/schedule.sh $sched_opt; then ok "Passes scheduled"; else warn "The scheduler reported a problem - see $DOWNLINK_LOG"; fi
 # the About page's update status (git fetch only; daily from cron too)
 ./scripts/update_check.sh >/dev/null 2>&1 || true
 
@@ -251,7 +262,7 @@ next=$(sqlite3 "$DB_FILE" "SELECT sat_name || ' at ' || strftime('%d/%m %H:%M', 
                             FROM predict_passes WHERE pass_start > strftime('%s','now') AND is_active = 1
                             ORDER BY pass_start LIMIT 1;" 2>/dev/null)
 # the station's receiver on USB (receiver_type in the settings)
-receiver=$(grep -E "^RECEIVER_TYPE=" "$HOME/.raspberry-lrpt.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
+receiver=$(grep -E "^RECEIVER_TYPE=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
 case "$receiver" in
   airspy_mini|airspy_r2)    usb_id="1d50:60a1";          sdr_name="Airspy" ;;
   airspy_hf_plus_discovery) usb_id="03eb:800c";          sdr_name="Airspy HF+" ;;
@@ -261,7 +272,7 @@ case "$receiver" in
 esac
 sdr=$(lsusb 2>/dev/null | grep -iE "$usb_id" | head -1)
 if [ "$receiver" == "rtltcp" ]; then         # an RTL-SDR on another computer: does its rtl_tcp answer?
-  tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-lrpt.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
+  tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
   tcp=${tcp:-127.0.0.1:1234}; [[ "$tcp" == *:* ]] || tcp="$tcp:1234"
   sdr=""; sdr_name="rtl_tcp server at $tcp"
   timeout 3 bash -c "exec 3<>/dev/tcp/${tcp%%:*}/${tcp##*:}" 2>/dev/null && sdr="ID rtl_tcp server at $tcp"

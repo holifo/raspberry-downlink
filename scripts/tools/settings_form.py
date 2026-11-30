@@ -7,7 +7,7 @@
 #   settings_form.py apply   read {"setting": "value as typed", ...} as JSON on stdin, check every
 #                            value against config/settings_schema.json, save them to
 #                            config/settings.local.yml (like settings.py set), refresh the merged
-#                            file and write ~/.raspberry-lrpt.conf and the web panel's Config.php
+#                            file and write ~/.raspberry-downlink.conf and the web panel's Config.php
 #                            again (render_config.py). Prints a JSON result.
 #
 # Settings that need the install (drivers, nginx, NTP, predict's location, ...) are saved, but the

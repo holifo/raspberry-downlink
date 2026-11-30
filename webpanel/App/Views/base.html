@@ -8,8 +8,28 @@
     {# dark mode: apply the saved choice (or the device setting) before the page paints #}
     <script>
       (function () {
+        // v1.59.0 renamed the prefix rl1- to rd1-: carry this browser's saved choices over once
+        try {
+          [localStorage, sessionStorage].forEach(function (st) {
+            for (var i = st.length - 1; i >= 0; i--) {
+              var k = st.key(i);
+              if (k && k.indexOf('rl1-') === 0) {
+                var n = 'rd1-' + k.slice(4);
+                if (st.getItem(n) === null) { st.setItem(n, st.getItem(k)); }
+                st.removeItem(k);
+              }
+            }
+          });
+          var m = document.cookie.match(/(?:^|; )rl1-lang=([^;]*)/);
+          if (m) {
+            if (!/(?:^|; )rd1-lang=/.test(document.cookie)) {
+              document.cookie = 'rd1-lang=' + m[1] + '; path=/; max-age=31536000; samesite=lax';
+            }
+            document.cookie = 'rl1-lang=; path=/; max-age=0';
+          }
+        } catch (e) {}
         var theme = null;
-        try { theme = localStorage.getItem('rl1-theme'); } catch (e) {}
+        try { theme = localStorage.getItem('rd1-theme'); } catch (e) {}
         if (!theme) {
           theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
         }
@@ -114,8 +134,8 @@
         <div class="footer-credit">
           {{ lang['based_on']|default('Based on') }}
           <a href="https://github.com/jekhokie/raspberry-noaa-v2" rel="noopener">raspberry-noaa-v2</a>
-          <span class="footer-version">· <a href="{{ lrpt_repo }}" rel="noopener" target="_blank" title="{{ lang['about_repo_title']|default('Source code on GitHub') }}"><i class="fab fa-github"></i> Raspberry-Downlink{% if lrpt_version %} v{{ lrpt_version }}{% endif %}</a></span>
-          {% if lrpt_update and lrpt_update.status == 'update' %}<a class="footer-update" href="/about#station"><i class="fas fa-arrow-circle-up"></i> {{ (lang['upd_footer']|default('v{v} available'))|replace({'{v}': lrpt_update.latest}) }}</a>{% endif %}
+          <span class="footer-version">· <a href="{{ downlink_repo }}" rel="noopener" target="_blank" title="{{ lang['about_repo_title']|default('Source code on GitHub') }}"><i class="fab fa-github"></i> Raspberry-Downlink{% if downlink_version %} v{{ downlink_version }}{% endif %}</a></span>
+          {% if downlink_update and downlink_update.status == 'update' %}<a class="footer-update" href="/about#station"><i class="fas fa-arrow-circle-up"></i> {{ (lang['upd_footer']|default('v{v} available'))|replace({'{v}': downlink_update.latest}) }}</a>{% endif %}
         </div>
       </div>
     </footer>
@@ -138,7 +158,7 @@
         btn.addEventListener('click', function () {
           var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
           root.setAttribute('data-theme', next);
-          try { localStorage.setItem('rl1-theme', next); } catch (e) {}
+          try { localStorage.setItem('rd1-theme', next); } catch (e) {}
           sync();
         });
         sync();
@@ -147,13 +167,13 @@
 
     <script>
       // the page's strings for scripts: tr('key', 'English default')
-      window.RL1_LANG = {{ lang|json_encode|raw }};
-      window.RL1_LOCALE = '{{ lang_locale }}';
-      window.tr = function (key, def) { return (window.RL1_LANG && window.RL1_LANG[key]) || def; };
+      window.RD1_LANG = {{ lang|json_encode|raw }};
+      window.RD1_LOCALE = '{{ lang_locale }}';
+      window.tr = function (key, def) { return (window.RD1_LANG && window.RD1_LANG[key]) || def; };
       (function () {
         Array.prototype.forEach.call(document.querySelectorAll('.lang-menu [data-lang]'), function (b) {
           b.addEventListener('click', function () {
-            document.cookie = 'rl1-lang=' + this.getAttribute('data-lang') + '; path=/; max-age=31536000; samesite=lax';
+            document.cookie = 'rd1-lang=' + this.getAttribute('data-lang') + '; path=/; max-age=31536000; samesite=lax';
             location.reload();
           });
         });

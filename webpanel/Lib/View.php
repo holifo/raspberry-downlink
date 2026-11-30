@@ -22,11 +22,11 @@ class View {
       $twig->addGlobal('lang_dir', Lang::dir());
       # the station software's version (VERSION, copied next to the web panel by the install)
       $vf = dirname(__DIR__) . '/VERSION';
-      $twig->addGlobal('lrpt_version', is_readable($vf) ? trim(file_get_contents($vf)) : '');
+      $twig->addGlobal('downlink_version', is_readable($vf) ? trim(file_get_contents($vf)) : '');
       # the update check's result (Lib\Update), for the footer's "update available" note
-      $twig->addGlobal('lrpt_update', Update::status());
+      $twig->addGlobal('downlink_update', Update::status());
       # the project's public repository (code, issues, releases), linked from the footer and About
-      $twig->addGlobal('lrpt_repo', 'https://github.com/holifo/raspberry-downlink');
+      $twig->addGlobal('downlink_repo', 'https://github.com/holifo/raspberry-downlink');
       # weekday(ts) / weekday(ts, 'EEEE'): the weekday name in the page's language
       $twig->addFilter(new \Twig\TwigFilter('weekday', function ($ts, $pattern = 'EEE') {
         if (class_exists('IntlDateFormatter')) {

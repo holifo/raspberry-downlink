@@ -335,7 +335,7 @@ Run them on the Pi as your normal user (not with `sudo`).
 | Record another amateur satellite | `./scripts/ham_sat.sh list`, then `./scripts/ham_sat.sh NO-44` (every pass) or `./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` (an event); `--off NAME` stops it ([how](ham_sats.md)) |
 | Send a test post to Discord | `./scripts/push_discord.sh --test` |
 | Post earlier captures to Discord | `./scripts/discord_post.sh -l` to list them, then `./scripts/discord_post.sh 123`, `--last 3` or `--today` |
-| Follow the log | `tail -f /var/log/raspberry-lrpt/output.log` (or open `/log`) |
+| Follow the log | `tail -f /var/log/raspberry-downlink/output.log` (or open `/log`) |
 | Check the orbit data | `grep -c 59051 ~/.config/satdump/satdump_tles.txt` (should be 1 or more) |
 
 ### Orbits (TLEs)
@@ -356,7 +356,7 @@ all of them fail, the previous orbits are kept.
 |---|---|
 | Download new orbits and schedule the passes they add | `./scripts/schedule.sh -t` |
 | Download new orbits and redo the whole schedule | `./scripts/schedule.sh -t -x` |
-| See which source was used and why others failed | `grep -E "TLE\|orbit" /var/log/raspberry-lrpt/output.log \| tail -20` |
+| See which source was used and why others failed | `grep -E "TLE\|orbit" /var/log/raspberry-downlink/output.log \| tail -20` |
 | See when the orbits were last downloaded | `ls -l tmp/weather.txt tmp/orbit.tle` |
 | Check the orbit data is complete | `grep -c "^1 5" tmp/orbit.tle` (should say 2) |
 | See the scheduled passes | `atq`, or the Passes page |
@@ -430,7 +430,7 @@ install ntpsec; `ntp_server` is then not used.
 | `discord_webhook` | | Post each pass to Discord: asked by the install, kept in `settings.local.yml`; empty = off ([Discord](discord.md)) |
 | `discord_site_url`, `discord_images`, `discord_sky_track` | , 2, true | Link to the capture in the post, how many images, the sky track |
 
-`PARALLEL_JOBS` in `~/.raspberry-lrpt.conf` (default: the number of CPU cores) limits how many
+`PARALLEL_JOBS` in `~/.raspberry-downlink.conf` (default: the number of CPU cores) limits how many
 images or map layers are processed at once; set it to 2 if the Pi ever runs short of memory.
 
 ## Troubleshooting
@@ -461,8 +461,8 @@ More in [troubleshooting.md](troubleshooting.md).
 | What | Where |
 |---|---|
 | Code, database, settings | `~/raspberry-downlink` (`config/`, `db/panel.db`) |
-| Shell settings made by the install | `~/.raspberry-lrpt.conf` |
-| Log | `/var/log/raspberry-lrpt/output.log` |
+| Shell settings made by the install | `~/.raspberry-downlink.conf` |
+| Log | `/var/log/raspberry-downlink/output.log` |
 | Images and thumbnails | `/srv/images`, `/srv/images/thumb` |
 | Daily maps | `/srv/images/daily` (`<date>-day.jpg`, `<date>-night.jpg`, `<date>.json`) |
 | Daily time-lapses | `/srv/images/daily/timelapse` (`<date>.webm`, `.mp4`, `.jpg`, `.json`); frames in `/srv/images/animation/frames` (7 days) |

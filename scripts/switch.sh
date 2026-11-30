@@ -10,19 +10,19 @@
 #                                     and the rescheduling runs in the background
 #
 # It saves the setting in config/settings.local.yml (so the next install keeps it), updates the
-# installed copies (~/.raspberry-lrpt.conf and the web panel's Config.php) and schedules again.
+# installed copies (~/.raspberry-downlink.conf and the web panel's Config.php) and schedules again.
 # A recording already running finishes. Meteor keeps priority over the ISS.
 #
 # Exit codes: 0 done, 1 error, 2 a pass is recording, 3 changed too recently.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 web=0
 if [ "${1:-}" == "--web" ]; then web=1; shift; fi
 
-conf="$HOME/.raspberry-lrpt.conf"
-stamp="$LRPT_HOME/tmp/switch.stamp"
+conf="$HOME/.raspberry-downlink.conf"
+stamp="$DOWNLINK_HOME/tmp/switch.stamp"
 config_php="$WEB_HOME/Config/Config.php"
 
 meteor_now=$([ "$METEOR_M2_3_SCHEDULE" == "true" ] || [ "$METEOR_M2_4_SCHEDULE" == "true" ] && echo true || echo false)
@@ -34,7 +34,7 @@ state="${2:-}"
 # the RTL-SDRs and which one the ISS would use (iss_sdr_device)
 sdr_report() {
   local list idx mode
-  list=$(python3 "$LRPT_HOME/scripts/tools/rtlsdr_list.py")
+  list=$(python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py")
   if [ -z "$list" ]; then
     echo "RTL-SDRs: none connected (the ISS records with an RTL-SDR)"
     return
@@ -82,7 +82,7 @@ if [ "$want" == "$now" ]; then
   exit 0
 fi
 
-cd "$LRPT_HOME" || exit 1
+cd "$DOWNLINK_HOME" || exit 1
 touch "$stamp"
 
 # save it (settings.local.yml + the merged copy), then the installed copies
@@ -115,12 +115,12 @@ if [ "$want" == "false" ]; then
   done
   $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE $sat AND pass_start > $(date +%s);"
   if [ "$what" == "iss" ]; then
-    rm -f "$LRPT_HOME/tmp/iss.tle"
+    rm -f "$DOWNLINK_HOME/tmp/iss.tle"
     # the Live log's dongle list: the ISS's dongle is free again
     ISS_SSTV=false sdr_roles > "$IMAGE_OUTPUT/sdr.json.tmp" 2>/dev/null && mv "$IMAGE_OUTPUT/sdr.json.tmp" "$IMAGE_OUTPUT/sdr.json"
     # the web map's orbit copy without the ISS (the other amateur satellites stay on it)
-    [ -s "$LRPT_HOME/tmp/orbit.tle" ] && { cat "$LRPT_HOME/tmp/orbit.tle"
-      if [ -n "$HAM_SATS" ] && [ -s "$LRPT_HOME/tmp/ham.tle" ]; then cat "$LRPT_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/meteor.tle"
+    [ -s "$DOWNLINK_HOME/tmp/orbit.tle" ] && { cat "$DOWNLINK_HOME/tmp/orbit.tle"
+      if [ -n "$HAM_SATS" ] && [ -s "$DOWNLINK_HOME/tmp/ham.tle" ]; then cat "$DOWNLINK_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/meteor.tle"
   fi
   echo "$([ "$what" == "meteor" ] && echo Meteor || echo "ISS SSTV") is off."
   exit 0
@@ -129,11 +129,11 @@ fi
 # on: schedule everything again from now (Meteor first, then the ISS)
 if [ "$web" == "1" ]; then
   # the web page shouldn't wait for the TLE download and predict
-  nohup "$LRPT_HOME/scripts/schedule.sh" -t -x >> "$LRPT_LOG" 2>&1 < /dev/null &
+  nohup "$DOWNLINK_HOME/scripts/schedule.sh" -t -x >> "$DOWNLINK_LOG" 2>&1 < /dev/null &
   echo "$what is on: its passes are being scheduled."
   exit 0
 fi
 echo "Scheduling the passes again..."
-"$LRPT_HOME/scripts/schedule.sh" -t -x
+"$DOWNLINK_HOME/scripts/schedule.sh" -t -x
 n=$($SQLITE3 "$DB_FILE" "SELECT COUNT(*) FROM predict_passes WHERE $sat AND is_active = 1 AND pass_start > $(date +%s);")
 echo "$([ "$what" == "meteor" ] && echo Meteor || echo "ISS SSTV") is on: ${n:-0} passes scheduled."

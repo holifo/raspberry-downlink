@@ -5,7 +5,7 @@
 #   sun.py EPOCH      e.g. sun.py 1795999999  ->  -37
 #
 # The station's position comes from LAT / LON in the environment, else from the LAT= and LON=
-# lines of ~/.raspberry-lrpt.conf. (It used the envbash package for that until v1.40.1; envbash
+# lines of ~/.raspberry-downlink.conf. (It used the envbash package for that until v1.40.1; envbash
 # imports the "pipes" module, which Python 3.13 - Debian Trixie - no longer has.)
 
 import os
@@ -20,7 +20,7 @@ def station():
     lat, lon = os.environ.get('LAT'), os.environ.get('LON')
     if lat and lon:
         return lat, lon
-    conf = os.path.expanduser('~/.raspberry-lrpt.conf')
+    conf = os.path.expanduser('~/.raspberry-downlink.conf')
     values = {}
     try:
         with open(conf) as f:

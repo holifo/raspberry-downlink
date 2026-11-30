@@ -2,7 +2,7 @@
 // icons, folding of earlier passes, and a tapped pass opens on the Satellites tab's map.
 (function () {
   'use strict';
-  var T = window.RL1_PASS_TEXT || {};
+  var T = window.RD1_PASS_TEXT || {};
   var tr = window.tr || function (k, d) { return d; };
   var U = { h: tr('unit_h', 'h'), min: tr('unit_min', 'min'), s: tr('unit_s', 's') };
   var list = document.getElementById('passes');
@@ -113,7 +113,7 @@
   // ---- collapsible days: today open, the others closed, unless opened or closed by hand
   // (kept for this browser tab, so the half-hourly reload doesn't undo it) -------------------
   var dayState = {};
-  try { dayState = JSON.parse(sessionStorage.getItem('rl1-days') || '{}'); } catch (e) {}
+  try { dayState = JSON.parse(sessionStorage.getItem('rd1-days') || '{}'); } catch (e) {}
   var days = Array.prototype.slice.call(list.querySelectorAll('.pass-day'));
   var openByDefault = list.querySelector('.pass-day.is-today') || days[0];
   function setDay(day, open) {
@@ -124,7 +124,7 @@
     var open = day.classList.contains('collapsed');
     setDay(day, open);
     dayState[day.dataset.day] = open;
-    try { sessionStorage.setItem('rl1-days', JSON.stringify(dayState)); } catch (e) {}
+    try { sessionStorage.setItem('rd1-days', JSON.stringify(dayState)); } catch (e) {}
   }
   days.forEach(function (day) {
     var key = day.dataset.day;

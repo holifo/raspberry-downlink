@@ -20,7 +20,7 @@ log() {
   echo "${log_priority} : ${log_message}"
 
   # log output to a log file
-  echo $(date '+%d-%m-%Y %H:%M') $0 "${log_priority} : ${log_message}" >> "$LRPT_LOG"
+  echo $(date '+%d-%m-%Y %H:%M') $0 "${log_priority} : ${log_message}" >> "$DOWNLINK_LOG"
 }
 
 # run as a normal user for any scripts within
@@ -41,7 +41,7 @@ SQLITE3="/usr/bin/sqlite3"
 SATDUMP="/usr/bin/satdump"
 
 # base directories for scripts
-SCRIPTS_DIR="${LRPT_HOME}/scripts"
+SCRIPTS_DIR="${DOWNLINK_HOME}/scripts"
 AUDIO_PROC_DIR="${SCRIPTS_DIR}/audio_processors"
 IMAGE_PROC_DIR="${SCRIPTS_DIR}/image_processors"
 
@@ -68,14 +68,14 @@ ISS_FREQ="${ISS_SSTV_FREQ:-437.5500}"
 ISS_APRS_FREQ="${ISS_APRS_FREQ:-437.825}"   # ARISS APRS digipeater (packet, 1200 baud AFSK): iss_aprs_frequency
 ISS_VOICE_FREQ="${ISS_VOICE_FREQ:-145.800}"  # ISS FM voice downlink (iss_voice, scripts/iss_voice.sh)
 ISS_REPEATER_FREQ="${ISS_REPEATER_FREQ:-437.800}"  # its cross-band repeater, from the whole-band recording
-ISS_SDR_MARK="${LRPT_HOME}/tmp/iss-sdr"    # while the ISS records: "<index> <dedicated|shared>"
+ISS_SDR_MARK="${DOWNLINK_HOME}/tmp/iss-sdr"    # while the ISS records: "<index> <dedicated|shared>"
 
 # the RTL-SDR the ISS records with: prints "<index> <mode>", mode dedicated (its own dongle, records
 # alongside the Meteors), shared (the Meteors' dongle: Meteor passes come first) or none ("- none")
 iss_sdr() {
   local meteor=0
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
-  python3 "$LRPT_HOME/scripts/tools/rtlsdr_list.py" pick "${ISS_SDR_DEVICE:-}" "$meteor" "${RECEIVER_TYPE:-rtlsdr}" 2>> "${LRPT_LOG:-/dev/null}" ||
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" pick "${ISS_SDR_DEVICE:-}" "$meteor" "${RECEIVER_TYPE:-rtlsdr}" 2>> "${DOWNLINK_LOG:-/dev/null}" ||
     echo "- none"
 }
 
@@ -87,7 +87,7 @@ iss_sdr_for() {
   if [ "${SDR_2M:-iss}" == "meteor" ] && [ "${RECEIVER_TYPE:-rtlsdr}" == "rtlsdr" ] && is_2m "$1"; then
     local meteor=0
     [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
-    python3 "$LRPT_HOME/scripts/tools/rtlsdr_list.py" pick "$meteor" "$meteor" rtlsdr 2>> "${LRPT_LOG:-/dev/null}" ||
+    python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" pick "$meteor" "$meteor" rtlsdr 2>> "${DOWNLINK_LOG:-/dev/null}" ||
       echo "- none"
   else
     iss_sdr
@@ -100,7 +100,7 @@ on_meteor_sdr() {
   if [ "$1" == "ISS" ]; then
     is_2m "$ISS_FREQ" && { [ "${ISS_APRS:-false}" != "true" ] || is_2m "$ISS_APRS_FREQ"; }
   else
-    [ "$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" band "$1" 2>/dev/null)" == "2m" ]
+    [ "$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" band "$1" 2>/dev/null)" == "2m" ]
   fi
 }
 
@@ -110,9 +110,9 @@ on_meteor_sdr() {
 sdr_roles() {
   local meteor=0
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
-  python3 "$LRPT_HOME/scripts/tools/rtlsdr_list.py" roles "${ISS_SDR_DEVICE:-}" "$meteor" \
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" roles "${ISS_SDR_DEVICE:-}" "$meteor" \
     "${RECEIVER_TYPE:-rtlsdr}" "$( { [ "${ISS_SSTV:-false}" == "true" ] || [ -n "${HAM_SATS:-}" ]; } && echo true || echo false)" \
-    "$(m2=false; for n in $([ "${ISS_SSTV:-false}" == "true" ] && echo ISS) $(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" enabled "${HAM_SATS:-}" 2>/dev/null); do
+    "$(m2=false; for n in $([ "${ISS_SSTV:-false}" == "true" ] && echo ISS) $(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" enabled "${HAM_SATS:-}" 2>/dev/null); do
          on_meteor_sdr "$n" && { m2=true; break; }; done; echo $m2)"
 }
 
@@ -132,8 +132,8 @@ throttle() {
 # band_scan_yield ROLE: a pass needs its dongle (ROLE meteor or iss): stop a band scan running on
 # it (Admin > Band scan). What the scan recorded is still drawn.
 band_scan_yield() {
-  [ -f "$LRPT_HOME/tmp/band-scan.json" ] || return 0
-  LRPT_HOME="$LRPT_HOME" LRPT_LOG="$LRPT_LOG" python3 "$LRPT_HOME/scripts/tools/band_scan.py" yield "$1" > /dev/null 2>&1
+  [ -f "$DOWNLINK_HOME/tmp/band-scan.json" ] || return 0
+  DOWNLINK_HOME="$DOWNLINK_HOME" DOWNLINK_LOG="$DOWNLINK_LOG" python3 "$DOWNLINK_HOME/scripts/tools/band_scan.py" yield "$1" > /dev/null 2>&1
   sleep 1
   return 0
 }
@@ -148,7 +148,7 @@ sdrplay_probe() {
 }
 
 # sdrplay_check: before a pass, make sure SatDump finds the SDRplay receiver; if not, restart
-# SDRplay's service (sudo rule 040_rl1-sdrplay-restart, made by the install) and look again.
+# SDRplay's service (sudo rule 040_rd1-sdrplay-restart, made by the install) and look again.
 # Returns 1 when there is still none (the pass is tried anyway).
 sdrplay_check() {
   local found
@@ -193,9 +193,9 @@ tle_file_ok() {
 # squeezed; -spectrogram-channel.jpg: the ISS channel, tall)
 spectro_thumbs() {
   [ -f "$1-spectrogram-full.jpg" ] && $CONVERT "$1-spectrogram-full.jpg" -resize '300x220!' -strip -interlace Line \
-    "$2-spectrogram-full.jpg" >> "$LRPT_LOG" 2>&1
+    "$2-spectrogram-full.jpg" >> "$DOWNLINK_LOG" 2>&1
   [ -f "$1-spectrogram-channel.jpg" ] && $CONVERT "$1-spectrogram-channel.jpg" -thumbnail 300x -strip -interlace Line \
-    "$2-spectrogram-channel.jpg" >> "$LRPT_LOG" 2>&1
+    "$2-spectrogram-channel.jpg" >> "$DOWNLINK_LOG" 2>&1
   return 0
 }
 
@@ -210,7 +210,7 @@ save_daily_product() {
 daily_map_later() {
   [ "${DAILY_MAP:-false}" = "true" ] || return 0
   # in a subshell, so it is not a job of this shell (a later `wait` or `throttle` won't wait for it)
-  ( setsid nohup nice -n 19 "$LRPT_HOME/scripts/daily_map.sh" "$(date -d "@$1" +%F)" >/dev/null 2>&1 </dev/null & )
+  ( setsid nohup nice -n 19 "$DOWNLINK_HOME/scripts/daily_map.sh" "$(date -d "@$1" +%F)" >/dev/null 2>&1 </dev/null & )
 }
 
 # satdump_times_ok DIR EPOCH: true when the SatDump decode in DIR has line times within an
@@ -226,9 +226,9 @@ satdump_times_ok() {
 # work_dir NAME: make a scratch folder for one decode and print its path. With storage: sd it is
 # on the RAM disk ($RAMFS_AUDIO), which spares the SD card the ~250 MB of images a decode writes,
 # as long as the RAM disk is mounted and both it and the Pi's free memory have WORK_RAM_MB
-# (600 MB) to spare. Otherwise (storage: ssd, or no room) it is in $LRPT_HOME/tmp.
+# (600 MB) to spare. Otherwise (storage: ssd, or no room) it is in $DOWNLINK_HOME/tmp.
 work_dir() {
-  local base="$LRPT_HOME/tmp" need=${WORK_RAM_MB:-600} room avail
+  local base="$DOWNLINK_HOME/tmp" need=${WORK_RAM_MB:-600} room avail
   if [ "${STORAGE:-sd}" = "sd" ] && [ -n "$RAMFS_AUDIO" ] && mountpoint -q "$RAMFS_AUDIO" 2>/dev/null; then
     room=$(df -Pm "$RAMFS_AUDIO" | awk 'NR == 2 { print $4 }')
     avail=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo)
@@ -254,7 +254,7 @@ pass_clear() {
 reproject() {
   local in=$1 out=$2 w=$3 n=$4 e=$5 s=$6; shift 6
   if [ "${MAP_PROJECTION:-equal_earth}" = "equal_earth" ] &&
-     python3 "$LRPT_HOME/scripts/image_processors/equal_earth.py" "$in" "$out.tmp.${out##*.}" --bounds "$w" "$n" "$e" "$s" "$@" >/dev/null 2>>"$LRPT_LOG"; then
+     python3 "$DOWNLINK_HOME/scripts/image_processors/equal_earth.py" "$in" "$out.tmp.${out##*.}" --bounds "$w" "$n" "$e" "$s" "$@" >/dev/null 2>>"$DOWNLINK_LOG"; then
     mv -f "$out.tmp.${out##*.}" "$out"
   else
     rm -f "$out.tmp.${out##*.}"
@@ -275,7 +275,7 @@ discord_pass() {
   local order day_word name f
   if [[ "$sat" == *-APRS ]]; then        # an APRS pass (the ISS or another amateur satellite)
     local n who="${sat%-APRS}" mhz="${ISS_APRS_FREQ}"
-    [ "$who" != "ISS" ] && mhz=$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" freq "$who" aprs 2>/dev/null)
+    [ "$who" != "ISS" ] && mhz=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" freq "$who" aprs 2>/dev/null)
     n=$($SQLITE3 "$DB_FILE" "SELECT img_count FROM decoded_passes WHERE id = '${id}';" 2>/dev/null)
     [ -f "${IMAGE_OUTPUT}/${base}-aprs-map.png" ] || return 1
     local amsg="📡 **${who}** APRS · $(date -d "@$start" '+%d/%m/%Y %H:%M') ($(date -u -d "@$start" '+%H:%M') UTC)
@@ -285,9 +285,9 @@ ${STATION_TITLE}"
 ${DISCORD_SITE_URL%/}/captures/listImages?pass_id=${id}"
     log "Posting ${base} (APRS) to Discord" "INFO"
     if [ "$wait" == "--wait" ]; then
-      "$LRPT_HOME/scripts/push_discord.sh" "$amsg" "${IMAGE_OUTPUT}/${base}-aprs-map.png"
+      "$DOWNLINK_HOME/scripts/push_discord.sh" "$amsg" "${IMAGE_OUTPUT}/${base}-aprs-map.png"
     else
-      ( nohup "$LRPT_HOME/scripts/push_discord.sh" "$amsg" "${IMAGE_OUTPUT}/${base}-aprs-map.png" > /dev/null 2>&1 & )
+      ( nohup "$DOWNLINK_HOME/scripts/push_discord.sh" "$amsg" "${IMAGE_OUTPUT}/${base}-aprs-map.png" > /dev/null 2>&1 & )
     fi
     return 0
   fi
@@ -324,9 +324,9 @@ ${STATION_TITLE}"
 ${DISCORD_SITE_URL%/}/captures/listImages?pass_id=${id}"
   log "Posting ${base} to Discord (${#files[@]} image(s))" "INFO"
   if [ "$wait" == "--wait" ]; then
-    "$LRPT_HOME/scripts/push_discord.sh" "$msg" "${files[@]}"
+    "$DOWNLINK_HOME/scripts/push_discord.sh" "$msg" "${files[@]}"
   else
-    ( nohup "$LRPT_HOME/scripts/push_discord.sh" "$msg" "${files[@]}" > /dev/null 2>&1 & )
+    ( nohup "$DOWNLINK_HOME/scripts/push_discord.sh" "$msg" "${files[@]}" > /dev/null 2>&1 & )
   fi
 }
 
@@ -338,7 +338,7 @@ drop_dark_images() {
   local line
   while IFS= read -r line; do
     [ -n "$line" ] && log "$line" "INFO"
-  done < <(python3 "$LRPT_HOME/scripts/image_processors/drop_dark_images.py" "$1" 2>&1)
+  done < <(python3 "$DOWNLINK_HOME/scripts/image_processors/drop_dark_images.py" "$1" 2>&1)
   return 0
 }
 
@@ -355,7 +355,7 @@ rain_images() {
   elif [ -f "$ch4" ]; then
     while IFS= read -r line; do
       [ -n "$line" ] && log "$line" "INFO"
-    done < <(python3 "$LRPT_HOME/scripts/image_processors/cold_tops.py" "$ch4" "$dir/msu_mr_rgb_Cold_Cloud_Tops_corrected.png" \
+    done < <(python3 "$DOWNLINK_HOME/scripts/image_processors/cold_tops.py" "$ch4" "$dir/msu_mr_rgb_Cold_Cloud_Tops_corrected.png" \
                $([ "${3:-false}" == "true" ] && echo --flip) 2>&1)
   fi
   return 0
@@ -392,10 +392,10 @@ capitals_map() {
             --height "$(awk -v a="$s" -v b="$n" -v r="$res" 'BEGIN{printf "%d", (b-a)/r}')" \
             --draw_map_overlay --draw_qth_overlay \
             --draw_cities_overlay --cities_type 0 --cities_scale_rank 3 --cities_size 24 \
-            --file "$tmp" >> "$LRPT_LOG" 2>&1
+            --file "$tmp" >> "$DOWNLINK_LOG" 2>&1
   if [ -s "$tmp" ]; then
     while IFS= read -r line; do [ -n "$line" ] && log "$line" "INFO"; done < <(
-      python3 "$LRPT_HOME/scripts/image_processors/crop_to_swath.py" "$tmp" "$out" \
+      python3 "$DOWNLINK_HOME/scripts/image_processors/crop_to_swath.py" "$tmp" "$out" \
         $([ -n "${CAPITALS_MAP_AREA:-}" ] && echo --keep) 2>&1)
   fi
   [ -s "$out" ] || log "Capitals map ($comp): none made" "INFO"

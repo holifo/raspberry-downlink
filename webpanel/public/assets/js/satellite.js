@@ -1,7 +1,7 @@
 // Satellites tab (/satellite): sends the tapped pass to the live map frame, marks the pass in
 // progress, makes the map's full-screen button work, shows the pass the Passes page linked
 // to (#pass=<satellite>|<aos>|<los>, Unix seconds), and fills in the selected satellite's
-// details from the map's 'rl1-sat-state' messages.
+// details from the map's 'rd1-sat-state' messages.
 (function () {
   'use strict';
   var frame = document.getElementById('meteor-map-frame');
@@ -23,8 +23,8 @@
   function send(p) {
     if (!frame.contentWindow) { return; }
     frame.contentWindow.postMessage(p
-      ? { type: 'rl1-pass', sat: p.sat, aos: p.aos, los: p.los, aosText: hhmm(p.aos), losText: hhmm(p.los) }
-      : { type: 'rl1-pass', clear: true }, window.location.origin);
+      ? { type: 'rd1-pass', sat: p.sat, aos: p.aos, los: p.los, aosText: hhmm(p.aos), losText: hhmm(p.los) }
+      : { type: 'rd1-pass', clear: true }, window.location.origin);
   }
 
   function show(p, el) {
@@ -78,27 +78,27 @@
   setInterval(tick, 15000);
 
   // full screen: the map's own button asks for it; the map redraws itself to the new size
-  if (window.RL1FS) {
-    var toggleMap = RL1FS.bind(frame.parentNode, function (on) {
-      frame.contentWindow.postMessage({ type: 'rl1-fullscreen-state', on: on }, window.location.origin);
+  if (window.RD1FS) {
+    var toggleMap = RD1FS.bind(frame.parentNode, function (on) {
+      frame.contentWindow.postMessage({ type: 'rd1-fullscreen-state', on: on }, window.location.origin);
     });
     window.addEventListener('message', function (ev) {
       if (ev.origin === window.location.origin && ev.source === frame.contentWindow &&
-          ev.data && ev.data.type === 'rl1-fullscreen') { toggleMap(); }
+          ev.data && ev.data.type === 'rd1-fullscreen') { toggleMap(); }
     });
   }
 
   // ---- the selected satellite's details ---------------------------------------------------
-  var T = window.RL1_SAT_TEXT || {};
+  var T = window.RD1_SAT_TEXT || {};
   var tr = window.tr || function (k, d) { return d; };
   var infoBody = document.getElementById('si-body');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.si-tab'));
   var DOWNLINK = { 'METEOR-M2 3': '137.900 MHz LRPT', 'METEOR-M2 4': '137.900 MHz LRPT',
-                   'ISS': (window.RL1_ISS_APRS ? (window.RL1_ISS_APRS_FREQ || '437.825') + ' MHz APRS · ' : '') +                  // iss_aprs
-                          (window.RL1_ISS_FREQ || '437.550') + ' MHz FM (SSTV, ARISS events)' };  // iss_sstv_frequency
+                   'ISS': (window.RD1_ISS_APRS ? (window.RD1_ISS_APRS_FREQ || '437.825') + ' MHz APRS · ' : '') +                  // iss_aprs
+                          (window.RD1_ISS_FREQ || '437.550') + ' MHz FM (SSTV, ARISS events)' };  // iss_sstv_frequency
   var COLOUR = { 'M2 3': 'm23', 'M2 4': 'm24', 'ISS': 'iss' };
-  // the other amateur satellites (ham_sats, window.RL1_HAM from SatelliteController): downlinks
-  var HAM = window.RL1_HAM || {};
+  // the other amateur satellites (ham_sats, window.RD1_HAM from SatelliteController): downlinks
+  var HAM = window.RD1_HAM || {};
   Object.keys(HAM).forEach(function (n) {
     var h = HAM[n] || {}, parts = [];
     if (h.sstv) { parts.push((+h.sstv).toFixed(3) + ' MHz FM (SSTV' + (h.sstv_mode ? ', ' + h.sstv_mode : '') + ')'); }
@@ -227,7 +227,7 @@
 
   window.addEventListener('message', function (ev) {
     if (ev.origin !== window.location.origin || ev.source !== frame.contentWindow ||
-        !ev.data || ev.data.type !== 'rl1-sat-state' || !infoBody) { return; }
+        !ev.data || ev.data.type !== 'rd1-sat-state' || !infoBody) { return; }
     lastState = ev.data;
     render(lastState);
   });

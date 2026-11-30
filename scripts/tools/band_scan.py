@@ -30,7 +30,7 @@ import subprocess
 import sys
 import time
 
-HOME = os.environ.get('LRPT_HOME', os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+HOME = os.environ.get('DOWNLINK_HOME', os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 IMAGE_OUTPUT = os.environ.get('IMAGE_OUTPUT', '/srv/images')
 SCAN_DIR = os.environ.get('SCAN_DIR', os.path.join(os.path.dirname(IMAGE_OUTPUT.rstrip('/')), 'scans'))
 STATE = os.path.join(HOME, 'tmp', 'band-scan.json')
@@ -262,7 +262,7 @@ def start():
         json.dump(info, f)
     # the runner goes on after this command (and the web request) ends
     runner = subprocess.Popen([sys.executable, os.path.abspath(__file__), 'run', sid], stdin=subprocess.DEVNULL,
-                              stdout=subprocess.DEVNULL, stderr=open(env('LRPT_LOG', os.devnull), 'a'),
+                              stdout=subprocess.DEVNULL, stderr=open(env('DOWNLINK_LOG', os.devnull), 'a'),
                               start_new_session=True)
     info['runner'] = runner.pid
     write_state(info)
@@ -279,7 +279,7 @@ def write_state(info):
 
 def log(msg, level='INFO'):
     try:
-        with open(env('LRPT_LOG', os.devnull), 'a') as f:
+        with open(env('DOWNLINK_LOG', os.devnull), 'a') as f:
             f.write('{} band_scan {} : {}\n'.format(datetime.datetime.now().strftime('%d-%m-%Y %H:%M'), level, msg))
     except OSError:
         pass

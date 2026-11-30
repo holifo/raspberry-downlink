@@ -13,7 +13,7 @@
   'use strict';
   var card = document.getElementById('iss-card');
   if (!card) { return; }
-  var T = window.RL1_ISS_LIVE_TEXT || {};
+  var T = window.RD1_ISS_LIVE_TEXT || {};
   var $ = function (id) { return document.getElementById(id); };
   // the ISS's passes and the other amateur satellites' (ham_sats), which record the same way
   var rows = Array.prototype.slice.call(document.querySelectorAll('.pass-row.sat-iss[data-start], .pass-row.sat-ham[data-start]'));
@@ -163,7 +163,7 @@
     if (!d.start || !d.end) { return; }
     if (d.max_elev) { $('il-map-info').textContent = (T.max || 'max') + ' ' + Math.round(d.max_elev) + '°'; }
     if (mapPass && mapPass.aos === d.start * 1000) { return; }
-    mapPass = { type: 'rl1-pass', sat: satName, aos: d.start * 1000, los: d.end * 1000 };
+    mapPass = { type: 'rd1-pass', sat: satName, aos: d.start * 1000, los: d.end * 1000 };
     var src = '/satellite/map?live=' + encodeURIComponent(satName);
     if (mapFrame.getAttribute('src') !== src) { mapFrame.src = src; } else { sendPass(); }
   }

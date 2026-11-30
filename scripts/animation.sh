@@ -20,8 +20,8 @@
 #          ./animation.sh --all         every day that still has products or frames
 #          ./animation.sh --redo [...]  project every frame again (after changing the area)
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 redo=false
 [ "$1" = "--redo" ] && { redo=true; shift; }
@@ -29,7 +29,7 @@ redo=false
 products="$METEOR_AUDIO_OUTPUT/products"
 frames="$IMAGE_OUTPUT/animation/frames"
 out="$IMAGE_OUTPUT/daily/timelapse"
-mkdir -p "$frames" "$out" "$LRPT_HOME/tmp"
+mkdir -p "$frames" "$out" "$DOWNLINK_HOME/tmp"
 
 # pass_day BASE: the (local) day of a pass, from the UTC time in its name
 pass_day() {
@@ -51,7 +51,7 @@ day="${1:-$(date +%F)}"
 date -d "$day" >/dev/null 2>&1 || { log "Time-lapse: not a date: $day" "ERROR"; exit 1; }
 
 # one run at a time
-exec 8>"$LRPT_HOME/tmp/animation.lock"
+exec 8>"$DOWNLINK_HOME/tmp/animation.lock"
 flock 8
 
 # the rolling 48-hour animation of v1.11 is replaced by one time-lapse per day
@@ -89,7 +89,7 @@ project_one() {
     daylight=$($SQLITE3 "$DB_FILE" "SELECT daylight_pass FROM decoded_passes WHERE file_path = '$base' ORDER BY id DESC LIMIT 1;" 2>/dev/null)
     [ "$daylight" = "1" ] && [ -f "$dir/MSU-MR-1.png" ] && composite=MSA
   fi
-  work=$(mktemp -d "$LRPT_HOME/tmp/anim-$base.XXXXXX")
+  work=$(mktemp -d "$DOWNLINK_HOME/tmp/anim-$base.XXXXXX")
   $SATDUMP project -layer --type product --file "$dir/product.cbor" --composite "$composite" \
     -target --type equirec --offset_x "$west" --offset_y "$north" \
             --scalar_x "$scale" --scalar_y "-$scale" --width "$width" --height "$height" \
@@ -113,7 +113,7 @@ project_one() {
   $CONVERT -background '#0b1220' "$work/f.png" -flatten \
     -gravity SouthWest -fill white -undercolor '#0b1220cc' -pointsize 26 -annotate +12+12 " $label " \
     -gravity NorthEast -fill '#9fb3c8' -undercolor '#0b1220cc' -pointsize 18 -annotate +12+12 " ${STATION_TITLE:-Raspberry-Downlink} · $composite " \
-    -quality 90 "$frames/$base.jpg" >> "$LRPT_LOG" 2>&1
+    -quality 90 "$frames/$base.jpg" >> "$DOWNLINK_LOG" 2>&1
   rm -rf "$work"
 }
 
@@ -155,15 +155,15 @@ fi
 
 # the video: 2 frames a second, the newest frame held for 2 seconds; VP9 (WebM) and H.264 (MP4,
 # for phones that don't play WebM)
-work=$(mktemp -d "$LRPT_HOME/tmp/anim-video.XXXXXX")
+work=$(mktemp -d "$DOWNLINK_HOME/tmp/anim-video.XXXXXX")
 k=0
 for base in "${list[@]}" "${list[-1]}" "${list[-1]}" "${list[-1]}"; do
   ln -s "$frames/$base.jpg" "$(printf '%s/%04d.jpg' "$work" "$k")"; k=$((k + 1))
 done
 ffmpeg -hide_banner -loglevel error -y -framerate 2 -i "$work/%04d.jpg" -an \
-  -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -b:v 0 -crf 34 -pix_fmt yuv420p "$work/a.webm" >> "$LRPT_LOG" 2>&1
+  -c:v libvpx-vp9 -deadline realtime -cpu-used 8 -b:v 0 -crf 34 -pix_fmt yuv420p "$work/a.webm" >> "$DOWNLINK_LOG" 2>&1
 ffmpeg -hide_banner -loglevel error -y -framerate 2 -i "$work/%04d.jpg" -an \
-  -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart -r 2 "$work/a.mp4" >> "$LRPT_LOG" 2>&1
+  -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart -r 2 "$work/a.mp4" >> "$DOWNLINK_LOG" 2>&1
 [ -s "$work/a.webm" ] && mv -f "$work/a.webm" "$out/$day.webm"
 [ -s "$work/a.mp4" ] && mv -f "$work/a.mp4" "$out/$day.mp4"
 $CONVERT "$frames/${list[-1]}.jpg" -resize '640x640>' -quality 85 "$out/$day.jpg" 2>/dev/null ||

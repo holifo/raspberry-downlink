@@ -18,8 +18,8 @@
 TIMER_START=$(date '+%s')
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 # input params
 export SAT_NAME=$1
@@ -82,7 +82,7 @@ if [ "$SAT_NAME" == "METEOR-M2 3" ]; then
   METEOR_FREQUENCY=$METEOR_M2_3_FREQ
 
   # export some variables for use in the annotation - note that we do not
-  # want to export all of .raspberry-lrpt.conf because it contains sensitive info
+  # want to export all of .raspberry-downlink.conf because it contains sensitive info
   export GAIN=$METEOR_M2_3_GAIN
   export SUN_MIN_ELEV=$METEOR_M2_3_SUN_MIN_ELEV
   export SDR_DEVICE_ID=$METEOR_M2_3_SDR_DEVICE_ID
@@ -94,7 +94,7 @@ elif [ "$SAT_NAME" == "METEOR-M2 4" ]; then
   METEOR_FREQUENCY=$METEOR_M2_4_FREQ
 
   # export some variables for use in the annotation - note that we do not
-  # want to export all of .raspberry-lrpt.conf because it contains sensitive info
+  # want to export all of .raspberry-downlink.conf because it contains sensitive info
   export GAIN=$METEOR_M2_4_GAIN
   export SUN_MIN_ELEV=$METEOR_M2_4_SUN_MIN_ELEV
   export SDR_DEVICE_ID=$METEOR_M2_4_SDR_DEVICE_ID
@@ -230,7 +230,7 @@ cd "$WORK_DIR" || { log "Can't use the working folder $WORK_DIR" "ERROR"; exit 1
 LIVE_FILE="${IMAGE_OUTPUT}/live.json"
 PREVIEW_FILES="${IMAGE_OUTPUT}/live-preview.jpg ${IMAGE_OUTPUT}/live-preview.json"
 preview_pid=""
-trap 'cd "$LRPT_HOME"; [ -n "$preview_pid" ] && kill "$preview_pid" 2>/dev/null; rm -rf "$WORK_DIR"; rm -f "$LIVE_FILE" $PREVIEW_FILES' EXIT
+trap 'cd "$DOWNLINK_HOME"; [ -n "$preview_pid" ] && kill "$preview_pid" 2>/dev/null; rm -rf "$WORK_DIR"; rm -f "$LIVE_FILE" $PREVIEW_FILES' EXIT
 audio_temporary_storage_directory="$WORK_DIR"
 # spectrogram: SatDump has no recording to analyse afterwards, so its built-in web server
 # serves the live spectrum and spectrogram.py samples it once a second during the pass
@@ -239,7 +239,7 @@ audio_temporary_storage_directory="$WORK_DIR"
 SPECTRO_PORT=8091
 spectro_opts="--fft_enable --fft_size 4096 --fft_rate 4 --http_server 127.0.0.1:${SPECTRO_PORT}"
 spectro_pid=""
-SPECTRO_DATA="${LRPT_HOME}/tmp/spectrogram-${FILENAME_BASE}.npz"
+SPECTRO_DATA="${DOWNLINK_HOME}/tmp/spectrogram-${FILENAME_BASE}.npz"
 # "preview": live_preview.sh will make a picture (live_preview on, 4+ cores), so the panel keeps a
 # place for it beside the live map
 preview_on=false
@@ -253,21 +253,21 @@ rm -f $PREVIEW_FILES
 if [[ "${LIVE_PREVIEW}" == "true" ]]; then
   flip=false
   [ "$PASS_DIRECTION" == "Northbound" ] && [ "$FLIP_METEOR_IMG" == "true" ] && flip=true
-  "$LRPT_HOME/scripts/live_preview.sh" "$WORK_DIR/meteor_m2-x_lrpt${mode}.cadu" \
-    "$(sed -n 's/.*"start":\([0-9]*\).*/\1/p' "$LIVE_FILE")" "$daylight" "$flip" >> $LRPT_LOG 2>&1 &
+  "$DOWNLINK_HOME/scripts/live_preview.sh" "$WORK_DIR/meteor_m2-x_lrpt${mode}.cadu" \
+    "$(sed -n 's/.*"start":\([0-9]*\).*/\1/p' "$LIVE_FILE")" "$daylight" "$flip" >> $DOWNLINK_LOG 2>&1 &
   preview_pid=$!
 fi
 if [[ "${PRODUCE_SPECTROGRAM}" == "true" ]]; then
-  python3 "${IMAGE_PROC_DIR}/spectrogram.py" record "${SPECTRO_PORT}" "${samplerate}" "${CAPTURE_TIME}" "${SPECTRO_DATA}" "${METEOR_FREQUENCY}" >> $LRPT_LOG 2>&1 &
+  python3 "${IMAGE_PROC_DIR}/spectrogram.py" record "${SPECTRO_PORT}" "${samplerate}" "${CAPTURE_TIME}" "${SPECTRO_DATA}" "${METEOR_FREQUENCY}" >> $DOWNLINK_LOG 2>&1 &
   spectro_pid=$!
 fi
 
 log "$SATDUMP live meteor_m2-x_lrpt${mode} $audio_temporary_storage_directory --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency ${METEOR_FREQUENCY}e6 $sdr_id_option $SDR_DEVICE_ID $gain_args $bias_tee_option $SDR_EXTRA_OPTIONS $finish_processing --fill_missing --timeout $CAPTURE_TIME $spectro_opts" "INFO"
 satdump_started=$(date +%s)
 run_live() {     # TIMEOUT
-  $SATDUMP live meteor_m2-x_lrpt${mode} "$audio_temporary_storage_directory" --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency "${METEOR_FREQUENCY}e6" $sdr_id_option $SDR_DEVICE_ID $gain_args $bias_tee_option $SDR_EXTRA_OPTIONS $finish_processing --fill_missing --timeout "$1" $spectro_opts >> $LRPT_LOG 2>&1
+  $SATDUMP live meteor_m2-x_lrpt${mode} "$audio_temporary_storage_directory" --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency "${METEOR_FREQUENCY}e6" $sdr_id_option $SDR_DEVICE_ID $gain_args $bias_tee_option $SDR_EXTRA_OPTIONS $finish_processing --fill_missing --timeout "$1" $spectro_opts >> $DOWNLINK_LOG 2>&1
 }
-log_mark=$(stat -c %s "$LRPT_LOG" 2>/dev/null || echo 0)
+log_mark=$(stat -c %s "$DOWNLINK_LOG" 2>/dev/null || echo 0)
 run_live "$CAPTURE_TIME"
 # SDRplay: the service can list the receiver to sdrplay_check's probe a moment before and still
 # hand satdump live none ("Could not find a handler for source type : sdrplay!", seen 29/11/2026
@@ -275,7 +275,7 @@ run_live "$CAPTURE_TIME"
 # again (twice at most) for the rest of the pass.
 tries=0
 while [ "$receiver" == "sdrplay" ] && [ "$tries" -lt 2 ] && [ $(( $(date +%s) - satdump_started )) -lt 60 ] &&
-      tail -c +$((log_mark + 1)) "$LRPT_LOG" 2>/dev/null | grep -q "Could not find a handler for source type : sdrplay"; do
+      tail -c +$((log_mark + 1)) "$DOWNLINK_LOG" 2>/dev/null | grep -q "Could not find a handler for source type : sdrplay"; do
   tries=$((tries + 1))
   log "SatDump found no SDRplay receiver: restarting SDRplay's service and trying again (${tries}/2)" "WARN"
   sudo -n systemctl restart sdrplay 2>/dev/null || log "Could not restart the sdrplay service: no sudo rule for it yet (run ./install_and_upgrade.sh once)" "WARN"
@@ -284,10 +284,10 @@ while [ "$receiver" == "sdrplay" ] && [ "$tries" -lt 2 ] && [ $(( $(date +%s) - 
   left=$(( CAPTURE_TIME - ($(date +%s) - satdump_started) ))
   [ "$left" -lt 60 ] && { log "Too little of the pass left to try again (${left} s)" "WARN"; break; }
   if [ -n "$spectro_pid" ] && ! kill -0 "$spectro_pid" 2>/dev/null; then
-    python3 "${IMAGE_PROC_DIR}/spectrogram.py" record "${SPECTRO_PORT}" "${samplerate}" "${left}" "${SPECTRO_DATA}" "${METEOR_FREQUENCY}" >> $LRPT_LOG 2>&1 &
+    python3 "${IMAGE_PROC_DIR}/spectrogram.py" record "${SPECTRO_PORT}" "${samplerate}" "${left}" "${SPECTRO_DATA}" "${METEOR_FREQUENCY}" >> $DOWNLINK_LOG 2>&1 &
     spectro_pid=$!
   fi
-  log_mark=$(stat -c %s "$LRPT_LOG" 2>/dev/null || echo 0)
+  log_mark=$(stat -c %s "$DOWNLINK_LOG" 2>/dev/null || echo 0)
   run_live "$left"
 done
 satdump_ran=$(( $(date +%s) - satdump_started ))
@@ -300,8 +300,8 @@ rm -f "$LIVE_FILE"
 if [[ "${PRODUCE_SPECTROGRAM}" == "true" ]] && [ -f "${SPECTRO_DATA}" ]; then
   log "Producing spectrogram" "INFO"
   if python3 "${IMAGE_PROC_DIR}/spectrogram.py" render "${SPECTRO_DATA}" "${IMAGE_FILE_BASE}-spectrogram.png" \
-       "${SAT_NAME}" "${TLE_FILE}" "${LAT}" "${LON}" "${SAT_MIN_ELEV}" >> $LRPT_LOG 2>&1; then
-    ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-spectrogram.png" >> $LRPT_LOG 2>&1
+       "${SAT_NAME}" "${TLE_FILE}" "${LAT}" "${LON}" "${SAT_MIN_ELEV}" >> $DOWNLINK_LOG 2>&1; then
+    ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-spectrogram.png" >> $DOWNLINK_LOG 2>&1
     spectro_thumbs "${IMAGE_FILE_BASE}" "${IMAGE_THUMB_BASE}"
     log "Spectrogram saved to ${IMAGE_FILE_BASE}-spectrogram.png" "INFO"
   else
@@ -363,7 +363,7 @@ fi
 if [ -n "$FLIP" ]; then
   log "Rotating the northbound pass's images 180 degrees" "INFO"
   for i in MSU-MR\ \(Filled\)/*_corrected.png; do
-    $CONVERT "$i" $FLIP "$i" >> $LRPT_LOG 2>&1 &
+    $CONVERT "$i" $FLIP "$i" >> $DOWNLINK_LOG 2>&1 &
     throttle
   done
   wait
@@ -385,11 +385,11 @@ annotate_one() {
   new_name="${new_name#msu_mr_}"
 
   # Rename the file with the new name
-  mv "$i" "$path/MSU-MR (Filled)/$new_name" >> $LRPT_LOG 2>&1
+  mv "$i" "$path/MSU-MR (Filled)/$new_name" >> $DOWNLINK_LOG 2>&1
 
-  ${IMAGE_PROC_DIR}/meteor_normalize_annotate.sh "$path/MSU-MR (Filled)/$new_name" "${IMAGE_FILE_BASE}-${new_name%.png}.jpg" $METEOR_IMAGE_QUALITY >> $LRPT_LOG 2>&1
-  ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-${new_name%.png}.jpg" "${IMAGE_THUMB_BASE}-${new_name%.png}.jpg" >> $LRPT_LOG 2>&1
-  rm "$path/MSU-MR (Filled)/$new_name" >> $LRPT_LOG 2>&1
+  ${IMAGE_PROC_DIR}/meteor_normalize_annotate.sh "$path/MSU-MR (Filled)/$new_name" "${IMAGE_FILE_BASE}-${new_name%.png}.jpg" $METEOR_IMAGE_QUALITY >> $DOWNLINK_LOG 2>&1
+  ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-${new_name%.png}.jpg" "${IMAGE_THUMB_BASE}-${new_name%.png}.jpg" >> $DOWNLINK_LOG 2>&1
+  rm "$path/MSU-MR (Filled)/$new_name" >> $DOWNLINK_LOG 2>&1
 }
 for i in MSU-MR\ \(Filled\)/*.png; do
   [ -e "$i" ] || continue
@@ -397,13 +397,13 @@ for i in MSU-MR\ \(Filled\)/*.png; do
   throttle
 done
 wait
-rm -r "MSU-MR (Filled)" >> $LRPT_LOG 2>&1
-rm -r "MSU-MR" >> $LRPT_LOG 2>&1
+rm -r "MSU-MR (Filled)" >> $DOWNLINK_LOG 2>&1
+rm -r "MSU-MR" >> $DOWNLINK_LOG 2>&1
 
 # keep the decoded frames (.cadu) of the newest KEEP_RECORDINGS passes for offline
 # re-processing in SatDump, e.g. satdump meteor_m2-x_lrpt cadu <file>.cadu <output_dir>
 if [ "${KEEP_RECORDINGS:-0}" -gt 0 ] && [ -f "${CADU_FILE}" ]; then
-  mv "${CADU_FILE}" "${AUDIO_FILE_BASE}.cadu" >> $LRPT_LOG 2>&1
+  mv "${CADU_FILE}" "${AUDIO_FILE_BASE}.cadu" >> $DOWNLINK_LOG 2>&1
   log "Recording kept as ${AUDIO_FILE_BASE}.cadu ($(du -h "${AUDIO_FILE_BASE}.cadu" | cut -f1))" "INFO"
   ls -1t "${METEOR_AUDIO_OUTPUT}"/*.cadu 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | while read -r old; do
     log "Deleting old recording $(basename "$old")" "INFO"
@@ -411,7 +411,7 @@ if [ "${KEEP_RECORDINGS:-0}" -gt 0 ] && [ -f "${CADU_FILE}" ]; then
   done
 fi
 # the working folder (frames not kept, dataset and telemetry files, anything left over)
-cd "$LRPT_HOME" && rm -rf "$WORK_DIR"
+cd "$DOWNLINK_HOME" && rm -rf "$WORK_DIR"
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -525,7 +525,7 @@ if [ -n "$(find /srv/images -maxdepth 1 -type f -name "$(basename "$IMAGE_FILE_B
   # insert or replace in case there was already an insert due to the spectrogram creation
   img_count=$(find "${IMAGE_OUTPUT}" -maxdepth 1 -type f -name "${FILENAME_BASE}-*.jpg" ! -name "*-polar-*" ! -name "*-spectrogram*" | wc -l)
   $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
-                                      VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, $img_count, 1, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $LRPT_LOG 2>&1
+                                      VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, $img_count, 1, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
 
   pass_id=$($SQLITE3 $DB_FILE "SELECT id FROM decoded_passes ORDER BY id DESC LIMIT 1;")
   $SQLITE3 $DB_FILE "UPDATE predict_passes \
@@ -537,7 +537,7 @@ if [ -n "$(find /srv/images -maxdepth 1 -type f -name "$(basename "$IMAGE_FILE_B
                       INNER JOIN decoded_passes \
                       ON predict_passes.pass_start = decoded_passes.pass_start \
                       WHERE decoded_passes.id = $pass_id \
-                    );" >> $LRPT_LOG 2>&1
+                    );" >> $DOWNLINK_LOG 2>&1
 
   # (the animation is redrawn by daily_map.sh, after the daily map)
 
@@ -560,14 +560,14 @@ else
   log "No images found ($reason: peak SNR ${q_snr_peak} dB, decoder locked ${q_locked} s, SatDump ran ${satdump_ran} s)" "INFO"
   $SQLITE3 $DB_FILE "UPDATE predict_passes SET fail_reason = '$reason', \
                        fail_detail = '${q_snr_peak}|${q_locked}|${satdump_ran}' \
-                     WHERE pass_start = $EPOCH_START;" >> $LRPT_LOG 2>&1
+                     WHERE pass_start = $EPOCH_START;" >> $DOWNLINK_LOG 2>&1
   # every pass keeps its page when it has a spectrogram (v1.57.0): the Captures page lists it as
   # "no images" with the reason, and its page shows the spectrogram and the sky track
   if [ -f "${IMAGE_FILE_BASE}-spectrogram.png" ]; then
     polar_graphs
-    "${IMAGE_PROC_DIR}/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> $LRPT_LOG 2>&1
+    "${IMAGE_PROC_DIR}/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> $DOWNLINK_LOG 2>&1
     $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
-                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, 0, 0, 1, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $LRPT_LOG 2>&1
+                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, 0, 0, 1, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
     log "Pass kept on the site with its spectrogram (no images)" "INFO"
   fi
 fi

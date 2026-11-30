@@ -4,8 +4,8 @@
 #          database records and associated images/files on disk.
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 #Generate date since epoch in seconds - days
 let prunedate=$(date +%s)-$PRUNE_OLDER_THAN*24*60*60

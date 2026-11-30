@@ -18,15 +18,15 @@
 #    to fail due to : # (wkhtmltoimage:106508): Gtk-WARNING **: 19:48:38.546: cannot open display:
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 unset `env | egrep "WAYLAND|WAYFIRE|SESSION|TERM|GIO_|DISPLAY|GPG|QT_|SAL|XDG_" | egrep -o '^[^=]+'`
 export XDG_RUNTIME_DIR=/tmp/runtime-${USER};mkdir -p -m 700 $XDG_RUNTIME_DIR
 
 # TLE data files
-WEATHER_TXT="${LRPT_HOME}/tmp/weather.txt"
-TLE_OUTPUT="${LRPT_HOME}/tmp/orbit.tle"
+WEATHER_TXT="${DOWNLINK_HOME}/tmp/weather.txt"
+TLE_OUTPUT="${DOWNLINK_HOME}/tmp/orbit.tle"
 
 # check if TLE file should be updated
 update_tle=0
@@ -86,7 +86,7 @@ if [ "${update_tle}" == "1" ]; then
   for url in "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle" \
              "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle" \
              "http://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle"; do
-    if wget -q -t 1 -T 20 "$url" -O "$tle_tmp" >> $LRPT_LOG 2>&1 && tle_file_ok "$tle_tmp"; then
+    if wget -q -t 1 -T 20 "$url" -O "$tle_tmp" >> $DOWNLINK_LOG 2>&1 && tle_file_ok "$tle_tmp"; then
       got_tle=1; break
     fi
     log "TLE download from CelesTrak failed: $url" "WARN"
@@ -95,7 +95,7 @@ if [ "${update_tle}" == "1" ]; then
   # backups when CelesTrak can't be reached: TLE API, then AMSAT, then the SatNOGS DB
   if [ "$got_tle" = 0 ]; then
     for src in tleapi amsat satnogs; do
-      if python3 "$LRPT_HOME/scripts/tools/backup_tle.py" $src "$tle_tmp" 57166="METEOR-M2 3" 59051="METEOR-M2 4" >> $LRPT_LOG 2>&1 &&
+      if python3 "$DOWNLINK_HOME/scripts/tools/backup_tle.py" $src "$tle_tmp" 57166="METEOR-M2 3" 59051="METEOR-M2 4" >> $DOWNLINK_LOG 2>&1 &&
          tle_file_ok "$tle_tmp"; then
         got_tle=1
         log "CelesTrak failed - TLEs from $(tle_source_name $src) instead" "WARN"
@@ -108,7 +108,7 @@ if [ "${update_tle}" == "1" ]; then
   if [ "$got_tle" = 1 ]; then
     mv "$tle_tmp" "${WEATHER_TXT}"
     log "Copying TLEs for SatDump" "INFO"
-    cp "${WEATHER_TXT}" "/home/$TARGET_USER/.config/satdump/satdump_tles.txt" >> $LRPT_LOG 2>&1
+    cp "${WEATHER_TXT}" "/home/$TARGET_USER/.config/satdump/satdump_tles.txt" >> $DOWNLINK_LOG 2>&1
 
     # create tle files for scheduling
     #   note: it's really unfortunate but a directory structure any deeper than 'tmp' in the
@@ -136,17 +136,17 @@ fi
 # ISS SSTV (iss_sstv): the ISS's orbit is in CelesTrak's "stations" list. Its name line is
 # written as plain "ISS" (CelesTrak says "ISS (ZARYA)"), so file names and predict stay simple.
 # A failed download keeps the previous orbit; the ISS orbit changes with every reboost.
-ISS_TLE="${LRPT_HOME}/tmp/iss.tle"
+ISS_TLE="${DOWNLINK_HOME}/tmp/iss.tle"
 if [ "$ISS_SSTV" == "true" ] && { [ "${update_tle}" == "1" ] || [ ! -s "$ISS_TLE" ]; }; then
   iss_tmp=$(mktemp)
-  if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=tle" -O "$iss_tmp" >> $LRPT_LOG 2>&1 &&
+  if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=tle" -O "$iss_tmp" >> $DOWNLINK_LOG 2>&1 &&
      sed -n '2p' "$iss_tmp" | grep -q '^1 25544'; then
     { echo "ISS"; sed -n '2,3p' "$iss_tmp"; } | tr -d '\r' > "$ISS_TLE"
     log "ISS orbit updated" "INFO"
   else
     iss_ok=0
     for src in tleapi amsat satnogs; do
-      if python3 "$LRPT_HOME/scripts/tools/backup_tle.py" $src "$iss_tmp" 25544="ISS" >> $LRPT_LOG 2>&1 &&
+      if python3 "$DOWNLINK_HOME/scripts/tools/backup_tle.py" $src "$iss_tmp" 25544="ISS" >> $DOWNLINK_LOG 2>&1 &&
          sed -n '2p' "$iss_tmp" | grep -q '^1 25544'; then
         tr -d '\r' < "$iss_tmp" > "$ISS_TLE"
         log "ISS orbit from $(tle_source_name $src) (CelesTrak failed)" "WARN"
@@ -161,8 +161,8 @@ fi
 # Other amateur satellites (ham_sats, scripts/tools/ham_sats.py): their orbits in tmp/ham.tle,
 # each with the catalogue's name as its name line. CelesTrak one by one, then the backups for
 # those still missing; a satellite with no new orbit keeps its previous one.
-HAM_TLE="${LRPT_HOME}/tmp/ham.tle"
-ham_names=$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" enabled "$HAM_SATS" 2>/dev/null)
+HAM_TLE="${DOWNLINK_HOME}/tmp/ham.tle"
+ham_names=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" enabled "$HAM_SATS" 2>/dev/null)
 ham_missing() {      # the enabled satellites with no orbit in ham.tle
   local n
   for n in $ham_names; do grep -qx "$n" "$HAM_TLE" 2>/dev/null || echo "$n"; done
@@ -170,17 +170,17 @@ ham_missing() {      # the enabled satellites with no orbit in ham.tle
 if [ -n "$ham_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(ham_missing)" ]; }; then
   ham_new=$(mktemp -d)
   for n in $ham_names; do
-    norad=$(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" norad "$n")
-    if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=${norad}&FORMAT=tle" -O "$ham_new/dl" >> $LRPT_LOG 2>&1 &&
+    norad=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" norad "$n")
+    if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=${norad}&FORMAT=tle" -O "$ham_new/dl" >> $DOWNLINK_LOG 2>&1 &&
        sed -n '2p' "$ham_new/dl" | grep -q "^1 ${norad}"; then
       { echo "$n"; sed -n '2,3p' "$ham_new/dl"; } | tr -d '\r' > "$ham_new/$n"
     fi
   done
   missing=""
-  for n in $ham_names; do [ -s "$ham_new/$n" ] || missing="$missing $(python3 "$LRPT_HOME/scripts/tools/ham_sats.py" norad "$n")=$n"; done
+  for n in $ham_names; do [ -s "$ham_new/$n" ] || missing="$missing $(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" norad "$n")=$n"; done
   for src in tleapi amsat satnogs; do
     [ -n "$missing" ] || break
-    python3 "$LRPT_HOME/scripts/tools/backup_tle.py" $src "$ham_new/backup" $missing >> $LRPT_LOG 2>&1 || true
+    python3 "$DOWNLINK_HOME/scripts/tools/backup_tle.py" $src "$ham_new/backup" $missing >> $DOWNLINK_LOG 2>&1 || true
     still=""
     for pair in $missing; do
       n=${pair#*=}
@@ -209,13 +209,13 @@ if [ -f "${TLE_OUTPUT}" ] && [ -d "${WEB_HOME}/App/Static" ]; then
   # was off, and that was logged as a failed copy although the file was written)
   { cat "${TLE_OUTPUT}"; if [ "$ISS_SSTV" == "true" ] && [ -s "$ISS_TLE" ]; then cat "$ISS_TLE"; fi
     if [ -n "$ham_names" ] && [ -s "$HAM_TLE" ]; then cat "$HAM_TLE"; fi; } \
-    > "${WEB_HOME}/App/Static/meteor.tle" 2>> $LRPT_LOG ||
+    > "${WEB_HOME}/App/Static/meteor.tle" 2>> $DOWNLINK_LOG ||
     log "Could not copy TLE file for the web panel map" "WARN"
 fi
 
 # the enabled amateur satellites (names, NORAD, frequencies) for the Satellites tab's map and details
 if [ -n "$ham_names" ]; then
-  python3 "$LRPT_HOME/scripts/tools/ham_sats.py" json "$HAM_SATS" > "${IMAGE_OUTPUT}/ham-sats.json.tmp" 2>/dev/null &&
+  python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" json "$HAM_SATS" > "${IMAGE_OUTPUT}/ham-sats.json.tmp" 2>/dev/null &&
     mv "${IMAGE_OUTPUT}/ham-sats.json.tmp" "${IMAGE_OUTPUT}/ham-sats.json"
 else
   rm -f "${IMAGE_OUTPUT}/ham-sats.json"
@@ -241,8 +241,8 @@ fi
 # What is scheduled depends on these settings: when they changed since the last run (an update
 # that added satellites, ham_sats, sdr_2m, the switches), schedule everything again. Without this
 # a station whose days were already scheduled kept the old list until those days had passed.
-SCHED_SIG_FILE="${LRPT_HOME}/tmp/schedule.sig"
-sched_sig="v1|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${LRPT_HOME}"
+SCHED_SIG_FILE="${DOWNLINK_HOME}/tmp/schedule.sig"
+sched_sig="v1|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
 if [ "${wipe_existing}" != "1" ] && [ "$(cat "$SCHED_SIG_FILE" 2>/dev/null)" != "$sched_sig" ]; then
   log "The satellites to record changed since the last schedule - scheduling every pass again" "INFO"
   wipe_existing=1
@@ -290,11 +290,11 @@ fi
 log "Scheduling new capture jobs..." "INFO"
 if [ "$METEOR_M2_3_SCHEDULE" == "true" ]; then
   log "Scheduling Meteor-M2 3 captures..." "INFO"
-  $LRPT_HOME/scripts/schedule_captures.sh "METEOR-M2 3" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
+  $DOWNLINK_HOME/scripts/schedule_captures.sh "METEOR-M2 3" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $DOWNLINK_LOG 2>&1
 fi
 if [ "$METEOR_M2_4_SCHEDULE" == "true" ]; then
   log "Scheduling Meteor-M2 4 captures..." "INFO"
-  $LRPT_HOME/scripts/schedule_captures.sh "METEOR-M2 4" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
+  $DOWNLINK_HOME/scripts/schedule_captures.sh "METEOR-M2 4" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $DOWNLINK_LOG 2>&1
 fi
 iss_own_sdr=false
 on_meteor=""         # satellites whose passes record on the Meteors' dongle (sdr_2m: meteor, 2 m)
@@ -321,13 +321,13 @@ if [ "$ISS_SSTV" == "true" ]; then
   if [ ! -s "$ISS_TLE" ]; then
     log "No ISS orbit yet - ISS passes not scheduled" "WARN"
   elif sat_sdr ISS ISS; then
-    $LRPT_HOME/scripts/schedule_captures.sh "ISS" "receive_iss.sh" $ISS_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
+    $DOWNLINK_HOME/scripts/schedule_captures.sh "ISS" "receive_iss.sh" $ISS_TLE $start_time_ms $end_time_ms >> $DOWNLINK_LOG 2>&1
   fi
 fi
 for n in $ham_names; do
   grep -qx "$n" "$HAM_TLE" 2>/dev/null || continue
   sat_sdr "$n" "$n" || continue
-  $LRPT_HOME/scripts/schedule_captures.sh "$n" "receive_iss.sh" $HAM_TLE $start_time_ms $end_time_ms >> $LRPT_LOG 2>&1
+  $DOWNLINK_HOME/scripts/schedule_captures.sh "$n" "receive_iss.sh" $HAM_TLE $start_time_ms $end_time_ms >> $DOWNLINK_LOG 2>&1
 done
 log "Done scheduling jobs!" "INFO"
 echo "$sched_sig" > "$SCHED_SIG_FILE" 2>/dev/null
@@ -335,7 +335,7 @@ echo "$sched_sig" > "$SCHED_SIG_FILE" 2>/dev/null
 # Check if the variable is set and true
 if [ "$SELECT_BEST_OVERLAPPING_PASSES" == true ]; then
     log "Program automatically selected the best pass!" "INFO"
-    $LRPT_HOME/scripts/select_best_overlapping_passes.py $DB_FILE true $iss_own_sdr "${on_meteor#,}"
+    $DOWNLINK_HOME/scripts/select_best_overlapping_passes.py $DB_FILE true $iss_own_sdr "${on_meteor#,}"
 else
     log "You should manually remove overlapping passes." "INFO"
 fi

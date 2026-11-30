@@ -1,5 +1,23 @@
 # Changelog
 
+## Raspberry-Downlink v1.59.0 (2026-11-30)
+
+### Changed
+
+- **Every file and name the station uses now says Raspberry-Downlink**, like the project and the
+  folder (v1.58.0). The update moves each one by itself and leaves a link at the old name where
+  something might still look there:
+  - the settings file `~/.raspberry-lrpt.conf` → `~/.raspberry-downlink.conf`
+  - the log folder `/var/log/raspberry-lrpt` → `/var/log/raspberry-downlink`
+  - the utilities `~/.rl1_utils` → `~/.rd1_utils` (`rd1_uninstall.sh`, `rd1_backup_restore.sh`)
+  - the station's internal prefix `rl1` → `rd1`, including its sudo rules and SatDump's rain
+    colour table
+- Your browser keeps its saved theme, language and filters: they are carried over to the new names
+  on the first visit.
+- Nothing to do beyond the usual update:
+  `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh` (or `~/raspberry-lrpt`, which
+  leads to the same folder).
+
 ## Raspberry-Downlink v1.58.0 (2026-11-30)
 
 ### Added

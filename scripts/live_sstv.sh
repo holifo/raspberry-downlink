@@ -17,8 +17,8 @@
 # it when the recording ends), and skips itself on a Pi with fewer than 4 cores, or a round when
 # memory is short, so the recording always comes first.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 RAW="$1"; RATE="$2"; START="$3"
 EVERY="${SSTV_LIVE_EVERY:-30}"
@@ -33,7 +33,7 @@ if [ "$(nproc)" -lt "${PREVIEW_MIN_CORES:-4}" ]; then
   exit 0
 fi
 
-TMP_DIR=$(mktemp -d "${LRPT_HOME}/tmp/live-sstv.XXXXXX") || exit 0
+TMP_DIR=$(mktemp -d "${DOWNLINK_HOME}/tmp/live-sstv.XXXXXX") || exit 0
 child=""
 trap '[ -n "$child" ] && kill "$child" 2>/dev/null; rm -rf "$TMP_DIR"' EXIT
 trap 'exit 0' TERM INT
@@ -52,7 +52,7 @@ while [ -f "$INFO_FILE" ]; do
     from=$(( size - WINDOW * RATE * 2 )); [ "$from" -lt 0 ] && from=0
     tail -c +$(( from + 1 )) "$RAW" | head -c $(( size - from )) > "$TMP_DIR/part.raw"
     nice -n 19 ionice -c 3 timeout 120 python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$TMP_DIR/part.raw" "$TMP_DIR/live" \
-      --rate "$RATE" --min-rows 0.03 --no-fallback > "$TMP_DIR/out.txt" 2>> "$LRPT_LOG" &
+      --rate "$RATE" --min-rows 0.03 --no-fallback > "$TMP_DIR/out.txt" 2>> "$DOWNLINK_LOG" &
     child=$!
     wait "$child"; child=""
     # the newest picture (sstv_decode.py leaves out false runs made of stray sync pulses)

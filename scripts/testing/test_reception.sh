@@ -1,8 +1,8 @@
 #!/bin/bash
 
 # import common lib and settings
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 if [ -z "$1" ]; then
     log "Usage: $0 <frequency>. Example: $0 90.3" "ERROR"

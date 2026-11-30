@@ -13,10 +13,10 @@
 # e.g. scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08. The setting is ham_sats (saved in
 # config/settings.local.yml, like Admin > Settings), and the passes are scheduled again.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
-TOOL="$LRPT_HOME/scripts/tools/ham_sats.py"
+TOOL="$DOWNLINK_HOME/scripts/tools/ham_sats.py"
 
 status() {
   python3 "$TOOL" status "$HAM_SATS"
@@ -38,17 +38,17 @@ apply() {          # NEW_SETTING
     exit 2
   fi
   json=$(python3 -c 'import json,sys; print(json.dumps({"ham_sats": sys.argv[1]}))' "$1")
-  result=$(python3 "$LRPT_HOME/scripts/tools/settings_form.py" apply <<< "$json")
+  result=$(python3 "$DOWNLINK_HOME/scripts/tools/settings_form.py" apply <<< "$json")
   if ! python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["ok"] else 1)' <<< "$result" 2>/dev/null; then
     echo "Not saved: $result"
     exit 1
   fi
   log "Other amateur satellites changed: ${1:-none}" "INFO" > /dev/null
-  . "$HOME/.raspberry-lrpt.conf"         # the value just written
+  . "$HOME/.raspberry-downlink.conf"         # the value just written
   status
   echo "Scheduling the passes again..."
-  flock "$LRPT_HOME/tmp/settings-schedule.lock" "$LRPT_HOME/scripts/schedule.sh" -t -x >> "$LRPT_LOG" 2>&1 &&
-    echo "Done." || echo "The scheduler reported a problem - see $LRPT_LOG"
+  flock "$DOWNLINK_HOME/tmp/settings-schedule.lock" "$DOWNLINK_HOME/scripts/schedule.sh" -t -x >> "$DOWNLINK_LOG" 2>&1 &&
+    echo "Done." || echo "The scheduler reported a problem - see $DOWNLINK_LOG"
 }
 
 known() {

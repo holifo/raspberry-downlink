@@ -14,10 +14,10 @@
 # /srv/scans, which the web server does not serve: only the admin page shows them.
 
 set -a
-[ -f "$HOME/.raspberry-lrpt.conf" ] && . "$HOME/.raspberry-lrpt.conf"
+[ -f "$HOME/.raspberry-downlink.conf" ] && . "$HOME/.raspberry-downlink.conf"
 set +a
 here="$(cd "$(dirname "$0")/.." && pwd)"
 case "${1:-}" in
-  status|start|stop|delete) exec python3 "${LRPT_HOME:-$here}/scripts/tools/band_scan.py" "$1" ;;
+  status|start|stop|delete) exec python3 "${DOWNLINK_HOME:-$here}/scripts/tools/band_scan.py" "$1" ;;
   *) sed -n '3,15p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

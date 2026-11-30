@@ -12,11 +12,11 @@
 #   maintenance.sh            check, and reboot when it is time
 #   maintenance.sh status     say what it would do now, without rebooting
 #
-# The reboot goes through `sudo -n systemctl reboot` (sudo rule 050_rl1-maintenance-reboot, added
+# The reboot goes through `sudo -n systemctl reboot` (sudo rule 050_rd1-maintenance-reboot, added
 # by the install). After it, cron's @reboot run of schedule.sh schedules the passes again.
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 DRY=false
 [ "$1" == "status" ] && DRY=true
@@ -32,7 +32,7 @@ case "${MAINTENANCE_REBOOT:-never}" in
   *)       say "Maintenance reboot is off (maintenance_reboot: ${MAINTENANCE_REBOOT:-never})"; exit 0 ;;
 esac
 
-up=${RL1_FAKE_UPTIME:-$(cut -d. -f1 /proc/uptime)}      # RL1_FAKE_UPTIME: for tests
+up=${RD1_FAKE_UPTIME:-$(cut -d. -f1 /proc/uptime)}      # RD1_FAKE_UPTIME: for tests
 need=$(( days * 86400 - 3 * 3600 ))
 if [ "$up" -lt "$need" ]; then
   say "Up $(( up / 3600 )) h: the ${MAINTENANCE_REBOOT} reboot is due after about $(( need / 3600 )) h"
@@ -49,7 +49,7 @@ fi
 busy=""
 pgrep -f "^(/usr)?/bin/bash [^ ]*/(receive_(meteor|iss)|reprocess_meteor|daily_map|animation)\.sh" >/dev/null && busy="a capture or a map is being made"
 [ -z "$busy" ] && pgrep -x satdump >/dev/null && busy="SatDump is running"
-[ -z "$busy" ] && [ -e /tmp/rl1-install.lock ] && ! flock -n /tmp/rl1-install.lock true 2>/dev/null && busy="the install is running"
+[ -z "$busy" ] && [ -e /tmp/rd1-install.lock ] && ! flock -n /tmp/rd1-install.lock true 2>/dev/null && busy="the install is running"
 [ -z "$busy" ] && pgrep -x rtl_power >/dev/null && busy="a band scan is running"
 if [ -z "$busy" ] && ! pass_clear 1200; then busy="a pass is under way or starts within 20 minutes"; fi
 if [ -n "$busy" ]; then
@@ -64,6 +64,6 @@ fi
 
 log "Maintenance reboot (${MAINTENANCE_REBOOT}; up $(( up / 86400 )) days): no pass in the next 20 minutes" "INFO"
 sync
-if ! sudo -n /usr/bin/systemctl reboot 2>>"$LRPT_LOG"; then
+if ! sudo -n /usr/bin/systemctl reboot 2>>"$DOWNLINK_LOG"; then
   log "Maintenance reboot failed: no sudo rule for it yet (run ./install_and_upgrade.sh once)" "WARN"
 fi

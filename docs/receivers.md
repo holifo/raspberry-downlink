@@ -99,7 +99,7 @@ receiver and says so in the log).
    `./install_and_upgrade.sh` again.
 
 2. **Did the pass record?** In the Live log, or with
-   `grep -E "SNR|Viterbi" /var/log/raspberry-lrpt/output.log | tail`, a pass with a signal shows an
+   `grep -E "SNR|Viterbi" /var/log/raspberry-downlink/output.log | tail`, a pass with a signal shows an
    SNR above about 2 dB and `Viterbi : SYNCED`. **SNR 0.0 dB and `NOSYNC` for the whole pass**
    means the receiver recorded but no satellite signal reached it.
 

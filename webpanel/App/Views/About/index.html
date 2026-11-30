@@ -35,7 +35,7 @@
 
 <div class="page-head">
   <h1 class="page-title">{{ lang['about_title']|default('About') }}</h1>
-  <div class="page-meta">{% if lrpt_version %}Raspberry-Downlink v{{ lrpt_version }} · {% endif %}{{ lang['mi_checked']|default('Checked') }} {{ checked|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}</div>
+  <div class="page-meta">{% if downlink_version %}Raspberry-Downlink v{{ downlink_version }} · {% endif %}{{ lang['mi_checked']|default('Checked') }} {{ checked|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}</div>
 </div>
 
 <nav class="subnav ab-tabs" role="tablist">
@@ -73,7 +73,7 @@
     </span>
   </div>
   <dl class="upd-facts">
-    <dt>{{ lang['upd_installed']|default('Installed') }}</dt><dd>{{ lrpt_version ? 'v' ~ lrpt_version : '–' }}</dd>
+    <dt>{{ lang['upd_installed']|default('Installed') }}</dt><dd>{{ downlink_version ? 'v' ~ downlink_version : '–' }}</dd>
     {% if u and u.latest %}<dt>{{ lang['upd_latest']|default('Latest on GitHub') }}</dt><dd>v{{ u.latest }}</dd>{% endif %}
     {% if u and u.checked %}<dt>{{ lang['upd_checked']|default('Last checked') }}</dt><dd>{{ u.checked|date(constant('Config\\Config::DATETIME_FORMAT')) }}</dd>{% endif %}
   </dl>
@@ -96,7 +96,7 @@
   <p><i class="fas fa-robot"></i> {{ (lang['about_ai']|default('Made with the help of AI. Much of the code, the documentation and the translations on this site were written by {claude}, an AI assistant made by Anthropic (most recently the Claude Opus 5.5 model, used through Claude Code), working to holifo\'s instructions. holifo decided what to build and tested it on a working station.'))|e|replace({
         '{claude}': '<a href="https://www.anthropic.com/claude" rel="noopener" target="_blank">Claude</a>'})|raw }}</p>
   <p><i class="fab fa-github"></i> {{ (lang['about_repo']|default('Source code, updates and issue reports: {repo}.'))|e|replace({
-        '{repo}': '<a href="' ~ lrpt_repo ~ '" rel="noopener" target="_blank">github.com/holifo/raspberry-downlink</a>'})|raw }}</p>
+        '{repo}': '<a href="' ~ downlink_repo ~ '" rel="noopener" target="_blank">github.com/holifo/raspberry-downlink</a>'})|raw }}</p>
   <p><i class="fas fa-shield-alt"></i> {{ lang['about_security']|default('Use it at your own risk: this software has not had a security review. Serve the web panel over HTTPS with a strong admin password if it can be reached from the internet.') }}</p>
   <p class="mi-dim">{{ lang['about_ai_note']|default('The satellite facts on this page were checked against the sources in the Sources tab on the date shown at the top, but AI can make mistakes: if something looks wrong, please say so on GitHub.') }}</p>
 </div>
@@ -251,17 +251,17 @@
 <p class="cl-intro">{{ lang['about_changes_intro']|default('What changed in each release of the station software, newest first.') }}</p>
 <div class="cl-list">
   {% for r in changes %}
-  <details class="cl-rel{% if r.version == lrpt_version %} is-installed{% endif %}"{% if loop.index <= 3 %} open{% endif %}>
+  <details class="cl-rel{% if r.version == downlink_version %} is-installed{% endif %}"{% if loop.index <= 3 %} open{% endif %}>
     <summary>
       <span class="cl-ver">v{{ r.version }}</span>
       {% if r.ts %}<span class="cl-date">{{ r.ts|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}</span>{% endif %}
-      {% if r.version == lrpt_version %}<span class="cl-tag">{{ lang['about_changes_installed']|default('installed') }}</span>{% endif %}
+      {% if r.version == downlink_version %}<span class="cl-tag">{{ lang['about_changes_installed']|default('installed') }}</span>{% endif %}
     </summary>
     <div class="cl-body">{{ r.html|raw }}</div>
   </details>
   {% endfor %}
 </div>
-<p class="cl-more"><a href="{{ lrpt_repo }}/blob/main/CHANGELOG.md" rel="noopener" target="_blank"><i class="fab fa-github"></i> {{ lang['about_changes_all']|default('Full history on GitHub') }}</a></p>
+<p class="cl-more"><a href="{{ downlink_repo }}/blob/main/CHANGELOG.md" rel="noopener" target="_blank"><i class="fab fa-github"></i> {{ lang['about_changes_all']|default('Full history on GitHub') }}</a></p>
 </section>
 {% endif %}
 

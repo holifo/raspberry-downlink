@@ -21,7 +21,7 @@ class LogController extends \Lib\Controller {
   # new log text since byte offset ?offset=N (or the last 64 KB on first call
   # or after log rotation), as JSON: {offset, size, text, reset}
   public function tailAction($args) {
-    $file = defined('Config\Config::LOG_FILE') ? Config::LOG_FILE : '/var/log/raspberry-lrpt/output.log';
+    $file = defined('Config\Config::LOG_FILE') ? Config::LOG_FILE : '/var/log/raspberry-downlink/output.log';
     $out = array('offset' => 0, 'size' => 0, 'text' => '', 'reset' => false, 'error' => null);
 
     clearstatcache(true, $file);

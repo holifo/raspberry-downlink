@@ -12,8 +12,8 @@
 # position: the About page is public). The caption goes in photo.json next to it.
 # To copy a photo from your computer first:  scp mystation.jpg pi@<pi-address>:~/
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 DIR="${IMAGE_OUTPUT}/station"
 PHOTO="$DIR/photo.jpg"

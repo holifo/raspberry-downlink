@@ -20,7 +20,7 @@
   without the legend and buttons, with the pass being recorded drawn and fitted to the frame.
 
   Orbit data, in order of preference:
-    1. window.RL1_TLE - injected by SatelliteController from the TLE file the
+    1. window.RD1_TLE - injected by SatelliteController from the TLE file the
        scheduler writes (same orbits used to schedule captures)
     2. a browser cache of the last CelesTrak download (max 12 hours old)
     3. a fresh download from CelesTrak
@@ -131,8 +131,8 @@
 (function () {
   'use strict';
 
-  // the web panel's language (injected by SatelliteController as window.RL1_LANG)
-  function tr(k, d) { return (window.RL1_LANG && window.RL1_LANG[k]) || d; }
+  // the web panel's language (injected by SatelliteController as window.RD1_LANG)
+  function tr(k, d) { return (window.RD1_LANG && window.RD1_LANG[k]) || d; }
   [['zoom-in', 'zoom_in', 'Zoom in'], ['zoom-out', 'zoom_out', 'Zoom out'], ['zoom-reset', 'world_view', 'Whole world'],
    ['zoom-station', 'zoom_station', 'Zoom to the station'],
    ['fullscreen', 'full_screen', 'Full screen']].forEach(function (b) {
@@ -147,16 +147,16 @@
     { name: 'METEOR-M2 4', short: 'M2 4', id: 59051, color: '#4fd1c5' },
     // the ISS for its SSTV pictures (iss_sstv); optional: the map works without its orbit
     { name: 'ISS', short: 'ISS', id: 25544, color: '#a78bfa', alt: 420, optional: true }
-  ].filter(function (s) { return !s.optional || window.RL1_ISS !== false; });
-  // the other amateur satellites the station records (ham_sats, window.RL1_HAM from
+  ].filter(function (s) { return !s.optional || window.RD1_ISS !== false; });
+  // the other amateur satellites the station records (ham_sats, window.RD1_HAM from
   // SatelliteController): pink like on the Passes page, a smaller marker, and their footprint and
   // track only while above the horizon or when one of their passes is shown, so the Meteors and
   // the ISS stay readable. Their orbits are in the station's TLE file (schedule.sh).
-  var HAM = window.RL1_HAM || {};
+  var HAM = window.RD1_HAM || {};
   Object.keys(HAM).forEach(function (name) {
     var norad = +(HAM[name] && HAM[name].norad) || 0;
     if (!norad) {
-      var tl0 = String(window.RL1_TLE || '').split(/\r?\n/).map(function (l) { return l.trim(); }), i0 = tl0.indexOf(name);
+      var tl0 = String(window.RD1_TLE || '').split(/\r?\n/).map(function (l) { return l.trim(); }), i0 = tl0.indexOf(name);
       if (i0 >= 0 && /^1 /.test(tl0[i0 + 1] || '')) { norad = parseInt(tl0[i0 + 1].substr(2, 5), 10); }
     }
     if (norad && !SATS.some(function (s) { return s.id === norad; })) {
@@ -166,7 +166,7 @@
   if (LIVE && !SATS.some(function (s) { return s.name === LIVE; })) {
     // another amateur satellite (ham_sats): its orbit is in the station's TLE file under its
     // catalogue name (schedule.sh); pink, like on the Passes page
-    var tl = String(window.RL1_TLE || '').split(/\r?\n/).map(function (l) { return l.trim(); });
+    var tl = String(window.RD1_TLE || '').split(/\r?\n/).map(function (l) { return l.trim(); });
     var at = tl.indexOf(LIVE);
     if (at >= 0 && /^1 /.test(tl[at + 1] || '')) {
       SATS.push({ name: LIVE, short: LIVE, id: parseInt(tl[at + 1].substr(2, 5), 10), color: '#f472b6', alt: 500 });
@@ -177,7 +177,7 @@
     if (one.length) { SATS = one; } else { LIVE = ''; }
   }
   if (LIVE) { document.body.classList.add('live-mode'); }
-  var OBS = Object.assign({ lat: 0, lon: 0, min_el: 15 }, window.RL1_OBSERVER || {});
+  var OBS = Object.assign({ lat: 0, lon: 0, min_el: 15 }, window.RD1_OBSERVER || {});
   // a pass runs from horizon to horizon (0°), like predict's AOS/LOS that the station schedules and
   // records; it counts when its highest point reaches the station's minimum elevation (min_el)
   var HORIZON = 0;
@@ -185,7 +185,7 @@
   var NEXT_PASS_SCAN_H = 24;                          // how far ahead to look for the next pass
   var ALT_KM = 830, R_EARTH = 6371;                   // Meteor-M2 orbit height
   var TRACK_EVERY_MS = 10000, NIGHT_EVERY_MS = 60000, LEGEND_EVERY_MS = 5000;
-  var CACHE_KEY = 'rl1-meteor-tle', CACHE_MAX_MS = 12 * 3600 * 1000;
+  var CACHE_KEY = 'rd1-meteor-tle', CACHE_MAX_MS = 12 * 3600 * 1000;
   var WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json';
 
   var rad = Math.PI / 180;
@@ -205,7 +205,7 @@
     for (var i = 0; i < lines.length - 1; i++) {
       if (/^1 /.test(lines[i]) && parseInt(lines[i].substr(2, 5), 10) === id && /^2 /.test(lines[i + 1])) {
         var rec = satellite.twoline2satrec(lines[i], lines[i + 1]);
-        if (rec) { rec.rl1Lines = [lines[i], lines[i + 1]]; }   // kept for the details panel
+        if (rec) { rec.rd1Lines = [lines[i], lines[i + 1]]; }   // kept for the details panel
         return rec;
       }
     }
@@ -238,7 +238,7 @@
   }
 
   function loadTle() {
-    if (window.RL1_TLE && attachSatrecs(window.RL1_TLE)) { tleSource = 'station'; return Promise.resolve(); }
+    if (window.RD1_TLE && attachSatrecs(window.RD1_TLE)) { tleSource = 'station'; return Promise.resolve(); }
     var cached = readCache();
     if (cached && attachSatrecs(cached)) { tleSource = 'CelesTrak (cached)'; return Promise.resolve(); }
     return Promise.all(SATS.map(function (s) {
@@ -319,9 +319,9 @@
 
   // ---- details for the Satellites page --------------------------------------------
   // Framed by /satellite, the map sends the page each satellite's state once a second
-  // (postMessage 'rl1-sat-state'); the page shows the selected one beside the map.
+  // (postMessage 'rd1-sat-state'); the page shows the selected one beside the map.
   function orbitInfo(s) {
-    var r = s.satrec, l1 = r.rl1Lines[0], l2 = r.rl1Lines[1];
+    var r = s.satrec, l1 = r.rd1Lines[0], l2 = r.rd1Lines[1];
     var period = 2 * Math.PI / r.no;                              // minutes (no is rad/min)
     var mu = 398600.4418, n = r.no / 60;                          // rad/s
     var a = Math.pow(mu / (n * n), 1 / 3);
@@ -386,7 +386,7 @@
     lastState = now;
     var out = [];
     SATS.forEach(function (s) { if (s.satrec) { var st = satState(s, now); if (st) { out.push(st); } } });
-    window.parent.postMessage({ type: 'rl1-sat-state', time: now, sats: out }, window.location.origin);
+    window.parent.postMessage({ type: 'rd1-sat-state', time: now, sats: out }, window.location.origin);
   }
 
   // ground distance (degrees of arc) at which a satellite is at min_el
@@ -544,7 +544,7 @@
   }
   fsBtn.addEventListener('click', function () {
     if (window.parent !== window) {
-      window.parent.postMessage({ type: 'rl1-fullscreen' }, window.location.origin);
+      window.parent.postMessage({ type: 'rd1-fullscreen' }, window.location.origin);
     } else if (document.fullscreenElement || document.webkitFullscreenElement) {
       (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } else {
@@ -561,7 +561,7 @@
     fsBtn.style.display = 'none';   // nothing to do on its own without the Fullscreen API
   }
   window.addEventListener('message', function (ev) {
-    if (ev.origin === window.location.origin && ev.data && ev.data.type === 'rl1-fullscreen-state') {
+    if (ev.origin === window.location.origin && ev.data && ev.data.type === 'rd1-fullscreen-state') {
       showFullscreen(!!ev.data.on);
     }
   });
@@ -755,7 +755,7 @@
     if (w && w.los > w.aos) { showPass({ sat: s.name, aos: w.aos, los: w.los }); }
   }
   window.addEventListener('message', function (ev) {
-    if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'rl1-pass') { return; }
+    if (ev.origin !== window.location.origin || !ev.data || ev.data.type !== 'rd1-pass') { return; }
     if (mapReady) { showPass(ev.data); } else { pendingPass = ev.data; }
   });
 
@@ -801,7 +801,7 @@
   function pollAprs() {
     // the ISS's APRS (iss_aprs), or the live map of another amateur satellite's APRS pass
     var hamLive = LIVE && LIVE !== 'ISS' && !/^METEOR/.test(LIVE);
-    if (!hamLive && (window.RL1_ISS === false || !window.RL1_APRS || /^METEOR/.test(LIVE))) { return; }
+    if (!hamLive && (window.RD1_ISS === false || !window.RD1_APRS || /^METEOR/.test(LIVE))) { return; }
     fetch('/passes/aprs', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
       aprs = d && d.active ? d : { active: false, stations: [] };
       drawAprs();

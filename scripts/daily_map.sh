@@ -15,8 +15,8 @@
 # Usage:   ./daily_map.sh [YYYY-MM-DD]      (default: today; run after each pass by the scripts)
 #          ./daily_map.sh --all            redraw every day that still has kept products
 
-. "$HOME/.raspberry-lrpt.conf"
-. "$LRPT_HOME/scripts/common.sh"
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
 
 # --all: every (local) day that still has kept products, one after another
 if [ "$1" = "--all" ]; then
@@ -33,10 +33,10 @@ date -d "$day" >/dev/null 2>&1 || { log "Daily map: not a date: $day" "ERROR"; e
 
 products="$METEOR_AUDIO_OUTPUT/products"
 out="$IMAGE_OUTPUT/daily"
-mkdir -p "$out/thumb" "$LRPT_HOME/tmp"
+mkdir -p "$out/thumb" "$DOWNLINK_HOME/tmp"
 
 # one run at a time; a second one waits for the first
-exec 9>"$LRPT_HOME/tmp/daily_map.lock"
+exec 9>"$DOWNLINK_HOME/tmp/daily_map.lock"
 flock 9
 
 # the map: 70° of longitude by 50° of latitude around the station, 0.025° a pixel
@@ -80,7 +80,7 @@ done
 make_map() {
   local kind=$1 comp=$2; shift 2
   local jpg="$out/$day-$kind.jpg" work k=0 layers=() stack=()
-  work=$(mktemp -d "$LRPT_HOME/tmp/daily-$day-$kind.XXXXXX")
+  work=$(mktemp -d "$DOWNLINK_HOME/tmp/daily-$day-$kind.XXXXXX")
   # capital cities' names (map_capitals), smaller than on the pass images: the map covers 70°
   local capitals=()
   [ "${MAP_CAPITALS:-true}" = "true" ] && capitals=(--draw_cities_overlay --cities_type 0 --cities_scale_rank 3 --cities_size 30)
@@ -98,7 +98,7 @@ make_map() {
     --draw_map_overlay --draw_qth_overlay "${capitals[@]}" --file "$work/overlay.png" > "$work/overlay.log" 2>&1 &
   throttle
   wait
-  cat "$work"/*.log >> "$LRPT_LOG" 2>/dev/null
+  cat "$work"/*.log >> "$DOWNLINK_LOG" 2>/dev/null
   for (( k = ${#layers[@]} - 1; k >= 0; k-- )); do [ -s "${layers[k]}" ] && stack+=("${layers[k]}"); done
   if [ ${#stack[@]} -eq 0 ]; then
     log "Daily map: SatDump made no $kind map for $day" "WARN"
@@ -107,16 +107,16 @@ make_map() {
   fi
   local line
   while IFS= read -r line; do [ -n "$line" ] && log "$line" "INFO"; done < <(
-    python3 "$LRPT_HOME/scripts/image_processors/blend_layers.py" "$work/blend.png" \
+    python3 "$DOWNLINK_HOME/scripts/image_processors/blend_layers.py" "$work/blend.png" \
       "$work/overlay.png" "$work/1.png" "${stack[@]}" 2>&1)
   if [ ! -s "$work/blend.png" ]; then
     # blending failed: stack them as before (newest on top)
     log "Daily map: blending failed, stacking the passes instead" "WARN"
-    $CONVERT -background '#0b1220' "${stack[@]}" -layers flatten "$work/blend.png" >> "$LRPT_LOG" 2>&1
+    $CONVERT -background '#0b1220' "${stack[@]}" -layers flatten "$work/blend.png" >> "$DOWNLINK_LOG" 2>&1
   fi
-  $CONVERT "$work/blend.png" -quality 88 "$jpg" >> "$LRPT_LOG" 2>&1 &&
+  $CONVERT "$work/blend.png" -quality 88 "$jpg" >> "$DOWNLINK_LOG" 2>&1 &&
     map_size=$(reproject "$jpg" "$jpg" "$lon0" "$lat0" "$lon1" "$lat1") &&
-    $CONVERT "$jpg" -resize 700x "$out/thumb/$day-$kind.jpg" >> "$LRPT_LOG" 2>&1
+    $CONVERT "$jpg" -resize 700x "$out/thumb/$day-$kind.jpg" >> "$DOWNLINK_LOG" 2>&1
   rm -rf "$work"
   log "Daily map: saved $jpg (${#stack[@]} of $# passes)" "INFO"
 }
@@ -151,5 +151,5 @@ find "$products" -mindepth 1 -maxdepth 1 -type d -mtime +2 -exec rm -rf {} + 2>/
 
 # the day's time-lapse over the animation area (enable_animation)
 if [ "${ENABLE_ANIMATION:-false}" = "true" ]; then
-  "$LRPT_HOME/scripts/animation.sh" "$day"
+  "$DOWNLINK_HOME/scripts/animation.sh" "$day"
 fi
