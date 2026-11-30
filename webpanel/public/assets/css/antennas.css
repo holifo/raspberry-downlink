@@ -79,13 +79,41 @@
 .fe-bar { fill: var(--pl-low); }
 .fe-bar.is-on { fill: var(--m24); }
 
+
+/* ---- gain and direction (#ant-pat) ---- */
+.ant-pat { margin-top: 26px; padding-top: 6px; border-top: 1px solid var(--pl-line); }
+.ant-pat .mi-h3 { font-size: 1.1rem; font-weight: 700; }
+.pat-ctl { display: grid; gap: 10px 16px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 12px; }
+.pat-kpis { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
+.pat-hint { font-size: .92rem; margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--m24); background: var(--pl-hover); border-radius: 0 8px 8px 0; }
+.pat-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.pat-fig { margin: 0; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pat-fig figcaption { font-size: .8rem; color: var(--pl-dim); text-align: center; }
+.pat-sky canvas { width: 100%; max-width: 360px; height: auto; display: block; border-radius: 50%; }
+.pat-scale { width: 100%; max-width: 320px; }
+.pat-bar { height: 10px; border-radius: 5px; }
+.pat-ticks { display: flex; justify-content: space-between; font-size: .72rem; color: var(--pl-dim); font-variant-numeric: tabular-nums; }
+.pat-el, .pat-az { width: 100%; max-width: 360px; }
+.pat-polar { max-height: none; }
+.pat-ring { fill: none; stroke: var(--pl-line); }
+.pat-spoke { stroke: var(--pl-line); stroke-dasharray: 2 4; }
+.pat-ground { stroke: var(--pl-low); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.pat-tick { fill: var(--pl-faint); font-size: 10px; }
+.pat-tot { fill: rgba(124, 92, 214, .10); stroke: var(--iss); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.pat-rh { fill: rgba(34, 169, 156, .22); stroke: var(--m24); stroke-width: 2.5; }
+.pat-legend { font-size: .76rem; color: var(--pl-dim); text-align: center; }
+.pat-key { display: inline-block; width: 16px; height: 3px; vertical-align: middle; border-radius: 2px; }
+.pat-key-rh { background: var(--m24); }
+.pat-key-tot { background: var(--iss); }
+
 /* ---- the build sheet: only on paper ---- */
 .ant-print { display: none; }
 @media print {
   html.ant-print-on body > *:not(#ant-print) { display: none !important; }
   /* Bootstrap 4's print rules set body/.container min-width 992px (the sheet would be shrunk to
      fit, so the 1:1 parts come out ~70 %) and @page size A3; the browser's paper size wins here */
-  html.ant-print-on body { background: #fff !important; padding: 0 !important; margin: 0 !important; min-width: 0 !important; }
+  html.ant-print-on { color-scheme: light !important; }
+  html.ant-print-on, html.ant-print-on body { background: #fff !important; padding: 0 !important; margin: 0 !important; min-width: 0 !important; }
   html.ant-print-on #ant-print { display: block; color: #111; background: #fff; font-size: 10.5pt; width: auto; }
   @page { size: auto; margin: 12mm; }
   .ant-print h1 { font-size: 17pt; margin: 2px 0 2px; font-weight: 700; }
@@ -116,6 +144,15 @@
   .ap-end { stroke: #111; stroke-width: .35; }
   .ap-ruler { color: #555; }
   .ap-ruler .ap-rod { fill: #ddd; }
+  .ap-pat { break-before: page; }
+  .ap-pat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: center; }
+  .ap-pat-row img, .ap-pat-row svg { width: 100%; height: auto; }
+  .ap-sky { border-radius: 50%; }
+  .ap-note { font-size: 9pt; color: #444; margin: 6px 0 0; }
+  .ant-print .pat-ring, .ant-print .pat-spoke { stroke: #ccc; }
+  .ant-print .pat-tick { fill: #777; }
+  .ant-print .pat-tot { stroke: #7c5cd6; fill: rgba(124, 92, 214, .08); }
+  .ant-print .pat-rh { stroke: #22a99c; fill: rgba(34, 169, 156, .18); }
   .ap-fe { break-before: page; }
   .ap-fig-fe svg { max-height: 60mm; }
   .ap-warn { color: #b00; font-weight: 700; margin: 6px 0 0; font-size: 9.5pt; }

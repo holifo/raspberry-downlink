@@ -731,6 +731,323 @@
     feBox.querySelector('.fe-intro').textContent = T('fe_intro', 'Everything between the antenna and the SDR: connectors, an LNA, a filter and the coax. The losses are worked out at the frequency above.');
   }
 
+  // ---------- radiation pattern (#ant-pat) ----------
+  // Far field of each antenna from an assumed current on its wires (the classic sinusoidal
+  // distribution of resonant elements), summed over short segments: A = Σ I·dl·û·e^{jk r̂·r}.
+  // Free space: no ground, no losses, no feed line. Directivity by integrating over the sphere.
+  // Axes: x north, y east, z up; azimuth from north towards east, elevation from the horizon.
+  // Circular components (IEEE, e^{jωt}): E_R = (Eθ + jEφ)/√2, E_L = (Eθ − jEφ)/√2.
+  var PAT_EL = 2, PAT_AZ = 4;                     // grid steps, degrees
+  function wire(segs, a, b, nseg, cur) {
+    // a, b: end points (mm); cur(s, len) → [re, im] current at distance s from a, flowing a→b
+    var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (!(len > 0)) return;
+    var u = [dx / len, dy / len, dz / len], dl = len / nseg;
+    for (var i = 0; i < nseg; i++) {
+      var s = (i + 0.5) * dl, c = cur(s, len);
+      segs.push({ p: [a[0] + u[0] * s, a[1] + u[1] * s, a[2] + u[2] * s], u: u, re: c[0] * dl, im: c[1] * dl });
+    }
+  }
+  function nseg(len, lam) { return Math.max(6, Math.ceil(len / (lam / 40))); }
+  function cplx(a, ph) { return [a * Math.cos(ph), a * Math.sin(ph)]; }
+
+  // the wire model of the antenna on screen; opt.orient 'h' | 'v' for the dipole
+  function antennaWires(type, r, p, opt) {
+    var lam = r.lam, segs = [];
+    if (type === 'vdipole' || type === 'dipole') {
+      var h = r.parts[0].mm, ke = Math.PI / (2 * h), half;
+      if (type === 'vdipole') {
+        half = p.angle * Math.PI / 360;
+        var tipN = [h * Math.sin(half), h * Math.cos(half), 0], tipS = [-h * Math.sin(half), h * Math.cos(half), 0];
+        // the apex at the origin, the legs opening towards east; tips north and south of it
+        wire(segs, tipN, [0, 0, 0], nseg(h, lam), function (s) { return [Math.sin(ke * s), 0]; });
+        wire(segs, [0, 0, 0], tipS, nseg(h, lam), function (s) { return [Math.sin(ke * (h - s)), 0]; });
+      } else {
+        var g = (p.gap || 0) / 2, ax = opt.orient === 'v' ? [0, 0, 1] : [1, 0, 0];
+        var P = function (t) { return [ax[0] * t, ax[1] * t, ax[2] * t]; };
+        wire(segs, P(-(h + g)), P(-g), nseg(h, lam), function (s) { return [Math.sin(ke * s), 0]; });
+        wire(segs, P(g), P(h + g), nseg(h, lam), function (s) { return [Math.sin(ke * (h - s)), 0]; });
+      }
+    } else if (type === 'gp') {
+      var hr = r.parts[0].mm, hl = r.parts[1].mm, k1 = Math.PI / (2 * hr), k2 = Math.PI / (2 * hl), dr = p.droop * Math.PI / 180;
+      wire(segs, [0, 0, 0], [0, 0, hr], nseg(hr, lam), function (s) { return [Math.sin(k1 * (hr - s)), 0]; });
+      [0, 90, 180, 270].forEach(function (a) {
+        var az = a * Math.PI / 180, tip = [hl * Math.cos(dr) * Math.cos(az), hl * Math.cos(dr) * Math.sin(az), -hl * Math.sin(dr)];
+        // the return current flows in towards the feed, a quarter of it in each radial
+        wire(segs, tip, [0, 0, 0], nseg(hl, lam), function (s) { return [0.25 * Math.sin(k2 * s), 0]; });
+      });
+    } else if (type === 'jpole') {
+      var aL = r.parts[0].mm, bL = r.parts[1].mm, sp = r.spacing, Lr = aL - bL, kr = Math.PI / Lr, ks = Math.PI / (2 * bL);
+      // the half-wave radiator above the stub, then the stub's two sides with opposite currents
+      wire(segs, [0, 0, bL], [0, 0, aL], nseg(Lr, lam), function (s) { return [Math.sin(kr * s), 0]; });
+      wire(segs, [0, 0, 0], [0, 0, bL], nseg(bL, lam), function (s) { return [0.5 * Math.cos(ks * s), 0]; });
+      wire(segs, [sp, 0, 0], [sp, 0, bL], nseg(bL, lam), function (s) { return [-0.5 * Math.cos(ks * s), 0]; });
+    } else if (type === 'qfh') {
+      // each loop: feed at the top centre → half top bar → helix leg down → bottom bar → leg up →
+      // half top bar back; a one-wavelength loop's standing wave cos(2πs/L) along that path. The
+      // larger loop lags by 45°, the smaller leads by 45° (their 90° phasing).
+      [[r.L, 0, Math.PI / 4], [r.S, Math.PI / 2, -Math.PI / 4]].forEach(function (lp) {
+        var o = lp[0], R = o.D / 2, H = o.H, a0 = lp[1], ph = lp[2], n = p.turns, pts = [], m = 48;
+        pts.push([0, 0, H]);
+        pts.push([R * Math.cos(a0), R * Math.sin(a0), H]);
+        for (var i = 1; i <= m; i++) { var t = i / m, an = a0 + 2 * Math.PI * n * t; pts.push([R * Math.cos(an), R * Math.sin(an), H - H * t]); }
+        var b0 = a0 + 2 * Math.PI * n, b1 = b0 + Math.PI;
+        pts.push([0, 0, 0]);
+        pts.push([R * Math.cos(b1), R * Math.sin(b1), 0]);
+        for (i = 1; i <= m; i++) { t = i / m; an = b1 - 2 * Math.PI * n * t; pts.push([R * Math.cos(an), R * Math.sin(an), H * t]); }
+        pts.push([0, 0, H]);
+        var tot = 0, segl = [];
+        for (i = 1; i < pts.length; i++) { var d = Math.sqrt(Math.pow(pts[i][0] - pts[i - 1][0], 2) + Math.pow(pts[i][1] - pts[i - 1][1], 2) + Math.pow(pts[i][2] - pts[i - 1][2], 2)); segl.push(d); tot += d; }
+        var acc = 0;
+        for (i = 1; i < pts.length; i++) {
+          (function (s0) {
+            wire(segs, pts[i - 1], pts[i], Math.max(1, Math.ceil(segl[i - 1] / (lam / 40))), function (s) {
+              return cplx(Math.cos(2 * Math.PI * (s0 + s) / tot), ph);
+            });
+          })(acc);
+          acc += segl[i - 1];
+        }
+      });
+    }
+    return segs;
+  }
+
+  // the pattern on the grid: total, RHCP and LHCP directivity (linear), normalised by the
+  // power over the whole sphere
+  function pattern(segs, lam) {
+    var k = 2 * Math.PI / lam, nEl = Math.round(180 / PAT_EL) + 1, nAz = Math.round(360 / PAT_AZ);
+    var tot = new Float64Array(nEl * nAz), rh = new Float64Array(nEl * nAz), lh = new Float64Array(nEl * nAz), sum = 0;
+    for (var ie = 0; ie < nEl; ie++) {
+      var el = (-90 + ie * PAT_EL) * Math.PI / 180, th = Math.PI / 2 - el, ct = Math.cos(th), st = Math.sin(th);
+      for (var ia = 0; ia < nAz; ia++) {
+        var az = ia * PAT_AZ * Math.PI / 180, cp = Math.cos(az), sp = Math.sin(az);
+        var rx = st * cp, ry = st * sp, rz = ct;
+        var Ax = [0, 0], Ay = [0, 0], Az = [0, 0];
+        for (var j = 0; j < segs.length; j++) {
+          var sg = segs[j], phs = k * (rx * sg.p[0] + ry * sg.p[1] + rz * sg.p[2]);
+          var c = Math.cos(phs), s = Math.sin(phs), re = sg.re * c - sg.im * s, im = sg.re * s + sg.im * c;
+          Ax[0] += re * sg.u[0]; Ax[1] += im * sg.u[0];
+          Ay[0] += re * sg.u[1]; Ay[1] += im * sg.u[1];
+          Az[0] += re * sg.u[2]; Az[1] += im * sg.u[2];
+        }
+        // Eθ = A·θ̂, Eφ = A·φ̂ (constant factors drop out with the normalisation)
+        var tx = ct * cp, ty = ct * sp, tz = -st, fx = -sp, fy = cp;
+        var Et = [Ax[0] * tx + Ay[0] * ty + Az[0] * tz, Ax[1] * tx + Ay[1] * ty + Az[1] * tz];
+        var Ef = [Ax[0] * fx + Ay[0] * fy, Ax[1] * fx + Ay[1] * fy];
+        var t2 = Et[0] * Et[0] + Et[1] * Et[1] + Ef[0] * Ef[0] + Ef[1] * Ef[1];
+        // E_R = (Eθ + jEφ)/√2, E_L = (Eθ − jEφ)/√2
+        var rr = [Et[0] - Ef[1], Et[1] + Ef[0]], ll = [Et[0] + Ef[1], Et[1] - Ef[0]];
+        var idx = ie * nAz + ia;
+        tot[idx] = t2; rh[idx] = (rr[0] * rr[0] + rr[1] * rr[1]) / 2; lh[idx] = (ll[0] * ll[0] + ll[1] * ll[1]) / 2;
+        var w = Math.cos(el) * (ie === 0 || ie === nEl - 1 ? 0.5 : 1);
+        sum += t2 * w;
+      }
+    }
+    var dOmega = (PAT_EL * Math.PI / 180) * (PAT_AZ * Math.PI / 180), norm = 4 * Math.PI / (sum * dOmega);
+    for (var q = 0; q < tot.length; q++) { tot[q] *= norm; rh[q] *= norm; lh[q] *= norm; }
+    return { tot: tot, rh: rh, lh: lh, nEl: nEl, nAz: nAz };
+  }
+  function dBi(x) { return x > 1e-12 ? 10 * Math.log(x) / Math.LN10 : -120; }
+  // value at elevation/azimuth (degrees), bilinear on the grid
+  function patAt(arr, P, el, az) {
+    az = ((az % 360) + 360) % 360;
+    var fe = (el + 90) / PAT_EL, fa = az / PAT_AZ, ie = Math.min(P.nEl - 2, Math.max(0, Math.floor(fe))), ia = Math.floor(fa) % P.nAz;
+    var te = Math.min(1, Math.max(0, fe - ie)), ta = fa - Math.floor(fa), ia2 = (ia + 1) % P.nAz;
+    var v00 = arr[ie * P.nAz + ia], v01 = arr[ie * P.nAz + ia2], v10 = arr[(ie + 1) * P.nAz + ia], v11 = arr[(ie + 1) * P.nAz + ia2];
+    return (v00 * (1 - ta) + v01 * ta) * (1 - te) + (v10 * (1 - ta) + v11 * ta) * te;
+  }
+
+  // ---- the section ----
+  var patBox = document.getElementById('ant-pat');
+  if (!st.pat || typeof st.pat !== 'object') st.pat = { show: 'rh', el: 30, cut: 0, orient: 'h' };
+  var patCache = { key: '', P: null }, patTimer = null;
+  function patKey(r, p) { return st.type + '|' + st.f + '|' + JSON.stringify(p) + '|' + st.pat.orient; }
+  function patShown(P) { return st.pat.show === 'rh' ? P.rh : P.tot; }
+  function patLabel() { return st.pat.show === 'rh' ? T('pat_rhcp', 'RHCP gain (dBic)') : T('pat_total', 'Total gain (dBi)'); }
+
+  if (patBox) {
+    patBox.innerHTML = '<h3 class="mi-h3"></h3><p class="ant-desc pat-intro"></p>' +
+      '<div class="pat-ctl"></div><div class="pat-kpis kpis"></div>' +
+      '<div class="pat-grid"><figure class="pat-fig mi-box"><figcaption></figcaption><div class="pat-sky"><canvas width="440" height="440"></canvas></div><div class="pat-scale"></div></figure>' +
+      '<figure class="pat-fig mi-box"><figcaption></figcaption><div class="pat-el"></div></figure>' +
+      '<figure class="pat-fig mi-box"><figcaption></figcaption><div class="pat-az"></div></figure></div>' +
+      '<p class="mi-note pat-note"><i class="fas fa-info-circle"></i> <span></span></p>';
+    patBox.querySelector('h3').textContent = T('pat_title', 'Gain and direction');
+    patBox.querySelector('.pat-intro').textContent = T('pat_intro', 'Where the antenna hears best, worked out from the dimensions above. Satellites send circular polarisation (right-hand for Meteor), so the RHCP gain is what a pass sees.');
+    patBox.querySelector('.pat-note span').textContent = T('pat_note', 'Computed from the ideal current on each wire, in free space: no ground, mast, feed line or losses. Real antennas differ by a few dB; for exact figures model yours in NEC (e.g. 4nec2).');
+    var caps = patBox.querySelectorAll('figcaption');
+    caps[0].textContent = T('pat_sky', 'The whole sky as a map from above: zenith in the middle, the horizon at the edge');
+  }
+  function patForm() {
+    if (!patBox) return;
+    var c = patBox.querySelector('.pat-ctl'); c.innerHTML = '';
+    var show = sel('pat-show', [['rh', T('pat_rhcp', 'RHCP gain (dBic)')], ['tot', T('pat_total', 'Total gain (dBi)')]], st.pat.show);
+    var cut = sel('pat-cut', [[0, T('pat_cut_ns', 'North–south')], [90, T('pat_cut_ew', 'East–west')]], st.pat.cut);
+    var el = num('pat-elv', st.pat.el, 5); el.type = 'range'; el.min = 0; el.max = 85; el.className = 'custom-range';
+    c.appendChild(field(T('pat_show', 'Show'), show));
+    c.appendChild(field(T('pat_cutsel', 'Side view along'), cut));
+    var ef = field(T('pat_elv', 'Top view at elevation') + ' ' + st.pat.el + '°', el);
+    c.appendChild(ef);
+    if (st.type === 'dipole') c.appendChild(field(T('pat_orient', 'Dipole mounted'), sel('pat-orient', [['h', T('pat_h', 'Horizontal, north–south')], ['v', T('pat_v', 'Vertical')]], st.pat.orient)));
+    c.querySelector('#pat-show').addEventListener('change', function (e) { st.pat.show = e.target.value; patDraw(); save(); });
+    c.querySelector('#pat-cut').addEventListener('change', function (e) { st.pat.cut = +e.target.value; patDraw(); save(); });
+    el.addEventListener('input', function () { st.pat.el = +el.value; ef.firstChild.textContent = T('pat_elv', 'Top view at elevation') + ' ' + st.pat.el + '°'; patDraw(); save(); });
+    var o = c.querySelector('#pat-orient');
+    if (o) o.addEventListener('change', function () { st.pat.orient = o.value; patUpdate(); save(); });
+  }
+  function patUpdate() {
+    if (!patBox || !last) return;
+    clearTimeout(patTimer);
+    patTimer = setTimeout(function () {
+      var key = patKey(last.r, last.p);
+      if (key !== patCache.key) {
+        patCache.key = key;
+        patCache.P = pattern(antennaWires(st.type, last.r, last.p, { orient: st.pat.orient }), last.r.lam);
+      }
+      patDraw();
+    }, 40);
+  }
+  // colours for the sky map: dark blue (weak) → teal → yellow → red (strong)
+  var RAMP = [[11, 18, 32], [32, 64, 128], [34, 169, 156], [242, 179, 61], [229, 72, 77]];
+  function ramp(t) {
+    t = Math.max(0, Math.min(1, t)) * (RAMP.length - 1);
+    var i = Math.min(RAMP.length - 2, Math.floor(t)), f = t - i, a = RAMP[i], b = RAMP[i + 1];
+    return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f];
+  }
+  function patStats(P) {
+    var arr = patShown(P), best = -1, bi = 0;
+    for (var i = arr.length - 1; i >= 0; i--) if (arr[i] > best + 1e-12) { best = arr[i]; bi = i; }
+    var avg = function (el) { var s = 0; for (var a = 0; a < 360; a += PAT_AZ) s += patAt(arr, P, el, a); return s / (360 / PAT_AZ); };
+    return { peak: dBi(best), pel: -90 + Math.floor(bi / P.nAz) * PAT_EL, paz: (bi % P.nAz) * PAT_AZ,
+             zen: dBi(patAt(arr, P, 90, 0)), e30: dBi(avg(30)), e10: dBi(avg(10)) };
+  }
+  // compass points in the page's language (compass_letters: N, E, S, W as four characters)
+  function compassL() { var L = window.tr ? tr('compass_letters', 'NESW') : 'NESW'; return L.length === 4 ? L : 'NESW'; }
+  function compass(az) {
+    var L = compassL(), n = [L[0], L[0] + L[1], L[1], L[2] + L[1], L[2], L[2] + L[3], L[3], L[0] + L[3]];
+    return n[Math.round(((az % 360) + 360) % 360 / 45) % 8];
+  }
+  function drawSky(canvas, P, top, rng) {
+    var ctx = canvas.getContext('2d'), W = canvas.width, c = W / 2, R = c - 26, arr = patShown(P);
+    ctx.clearRect(0, 0, W, W);
+    var img = ctx.createImageData(W, W), d = img.data;
+    for (var y = 0; y < W; y++) for (var x = 0; x < W; x++) {
+      var dx = x - c, dy = y - c, rr = Math.sqrt(dx * dx + dy * dy);
+      if (rr > R) continue;
+      // azimuthal equidistant: centre = zenith, edge = horizon; north up, east right
+      var el = 90 - 90 * rr / R, az = Math.atan2(dx, -dy) * 180 / Math.PI;
+      var v = dBi(patAt(arr, P, el, az)), col = ramp((v - (top - rng)) / rng), o = (y * W + x) * 4;
+      d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    var css = getComputedStyle(patBox);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+    [30, 60].forEach(function (e) { ctx.beginPath(); ctx.arc(c, c, R * (90 - e) / 90, 0, 2 * Math.PI); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(c - R, c); ctx.lineTo(c + R, c); ctx.moveTo(c, c - R); ctx.lineTo(c, c + R); ctx.stroke();
+    ctx.strokeStyle = css.getPropertyValue('--pl-dim') || '#888'; ctx.beginPath(); ctx.arc(c, c, R, 0, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = getComputedStyle(document.body).color; ctx.font = '600 14px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var L = (window.tr ? tr('compass_letters', 'NESW') : 'NESW');
+    ctx.fillText(L[0], c, 12); ctx.fillText(L[2], c, W - 12); ctx.fillText(L[1], W - 12, c); ctx.fillText(L[3], 12, c);
+    ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.font = '11px system-ui, sans-serif';
+    ctx.fillText('60°', c + 6, c - R * 30 / 90 + 9); ctx.fillText('30°', c + 6, c - R * 60 / 90 + 9);
+  }
+  function scaleBar(box, top, rng) {
+    var stops = [];
+    for (var i = 0; i <= 10; i++) { var c = ramp(i / 10); stops.push('rgb(' + c.map(Math.round).join(',') + ') ' + (i * 10) + '%'); }
+    box.innerHTML = '<div class="pat-bar"></div><div class="pat-ticks"><span></span><span></span><span></span></div>';
+    box.firstChild.style.background = 'linear-gradient(90deg,' + stops.join(',') + ')';
+    var t = box.querySelectorAll('.pat-ticks span');
+    t[0].textContent = Math.round(top - rng) + ' dB'; t[1].textContent = Math.round(top - rng / 2); t[2].textContent = Math.round(top) + ' ' + (st.pat.show === 'rh' ? 'dBic' : 'dBi');
+  }
+  // polar cut: pts(angle°) → value; angles drawn clockwise from the top (sky view) or from north
+  function polar(P, kind, top, rng) {
+    var W = 360, c = W / 2, R = 140, s = newSvg(W, W), g = el('g', {}, s);
+    s.setAttribute('class', 'ant-draw pat-polar');
+    for (var k = 0; k <= 3; k++) {
+      var rr = R * (1 - k * 10 / rng); if (rr <= 0) break;
+      el('circle', { cx: c, cy: c, r: rr, 'class': 'pat-ring' }, g);
+      text(g, c + 4, c - rr + 8, Math.round(top - k * 10) + '', 'pat-tick', 'start');
+    }
+    for (var a = 0; a < 360; a += 30) { var ra = a * Math.PI / 180; el('line', { x1: c, y1: c, x2: c + R * Math.sin(ra), y2: c - R * Math.cos(ra), 'class': 'pat-spoke' }, g); }
+    var series = st.pat.show === 'rh' ? [[P.tot, 'pat-tot'], [P.rh, 'pat-rh']] : [[P.tot, 'pat-tot']];
+    series.forEach(function (sr) {
+      var d = '';
+      for (var a2 = 0; a2 <= 360; a2 += 2) {
+        var v;
+        if (kind === 'el') {
+          // a2: 0 = zenith, 90 = horizon toward cut az, 180 = nadir, 270 = horizon opposite
+          var elv = 90 - (a2 <= 180 ? a2 : 360 - a2), azv = a2 <= 180 ? st.pat.cut : st.pat.cut + 180;
+          v = patAt(sr[0], P, elv, azv);
+        } else v = patAt(sr[0], P, st.pat.el, a2);
+        var rr2 = Math.max(0, R * (1 - (top - dBi(v)) / rng)), ra2 = a2 * Math.PI / 180;
+        d += (d ? 'L' : 'M') + (c + rr2 * Math.sin(ra2)).toFixed(1) + ',' + (c - rr2 * Math.cos(ra2)).toFixed(1);
+      }
+      el('path', { d: d + 'Z', 'class': sr[1] }, g);
+    });
+    var lbl = kind === 'el'
+      ? [T('pat_zenith', 'Zenith'), compass(st.pat.cut), T('pat_down', 'Down'), compass(st.pat.cut + 180)]
+      : compassL().split('');
+    text(g, c, 12, lbl[0], 'ad-cap'); text(g, W - 10, c, lbl[1], 'ad-cap', 'end'); text(g, c, W - 10, lbl[2], 'ad-cap'); text(g, 10, c, lbl[3], 'ad-cap', 'start');
+    if (kind === 'el') el('line', { x1: c - R, y1: c, x2: c + R, y2: c, 'class': 'pat-ground' }, g);
+    return s;
+  }
+  function patDraw() {
+    if (!patBox || !patCache.P) return;
+    var P = patCache.P, S = patStats(P), top = Math.ceil(Math.max(S.peak, dBi(Math.max.apply(null, Array.prototype.slice.call(P.tot)))) / 5) * 5, rng = 30;
+    drawSky(patBox.querySelector('canvas'), P, top, rng);
+    scaleBar(patBox.querySelector('.pat-scale'), top, rng);
+    var caps = patBox.querySelectorAll('figcaption');
+    caps[1].textContent = T('pat_elcut', 'Side view, along') + ' ' + compass(st.pat.cut) + '–' + compass(st.pat.cut + 180) + ' (dB)';
+    caps[2].textContent = T('pat_azcut', 'Top view at') + ' ' + st.pat.el + '° ' + T('pat_elev_word', 'elevation') + ' (dB)';
+    var e1 = patBox.querySelector('.pat-el'), a1 = patBox.querySelector('.pat-az');
+    e1.innerHTML = ''; e1.appendChild(polar(P, 'el', top, rng));
+    a1.innerHTML = ''; a1.appendChild(polar(P, 'az', top, rng));
+    var leg = st.pat.show === 'rh' ? '<span class="pat-key pat-key-rh"></span> ' + T('pat_key_rh', 'RHCP') + ' &nbsp; <span class="pat-key pat-key-tot"></span> ' + T('pat_key_tot', 'total') : '';
+    [e1, a1].forEach(function (b) { var l = document.createElement('div'); l.className = 'pat-legend'; l.innerHTML = leg; b.appendChild(l); });
+    var unit = st.pat.show === 'rh' ? ' dBic' : ' dBi', f1 = function (x) { return (x < -60 ? '< −60' : (Math.round(x * 10) / 10).toFixed(1)) + unit; };
+    var where = S.pel >= 89 ? T('pat_overhead', 'overhead') : (S.pel <= -89 ? T('pat_below', 'straight down') : S.pel + '° ' + T('pat_elev_word', 'elevation') + ', ' + compass(S.paz));
+    var items = [[T('pat_k_peak', 'Strongest'), f1(S.peak), where],
+                 [T('pat_k_zen', 'Overhead'), f1(S.zen), T('pat_k_zen_sub', 'a pass straight above')],
+                 [T('pat_k_30', 'At 30°'), f1(S.e30), T('pat_k_avg', 'average all round')],
+                 [T('pat_k_10', 'At 10°'), f1(S.e10), T('pat_k_avg', 'average all round')]];
+    patCache.items = items;
+    var kp = patBox.querySelector('.pat-kpis'); kp.innerHTML = '';
+    items.forEach(function (it) {
+      var d = document.createElement('div'); d.className = 'kpi fe-kpi';
+      d.innerHTML = '<span class="kpi-l"></span><b class="kpi-v"></b><small></small>';
+      d.children[0].textContent = it[0]; d.children[1].textContent = it[1]; d.children[2].textContent = it[2];
+      kp.appendChild(d);
+    });
+    var hint = patBox.querySelector('.pat-hint');
+    if (!hint) { hint = document.createElement('p'); hint.className = 'pat-hint'; patBox.insertBefore(hint, patBox.querySelector('.pat-grid')); }
+    var HINTS = {
+      vdipole: ['pat_hint_vdipole', 'Strongest overhead and across the V (east–west here); weakest low down off the legs\' ends. Linear polarisation: about 3 dB below the total for a circular signal.'],
+      dipole: ['pat_hint_dipole', 'A figure of eight: nothing off the ends of the wire. Mounted horizontally it hears overhead passes; vertically it hears the horizon all round.'],
+      gp: ['pat_hint_gp', 'Low-angle and all round, with a hole straight up: good for terrestrial signals and low passes, poor overhead.'],
+      jpole: ['pat_hint_jpole', 'Like a vertical half-wave dipole: strongest at the horizon, a hole overhead.'],
+      qfh: ['pat_hint_qfh', 'A wide dome of right-hand circular gain: strongest overhead and still useful down to about 10°. This is why a QFH suits polar-orbiting satellites.']
+    };
+    hint.textContent = HINTS[st.type] ? T(HINTS[st.type][0], HINTS[st.type][1]) : '';
+    hint.hidden = !hint.textContent;
+  }
+  // the pattern on the print sheet: the sky map as a picture and the two cuts
+  function patSheet(sheetEl) {
+    if (!patBox || !patCache.P) return;
+    var box = document.createElement('div'); box.className = 'ap-pat';
+    var h = document.createElement('h2'); h.textContent = T('pat_title', 'Gain and direction') + ' · ' + patLabel(); box.appendChild(h);
+    var row = document.createElement('div'); row.className = 'ap-pat-row';
+    var img = document.createElement('img'); img.src = patBox.querySelector('canvas').toDataURL('image/png'); img.className = 'ap-sky';
+    row.appendChild(img);
+    var P = patCache.P, S = patStats(P), top = Math.ceil(dBi(Math.max.apply(null, Array.prototype.slice.call(P.tot))) / 5) * 5;
+    row.appendChild(polar(P, 'el', top, 30)); row.appendChild(polar(P, 'az', top, 30));
+    box.appendChild(row);
+    var p = document.createElement('p'); p.className = 'ap-note';
+    p.textContent = (patCache.items || []).map(function (it) { return it[0] + ': ' + it[1] + ' (' + it[2] + ')'; }).join(' · ') + '. ' +
+      T('pat_note', 'Computed from the ideal current on each wire, in free space: no ground, mast, feed line or losses. Real antennas differ by a few dB; for exact figures model yours in NEC (e.g. 4nec2).');
+    box.appendChild(p);
+    sheetEl.appendChild(box);
+  }
+
   // ---------- render ----------
   var last = null;
   function update() {
@@ -769,6 +1086,8 @@
     });
     noteBox.textContent = T(r.note[0], r.note[1]) + ' ' + T('ant_n_trim', 'Cut a little long and trim: these lengths are a starting point.');
     feUpdate();
+    patForm();
+    patUpdate();
     save();
   }
 
@@ -862,6 +1181,7 @@
     ru.appendChild(rl); ru.appendChild(mmSvg(100));
     one.appendChild(ru);
     sheet.appendChild(one);
+    patSheet(sheet);
     feSheet(sheet);
     var foot = document.createElement('div');
     foot.className = 'ap-foot';
@@ -891,7 +1211,7 @@
     if (mq.addEventListener) mq.addEventListener('change', cb); else if (mq.addListener) mq.addListener(cb);
   }
   // for tests: window.RD1_ANT.calc('qfh', 137.5, {...})
-  window.RD1_ANT = { chain: function (f, fe, pos) { var o = JSON.parse(JSON.stringify(FE_DEF)); for (var k in fe) o[k] = fe[k]; return chain(f, o, pos); }, cableLoss: function (k, f) { return cableLoss(CABLES[k], f).db; }, calc: function (type, f, p) { var o = {}; TYPES[type].params.forEach(function (q) { o[q.id] = q.def; }); for (var k in p) o[k] = p[k]; return TYPES[type].calc(f, o); }, sheet: buildSheet };
+  window.RD1_ANT = { pattern: function () { return patCache.P && patStats(patCache.P); }, patternOf: function (type, f, p, orient) { var o = {}; TYPES[type].params.forEach(function (q) { o[q.id] = q.def; }); for (var k in p) o[k] = p[k]; var r = TYPES[type].calc(f, o); var P = pattern(antennaWires(type, r, o, { orient: orient || 'h' }), r.lam); return { zen_rh: dBi(patAt(P.rh, P, 90, 0)), zen_tot: dBi(patAt(P.tot, P, 90, 0)), hor_tot: dBi(patAt(P.tot, P, 0, 0)), e30_rh: dBi(patAt(P.rh, P, 30, 0)), e10_rh: dBi(patAt(P.rh, P, 10, 0)), peak_tot: dBi(Math.max.apply(null, Array.prototype.slice.call(P.tot))) }; }, chain: function (f, fe, pos) { var o = JSON.parse(JSON.stringify(FE_DEF)); for (var k in fe) o[k] = fe[k]; return chain(f, o, pos); }, cableLoss: function (k, f) { return cableLoss(CABLES[k], f).db; }, calc: function (type, f, p) { var o = {}; TYPES[type].params.forEach(function (q) { o[q.id] = q.def; }); for (var k in p) o[k] = p[k]; return TYPES[type].calc(f, o); }, sheet: buildSheet };
 
   var rsz = null;
   window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(update, 150); });

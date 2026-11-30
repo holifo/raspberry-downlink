@@ -288,6 +288,8 @@
       {% for src in ant_sources %}<br><a href="{{ src[1] }}" rel="noopener" target="_blank">{{ src[0] }}</a>{% endfor %}</p>
   </div>
 </div>
+{# gain and direction: the radiation pattern from an assumed-current wire model (antennas.js) #}
+<div id="ant-pat" class="ant-pat"></div>
 {# feed line & front end: filled by antennas.js (coax, connectors, LNA, filter, noise figure) #}
 <div id="ant-fe" class="ant-fe"></div>
 <noscript><p class="mi-note">{{ lang['ant_nojs']|default('The calculators need JavaScript.') }}</p></noscript>

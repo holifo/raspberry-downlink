@@ -44,7 +44,8 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     instruments), **ISS** as an extra (its orbit, its amateur radio frequencies and the year's ARISS
     SSTV events), **Antennas** as an extra (calculators for a V-dipole, dipole, ground plane, J-pole
     and QFH: a live drawing to scale and a cut list in metric or imperial, and a printable build
-    sheet with the short parts at full size; below them the feed line and front end: coax loss,
+    sheet with the short parts at full size; the gain and direction of each antenna as a sky map
+    and side and top views, with the RHCP gain a satellite pass sees; and the feed line and front end: coax loss,
     connectors, LNA and filter, the system noise figure and a warning when a filter blocks the
     frequency) and **Sources**. Add a photo of your station to it with
     `./scripts/station_photo.sh photo.jpg "caption"`.

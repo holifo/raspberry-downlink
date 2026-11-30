@@ -1,5 +1,19 @@
 # Changelog
 
+## Raspberry-Downlink v2.3.0 (2026-11-30)
+
+### Added
+
+- **Gain and direction** on the Antennas tab: where each antenna hears best, worked out from the
+  dimensions you entered. A sky map seen from above (zenith in the middle, horizon at the edge,
+  coloured by gain), a side view and a top view at any elevation, with the right-hand circular
+  (RHCP) gain that a satellite pass sees and the total gain. Tiles give the strongest direction and
+  the gain overhead, at 30° and at 10°, with a note on what the pattern means for that antenna.
+  The dipole can be shown mounted horizontally or vertically. It is computed from the ideal current
+  on each wire in free space (a half-wave dipole comes out at the textbook 2.15 dBi; the QFH as a
+  wide RHCP dome of about 5 dBic overhead), so real antennas differ by a few dB. The build sheet
+  gets a page with the three plots.
+
 ## Raspberry-Downlink v2.2.0 (2026-11-30)
 
 ### Added
