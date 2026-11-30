@@ -288,6 +288,8 @@
       {% for src in ant_sources %}<br><a href="{{ src[1] }}" rel="noopener" target="_blank">{{ src[0] }}</a>{% endfor %}</p>
   </div>
 </div>
+{# connecting the coax: feed-point drawing and steps per antenna (antennas.js) #}
+<div id="ant-coax" class="ant-coax"></div>
 {# gain and direction: the radiation pattern from an assumed-current wire model (antennas.js) #}
 <div id="ant-pat" class="ant-pat"></div>
 {# feed line & front end: filled by antennas.js (coax, connectors, LNA, filter, noise figure) #}

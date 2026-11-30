@@ -106,6 +106,35 @@
 .pat-key-rh { background: var(--m24); }
 .pat-key-tot { background: var(--iss); }
 
+
+/* ---- connecting the coax (#ant-coax) ---- */
+.ant-coax { margin-top: 26px; padding-top: 6px; border-top: 1px solid var(--pl-line); }
+.ant-coax .mi-h3 { font-size: 1.1rem; font-weight: 700; }
+.cx-grid { display: grid; gap: 16px; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 992px) { .cx-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); } }
+.cx-fig { padding: 6px; }
+.cx-kpis { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 12px; }
+.cx-steps { margin: 0; padding-inline-start: 22px; font-size: .92rem; }
+.cx-steps li { margin: 5px 0; line-height: 1.45; }
+.cx-warn { font-size: .9rem; margin: 0 0 12px; padding: 8px 12px; border-left: 3px solid var(--m23); background: var(--pl-hover); border-radius: 0 8px 8px 0; }
+.cx-warn.is-bad { border: 1px solid var(--rec); border-left-width: 3px; color: var(--rec); font-weight: 600; }
+.cx-jacket { fill: #1f2933; }
+.cx-braid { fill: #a7b0ba; stroke: #6b7785; stroke-dasharray: 2 2; }
+.cx-diel { fill: #f4f1e6; stroke: #c9c3ad; }
+.cx-centre { stroke: #c27a3a; stroke-width: 4; stroke-linecap: round; }
+.cx-lead-c { fill: none; stroke: #c27a3a; stroke-width: 3; }
+.cx-lead-b { fill: none; stroke: #8a96a3; stroke-width: 3; stroke-dasharray: 5 3; }
+.cx-tag-c { fill: #c27a3a; font-size: 13px; font-weight: 700; }
+.cx-tag-b { fill: #8a96a3; font-size: 13px; font-weight: 700; }
+.cx-block { fill: var(--pl-hover); stroke: var(--pl-low); }
+.cx-plate, .cx-socket { fill: var(--pl-low); stroke: var(--pl-dim); }
+.cx-ferrite { fill: #3b3f45; stroke: #111; }
+.cx-pad-c { fill: #c27a3a; }
+.cx-pad-b { fill: #8a96a3; }
+.cx-arm-c { stroke: #c27a3a; stroke-width: 5; stroke-linecap: round; }
+.cx-arm-b { stroke: #8a96a3; stroke-width: 7; stroke-linecap: round; }
+.cx-small { stroke-width: 4; }
+
 /* ---- the build sheet: only on paper ---- */
 .ant-print { display: none; }
 @media print {
@@ -144,6 +173,13 @@
   .ap-end { stroke: #111; stroke-width: .35; }
   .ap-ruler { color: #555; }
   .ap-ruler .ap-rod { fill: #ddd; }
+  .ap-coax { break-inside: avoid; margin-top: 8px; }
+  .ap-coax-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px; align-items: start; }
+  .ap-coax-row svg { width: 100%; height: auto; }
+  .ap-steps { font-size: 9pt; margin: 0; padding-inline-start: 14px; list-style: none; }
+  .ap-steps li { margin: 3px 0; }
+  .ant-print .cx-block { fill: #f3f3f3; stroke: #999; }
+  .ant-print .cx-plate, .ant-print .cx-socket { fill: #ccc; stroke: #888; }
   .ap-pat { break-before: page; }
   .ap-pat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: center; }
   .ap-pat-row img, .ap-pat-row svg { width: 100%; height: auto; }

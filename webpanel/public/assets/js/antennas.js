@@ -693,6 +693,7 @@
     ul.innerHTML = '';
     advice(f, fe, c).forEach(function (x) { var li = document.createElement('li'); li.textContent = x; ul.appendChild(li); });
     last && (last.fe = c);
+    if (typeof coaxUpdate === 'function' && last && last.coax) coaxUpdate();
   }
 
   // the front end on the print sheet: the chain, a checklist and the warnings
@@ -1048,6 +1049,192 @@
     sheetEl.appendChild(box);
   }
 
+  // ---------- connecting the coax (#ant-coax) ----------
+  // How the feed line meets each antenna: a close-up drawing of the feed point (centre conductor
+  // copper, braid grey), numbered steps with this antenna's numbers, the feed impedance, whether
+  // it needs a choke, and the multimeter check between centre and braid. A DC-shorted antenna
+  // (J-pole, QFH) with the front end's bias tee on and no LNA gets a red warning.
+  // Sources: jcoppens.com/ant/qfh/adapt (loops in parallel, "nearly 50 Ohm, resistive", infinite
+  // balun or a choke near the top), g4ilo.com/qfh (the feeder as half the large loop, DC short).
+  var coaxBox = document.getElementById('ant-coax');
+  function coaxInfo(type, r, p) {
+    var lam = r.lam, sleeve = lam / 4 * 0.95, pig = Math.max(3, lam * 0.01);
+    var I = { sleeve: sleeve, pig: pig };
+    if (type === 'vdipole' || type === 'dipole') {
+      I.imp = type === 'vdipole' ? '≈ 50 Ω' : '≈ 70 Ω';
+      I.dc = 'open'; I.balanced = true;
+      I.steps = [
+        [T('cx_s_strip', 'Strip the coax end: jacket back about {a}, comb the braid out and twist it into one lead; strip the inner insulation back about {b}.'), { a: fmt(Math.max(15, pig * 2)), b: fmt(Math.max(6, pig)) }],
+        [T('cx_s_dip_centre', 'Centre conductor to one leg, braid to the other. Keep both leads under {p} long: longer leads add to the legs and pull the tuning down.'), { p: fmt(pig) }],
+        [T('cx_s_dip_gap', 'Mount the legs on an insulating block, gap {g}, and solder or clamp the leads; a screw terminal block is fine indoors.'), { g: fmt(type === 'dipole' ? (p.gap || 10) : 10) }],
+        [T('cx_s_choke', 'Stop current on the outside of the braid: clip 3–5 ferrite beads on the coax right at the feed (mix 43 up to about 300 MHz, mix 61 above), or wind a few turns of the coax as small as it allows.'), {}],
+        [T('cx_s_dip_route', 'Lead the coax away at right angles to the legs for at least {q} before it turns.'), { q: fmt(lam / 4) }],
+        [T('cx_s_seal', 'Seal the feed point against water (self-amalgamating tape or a sealed box) and fit the connector at the other end of the coax.'), {}]
+      ];
+    } else if (type === 'gp') {
+      I.imp = p.droop >= 30 ? '≈ 50 Ω' : '≈ 36 Ω';
+      I.dc = 'open'; I.balanced = false;
+      I.steps = [
+        [T('cx_s_gp_socket', 'Use a chassis socket (N or SO-239) on a small plate: the plate and the socket body are the ground.'), {}],
+        [T('cx_s_gp_radiator', 'Solder the radiator into the socket\'s centre pin (or a short brass tube over it). Keep it insulated from the plate.'), {}],
+        [T('cx_s_gp_radials', 'Bolt the four radials to the plate\'s corners, sloping down at {d}°: they connect to the braid through the socket body.'), { d: p.droop }],
+        [T('cx_s_gp_coax', 'Plug the coax in from below and run it down the mast; the radials keep most current off the braid, so no choke is needed.'), {}],
+        [T('cx_s_seal', 'Seal the feed point against water (self-amalgamating tape or a sealed box) and fit the connector at the other end of the coax.'), {}]
+      ];
+    } else if (type === 'jpole') {
+      I.imp = '≈ 50 Ω ' + T('cx_at_tap', 'at the tap');
+      I.dc = 'short'; I.balanced = true;
+      I.steps = [
+        [T('cx_s_j_tap', 'Mark the feed point {t} above the bottom bar on both elements.'), { t: fmt(r.parts[3].mm) }],
+        [T('cx_s_j_conn', 'Centre conductor to the long element, braid to the short element (the stub), with clamps or solder at the marks; leads under {p}.'), { p: fmt(pig) }],
+        [T('cx_s_j_swr', 'With an SWR meter or analyser, slide both clamps up or down together for the lowest SWR, then solder.'), {}],
+        [T('cx_s_j_choke', 'The J-pole is fed off-centre, so it needs a choke: 3–5 turns of the coax just below the feed, or ferrite beads there.'), {}],
+        [T('cx_s_seal', 'Seal the feed point against water (self-amalgamating tape or a sealed box) and fit the connector at the other end of the coax.'), {}]
+      ];
+    } else {
+      I.imp = '≈ 50 Ω';
+      I.dc = 'short'; I.balanced = true;
+      var halfL = r.L.tot / 2;
+      I.steps = [
+        [T('cx_s_q_parallel', 'Both loops connect in parallel at the feed point in the middle of the top: each loop has one end on the centre conductor and one end on the braid.'), {}],
+        [T('cx_s_q_large', 'Large loop: one half ({h}) is the feeder coax itself, its braid acting as the conductor. Open a short window in the feeder\'s jacket {h} from its top end; at the bottom of the loop, solder the lower end of the other half there. Below that point the feeder carries on down the mast.'), { h: fmt(halfL) }],
+        [T('cx_s_q_top', 'At the top: the other half of the large loop to the feeder\'s centre conductor; the small loop, one end to the centre conductor and the other to the braid.'), {}],
+        [T('cx_s_q_balun', 'Running the feeder inside one half of the large loop makes an "infinite balun", so no extra balun is needed. Without it, wind a few turns of coax as small as practical just below the top.'), {}],
+        [T('cx_s_q_hand', 'Wind both loops the same way. The twist decides right- or left-hand polarisation: Meteor is right-hand. Follow your construction guide; a wrong-hand QFH loses a lot of signal overhead.'), {}],
+        [T('cx_s_q_route', 'Take the feeder down inside the mast to a connector at the bottom (N is best outdoors).'), {}]
+      ];
+    }
+    return I;
+  }
+
+  // the feed point drawn up close
+  function coaxDraw(type, r, p) {
+    var W = 640, H = 300, s = newSvg(W, H), g = el('g', {}, s);
+    // a coax end entering from below at x, ending at y: jacket, braid, dielectric, centre pin
+    function cable(x, y, len) {
+      el('rect', { x: x - 11, y: y + 34, width: 22, height: len, rx: 4, 'class': 'cx-jacket' }, g);
+      el('rect', { x: x - 10, y: y + 18, width: 20, height: 18, 'class': 'cx-braid' }, g);
+      el('rect', { x: x - 5, y: y + 6, width: 10, height: 14, 'class': 'cx-diel' }, g);
+      el('line', { x1: x, y1: y + 8, x2: x, y2: y - 4, 'class': 'cx-centre' }, g);
+      text(g, x + 18, y + len + 20, T('cx_coax', 'coax'), 'ad-cap', 'start');
+    }
+    function wireTo(x1, y1, x2, y2, kind) { el('path', { d: 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + (y1 + y2) / 2 + ' ' + x2 + ',' + (y1 + y2) / 2 + ' ' + x2 + ',' + y2, 'class': kind === 'c' ? 'cx-lead-c' : 'cx-lead-b' }, g); }
+    function tag(x, y, kind, anchor) { text(g, x, y, kind === 'c' ? T('cx_centre', 'centre conductor') : T('cx_braid', 'braid (shield)'), kind === 'c' ? 'cx-tag-c' : 'cx-tag-b', anchor || 'middle'); }
+    var cx = W / 2;
+    if (type === 'vdipole' || type === 'dipole') {
+      var y = 90;
+      el('rect', { x: cx - 40, y: y - 14, width: 80, height: 28, rx: 5, 'class': 'cx-block' }, g);
+      if (type === 'vdipole') {
+        el('line', { x1: cx - 26, y1: y, x2: cx - 250, y2: y - 70, 'class': 'ad-wire' }, g);
+        el('line', { x1: cx + 26, y1: y, x2: cx + 250, y2: y - 70, 'class': 'ad-wire' }, g);
+      } else {
+        el('line', { x1: cx - 26, y1: y, x2: cx - 300, y2: y, 'class': 'ad-wire' }, g);
+        el('line', { x1: cx + 26, y1: y, x2: cx + 300, y2: y, 'class': 'ad-wire' }, g);
+      }
+      cable(cx, y + 50, 90);
+      wireTo(cx, y + 46, cx + 24, y + 2, 'c'); wireTo(cx - 9, y + 60, cx - 24, y + 2, 'b');
+      tag(cx + 130, y + 40, 'c'); tag(cx - 130, y + 40, 'b');
+      [0, 1, 2].forEach(function (i) { el('rect', { x: cx - 16, y: y + 100 + i * 22, width: 32, height: 16, rx: 4, 'class': 'cx-ferrite' }, g); });
+      text(g, cx + 26, y + 122, T('cx_ferrites', 'ferrite beads (choke)'), 'ad-cap', 'start');
+    } else if (type === 'gp') {
+      var yp = 150;
+      el('line', { x1: cx, y1: yp - 8, x2: cx, y2: 20, 'class': 'ad-wire' }, g);
+      el('rect', { x: cx - 70, y: yp - 6, width: 140, height: 12, rx: 3, 'class': 'cx-plate' }, g);
+      [-1, 1].forEach(function (sx) { el('line', { x1: cx + sx * 66, y1: yp, x2: cx + sx * 250, y2: yp + 90, 'class': 'ad-wire' }, g); });
+      el('rect', { x: cx - 14, y: yp + 6, width: 28, height: 24, rx: 3, 'class': 'cx-socket' }, g);
+      cable(cx, yp + 44, 70);
+      tag(cx + 70, 60, 'c', 'start'); text(g, cx + 70, 78, T('cx_to_radiator', '→ radiator (socket pin)'), 'ad-cap', 'start');
+      tag(cx - 130, yp - 30, 'b'); text(g, cx - 130, yp - 14, T('cx_to_radials', '→ plate and radials'), 'ad-cap');
+      text(g, cx - 22, yp + 22, T('cx_socket', 'N / SO-239 socket'), 'ad-cap', 'end');
+    } else if (type === 'jpole') {
+      var x1 = cx - 60, x2 = cx + 60, bot = 250;
+      s.setAttribute('viewBox', '0 0 ' + W + ' 350');
+      el('line', { x1: x1, y1: bot, x2: x1, y2: 20, 'class': 'ad-wire' }, g);
+      el('line', { x1: x2, y1: bot, x2: x2, y2: 110, 'class': 'ad-wire' }, g);
+      el('line', { x1: x1, y1: bot, x2: x2, y2: bot, 'class': 'ad-wire' }, g);
+      var ty = 190;
+      el('line', { x1: x1, y1: ty, x2: x2, y2: ty, 'class': 'ad-ext' }, g);
+      cable(cx, ty + 14, 80);
+      wireTo(cx, ty + 10, x1 + 4, ty, 'c'); wireTo(cx - 9, ty + 24, x2 - 4, ty, 'b');
+      tag(x1 - 14, ty - 20, 'c', 'end'); text(g, x1 - 14, ty - 4, T('cx_to_long', '→ long element'), 'ad-cap', 'end');
+      tag(x2 + 14, ty - 20, 'b', 'start'); text(g, x2 + 14, ty - 4, T('cx_to_stub', '→ stub'), 'ad-cap', 'start');
+      dim(g, x2 + 4, bot, x2 + 4, ty, fmt(r.parts[3].mm), -60);
+    } else {
+      // QFH from above: the large loop's top bar north–south, the small loop's east–west; each
+      // arm drawn in the colour of what it connects to at the feed
+      var qy = 185, RL = 120, RS = 190, pc = [cx - 16, qy], pb = [cx + 16, qy];
+      s.setAttribute('viewBox', '0 0 ' + W + ' 370');
+      el('line', { x1: cx, y1: qy - RL, x2: cx, y2: qy - 22, 'class': 'cx-arm-c' }, g);
+      el('line', { x1: cx, y1: qy + 22, x2: cx, y2: qy + RL, 'class': 'cx-arm-b' }, g);
+      el('line', { x1: cx - RS, y1: qy, x2: cx - 34, y2: qy, 'class': 'cx-arm-c cx-small' }, g);
+      el('line', { x1: cx + 34, y1: qy, x2: cx + RS, y2: qy, 'class': 'cx-arm-b cx-small' }, g);
+      el('rect', { x: cx - 34, y: qy - 22, width: 68, height: 44, rx: 8, 'class': 'cx-block' }, g);
+      el('circle', { cx: pc[0], cy: pc[1], r: 8, 'class': 'cx-pad-c' }, g);
+      el('circle', { cx: pb[0], cy: pb[1], r: 8, 'class': 'cx-pad-b' }, g);
+      wireTo(cx, qy - 22, pc[0], pc[1] - 8, 'c'); wireTo(cx - 34, qy, pc[0] - 8, pc[1], 'c');
+      wireTo(cx, qy + 22, pb[0], pb[1] + 8, 'b'); wireTo(cx + 34, qy, pb[0] + 8, pb[1], 'b');
+      function two(x, y, a, b, kind, anchor) { text(g, x, y, a, kind === 'c' ? 'cx-tag-c' : 'cx-tag-b', anchor); text(g, x, y + 17, '→ ' + b, 'ad-cap', anchor); }
+      var C = T('cx_centre', 'centre conductor'), B = T('cx_braid', 'braid (shield)');
+      two(cx, qy - RL - 40, T('cx_q_large_el', 'large loop, element'), C, 'c');
+      two(cx, qy + RL + 20, T('cx_q_large_feed', 'large loop, the feeder itself (braid)'), B, 'b');
+      two(cx - RS, qy - 40, T('cx_q_small', 'small loop'), C, 'c', 'start');
+      two(cx + RS, qy + 24, T('cx_q_small', 'small loop'), B, 'b', 'end');
+      text(g, 8, 14, T('cx_q_top', 'Seen from above at the top of the mast'), 'ad-cap', 'start');
+    }
+    return s;
+  }
+  function coaxUpdate() {
+    if (!coaxBox || !last) return;
+    var I = coaxInfo(st.type, last.r, last.p);
+    coaxBox.querySelector('.cx-fig').innerHTML = '';
+    coaxBox.querySelector('.cx-fig').appendChild(coaxDraw(st.type, last.r, last.p));
+    var items = [[T('cx_k_imp', 'Feed impedance'), I.imp, I.balanced ? T('cx_k_bal', 'balanced: needs a choke or balun') : T('cx_k_unbal', 'unbalanced: coax fits directly')],
+                 [T('cx_k_dc', 'Meter, centre to braid'), I.dc === 'short' ? T('cx_k_short', 'short (0 Ω)') : T('cx_k_open', 'open'), I.dc === 'short' ? T('cx_k_short_sub', 'normal for this antenna') : T('cx_k_open_sub', 'a short means a fault')],
+                 [T('cx_k_sleeve', 'λ/4 sleeve choke'), fmt(I.sleeve), T('cx_k_sleeve_sub', 'tube over the coax, shorted to the braid at its far end')],
+                 [T('cx_k_pig', 'Longest bare lead'), fmt(I.pig), T('cx_k_pig_sub', 'about 1 % of a wavelength')]];
+    var kp = coaxBox.querySelector('.cx-kpis'); kp.innerHTML = '';
+    items.forEach(function (it) {
+      var d = document.createElement('div'); d.className = 'kpi fe-kpi';
+      d.innerHTML = '<span class="kpi-l"></span><b class="kpi-v"></b><small></small>';
+      d.children[0].textContent = it[0]; d.children[1].textContent = it[1]; d.children[2].textContent = it[2];
+      kp.appendChild(d);
+    });
+    var ol = coaxBox.querySelector('.cx-steps'); ol.innerHTML = '';
+    I.steps.forEach(function (sx) {
+      var t = sx[0]; for (var k in sx[1]) t = t.split('{' + k + '}').join(sx[1][k]);
+      var li = document.createElement('li'); li.textContent = t; ol.appendChild(li);
+    });
+    var w = coaxBox.querySelector('.cx-warn');
+    var bt = I.dc === 'short' && st.fe && st.fe.power === 'bt' && st.fe.lna === 'none';
+    w.hidden = !(I.dc === 'short');
+    w.className = 'cx-warn' + (bt ? ' is-bad' : '');
+    w.textContent = (bt ? '⚠ ' : '') + T('cx_w_dc', 'This antenna is a DC short between centre and braid. Never turn on the SDR\'s bias tee unless an LNA sits between them: the bias tee would be shorted.') +
+      (bt ? ' ' + T('cx_w_dc_now', 'The front end below is set to a bias tee with no LNA: change one of them.') : '');
+    I.text = Array.prototype.map.call(ol.children, function (li) { return li.textContent; });
+    last.coax = I;
+  }
+  function coaxSheet(sheetEl) {
+    if (!coaxBox || !last || !last.coax) return;
+    var I = last.coax, box = document.createElement('div'); box.className = 'ap-coax';
+    var h = document.createElement('h2'); h.textContent = T('cx_title', 'Connecting the coax'); box.appendChild(h);
+    var row = document.createElement('div'); row.className = 'ap-coax-row';
+    var fig = document.createElement('div'); fig.className = 'ap-fig'; fig.appendChild(coaxDraw(st.type, last.r, last.p)); row.appendChild(fig);
+    var ol = document.createElement('ol'); ol.className = 'ap-steps';
+    I.text.forEach(function (t) { var li = document.createElement('li'); li.textContent = '☐ ' + t; ol.appendChild(li); });
+    row.appendChild(ol); box.appendChild(row);
+    var p = document.createElement('p'); p.className = 'ap-note';
+    p.textContent = T('cx_k_imp', 'Feed impedance') + ' ' + I.imp + ' · ' + T('cx_k_dc', 'Meter, centre to braid') + ': ' + (I.dc === 'short' ? T('cx_k_short', 'short (0 Ω)') : T('cx_k_open', 'open')) +
+      ' · ' + T('cx_k_sleeve', 'λ/4 sleeve choke') + ' ' + fmt(I.sleeve) + (I.dc === 'short' ? ' · ⚠ ' + T('cx_w_dc', 'This antenna is a DC short between centre and braid. Never turn on the SDR\'s bias tee unless an LNA sits between them: the bias tee would be shorted.') : '');
+    box.appendChild(p);
+    sheetEl.appendChild(box);
+  }
+  if (coaxBox) {
+    coaxBox.innerHTML = '<h3 class="mi-h3"></h3><p class="ant-desc cx-intro"></p><div class="cx-warn" hidden></div>' +
+      '<div class="cx-grid"><div class="cx-fig mi-box"></div><div class="cx-side"><div class="cx-kpis kpis"></div><ol class="cx-steps"></ol></div></div>';
+    coaxBox.querySelector('h3').textContent = T('cx_title', 'Connecting the coax');
+    coaxBox.querySelector('.cx-intro').textContent = T('cx_intro', 'Where the centre conductor and the braid go on this antenna, with the lengths for your frequency.');
+  }
+
   // ---------- render ----------
   var last = null;
   function update() {
@@ -1086,6 +1273,7 @@
     });
     noteBox.textContent = T(r.note[0], r.note[1]) + ' ' + T('ant_n_trim', 'Cut a little long and trim: these lengths are a starting point.');
     feUpdate();
+    coaxUpdate();
     patForm();
     patUpdate();
     save();
@@ -1181,6 +1369,7 @@
     ru.appendChild(rl); ru.appendChild(mmSvg(100));
     one.appendChild(ru);
     sheet.appendChild(one);
+    coaxSheet(sheet);
     patSheet(sheet);
     feSheet(sheet);
     var foot = document.createElement('div');

@@ -1,5 +1,19 @@
 # Changelog
 
+## Raspberry-Downlink v2.4.0 (2026-11-30)
+
+### Added
+
+- **Connecting the coax**, for each antenna on the Antennas tab: a close-up drawing of the feed
+  point (centre conductor in copper, braid in grey) showing where each goes, numbered steps with the
+  lengths for your frequency (stripping, the tap height of a J-pole, the half of a QFH's large loop
+  that is the feeder itself), and tiles for the feed impedance, whether it needs a choke or balun,
+  the size of a quarter-wave sleeve choke, the longest bare lead and what a multimeter should read
+  between centre and braid (open for dipoles and the ground plane, a short for the J-pole and QFH).
+  A J-pole or QFH is a DC short, so a red warning appears when the front end is set to a bias tee
+  with no LNA in between. The build sheet gets the drawing and the steps as a checklist. QFH
+  feeding after John Coppens ON6JC and G4ILO.
+
 ## Raspberry-Downlink v2.3.0 (2026-11-30)
 
 ### Added
