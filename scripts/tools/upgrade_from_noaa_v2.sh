@@ -1,10 +1,10 @@
 #!/bin/bash
 #
 # Upgrades a raspberry-noaa-v2 station to Raspberry-Downlink. Run it from a fresh clone in
-# ~/raspberry-lrpt, as the normal user:
+# ~/raspberry-downlink, as the normal user:
 #
-#   cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
-#   ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh
+#   cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
+#   ~/raspberry-downlink/scripts/tools/upgrade_from_noaa_v2.sh
 #
 # What it does:
 #   - stops the old station's cron and 'at' jobs (it waits for no pass to be close)
@@ -18,7 +18,7 @@
 # Raspberry-Downlink needs Raspberry Pi OS Bookworm or Trixie, 64-bit. On an older system (Bullseye,
 # Buster or 32-bit) save the station to a file, put Bookworm or Trixie on the Pi, clone and import it:
 #   upgrade_from_noaa_v2.sh --export      writes ~/noaa-v2-station-<date>.tar.gz
-#   upgrade_from_noaa_v2.sh --import FILE on the new system, from ~/raspberry-lrpt
+#   upgrade_from_noaa_v2.sh --import FILE on the new system, from ~/raspberry-downlink
 #
 # Options: -y (don't ask), --dry-run (show what would happen), --old DIR (another old folder),
 #          --keep-wxtoimg (leave WXtoImg installed)
@@ -96,14 +96,14 @@ if [ "$MODE" == "export" ]; then
   echo
   echo "  It holds your settings, including the web admin password: keep it private."
   echo "  Copy it off the Pi, install Raspberry Pi OS Bookworm or Trixie 64-bit, then:"
-  echo "    cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt"
-  echo "    ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh --import $(basename "$out")"
+  echo "    cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink"
+  echo "    ~/raspberry-downlink/scripts/tools/upgrade_from_noaa_v2.sh --import $(basename "$out")"
   exit 0
 fi
 
 # ---- checks --------------------------------------------------------------------------------
 step "Checks"
-[ "$NEW" == "$HOME/raspberry-lrpt" ] || die "Run this from the clone in ~/raspberry-lrpt (it is in $NEW)"
+[ "$NEW" == "$HOME/raspberry-downlink" ] || die "Run this from the clone in ~/raspberry-downlink (it is in $NEW)"
 codename=$(. /etc/os-release 2>/dev/null; echo "${DEBIAN_CODENAME:-$VERSION_CODENAME}")
 if [ "$codename" != "bookworm" ] && [ "$codename" != "trixie" ]; then
   die "Raspberry-Downlink needs Raspberry Pi OS Bookworm or Trixie, 64-bit (this is ${codename:-unknown}).
@@ -260,7 +260,7 @@ fi
 echo
 echo "${B}${G}Done.${N} The station now runs Raspberry-Downlink from $NEW."
 [ "$MODE" == "upgrade" ] && echo "  The old station is in $BACKUP; delete it when you no longer need it."
-echo "  Updates from now on:  cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh"
+echo "  Updates from now on:  cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh"
 if ! $ASSUME_YES && ask "Reboot now so the receiver's drivers load?"; then
   sudo reboot
 else

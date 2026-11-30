@@ -85,7 +85,7 @@ done < <(cat /proc/meminfo | grep Mem)
 
 echo "---------------------------------------------"
 echo "Git local config:"
-cat ${HOME}/raspberry-lrpt/.git/config
+cat ${HOME}/raspberry-downlink/.git/config
 
 
 echo "---------------------------------------------"
@@ -115,12 +115,12 @@ else
   done
 fi
 
-if [[ -f ${HOME}/raspberry-lrpt/scripts/tools/verification_tool/verification.sh ]]; then
+if [[ -f ${HOME}/raspberry-downlink/scripts/tools/verification_tool/verification.sh ]]; then
   echo "---------------------------------------------"
   echo "Execute Verification Tool"
-  ${HOME}/raspberry-lrpt/scripts/tools/verification_tool/verification.sh quick
+  ${HOME}/raspberry-downlink/scripts/tools/verification_tool/verification.sh quick
 fi
 
 echo "---------------------------------------------"
-echo "Attach support log --> ${HOME}/raspberry-lrpt/support.log"
-} | tee ${HOME}/raspberry-lrpt/support.log
+echo "Attach support log --> ${HOME}/raspberry-downlink/support.log"
+} | tee ${HOME}/raspberry-downlink/support.log

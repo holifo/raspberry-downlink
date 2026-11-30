@@ -28,8 +28,8 @@ Raspberry-Downlink needs Raspberry Pi OS **Bookworm or Trixie, 64-bit**. Check w
 the SatDump package first: [Trixie](trixie.md)):
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
-~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
+~/raspberry-downlink/scripts/tools/upgrade_from_noaa_v2.sh
 ```
 
 It checks that no pass is being recorded or starts within 30 minutes, lists what it will do and
@@ -52,8 +52,8 @@ The upgrade can't happen in place: the Pi needs a fresh Bookworm or Trixie, 64-b
 file first, on the old system:
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
-~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh --export
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
+~/raspberry-downlink/scripts/tools/upgrade_from_noaa_v2.sh --export
 ```
 
 That writes `~/noaa-v2-station-<date>.tar.gz` with the settings, the database and the Meteor
@@ -63,13 +63,13 @@ the home folder and run:
 
 ```bash
 sudo apt install git -y
-cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
-~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh --import noaa-v2-station-<date>.tar.gz
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
+~/raspberry-downlink/scripts/tools/upgrade_from_noaa_v2.sh --import noaa-v2-station-<date>.tar.gz
 ```
 
 ## After the upgrade
 
-- Updates: `cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh`.
+- Updates: `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh`.
 - The receivers are the same as raspberry-noaa-v2's; see [receivers.md](receivers.md). An SDRplay
   station is asked to accept SDRplay's licence during the install.
 - The image lists changed: raspberry-noaa-v2's Meteor enhancement names (`MSA`, `221`, …) are

@@ -20,7 +20,7 @@
 #        'azel'      - elevation and azimuth against time for the whole pass
 #
 # Example:
-#   ./scripts/image_processors/polar_plot.py "METEOR-M2 3" ~/raspberry-lrpt/tmp/orbit.tle \
+#   ./scripts/image_processors/polar_plot.py "METEOR-M2 3" ~/raspberry-downlink/tmp/orbit.tle \
 #     1794467850 1794468810 37.98 23.73 15 Southbound /tmp/sky.png direction
 
 import datetime

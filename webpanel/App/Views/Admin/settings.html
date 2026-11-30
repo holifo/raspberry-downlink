@@ -79,7 +79,7 @@
         <strong>{{ lang['set_pending_title']|default('Waiting for the install') }}:</strong>
         {% for k in pending %}<code>{{ k }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.
         {{ lang['set_pending_cmd']|default('They are saved; run this on the Pi to apply them:') }}
-        <code class="set-cmd">cd ~/raspberry-lrpt &amp;&amp; ./install_and_upgrade.sh</code>
+        <code class="set-cmd">cd ~/raspberry-downlink &amp;&amp; ./install_and_upgrade.sh</code>
       </div>
     {% endif %}
 

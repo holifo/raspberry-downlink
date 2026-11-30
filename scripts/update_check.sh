@@ -8,7 +8,7 @@
 #   status     ok (up to date) | update (newer commits on GitHub) | install (pulled, but
 #              install_and_upgrade.sh not run since) | error (the check failed) | off
 #   installed  the version the web panel runs ($WEB_HOME/VERSION)
-#   repo       the version in ~/raspberry-lrpt (VERSION)
+#   repo       the version in ~/raspberry-downlink (VERSION)
 #   latest     the version on GitHub (VERSION on the upstream branch)
 #   behind     how many commits the clone is behind GitHub
 #   dirty      tracked files changed on the station (git pull may refuse to update them)
@@ -65,7 +65,7 @@ latest=$(git -C "$LRPT_HOME" show "$upstream:VERSION" 2>/dev/null | tr -d '[:spa
 
 if [ "$behind" -gt 0 ]; then
   write update "$latest" "$behind" ""
-  log "Update available: v${latest} on GitHub (${behind} new commits). Update: cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh" "INFO"
+  log "Update available: v${latest} on GitHub (${behind} new commits). Update: cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh" "INFO"
 elif [ "$(cat "$LRPT_HOME/VERSION" 2>/dev/null)" != "$(cat "$WEB_HOME/VERSION" 2>/dev/null)" ]; then
   write install "$latest" 0 ""
 else

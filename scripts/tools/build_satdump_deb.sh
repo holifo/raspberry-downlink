@@ -5,7 +5,7 @@
 # (satdump_commit in ansible/group_vars/all.yml), the way SatDump's own CI does (cmake, make,
 # make package), and writes software/satdump_<version>_<codename>_<arch>.deb.
 #
-#   ~/raspberry-lrpt/scripts/tools/build_satdump_deb.sh [-j JOBS]
+#   ~/raspberry-downlink/scripts/tools/build_satdump_deb.sh [-j JOBS]
 #
 # About an hour on a Raspberry Pi 4 or 5, and about 4 GB of free disk. With less than 4 GB of
 # RAM it builds with 2 jobs; add swap if the compiler is killed. It first builds and installs

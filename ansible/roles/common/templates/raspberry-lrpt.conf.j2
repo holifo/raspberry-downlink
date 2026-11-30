@@ -81,6 +81,8 @@ DISABLE_AT_MAIL={{ disable_at_mail|lower }}
 PRODUCE_SPECTROGRAM={{ produce_spectrogram|lower }}
 LIVE_PREVIEW={{ 'true' if live_preview|default(true) else 'false' }}
 UPDATE_CHECK={{ 'true' if update_check|default(true) else 'false' }}
+MAINTENANCE_REBOOT={{ maintenance_reboot|default('never') }}
+MAINTENANCE_HOUR={{ maintenance_hour|default(3) }}
 PRODUCE_POLAR_AZ_EL={{ produce_polar_az_el_graph|lower }}
 PRODUCE_POLAR_DIRECTION={{ produce_polar_direction_graph|lower }}
 FLIP_METEOR_IMG={{ flip_meteor_image|lower }}
@@ -97,6 +99,7 @@ PRUNE_OLDEST={{ delete_oldest_n }}
 # Receiver and Decoder Configuration
 RECEIVER_TYPE={{ receiver_type }}
 SDR_EXTRA_OPTIONS={{ sdr_extra_options|default('') | quote }}
+RTLTCP_ADDRESS={{ rtltcp_address|default('127.0.0.1:1234') | quote }}
 
 # Telemetry and Annotations
 IMAGE_ANNOTATION_LOCATION={{ image_annotation_location|string|quote }}

@@ -3,7 +3,7 @@
 available_langs: [ ar, bg, cn, de, en, es, fr, lt, nl, pt, sr, ru, it, hu, kr ]
 
 # root git clone directory (where functionality exists)
-lrpt_home: "/home/{{ target_user }}/raspberry-lrpt"
+lrpt_home: "/home/{{ target_user }}/raspberry-downlink"
 
 # database file
 db_file: "{{ lrpt_home }}/db/panel.db"

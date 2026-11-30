@@ -36,7 +36,7 @@ script that can be used to perform broadcast FM capture, allowing for tuning and
 Raspberry Pi and perform the following:
 
 ```bash
-cd $HOME/raspberry-lrpt/
+cd $HOME/raspberry-downlink/
 
 # specify a frequency to use with the script
 ./scripts/testing/test_reception.sh 90.3
@@ -184,14 +184,14 @@ SDR devices (see your device official documentation).
 
 Below are some useful commands in a more summary fashion:
 
-* Edit the main configuration file: `nano $HOME/raspberry-lrpt/config/settings.yml`
+* Edit the main configuration file: `nano $HOME/raspberry-downlink/config/settings.yml`
 * View the generated configuration (do not edit this one): `less ~/.raspberry-lrpt.conf`
 * Read the main log file: `less /var/log/raspberry-lrpt/output.log`
 * List the scheduled passes: `atq`
 * Cancel a pass: `atrm <job_id>`
-* Location of the tmp directory: `/home/{{ target_user }}/raspberry-lrpt/tmp/`
+* Location of the tmp directory: `~/raspberry-downlink/tmp/`
 * Location of the recordings (decoded frames, `.cadu`): `/srv/audio/meteor`
-* Location of the database: `/home/{{ target_user }}/raspberry-lrpt/db/panel.db`
+* Location of the database: `~/raspberry-downlink/db/panel.db`
 * Location of the images: `/srv/images`
 
 # Webpanel Expired Certificate

@@ -51,7 +51,7 @@ same RTL-SDR: see [other amateur satellites](ham_sats.md).
    dongle (the one on the QFH) use its serial number (since v1.40.1):
 
    ```bash
-   cd ~/raspberry-lrpt
+   cd ~/raspberry-downlink
    python3 scripts/tools/settings.py set use_device_string true
    python3 scripts/tools/settings.py set meteor_m2_3_sdr_device_id 00000004   # the serial
    python3 scripts/tools/settings.py set meteor_m2_4_sdr_device_id 00000004   #   switch.sh shows
@@ -92,11 +92,11 @@ running the whole install:
 - **On the Pi:**
 
   ```bash
-  ~/raspberry-lrpt/scripts/switch.sh iss on       # schedule the ISS's passes
-  ~/raspberry-lrpt/scripts/switch.sh iss          # its status and the connected RTL-SDRs
-  ~/raspberry-lrpt/scripts/switch.sh iss off      # no ISS passes, the ISS leaves the web panel
-  ~/raspberry-lrpt/scripts/switch.sh meteor off   # no Meteor passes (both satellites)
-  ~/raspberry-lrpt/scripts/switch.sh              # what is on
+  ~/raspberry-downlink/scripts/switch.sh iss on       # schedule the ISS's passes
+  ~/raspberry-downlink/scripts/switch.sh iss          # its status and the connected RTL-SDRs
+  ~/raspberry-downlink/scripts/switch.sh iss off      # no ISS passes, the ISS leaves the web panel
+  ~/raspberry-downlink/scripts/switch.sh meteor off   # no Meteor passes (both satellites)
+  ~/raspberry-downlink/scripts/switch.sh              # what is on
   ```
 
 The choice is kept in `config/settings.local.yml`, so later installs keep it. The setup questions
@@ -109,9 +109,9 @@ When ARISS announces an SSTV event, give its dates and band; the station records
 on the ISS's passes between those dates, then goes back to APRS by itself when the event is over:
 
 ```bash
-~/raspberry-lrpt/scripts/iss_event.sh 2026-12-01 2026-12-07 70cm   # 437.550 MHz (2m = 145.800)
-~/raspberry-lrpt/scripts/iss_event.sh                              # what the ISS records now and next
-~/raspberry-lrpt/scripts/iss_event.sh --off                        # no event: APRS on every pass
+~/raspberry-downlink/scripts/iss_event.sh 2026-12-01 2026-12-07 70cm   # 437.550 MHz (2m = 145.800)
+~/raspberry-downlink/scripts/iss_event.sh                              # what the ISS records now and next
+~/raspberry-downlink/scripts/iss_event.sh --off                        # no event: APRS on every pass
 ```
 
 - **No mode to choose:** every SSTV recording is decoded both as PD (PD 90/120/180, the 2 m events

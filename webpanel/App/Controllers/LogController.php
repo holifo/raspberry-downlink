@@ -78,7 +78,7 @@ class LogController extends \Lib\Controller {
   const LOAD_ERROR = '/^\\[\\d\\d:\\d\\d:\\d\\d - [\\d\\/]+\\] \\(E\\) Error loading .*(?:\\.so|dynload)/';
   const DRIVER = array('rtlsdr' => '/rtl/i', 'airspy_mini' => '/airspy(?!hf)/i', 'airspy_r2' => '/airspy(?!hf)/i',
                        'airspy_hf_plus_discovery' => '/airspyhf/i', 'hackrf' => '/hackrf/i',
-                       'sdrplay' => '/sdrplay/i', 'mirisdr' => '/mirisdr/i');
+                       'sdrplay' => '/sdrplay/i', 'mirisdr' => '/mirisdr/i', 'rtltcp' => '/rtl_?tcp/i');
 
   # USB ids of each receiver type (vendor, products; null = any product), as the install checks them
   const SDR_USB = array(
@@ -170,6 +170,19 @@ class LogController extends \Lib\Controller {
     foreach (glob('/proc/[0-9]*/comm') ?: array() as $cf) {
       $comm = trim(@file_get_contents($cf));
       if (isset($busy[$comm])) { $busy[$comm] = true; $s['capturing'] = true; }
+    }
+    # rtltcp: the receiver is on another computer; "connected" when its rtl_tcp server answers
+    # (not asked while SatDump records from it: rtl_tcp serves one client at a time)
+    if ((defined('Config\\Config::RECEIVER_TYPE') ? Config::RECEIVER_TYPE : '') === 'rtltcp') {
+      $addr = defined('Config\\Config::RTLTCP_ADDRESS') ? Config::RTLTCP_ADDRESS : '127.0.0.1:1234';
+      $parts = explode(':', $addr, 2);
+      $port = isset($parts[1]) ? intval($parts[1]) : 1234;
+      $up = $busy['satdump'];
+      if (!$up) {
+        $fp = @fsockopen($parts[0], $port, $errno, $errstr, 0.8);
+        if ($fp) { $up = true; fclose($fp); }
+      }
+      $s['sdr'] = $up ? 'rtl_tcp ' . $addr : false;
     }
     $busy['rtl_fm'] = $busy['rtl_fm'] || $busy['rtl_sdr'];   # the ISS's wide recording (v1.42.0)
 

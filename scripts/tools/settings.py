@@ -37,6 +37,7 @@ QUESTIONS = [
     ('ground_station_location', 'Location written on the images',                    'text'),
     ('antenna_information',     'Antenna written on the images',                     'text'),
     ('receiver_type',           'Receiver',                                          'receiver'),
+    ('rtltcp_address',          'rtl_tcp server (host:port, e.g. 192.168.1.196:1234)', 'host'),
     ('sdrplay_licence_accepted', 'Accept SDRplay\'s API licence',                     'licence'),
     ('storage',                 'The Pi runs from (sd = SD card, ssd = SSD)',          'choice'),
     ('meteor_m2_3_gain',        'Gain for METEOR-M2 3 in dB',                        'number'),
@@ -60,6 +61,7 @@ RECEIVERS = {
     'hackrf':                   ('HackRF One', (0, 102), 56, 'dB, LNA first, then VGA'),
     'sdrplay':                  ('SDRplay RSP1/RSP1A/RSP1B/RSP2/RSPduo/RSPdx (installs SDRplay\'s API)', (20, 59), 40, 'IF gain'),
     'mirisdr':                  ('MSi2500/MSi001 receiver (MiriSDR, "SDRplay clones")', (0, 100), 60, 'dB, 10 dB steps'),
+    'rtltcp':                   ('rtl_tcp server on the network (an RTL-SDR on another computer)', (0, 49), 40, 'dB'),
 }
 SDRPLAY_LICENCE = ('SDRplay\'s API is closed source. The install downloads it from sdrplay.com and\n'
                    '     installs it under SDRplay\'s licence (https://www.sdrplay.com/api/ - the text is\n'
@@ -120,6 +122,8 @@ def skip(key, data):
     receiver = data.get('receiver_type')
     if key == 'sdrplay_licence_accepted':
         return receiver != 'sdrplay'
+    if key == 'rtltcp_address':
+        return receiver != 'rtltcp'
     # iss_sstv is asked with every receiver: the ISS records with an RTL-SDR, which can be a second
     # dongle beside an Airspy, HackRF or SDRplay (iss_sdr_device)
     if key in ('meteor_m2_3_gain', 'meteor_m2_4_gain'):
@@ -239,6 +243,10 @@ def setup(only=None):
                     if not re.match(props[key]['pattern'], raw):
                         raise ValueError('a webhook URL from Discord (https://discord.com/api/webhooks/...)'
                                          if kind == 'secret_url' else 'an address like http://example.org:8080')
+                    value = raw
+                elif kind == 'host':
+                    if not re.match(props[key]['pattern'], raw):
+                        raise ValueError('a host name or IP address, with :port if not 1234')
                     value = raw
                 elif kind == 'choice':
                     if raw not in props[key]['enum']:

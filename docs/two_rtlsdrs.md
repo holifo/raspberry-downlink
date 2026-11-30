@@ -22,7 +22,7 @@ Then plug in the second dongle alone, run `rtl_eeprom -s 2` and replug it. With 
 ## 2. Tell the station which is which
 
 ```bash
-cd ~/raspberry-lrpt
+cd ~/raspberry-downlink
 python3 scripts/tools/settings.py set use_device_string true
 python3 scripts/tools/settings.py set meteor_m2_3_sdr_device_id 1    # the Meteors' dongle
 python3 scripts/tools/settings.py set meteor_m2_4_sdr_device_id 1

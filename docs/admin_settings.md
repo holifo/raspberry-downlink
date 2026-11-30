@@ -34,7 +34,7 @@ predict's and SatDump's location (`latitude`, `longitude`, `altitude`), SatDump'
 **needs the install**. They are saved, but the station keeps using the installed values until you run
 
 ```bash
-cd ~/raspberry-lrpt && ./install_and_upgrade.sh
+cd ~/raspberry-downlink && ./install_and_upgrade.sh
 ```
 
 Until then the page lists them as **waiting for the install** (the installed values wait in

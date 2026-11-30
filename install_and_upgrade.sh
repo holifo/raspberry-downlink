@@ -1,20 +1,22 @@
 #!/bin/bash
 #
 # Install or upgrade a Raspberry-Downlink Meteor station.
-# Run from ~/raspberry-lrpt as the normal user (not with sudo):
-#   cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh
+# Run from ~/raspberry-downlink as the normal user (not with sudo):
+#   cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh
 #
 # Options:
 #   -y, --yes        don't ask: wait for a running capture, reboot after a first install
 #   --no-reboot      never reboot at the end (a first install then needs a manual reboot)
 #   -h, --help       show this help
 #
-# Everything is also written to ~/raspberry-lrpt/install.log.
+# Everything is also written to ~/raspberry-downlink/install.log.
 
-REPO="$HOME/raspberry-lrpt"
+REPO="$HOME/raspberry-downlink"
+OLD_REPO="$HOME/raspberry-lrpt"         # the folder's name until v1.58.0
 LOG="$REPO/install.log"
 ASSUME_YES=false
 NO_REBOOT=false
+ARGS=("$@")                             # for the restart from the new folder (v1.58.0)
 
 # ---- output helpers -------------------------------------------------------------
 if [ -t 1 ]; then
@@ -45,7 +47,20 @@ done
 
 # ---- checks before touching anything ---------------------------------------------
 [ $EUID -eq 0 ] && die "Don't run this with sudo; run it as your normal user"
-[ -d "$REPO/.git" ] || die "The repository must be cloned to ~/raspberry-lrpt"
+
+# v1.58.0: the folder is ~/raspberry-downlink. A clone still in ~/raspberry-lrpt is moved there once
+# and the old name is left as a link to it, so passes already scheduled with the old path, old
+# commands and bookmarks keep working. The install then goes on from the new folder.
+if [ ! -L "$OLD_REPO" ] && [ -d "$OLD_REPO/.git" ] && [ ! -e "$REPO" ]; then
+  if [ -e /tmp/rl1-install.lock ] && ! flock -n /tmp/rl1-install.lock true 2>/dev/null; then
+    die "Another install is already running"
+  fi
+  mv "$OLD_REPO" "$REPO" || die "Could not move $OLD_REPO to $REPO"
+  ln -s raspberry-downlink "$OLD_REPO" || warn "Could not leave a link at $OLD_REPO"
+  echo " ${GREEN}✓ The folder is now ~/raspberry-downlink${RESET} (~/raspberry-lrpt still leads there)"
+  cd "$REPO" && exec "$REPO/install_and_upgrade.sh" "${ARGS[@]}"
+fi
+[ -d "$REPO/.git" ] || die "The repository must be cloned to ~/raspberry-downlink"
 cd "$REPO" || die "Can't change to $REPO"
 
 # only one install at a time
@@ -245,6 +260,12 @@ case "$receiver" in
   *)                        usb_id="RTL28|0bda:28";      sdr_name="RTL-SDR" ;;
 esac
 sdr=$(lsusb 2>/dev/null | grep -iE "$usb_id" | head -1)
+if [ "$receiver" == "rtltcp" ]; then         # an RTL-SDR on another computer: does its rtl_tcp answer?
+  tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-lrpt.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
+  tcp=${tcp:-127.0.0.1:1234}; [[ "$tcp" == *:* ]] || tcp="$tcp:1234"
+  sdr=""; sdr_name="rtl_tcp server at $tcp"
+  timeout 3 bash -c "exec 3<>/dev/tcp/${tcp%%:*}/${tcp##*:}" 2>/dev/null && sdr="ID rtl_tcp server at $tcp"
+fi
 secs=$(( $(date +%s) - START ))
 
 echo ""
@@ -253,6 +274,7 @@ echo "   Web panel : http://$(hostname -I | awk '{print $1}'):${WEBPANEL_PORT}  
 if [ -n "$next" ]; then echo "   Next pass : $next"
 else echo "   Next pass : ${YELLOW}none scheduled${RESET} - run ${BOLD}./scripts/schedule.sh -t${RESET} and see /log (it also retries at boot and at 00:01)"; fi
 if [ -n "$sdr" ]; then echo "   SDR       : ${GREEN}found${RESET} ${DIM}${sdr#*ID }${RESET}"
+elif [ "$receiver" == "rtltcp" ]; then echo "   SDR       : ${YELLOW}no answer from the ${sdr_name}${RESET} (is rtl_tcp running there?)"
 else echo "   SDR       : ${YELLOW}no ${sdr_name} found on USB${RESET}"; fi
 php_fpm=$(systemctl list-unit-files --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}' | sort -V | tail -1)
 php_fpm=${php_fpm%.service}

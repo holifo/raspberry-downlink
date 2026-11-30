@@ -52,10 +52,10 @@ secs_to_human() {
 
 LANG=POSIX
 VALIDATION_LOG=/var/log/raspberry-lrpt/verification.log
-PERMISSIONS_LIST=/home/$USER/raspberry-lrpt/scripts/tools/verification_tool/config/permissions.list
-PERMISSIONS_OTHER_LIST=/home/$USER/raspberry-lrpt/scripts/tools/verification_tool/config/permissions_other.list
-PACKAGE_LIST=/home/$USER/raspberry-lrpt/scripts/tools/verification_tool/config/package.list
-TEST_FILES=$HOME/raspberry-lrpt/scripts/tools/verification_tool/test_files
+PERMISSIONS_LIST=/home/$USER/raspberry-downlink/scripts/tools/verification_tool/config/permissions.list
+PERMISSIONS_OTHER_LIST=/home/$USER/raspberry-downlink/scripts/tools/verification_tool/config/permissions_other.list
+PACKAGE_LIST=/home/$USER/raspberry-downlink/scripts/tools/verification_tool/config/package.list
+TEST_FILES=$HOME/raspberry-downlink/scripts/tools/verification_tool/test_files
 mkdir -p -m 755 ${TEST_FILES}/tmp
 declare -A levels=([PASS]=1 [FAIL]=2 [INFO]=3)
 log_level=${LOG_LEVEL}
@@ -184,13 +184,13 @@ done < ${PERMISSIONS_OTHER_LIST}
 # every script git marks executable must be executable here (a "git pull" keeps that bit)
 not_x=0
 while IFS= read -r f; do
-  if [[ ! -x "$HOME/raspberry-lrpt/$f" ]]; then
-    loggit "FAIL" "$HOME/raspberry-lrpt/$f is not executable (chmod +x it, or run ./install_and_upgrade.sh)"
+  if [[ ! -x "$HOME/raspberry-downlink/$f" ]]; then
+    loggit "FAIL" "$HOME/raspberry-downlink/$f is not executable (chmod +x it, or run ./install_and_upgrade.sh)"
     FAILURES=$(expr ${FAILURES} + 1); not_x=1
   fi
-done < <(git -C "$HOME/raspberry-lrpt" ls-files -s 2>/dev/null | awk '$1 == "100755" {print $4}' | grep -v '^docs/')
+done < <(git -C "$HOME/raspberry-downlink" ls-files -s 2>/dev/null | awk '$1 == "100755" {print $4}' | grep -v '^docs/')
 if [[ ${not_x} -eq 0 ]]; then
-  loggit "PASS" "All scripts in $HOME/raspberry-lrpt are executable"
+  loggit "PASS" "All scripts in $HOME/raspberry-downlink are executable"
   PASSES=$(expr ${PASSES} + 1)
 fi
 
@@ -241,6 +241,20 @@ case "$RECEIVER_SETTING" in
     perms file 644 root root /etc/udev/rules.d/52-airspy.rules ;;
   hackrf)
     receiver_packages="hackrf" ;;
+  rtltcp)
+    # an RTL-SDR on another computer: SatDump's rtltcp plugin, and the server answering
+    tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-lrpt.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
+    tcp=${tcp:-127.0.0.1:1234}; [[ "$tcp" == *:* ]] || tcp="$tcp:1234"
+    if ls /usr/lib/*/satdump/plugins/librtltcp_support.so > /dev/null 2>&1; then
+      loggit "PASS" "SatDump's rtl_tcp plugin is installed"; PASSES=$(expr ${PASSES} + 1)
+    else
+      loggit "FAIL" "SatDump's rtl_tcp plugin is missing"; FAILURES=$(expr ${FAILURES} + 1)
+    fi
+    if pgrep -x satdump > /dev/null || timeout 3 bash -c "exec 3<>/dev/tcp/${tcp%%:*}/${tcp##*:}" 2>/dev/null; then
+      loggit "PASS" "the rtl_tcp server at $tcp answers"; PASSES=$(expr ${PASSES} + 1)
+    else
+      loggit "FAIL" "no answer from the rtl_tcp server at $tcp (start rtl_tcp -a <its address> there)"; FAILURES=$(expr ${FAILURES} + 1)
+    fi ;;
   mirisdr)
     perms file 644 root root /etc/modprobe.d/blacklist-msi.conf
     perms file 644 root root /etc/udev/rules.d/66-mirisdr.rules ;;
@@ -278,7 +292,7 @@ loggit "INFO" "*************************************************"
 # sun.py decides whether a pass is a day or night pass (v1.40.1: the envbash package it used
 # broke on Python 3.13 / Trixie, which made every pass a night pass)
 pip list > ${PIP_LOG} 2>/dev/null
-sun_out=$(python3 "${HOME}/raspberry-lrpt/scripts/tools/sun.py" "$(date +%s)" 2>&1 | tail -1)
+sun_out=$(python3 "${HOME}/raspberry-downlink/scripts/tools/sun.py" "$(date +%s)" 2>&1 | tail -1)
 if [[ "${sun_out}" =~ ^-?[0-9]+$ ]]; then
   loggit "PASS" "sun.py works (sun elevation now ${sun_out} deg)"
   PASSES=$(expr ${PASSES} + 1)
@@ -292,9 +306,9 @@ loggit "INFO" "*************************************************"
 loggit "INFO" "*** Checking RL1 crontab jobs ***"
 loggit "INFO" "*************************************************"
 
-cronjob1="1 0 * * * ${HOME}/raspberry-lrpt/scripts/schedule.sh -t"
-cronjob2="@reboot ${HOME}/raspberry-lrpt/scripts/schedule.sh"
-cronjob3="@reboot ${HOME}/raspberry-lrpt/scripts/tools/scratch_perms.sh"
+cronjob1="1 0 * * * ${HOME}/raspberry-downlink/scripts/schedule.sh -t"
+cronjob2="@reboot ${HOME}/raspberry-downlink/scripts/schedule.sh"
+cronjob3="@reboot ${HOME}/raspberry-downlink/scripts/tools/scratch_perms.sh"
 cron1=$(crontab -l | grep -v "^#" | grep -F "${cronjob1}" | wc -l)
 cron2=$(crontab -l | grep -v "^#" | grep -F "${cronjob2}" | wc -l)
 cron3=$(crontab -l | grep -v "^#" | grep -F "${cronjob3}" | wc -l)

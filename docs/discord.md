@@ -23,7 +23,7 @@ It is off until you give it a webhook.
    "Keep these settings?":
 
    ```bash
-   cd ~/raspberry-lrpt && ./install_and_upgrade.sh
+   cd ~/raspberry-downlink && ./install_and_upgrade.sh
    ```
 
    Paste the URL at **Discord webhook URL to post passes to**, then give the web panel's address

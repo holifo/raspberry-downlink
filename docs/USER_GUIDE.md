@@ -280,7 +280,7 @@ flowchart LR
 
 1. In Discord: open the channel, then **Edit Channel → Integrations → Webhooks → New Webhook →
    Copy Webhook URL**.
-2. On the Pi: `cd ~/raspberry-lrpt && ./install_and_upgrade.sh`. An upgrade asks the Discord
+2. On the Pi: `cd ~/raspberry-downlink && ./install_and_upgrade.sh`. An upgrade asks the Discord
    question once; later, answer `n` to "Keep these settings?" to reach it. Paste the URL, then give
    the web panel's address as seen from the internet (for the link in each post) or `-` for none.
 3. Check it: `./scripts/push_discord.sh --test` posts a test message.
@@ -314,8 +314,8 @@ Run them on the Pi as your normal user (not with `sudo`).
 
 | To… | Run |
 |---|---|
-| Update the station | `cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh` |
-| Update scripts only (no install needed) | `cd ~/raspberry-lrpt && git pull` |
+| Update the station | `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh` |
+| Update scripts only (no install needed) | `cd ~/raspberry-downlink && git pull` |
 | Change your station's answers | `./install_and_upgrade.sh`, answer `n` to "Keep these settings?" |
 | Change the receiver | the same, pick it from the list, then `sudo reboot` ([receivers](receivers.md)) |
 | Move a raspberry-noaa-v2 station over | `./scripts/tools/upgrade_from_noaa_v2.sh` ([how](upgrade_from_noaa_v2.md)) |
@@ -352,7 +352,7 @@ schedules the passes. It runs by itself:
 The sources, in order: CelesTrak, then the TLE API, AMSAT's daily file and the SatNOGS DB. If
 all of them fail, the previous orbits are kept.
 
-| To… | Run (from `~/raspberry-lrpt`) |
+| To… | Run (from `~/raspberry-downlink`) |
 |---|---|
 | Download new orbits and schedule the passes they add | `./scripts/schedule.sh -t` |
 | Download new orbits and redo the whole schedule | `./scripts/schedule.sh -t -x` |
@@ -411,6 +411,9 @@ install ntpsec; `ntp_server` is then not used.
 | `produce_spectrogram` | true | The spectrogram per pass |
 | `live_preview` | true | A live picture of the frames decoded so far in the live decode panel (skipped on a Pi with fewer than 4 cores) |
 | `receiver_type` | rtlsdr | The receiver, picked from a list by the install; the gain settings mean different things per receiver ([receivers](receivers.md)) |
+| `rtltcp_address` | 127.0.0.1:1234 | With `receiver_type: rtltcp`: the computer running `rtl_tcp`, as host:port ([receivers](receivers.md#an-rtl-sdr-on-another-computer-rtl_tcp)) |
+| `maintenance_reboot` | never | Reboot now and then in a gap between passes: `daily`, `weekly` or `monthly` (once the Pi has been up that long). Clears memory on a station that runs for months. `scripts/maintenance.sh status` says what it would do now |
+| `maintenance_hour` | 3 | Local hour from which that reboot may happen; it waits up to six hours for 20 minutes with no pass, capture or install |
 | `sdr_extra_options` | | More SatDump options for every capture, e.g. `--amp` (HackRF) or `--lna_gain 20` (SDRplay) |
 | `station_title` | | Name in the station bar |
 | `lang_setting` | en | Language for visitors who haven't picked one |
@@ -457,7 +460,7 @@ More in [troubleshooting.md](troubleshooting.md).
 
 | What | Where |
 |---|---|
-| Code, database, settings | `~/raspberry-lrpt` (`config/`, `db/panel.db`) |
+| Code, database, settings | `~/raspberry-downlink` (`config/`, `db/panel.db`) |
 | Shell settings made by the install | `~/.raspberry-lrpt.conf` |
 | Log | `/var/log/raspberry-lrpt/output.log` |
 | Images and thumbnails | `/srv/images`, `/srv/images/thumb` |
@@ -465,5 +468,5 @@ More in [troubleshooting.md](troubleshooting.md).
 | Daily time-lapses | `/srv/images/daily/timelapse` (`<date>.webm`, `.mp4`, `.jpg`, `.json`); frames in `/srv/images/animation/frames` (7 days) |
 | Recordings | `/srv/audio/meteor/*.cadu` |
 | Products for the daily map | `/srv/audio/meteor/products` (2 days) |
-| Orbits | `~/raspberry-lrpt/tmp/orbit.tle`, `~/.config/satdump/satdump_tles.txt` |
+| Orbits | `~/raspberry-downlink/tmp/orbit.tle`, `~/.config/satdump/satdump_tles.txt` |
 | Web panel | `/var/www/wx-new` |

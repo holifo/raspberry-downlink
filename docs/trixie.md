@@ -22,9 +22,9 @@ are in `software/`, so a Trixie station installs straight away. To build one you
 SatDump commit, or a new release), run:
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
-~/raspberry-lrpt/scripts/tools/build_satdump_deb.sh
-cd ~/raspberry-lrpt && ./install_and_upgrade.sh
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
+~/raspberry-downlink/scripts/tools/build_satdump_deb.sh
+cd ~/raspberry-downlink && ./install_and_upgrade.sh
 ```
 
 `build_satdump_deb.sh` installs the build tools, builds and installs the RTL-SDR Blog driver
@@ -49,8 +49,8 @@ new card and
 install the station again. To keep the captures and settings, copy these off the old card first and
 back after the install:
 
-- `~/raspberry-lrpt/config/settings.local.yml` (your answers; private)
-- `~/raspberry-lrpt/db/panel.db` (the capture list)
+- `~/raspberry-downlink/config/settings.local.yml` (your answers; private)
+- `~/raspberry-downlink/db/panel.db` (the capture list)
 - `/srv/images` and `/srv/audio/meteor` (images and recordings)
 
 A raspberry-noaa-v2 station can use [the upgrade script's --export and --import](upgrade_from_noaa_v2.md).

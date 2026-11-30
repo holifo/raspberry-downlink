@@ -80,7 +80,7 @@
   {% if ust == 'error' and u.error %}<p class="mi-dim upd-err">{{ u.error }}</p>{% endif %}
   {% if ust == 'update' or ust == 'install' %}
     <p>{{ ust == 'install' ? lang['upd_how_install']|default('The new version is on the station but the install has not run since. To finish, run on the station:') : lang['upd_how']|default('To update, run on the station:') }}</p>
-    <pre class="upd-cmd">{{ ust == 'install' ? 'cd ~/raspberry-lrpt && ./install_and_upgrade.sh' : 'cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh' }}</pre>
+    <pre class="upd-cmd">{{ ust == 'install' ? 'cd ~/raspberry-downlink && ./install_and_upgrade.sh' : 'cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh' }}</pre>
     {% if u.dirty %}<p class="mi-dim">{{ (lang['upd_dirty']|default('{n} tracked files were changed on the station: git pull may refuse to update them.'))|replace({'{n}': u.dirty}) }}</p>{% endif %}
   {% endif %}
   {% if u and u.releases %}<p><a href="{{ u.releases }}" rel="noopener" target="_blank"><i class="fas fa-tag"></i> {{ lang['upd_notes']|default('Release notes') }}</a></p>{% endif %}

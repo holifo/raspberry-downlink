@@ -44,6 +44,7 @@ FORM = [
   ]),
   ('receiver', [
     ('receiver_type', 'i', 'Receiver', 'The SDR the Meteors are recorded with. The install sets up its drivers.'),
+    ('rtltcp_address', '', 'rtl_tcp server', 'With the receiver "rtltcp": the computer running rtl_tcp, as host:port (port 1234 when left out), e.g. 192.168.1.196:1234.'),
     ('sdrplay_licence_accepted', 'i', 'SDRplay licence accepted', 'Needed for an SDRplay receiver: the install then downloads SDRplay\'s closed-source API.'),
     ('sdr_extra_options', '', 'Extra SatDump options', 'Added to every capture, e.g. --amp (HackRF amplifier) or --lna_gain 20 (SDRplay LNA state).'),
     ('use_device_string', 'ar', 'Use device strings', 'For several SDRs: pick the Meteors\' SDR by its serial number (the SDR settings below) instead of taking the first one found.'),
@@ -146,6 +147,8 @@ FORM = [
     ('delete_older_than_n', '', 'Delete captures older than', 'Days (0 = keep).'),
     ('delete_oldest_n', '', 'Delete the oldest N captures', 'On each clean-up run (0 = none).'),
     ('update_check', '', 'Update check', 'Look for a newer Raspberry-Downlink on GitHub once a day (it never updates by itself).'),
+    ('maintenance_reboot', '', 'Reboot now and then', 'never, daily, weekly or monthly: once the Pi has been up that long, it reboots in a gap between passes (20 minutes with no pass, capture or install).'),
+    ('maintenance_hour', '', 'Reboot from (hour)', 'Local hour from which that reboot may happen; it waits up to six hours for a gap.'),
     ('log_level', '', 'Log level', 'How much the scripts write to the Live log.'),
     ('storage', 'i', 'The Pi runs from', 'sd: decode on a RAM disk to spare the card; ssd: no RAM disk.'),
     ('disable_wifi_power_mgmt', 'i', 'Wi-Fi power saving off', 'Keep wlan0 awake (needs a reboot after the install).'),

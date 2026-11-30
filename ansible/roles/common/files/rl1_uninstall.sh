@@ -25,7 +25,7 @@ case "${OS}" in
 esac
 WEB_PACKAGES="nginx php${PHP}-intl php${PHP}-sqlite3 php${PHP}-mbstring php${PHP}-fpm"
 WEB_SERVICES="phpsessionclean.service phpsessionclean.timer nginx.service"
-PATHS="/srv/audio /srv/videos /srv/images $HOME/.config/composer $HOME/.config/gmic $HOME/.config/matplotlib $HOME/.config/satdump $HOME/raspberry-lrpt $HOME/.predict $HOME/.raspberry-lrpt.conf /usr/local/bin/rtl_* /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rl1-sdrplay-restart /var/www/wx-new /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf /usr/share/satdump/resources/lut/cal/rl1_rain.png"
+PATHS="/srv/audio /srv/videos /srv/images $HOME/.config/composer $HOME/.config/gmic $HOME/.config/matplotlib $HOME/.config/satdump $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.predict $HOME/.raspberry-lrpt.conf /usr/local/bin/rtl_* /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf /usr/share/satdump/resources/lut/cal/rl1_rain.png"
 SITES=${NGINX_SITES:-/etc/nginx/sites-available}
 ENABLED=${NGINX_ENABLED:-/etc/nginx/sites-enabled}
 
@@ -206,11 +206,11 @@ loggit "INFO" "------------------------------"
 # only the station's jobs (and the "#Ansible: <name>" line above each); other jobs stay
 crontab -l 2>/dev/null | awk '
   /^#Ansible: / { held = $0; next }
-  /raspberry-lrpt\/scripts\// { held = ""; next }
+  /raspberry-(lrpt|downlink)\/scripts\// { held = ""; next }
   { if (held != "") print held; held = ""; print }
   END { if (held != "") print held }' > $HOME/crontab.stripped
 crontab < $HOME/crontab.stripped
-CronQty=$(crontab -l 2>/dev/null | grep -c "raspberry-lrpt/scripts/")
+CronQty=$(crontab -l 2>/dev/null | grep -cE "raspberry-(lrpt|downlink)/scripts/")
 
 if [[ ${CronQty} -eq 0 ]]; then
   loggit "PASS" "RL1 cronjobs no longer exist"

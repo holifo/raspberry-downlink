@@ -67,6 +67,10 @@ case "$RECEIVER_TYPE" in
          samplerate="2e6"
          receiver="mirisdr"
          ;;
+     "rtltcp")                 # an RTL-SDR on another computer, served by rtl_tcp (rtltcp_address)
+         samplerate="1.024e6"
+         receiver="rtltcp"
+         ;;
      *)
          log "Unsupported RECEIVER_TYPE: $RECEIVER_TYPE" "ERROR"
          exit 1
@@ -119,10 +123,17 @@ case "$receiver" in
   sdrplay)                   # IF gain 20-59; LNA state from sdr_extra_options, else 5
     gain_args="--if_gain $(awk -v g="$GAIN" 'BEGIN { g = int(g + 0.5); if (g < 20) g = 20; if (g > 59) g = 59; print g }')"
     [[ "$SDR_EXTRA_OPTIONS" == *"--lna_gain"* ]] || gain_args="$gain_args --lna_gain 5" ;;
+  rtltcp)                    # 0-49 dB, like a local RTL-SDR; the server's address and port
+    tcp_addr="${RTLTCP_ADDRESS:-127.0.0.1:1234}"
+    tcp_host="${tcp_addr%%:*}"
+    tcp_port="1234"
+    [[ "$tcp_addr" == *:* ]] && tcp_port="${tcp_addr##*:}"
+    gain_args="--ip_address $tcp_host --port $tcp_port --gain $(awk -v g="$GAIN" 'BEGIN { g = int(g + 0.5); if (g < 0) g = 0; if (g > 49) g = 49; print g }')"
+    ppm_correction="--ppm_correction" ;;
   mirisdr)                   # 0-100 dB, set in 10 dB steps
     gain_args="--gain $(awk -v g="$GAIN" 'BEGIN { g = int(g / 10 + 0.5); if (g < 0) g = 0; if (g > 10) g = 10; print g }')" ;;
 esac
-[ "$receiver" == "rtlsdr" ] || FREQ_OFFSET=""
+[ "$receiver" == "rtlsdr" ] || [ "$receiver" == "rtltcp" ] || FREQ_OFFSET=""
 
 if [[ "$USE_DEVICE_STRING" == "true" ]]; then
   sdr_id_option="--source_id"
@@ -136,6 +147,9 @@ if [[ "$USE_DEVICE_STRING" == "true" ]]; then
     elif [ -z "$real_serial" ]; then
       log "No connected RTL-SDR matches '$SDR_DEVICE_ID' (scripts/switch.sh iss lists them)" "WARN"
     fi
+  elif [ "$receiver" == "rtltcp" ]; then
+    sdr_id_option=""                         # one server, one dongle: rtltcp_address picks it
+    SDR_DEVICE_ID=""
   elif [ "$receiver" == "sdrplay" ] && ! [[ "$SDR_DEVICE_ID" =~ ^[0-9]+$ ]]; then
     # SatDump numbers SDRplay receivers 0, 1, ... (not by serial): anything else matches none and
     # the pass would stop at once with "Could not find a handler for source type : sdrplay"

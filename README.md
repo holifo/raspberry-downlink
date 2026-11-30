@@ -98,7 +98,7 @@ More in [the screenshots](docs/webpanel_screenshots.md).
 - Raspberry Pi 4 or 5 (or a 64-bit Debian PC) with **Raspberry Pi OS Bookworm or Trixie, 64-bit**.
   Both have a ready SatDump package ([Trixie](docs/trixie.md)).
 - A receiver: an RTL-SDR, Airspy (Mini, R2 or HF+ Discovery), HackRF One, SDRplay RSP or MSi2500
-  (MiriSDR) receiver ([receivers](docs/receivers.md)), and a 137 MHz antenna such as a QFH. The
+  (MiriSDR) receiver, or an RTL-SDR on another computer through `rtl_tcp` ([receivers](docs/receivers.md)), and a 137 MHz antenna such as a QFH. The
   extras need an RTL-SDR, best a second one ([two RTL-SDRs](docs/two_rtlsdrs.md)). More in
   [hardware](docs/hardware.md).
 
@@ -106,12 +106,12 @@ More in [the screenshots](docs/webpanel_screenshots.md).
 
 ```bash
 sudo apt install git -y
-cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
-cd raspberry-lrpt
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
+cd raspberry-downlink
 ./install_and_upgrade.sh
 ```
 
-The folder must be `~/raspberry-lrpt`. A first install asks about your station: name, location
+The folder must be `~/raspberry-downlink`. A first install asks about your station: name, location
 (latitude, longitude, altitude), the text on the images, receiver (from a list; the install sets up
 its drivers), SD card or SSD, gains, bias tee, web panel port, admin login and an optional Discord
 webhook. Enter keeps the value shown. The
@@ -131,8 +131,8 @@ or adds is listed in [what the install changes](docs/install_changes.md).
 A raspberry-noaa-v2 station keeps its settings and Meteor captures:
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
-~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
+~/raspberry-downlink/scripts/tools/upgrade_from_noaa_v2.sh
 ```
 
 It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file first
@@ -142,7 +142,7 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 ## Update
 
 ```bash
-cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh
+cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh
 ```
 
 An upgrade shows the station's settings and asks whether to keep them; answer `n` to go through
@@ -155,7 +155,7 @@ The decoded frames of the last 5 passes are kept. To decode one again offline an
 web panel (for example a pass whose live processing failed):
 
 ```bash
-cd ~/raspberry-lrpt && ./scripts/reprocess_meteor.sh
+cd ~/raspberry-downlink && ./scripts/reprocess_meteor.sh
 ```
 
 It lists the recordings and asks which to process. `-a` processes every recording that isn't on
@@ -166,7 +166,7 @@ processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that c
 
 | What | Where |
 |---|---|
-| Code, database, settings | `~/raspberry-lrpt` (`config/settings.yml`, your answers in `config/settings.local.yml`, `db/panel.db`) |
+| Code, database, settings | `~/raspberry-downlink` (`config/settings.yml`, your answers in `config/settings.local.yml`, `db/panel.db`) |
 | Shell settings made by the install | `~/.raspberry-lrpt.conf` |
 | Log | `/var/log/raspberry-lrpt/output.log` |
 | Images / recordings | `/srv/images`, `/srv/audio/meteor` |

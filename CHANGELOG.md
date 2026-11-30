@@ -1,5 +1,31 @@
 # Changelog
 
+## Raspberry-Downlink v1.58.0 (2026-11-30)
+
+### Added
+
+- **An RTL-SDR on another computer** ([issue #6](https://github.com/holifo/raspberry-downlink/issues/6)):
+  new receiver `rtltcp`, with the server's address in the new setting `rtltcp_address`
+  (`host:port`, asked by the install, or Admin > Settings). Each capture then records through
+  SatDump's rtl_tcp source with the usual gain, PPM and bias tee settings; no more editing
+  `receive_meteor.sh` after every update. The Live log, the install summary and the verification
+  tool check that the server answers. See [receivers](docs/receivers.md#an-rtl-sdr-on-another-computer-rtl_tcp).
+- **A reboot now and then, between passes** ([issue #5](https://github.com/holifo/raspberry-downlink/issues/5)):
+  new settings `maintenance_reboot` (`never` by default, `daily`, `weekly` or `monthly`, counted
+  from the last boot) and `maintenance_hour` (3). From that hour, the station waits for 20 minutes
+  with no pass, capture, map, install or band scan and then reboots; the passes are scheduled
+  again at boot. `scripts/maintenance.sh status` says what it would do now.
+
+### Changed
+
+- **The folder is now `~/raspberry-downlink`**, like the project. The install moves an existing
+  `~/raspberry-lrpt` there by itself and leaves `~/raspberry-lrpt` as a link to it, so the passes
+  already scheduled and old commands keep working; the passes are then scheduled again from the new
+  folder. The settings file (`~/.raspberry-lrpt.conf`) and the log folder keep their names. New
+  installs clone into `~/raspberry-downlink`. Update this one time as before:
+  `cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh`; from then on
+  `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh`.
+
 ## Raspberry-Downlink v1.57.4 (2026-11-30)
 
 ### Changed

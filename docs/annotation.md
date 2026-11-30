@@ -51,7 +51,7 @@ The quickest way to change it on the Pi is `scripts/label.sh` (it keeps your cho
 `config/settings.local.yml`, so `git pull` and the next install leave it alone):
 
 ```bash
-cd ~/raspberry-lrpt
+cd ~/raspberry-downlink
 scripts/label.sh                         # the current look and the styles
 scripts/label.sh auto 60                 # style auto, 60 % see-through
 scripts/label.sh transparency 30         # only the transparency

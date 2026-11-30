@@ -11,7 +11,7 @@
     "test_freq_offset":      { "type": "number" },
     "receiver_type": {
       "type": "string",
-      "enum": [ "rtlsdr", "airspy_mini", "airspy_r2", "airspy_hf_plus_discovery", "hackrf", "sdrplay", "mirisdr" ]
+      "enum": [ "rtlsdr", "airspy_mini", "airspy_r2", "airspy_hf_plus_discovery", "hackrf", "sdrplay", "mirisdr", "rtltcp" ]
     },
     "select_best_overlapping_passes": { "type": "boolean" },
     "meteor_m2_3_schedule":        { "type": "boolean" },
@@ -80,6 +80,8 @@
     "produce_spectrogram":                           { "type": "boolean" },
     "live_preview":                                  { "type": "boolean" },
     "update_check":                                  { "type": "boolean" },
+    "maintenance_reboot":                            { "type": "string", "enum": ["never", "daily", "weekly", "monthly"] },
+    "maintenance_hour":                              { "type": "integer", "minimum": 0, "maximum": 23 },
     "image_annotation_location":                     { "type": "string", "enum": ["NorthWest", "North", "NorthEast", "West", "Center", "East", "SouthWest", "South", "SouthEast"] },
     "annotation_width_percent":                      { "type": "number", "minimum": 0, "maximum": 100 },
     "annotation_style":                              { "type": "string", "enum": ["light", "dark", "auto", "white", "black", "clear"] },
@@ -144,6 +146,7 @@
     "discord_images":          { "type": "integer", "minimum": 0, "maximum": 9 },
     "discord_sky_track":       { "type": "boolean" },
     "sdr_extra_options":       { "type": "string", "pattern": "^[A-Za-z0-9_ .=:-]*$" },
+    "rtltcp_address":          { "type": "string", "pattern": "^[A-Za-z0-9_.-]+(:[0-9]{1,5})?$" },
     "sdrplay_licence_accepted": { "type": "boolean" }
   },
   "required": [
@@ -194,6 +197,8 @@
     "produce_spectrogram",
     "live_preview",
     "update_check",
+    "maintenance_reboot",
+    "maintenance_hour",
     "image_annotation_location",
     "annotation_width_percent",
     "annotation_style",
@@ -234,6 +239,7 @@
     "discord_images",
     "discord_sky_track",
     "sdr_extra_options",
+    "rtltcp_address",
     "sdrplay_licence_accepted",
     "meteor_m2_4_80k_interleaving",
     "antenna_information",

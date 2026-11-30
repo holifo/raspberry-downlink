@@ -13,6 +13,7 @@ receivers raspberry-noaa-v2 supported:
 | 5 | HackRF One | `hackrf` | 0–102 dB: the LNA first (0–40, 8 dB steps), the rest on the VGA (0–62, 2 dB steps) | 2 MS/s |
 | 6 | SDRplay RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx | `sdrplay` | IF gain 20–59 (LNA state 5) | 2 MS/s |
 | 7 | MSi2500/MSi001 receivers ("SDRplay clones", MiriSDR) | `mirisdr` | 0–100 dB, in 10 dB steps | 2 MS/s |
+| 8 | An RTL-SDR on another computer, served by `rtl_tcp` | `rtltcp` | 0–49 dB | 1.024 MS/s |
 
 ## Choosing it
 
@@ -20,7 +21,7 @@ A first install asks for the receiver with a numbered list; type its number. It 
 gain for that receiver and checks the range. To change receiver later:
 
 ```bash
-cd ~/raspberry-lrpt && ./install_and_upgrade.sh     # answer n to "Keep these settings?"
+cd ~/raspberry-downlink && ./install_and_upgrade.sh     # answer n to "Keep these settings?"
 sudo reboot                                        # so the kernel drivers are set up for it
 ```
 
@@ -126,6 +127,27 @@ receiver and says so in the log).
      reasonable start; try 45 to 50 on a quiet site.
 
    Adding `--bias` to the test in step 3 powers an LNA for that test only.
+
+## An RTL-SDR on another computer (rtl_tcp)
+
+With `receiver_type: rtltcp` the Meteors are recorded from an RTL-SDR plugged into another
+computer, for example one up at the antenna, through `rtl_tcp`. On that computer:
+
+```bash
+rtl_tcp -a 0.0.0.0 -p 1234          # serves the first RTL-SDR to the network
+```
+
+and on the station, the setting `rtltcp_address` (asked by the install, or Admin > Settings):
+`host:port`, e.g. `192.168.1.196:1234` (port 1234 when left out). Each capture then runs
+`satdump live … --source rtltcp --ip_address 192.168.1.196 --port 1234` with the gain,
+PPM correction and bias tee settings, like a local RTL-SDR.
+
+- `rtl_tcp` serves one client at a time: don't use the same server for anything else during a pass.
+- The network has to carry about 2 MB/s (1.024 MS/s, 8-bit IQ); a wired link or good Wi-Fi works.
+- The Live log's receiver card shows "connected" when the server answers, and the install's
+  summary and the verification tool check it.
+- The extras (ISS, other amateur satellites, band scan) still need an RTL-SDR plugged into the
+  station itself.
 
 ## Extra SatDump options
 
