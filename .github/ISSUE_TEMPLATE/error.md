@@ -1,23 +1,29 @@
 ---
-name: Error
-about: Create a report to help us improve
-title: "[Error]"
+name: Problem
+about: Something doesn't work (install, captures, images, web panel)
+title: "[Problem] "
 labels: ''
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**What happened**
+What you expected and what you got instead. For a pass: the satellite and the date/time.
 
-**Screenshots and/or logs**
-If applicable, add screenshots to help explain your problem. Logs are always welcome as well.
+**Version**
+Raspberry-Downlink version (the web panel's footer, or `cat ~/raspberry-downlink/VERSION`).
 
-**Support Output**
-Paste the output of running the `./support.sh` script here.
+**Station**
+ - Computer: [e.g. Raspberry Pi 4, 4 GB]
+ - OS: [e.g. Raspberry Pi OS Bookworm 64-bit, Debian Trixie]
+ - Receiver: [e.g. RTL-SDR Blog V4, Airspy Mini, SDRplay RSP1A, rtl_tcp]
+ - Antenna and LNA: [e.g. QFH, Nooelec SAWbird NOAA]
+ - Using: [Meteor / ISS / other amateur satellites]
 
-**Server information (please complete the following information):**
- - OS: [e.g. Raspbian]
- - Python version [e.g. 3.7.3]
- - SDR device [e.g. RTL-SDR v3]
+**Logs and screenshots**
+The lines around the problem from the Live log page (`/log`) or
+`/var/log/raspberry-downlink/output.log`. Screenshots help too.
 
-**Additional context**
-Add any other context about the problem here.
+**Support output**
+Run `~/raspberry-downlink/support.sh` and paste its output (it is also saved to
+`~/raspberry-downlink/support.log`). It holds no passwords or webhooks, but check it before posting.
+
+**Anything else**

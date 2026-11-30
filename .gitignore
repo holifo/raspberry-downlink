@@ -20,3 +20,4 @@ webpanel-test-output/
 install.log
 # written by SatDump when it runs with scripts/ as its folder
 scripts/telemetry.json
+support.log

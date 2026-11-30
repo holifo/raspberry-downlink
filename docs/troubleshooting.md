@@ -1,5 +1,5 @@
 If you're running into issues, there are some steps you can follow to troubleshoot. Worst case, run the support
-script as `./support.sh` and paste the output into a
+script, `~/raspberry-downlink/support.sh`, and paste its output (also saved to `support.log`) into a
 [GitHub issue](https://github.com/holifo/raspberry-downlink/issues). The station's own guide has a
 [troubleshooting table](USER_GUIDE.md#troubleshooting) for the common cases, including Discord posts.
 

@@ -1,16 +1,16 @@
 ---
-name: Feature Request Template
-about: "For feature requests / improvements."
-
+name: Feature request
+about: An idea or improvement for Raspberry-Downlink
+title: "[Idea] "
+labels: ''
 ---
 
-**Please Describe the problem to be solved**
-(Replace This Text: Please present a concise description of the problem to be addressed by this feature request. Please be clear what parts of the problem are considered to be in-scope and out-of-scope.)
+**What would you like**
+What the station or the web panel should do, and why it would help.
 
-**(Optional): Suggest A Solution**
-(Replace This Text: A concise description of your preferred solution. Things to address include:
-* Details of the technical implementation
-* Tradeoffs made in design decisions
-* Caveats and considerations for the future
+**How it could work (optional)**
+Settings, pages or receivers it would touch, and anything that might get in the way
+(for example a Meteor pass running at the same time).
 
-If there are multiple solutions, please present each one separately.
+**Your station (optional)**
+Receiver, OS and the version you run, if the idea depends on them.

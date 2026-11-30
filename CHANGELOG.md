@@ -1,5 +1,17 @@
 # Changelog
 
+## Raspberry-Downlink v1.59.1 (2026-11-30)
+
+### Changed
+
+- **Issue templates rewritten** for this project (they were raspberry-noaa-v2's): a Problem
+  template asking for the version, computer, OS, receiver, antenna/LNA, which satellites, the Live
+  log lines and the support output; a shorter Feature request template.
+- **`support.sh`** runs from any folder (`~/raspberry-downlink/support.sh`), prints the version, OS,
+  receiver and SatDump version, lists the ISS and amateur-satellite jobs as well as the Meteor ones,
+  shows the receiver/dongle settings from `settings.local.yml` too, and prints the Git address
+  without any user name or token instead of the whole `.git/config`. `support.log` is ignored by Git.
+
 ## Raspberry-Downlink v1.59.0 (2026-11-30)
 
 ### Changed

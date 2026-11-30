@@ -1,15 +1,16 @@
 #!/bin/bash
 #
 # Purpose: Output environmental information about the installed environment
-#          to aid with support requests via GitHub, Discord, etc.
+#          to aid with support requests (paste it into a GitHub issue).
 #
 # Example:
-#   ./support.sh
+#   ~/raspberry-downlink/support.sh
 
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
 START_TIME=$(date '+%s')
 LATEST_GIT_HASH=$(git rev-parse HEAD)
 ARCH=$(uname -a)
-CPUS=$(lscpu | grep "CPU(s):" | awk '{print $2}')
+CPUS=$(nproc)
 GIT_CHANGES=$(git diff --name-only)
 SDR_INFO=$(rtl_eeprom 2>&1)
 RPI_MODEL=$(cat /proc/device-tree/model | tr -d '\0')
@@ -22,7 +23,11 @@ echo "Details about environment"
 echo "============================================="
 echo "Current local date/time: $(date -d @$START_TIME)"
 echo "Current date/time (ms):  ${START_TIME}"
+echo "Raspberry-Downlink:      v$(cat VERSION 2>/dev/null)"
 echo "Repo git hash:           ${LATEST_GIT_HASH}"
+echo "OS:                      $(. /etc/os-release; echo "${PRETTY_NAME}")"
+echo "Receiver:                $(grep -hE '^receiver_type:' config/settings.yml config/settings.local.yml 2>/dev/null | tail -1 | awk '{print $2}' | tr -d "'\"")"
+echo "SatDump:                 $(dpkg-query -W -f='${Version}' satdump 2>/dev/null)"
 echo "Raspberry Pi Model:      ${RPI_MODEL}"
 echo "Architecture:            ${ARCH}"
 echo "Num CPUs:                ${CPUS}"
@@ -40,7 +45,7 @@ done < <(atq)
 AT_COMMANDS=()
 for job in "${atq_jobs[@]}"; do
   job_id=$(echo "${job}" | awk '{print $1}')
-  cmd=$(at -c $job_id | grep -e "receive_meteor.sh")
+  cmd=$(at -c $job_id | grep -oE "receive_(meteor|iss)\.sh.*")
   AT_COMMANDS+=("[${job}] -> ${cmd}")
 done
 
@@ -57,7 +62,7 @@ echo "---------------------------------------------"
 echo "Satellite SDR Settings:"
 while IFS= read -r res; do
   echo "  $res"
-done < <(grep -E 'meteor_m2_' config/settings.yml)
+done < <(grep -hE '^(meteor_m2_|iss_sdr|use_device_string|sdr_2m|receiver_type)' config/settings.yml config/settings.local.yml 2>/dev/null)
 
 echo "---------------------------------------------"
 echo "USB Device Map:"
@@ -84,8 +89,10 @@ while IFS= read -r res; do
 done < <(cat /proc/meminfo | grep Mem)
 
 echo "---------------------------------------------"
-echo "Git local config:"
-cat ${HOME}/raspberry-downlink/.git/config
+echo "Git remote and branch:"
+# the address without any user name or token in it
+echo "  $(git remote get-url origin 2>/dev/null | sed -E 's#//[^/@]*@#//#')"
+echo "  $(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
 
 
 echo "---------------------------------------------"
@@ -115,12 +122,12 @@ else
   done
 fi
 
-if [[ -f ${HOME}/raspberry-downlink/scripts/tools/verification_tool/verification.sh ]]; then
+if [[ -f scripts/tools/verification_tool/verification.sh ]]; then
   echo "---------------------------------------------"
   echo "Execute Verification Tool"
-  ${HOME}/raspberry-downlink/scripts/tools/verification_tool/verification.sh quick
+  scripts/tools/verification_tool/verification.sh quick
 fi
 
 echo "---------------------------------------------"
-echo "Attach support log --> ${HOME}/raspberry-downlink/support.log"
-} | tee ${HOME}/raspberry-downlink/support.log
+echo "Attach support log --> $PWD/support.log"
+} | tee support.log
