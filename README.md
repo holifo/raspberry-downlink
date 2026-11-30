@@ -42,7 +42,11 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     checked daily with `git fetch`; the footer says so too, it never updates itself), **Meteor-M**
     (the satellites working now, every launch and the planned ones, the LRPT signal and the
     instruments), **ISS** as an extra (its orbit, its amateur radio frequencies and the year's ARISS
-    SSTV events) and **Sources**. Add a photo of your station to it with
+    SSTV events), **Antennas** as an extra (calculators for a V-dipole, dipole, ground plane, J-pole
+    and QFH: a live drawing to scale and a cut list in metric or imperial, and a printable build
+    sheet with the short parts at full size; below them the feed line and front end: coax loss,
+    connectors, LNA and filter, the system noise figure and a warning when a filter blocks the
+    frequency) and **Sources**. Add a photo of your station to it with
     `./scripts/station_photo.sh photo.jpg "caption"`.
   - **Weather / Amateur:** a bar under the menu switches the whole site between the weather
     satellites (the Meteors) and the amateur extras (the ISS and the other amateur satellites):
@@ -227,3 +231,6 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 * **[sstv](https://github.com/colaclanth/sstv)**: SSTV decoding for the ISS extra (besides the station's own decoder).
 * **[Dire Wolf](https://github.com/wb2osz/direwolf)** by John Langner, WB2OSZ: decodes the ISS's APRS packets.
 * **[flag-icons](https://github.com/lipis/flag-icons)** (MIT): the flags in the language menu.
+* **[John Coppens, ON6JC](https://jcoppens.com/ant/qfh/calc.en.php)**: the QFH calculator whose formulas
+  the Antennas tab uses (conductor-diameter correction table, loop factors, bending correction), with
+  the results checked against **[KF8EEZ](https://kf8eez.github.io/qfh-antenna/)**'s port of it.

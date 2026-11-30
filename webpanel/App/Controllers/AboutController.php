@@ -63,6 +63,13 @@ class AboutController extends \Lib\Controller {
     array('name' => 'Series 34', 'from' => '2026-10-22', 'to' => '2026-10-26', 'freq' => '437.550 / 145.800', 'mode' => 'Robot 36',
           'note' => 'iss_ev_differ'),
   );
+  # credits for the Antennas tab's formulas (antennas.js), listed under the tab and in Sources
+  const ANT_SOURCES = array(
+    array('John Coppens ON6JC: QFH calculator (the formulas used here)', 'https://jcoppens.com/ant/qfh/calc.en.php'),
+    array('John Coppens ON6JC: QFH construction and matching', 'https://jcoppens.com/ant/qfh/index.en.php'),
+    array('KF8EEZ: QFH calculator port (used to check the results)', 'https://kf8eez.github.io/qfh-antenna/static/verify.html'),
+  );
+
   const ISS_SOURCES = array(
     array('ARISS: current status of ISS stations', 'https://www.ariss.org/current-status-of-iss-stations.HTML'),
     array('AMSAT: amateur radio on the ISS', 'https://www.amsat.org/amateur-radio-on-the-iss/'),
@@ -102,11 +109,26 @@ class AboutController extends \Lib\Controller {
       ));
     }
     View::renderTemplate('About/index.html', array_merge($args, array(
-      'page' => 'about', 'update' => \Lib\Update::status(), 'photo' => self::photo(), 'sats' => $sats, 'sources' => self::SOURCES, 'iss' => $iss,
+      'page' => 'about', 'ant' => self::antennaPresets($args), 'update' => \Lib\Update::status(), 'photo' => self::photo(), 'sats' => $sats, 'sources' => self::SOURCES, 'ant_sources' => self::ANT_SOURCES, 'iss' => $iss,
       # release notes (Lib\Changelog reads CHANGELOG.md, copied next to the web panel by the install)
       'changes' => \Lib\Changelog::releases('https://github.com/holifo/raspberry-downlink'),
       'checked' => strtotime(self::CHECKED . ' 12:00'), 'now_year' => (int) date('Y'),
       'now_pos' => round(((int) date('Y') + ((int) date('z')) / 365 - 2009) / 25 * 100, 2))));
+  }
+
+  # Frequency presets for the Antennas tab (antennas.js): the station's own downlinks, so a
+  # changed setting (iss_sstv_frequency, iss_aprs_frequency, iss_voice_frequency) shows here too.
+  # The amateur half of the site opens on the ISS's 70 cm frequency with a QFH, the weather half
+  # on Meteor's 137.9 MHz with a V-dipole.
+  private static function antennaPresets($args) {
+    $c = function ($n, $d) { return defined('Config\\Config::' . $n) ? (string) constant('Config\\Config::' . $n) : $d; };
+    $p = array(array('name' => 'Meteor LRPT', 'f' => '137.900', 'c' => 'm23', 'type' => null));
+    $p[] = array('name' => 'ISS SSTV', 'f' => $c('ISS_SSTV_FREQ', '437.550'), 'c' => 'iss', 'type' => null);
+    $p[] = array('name' => 'ISS APRS', 'f' => $c('ISS_APRS_FREQ', '437.825'), 'c' => 'iss', 'type' => null);
+    $voice = $c('ISS_VOICE_FREQ', '145.800');
+    if ($voice != $p[1]['f']) { $p[] = array('name' => 'ISS voice / 2 m', 'f' => $voice, 'c' => 'ham', 'type' => null); }
+    $amateur = \Lib\Cat::current() == 'amateur';
+    return array('presets' => $p, 'freq' => $amateur ? $p[1]['f'] : '137.900', 'type' => $amateur ? 'qfh' : 'vdipole');
   }
 
   # The station photo for the Station tab (scripts/station_photo.sh writes IMAGE_PATH/station/photo.jpg

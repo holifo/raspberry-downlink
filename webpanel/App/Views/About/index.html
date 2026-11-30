@@ -10,6 +10,7 @@
 
 {% block stylesheets %}
   <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/meteor.css') }}">
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/antennas.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -43,6 +44,7 @@
   {# one satellite tab: the half of the site shown (Lib\Cat) #}
   {% if cat != 'amateur' %}<a href="#meteor" data-pane="meteor" role="tab"><span class="sat-dot m23"></span> Meteor-M</a>{% endif %}
   {% if iss and cat == 'amateur' %}<a href="#iss" data-pane="iss" role="tab"><span class="sat-dot iss"></span> ISS</a>{% endif %}
+  <a href="#antennas" data-pane="antennas" role="tab"><i class="fas fa-broadcast-tower"></i> {{ lang['ant_tab']|default('Antennas') }}</a>
   {% if changes %}<a href="#changes" data-pane="changes" role="tab"><i class="fas fa-history"></i> {{ lang['about_changes']|default('Changes') }}</a>{% endif %}
   <a href="#sources" data-pane="sources" role="tab"><i class="fas fa-book"></i> {{ lang['mi_sources']|default('Sources') }}</a>
 </nav>
@@ -247,6 +249,50 @@
 </section>
 {% endif %}
 
+{# ---- antenna calculators (public/assets/js/antennas.js, CSS antennas.css): live drawing, cut list,
+   metric/imperial, and a print sheet (#ant-print) with 1:1 parts; presets from AboutController::antennaPresets ---- #}
+<section class="ab-pane" id="pane-antennas" data-tab="antennas" role="tabpanel">
+<h2 class="mi-h mi-h1">{{ lang['ant_title']|default('Antenna calculators') }}</h2>
+<p class="cl-intro">{{ lang['ant_intro']|default('Work out the parts of a receiving antenna. The drawing and the cut list change as you type; print the build sheet or save it as a PDF.') }}</p>
+<div id="ant-calc" class="ant-calc" data-type="{{ ant.type }}" data-freq="{{ ant.freq }}" data-station="{{ constant('Config\\Config::STATION_TITLE') }}" data-today="{{ 'now'|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}">
+  <div class="ant-form mi-box">
+    <label class="ant-field"><span>{{ lang['ant_type']|default('Antenna') }}</span>
+      <select id="ant-type" class="form-control form-control-sm"></select></label>
+    <label class="ant-field"><span>{{ lang['ant_freq']|default('Frequency') }} (MHz)</span>
+      <input id="ant-freq" type="number" inputmode="decimal" step="0.001" min="25" max="3000" class="form-control form-control-sm" value="{{ ant.freq }}"></label>
+    <div class="ant-err" id="ant-err" hidden>{{ lang['ant_out_range']|default('Enter a frequency between 25 and 3000 MHz.') }}</div>
+    <div class="ant-presets">
+      {% for pr in ant.presets %}<button type="button" class="ant-preset sat-{{ pr.c }}" data-f="{{ pr.f }}"{% if pr.type %} data-type="{{ pr.type }}"{% endif %}><span class="sat-dot {{ pr.c }}"></span> {{ pr.name }} <small>{{ pr.f }}</small></button>{% endfor %}
+    </div>
+    <div class="ant-field"><span>{{ lang['ant_units']|default('Units') }}</span>
+      <div class="ant-unit btn-group btn-group-sm" id="ant-unit" role="group">
+        <button type="button" class="btn btn-outline-secondary" data-unit="mm">{{ lang['ant_metric']|default('Metric') }}</button>
+        <button type="button" class="btn btn-outline-secondary" data-unit="in">{{ lang['ant_imperial']|default('Imperial') }}</button>
+      </div></div>
+    <div id="ant-params" class="ant-params"></div>
+  </div>
+  <div class="ant-out">
+    <div class="ant-head">
+      <p class="ant-desc" id="ant-desc"></p>
+      <button type="button" class="btn btn-sm btn-primary ant-print-btn" id="ant-print-btn"><i class="fas fa-print"></i> {{ lang['ant_print']|default('Print / PDF') }}</button>
+    </div>
+    <div class="ant-svg mi-box" id="ant-svg"></div>
+    <div class="ant-lam" id="ant-lam"></div>
+    <table class="ant-parts" id="ant-parts">
+      <thead><tr><th>{{ lang['ant_part']|default('Part') }}</th><th class="num">{{ lang['ant_qty']|default('Qty') }}</th><th class="num">{{ lang['ant_length']|default('Length') }}</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="ant-info" id="ant-info"></div>
+    <p class="mi-note"><i class="fas fa-info-circle"></i> <span id="ant-note"></span></p>
+    <p class="mi-note ant-src">{{ lang['ant_source']|default('QFH formulas after John Coppens ON6JC (jcoppens.com); the others from the usual λ/4 and λ/2 rules.') }}
+      {% for src in ant_sources %}<br><a href="{{ src[1] }}" rel="noopener" target="_blank">{{ src[0] }}</a>{% endfor %}</p>
+  </div>
+</div>
+{# feed line & front end: filled by antennas.js (coax, connectors, LNA, filter, noise figure) #}
+<div id="ant-fe" class="ant-fe"></div>
+<noscript><p class="mi-note">{{ lang['ant_nojs']|default('The calculators need JavaScript.') }}</p></noscript>
+</section>
+
 {# ---- release notes: CHANGELOG.md (Lib\Changelog), newest first, the installed one marked ---- #}
 {% if changes %}
 <section class="ab-pane" id="pane-changes" data-tab="changes" role="tabpanel">
@@ -273,9 +319,13 @@
 <h2 class="mi-h mi-h1">{{ lang['mi_sources']|default('Sources') }}</h2>
 <ul class="mi-sources">
   {% for src in sources %}<li><a href="{{ src[1] }}" rel="noopener" target="_blank">{{ src[0] }}</a></li>{% endfor %}
+  {% for src in ant_sources %}<li><a href="{{ src[1] }}" rel="noopener" target="_blank">{{ src[0] }}</a></li>{% endfor %}
   {% if iss %}{% for src in iss.sources %}<li><a href="{{ src[1] }}" rel="noopener" target="_blank">{{ src[0] }}</a></li>{% endfor %}{% endif %}
 </ul>
 </section>
+
+{# the antenna build sheet: filled by antennas.js just before printing, shown only on paper #}
+<div id="ant-print" class="ant-print" aria-hidden="true"></div>
 
 {# tabs: one pane at a time, chosen by the address's #fragment (#station, #meteor, #iss,
    #sources, or any id inside a pane such as #about); without JS every pane shows #}
@@ -327,4 +377,5 @@
 
 {% block js_includes %}
   {% if photo %}<script src="{{ asset('/assets/js/viewer.js') }}"></script>{% endif %}
+  <script src="{{ asset('/assets/js/antennas.js') }}"></script>
 {% endblock %}

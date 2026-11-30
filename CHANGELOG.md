@@ -1,5 +1,31 @@
 # Changelog
 
+## Raspberry-Downlink v2.2.0 (2026-11-30)
+
+### Added
+
+- **Antenna calculators**, an extra on the About page (new **Antennas** tab, in both the Weather
+  and the Amateur half). Five receiving antennas: V-dipole, half-wave dipole, ground plane, J-pole
+  and QFH (quadrifilar helix, with John Coppens' formulas). Type a frequency or tap a preset taken
+  from your station's own settings (Meteor 137.9 MHz, ISS SSTV, ISS APRS, 2 m), and the drawing
+  (to scale, with its dimensions) and the cut list change as you type, in metric or imperial.
+  **Print / PDF** gives a one-page build sheet: drawing, cut list with tick boxes, design values
+  and notes, plus the short parts drawn at full size (1:1) to mark a rod against, and a 100 mm
+  ruler to check that it was printed at 100 %. The choices are remembered in the browser. The QFH
+  formulas are John Coppens ON6JC's (jcoppens.com), credited on the tab, in Sources and in the README.
+- **Feed line & front end**, under the antenna calculators: everything between the antenna and the
+  SDR. Pick the coax (RG-174, RG-58, LMR-195, H-155, Aircell 7, RG-213, Ecoflex 10, LMR-400) and its
+  length, the connector at the antenna, adapters, an LNA (SAWbird NOAA, SAWbird+ 2m or your own,
+  at the antenna or at the SDR, bias tee or separate power), a filter (FM broadcast stop or a
+  band-pass) and the SDR's noise figure. A diagram of the chain shows each part's dB and the running
+  total, with the coax loss at your frequency (from published loss tables), the loss in front of
+  the first amplifier, the system noise figure and how much the LNA improves the signal-to-noise
+  ratio, and bars comparing no LNA, an LNA at the SDR and one at the antenna. A red warning appears
+  when the LNA's or a filter's passband blocks the frequency (a SAWbird NOAA in front of a 70 cm
+  QFH, for example). Advice for the band, the bias tee (with this station's setting names),
+  connectors and weatherproofing follows, and the build sheet gets a page with the chain and a
+  checklist.
+
 ## Raspberry-Downlink v2.1.0 (2026-11-30)
 
 ### Added
