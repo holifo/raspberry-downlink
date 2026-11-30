@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v2.0.1 (2026-11-30)
+
+### Fixed
+
+- **The Amateur half of the site could not be opened.** On the Pi, nginx hands the page to PHP
+  without the `?cat=amateur` part of the address, so the Weather / Amateur bar always showed the
+  weather satellites (and the Daily map could keep reloading itself). The choice is now read from
+  the page's address itself. The test server now behaves like nginx, so this is checked.
+
 ## Raspberry-Downlink v2.0.0 (2026-11-30)
 
 ### Added

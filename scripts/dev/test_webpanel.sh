@@ -616,6 +616,9 @@ if (preg_match('#^/recordings/(.*)\$#', \$u, \$m)) {
 }
 if (\$u !== '/' && is_file(__DIR__ . '/public' . \$u)) return false;
 \$_SERVER['REQUEST_SCHEME'] = 'http';
+# like nginx on the Pi (try_files … /index.php): the page gets no query string in \$_GET, only in
+# REQUEST_URI (v2.0.1: Lib\\Cat read \$_GET and ?cat= did nothing on the Pi)
+if (\$_SERVER['REQUEST_METHOD'] === 'GET') { \$_GET = []; }
 chdir(__DIR__ . '/public');
 require __DIR__ . '/public/index.php';
 PHP

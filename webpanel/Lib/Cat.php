@@ -35,7 +35,10 @@ class Cat {
     if ($cur !== null) { return $cur; }
     $cur = 'weather';
     if (!self::amateurOn()) { return $cur; }
-    $q = $_GET['cat'] ?? null;
+    # from the request address, like Lib\Router: nginx's `try_files … /index.php` passes no query
+    # string to PHP, so $_GET is empty on the Pi (php -S in the tests does fill it)
+    parse_str((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY), $query);
+    $q = $query['cat'] ?? ($_GET['cat'] ?? null);
     if (in_array($q, self::ALL, true)) {
       $cur = $q;
       if (!headers_sent() && ($_COOKIE[self::COOKIE] ?? '') !== $q) {
