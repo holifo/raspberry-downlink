@@ -569,5 +569,9 @@ return array(
   "empties_amateur" => "pasos sin nada decodificado: sus espectrogramas",
   "meteor_nothing" => "Este paso no dio imágenes. El espectrograma muestra lo que oyó el receptor, y la trayectoria dónde estaba el satélite.",
   "cat_bar" => "Satélites mostrados",
+  "amday_hint" => "Todos los pases de satélites de radioaficionado de un día en un mapa",
+  "amday_none" => "Aún no hay mapas diarios de radioaficionado: se dibuja uno después de cada pase de la ISS o de un satélite amateur",
+  "amday_map" => "Trazas terrestres",
+  "amday_map_desc" => "Cada pase de horizonte a horizonte, las estaciones APRS oídas y esta estación",
 );
 ?>

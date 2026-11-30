@@ -344,6 +344,7 @@ if [ "$mode" == "aprs" ]; then
   pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
   $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
   log "${LABEL} APRS pass added to the site (${stations} station(s)$([ "$VOICE" -eq 1 ] && echo ", with voice"))" "INFO"
+  amateur_day_later "$EPOCH_START"
   [ "$stations" -gt 0 ] && { discord_pass "$FILENAME_BASE" "$daylight" "${SAT_NAME}-APRS" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
                "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }
   log "Total processing time: $(date -ud "@$(( $(date +%s) - TIMER_START ))" +'%H:%M.%S')" "INFO"
@@ -421,6 +422,7 @@ $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_pat
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
 $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
 log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
+amateur_day_later "$EPOCH_START"
 
 [ "$n" -gt 0 ] && { discord_pass "$FILENAME_BASE" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
              "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }

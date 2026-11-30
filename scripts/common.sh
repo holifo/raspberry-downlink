@@ -213,6 +213,13 @@ daily_map_later() {
   ( setsid nohup nice -n 19 "$DOWNLINK_HOME/scripts/daily_map.sh" "$(date -d "@$1" +%F)" >/dev/null 2>&1 </dev/null & )
 }
 
+# amateur_day_later EPOCH: redraw the amateur satellites' daily map of the pass's (local) day in
+# the background (v2.1.0, scripts/amateur_day.sh); like daily_map_later, not a job of this shell
+amateur_day_later() {
+  [ "${DAILY_MAP:-false}" = "true" ] || return 0
+  ( setsid nohup nice -n 19 "$DOWNLINK_HOME/scripts/amateur_day.sh" "$(date -d "@$1" +%F)" >/dev/null 2>&1 </dev/null & )
+}
+
 # satdump_times_ok DIR EPOCH: true when the SatDump decode in DIR has line times within an
 # hour of the pass (EPOCH). The map overlay, projections and MCIR are drawn from those
 # times; corrupt frames (a weak or noisy pass) can carry nonsense ones, and then the

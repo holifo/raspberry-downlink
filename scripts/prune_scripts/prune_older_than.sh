@@ -19,3 +19,4 @@ done
 find /srv/images /srv/images/thumb -type f \( -name '*.jpg' -o -name '*.png' \) -not -path '*/images/station/*' -mtime +$PRUNE_OLDER_THAN -delete
 find "$IMAGE_OUTPUT/daily" -maxdepth 1 -type f -name '*.json' -mtime +$PRUNE_OLDER_THAN -delete 2>/dev/null   # daily maps (their images go above)
 find "$IMAGE_OUTPUT/daily/timelapse" -maxdepth 1 -type f -mtime +$PRUNE_OLDER_THAN -delete 2>/dev/null       # daily time-lapses
+find "$IMAGE_OUTPUT/daily/amateur" -type f -mtime +$PRUNE_OLDER_THAN -delete 2>/dev/null      # amateur daily maps

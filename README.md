@@ -52,7 +52,9 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     nothing. Image grid per pass with a zoomable viewer.
   - **Daily map** (`/daily`): every pass of a day projected onto one map of the region, one for the
     daytime passes and one for the night (SatDump's projection tool), plus a time-lapse of the
-    day's passes over Greece. Days fold open and shut.
+    day's passes over Greece. Days fold open and shut. In the Amateur half: one map per day with
+    the ground tracks of the ISS and other amateur satellite passes and the APRS stations heard,
+    next to the day's SSTV pictures.
   - **Live log** (`/log`): system dashboard (CPU, temperature, memory, SDR, disk) and the station log.
   - **Admin** (at `/admin/passes`, password protected): delete passes and captures, switch Meteor and
     the ISS on or off, and **Settings**: every station setting on one page, grouped, with the rarely

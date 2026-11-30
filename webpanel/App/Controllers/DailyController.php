@@ -15,12 +15,8 @@ class DailyController extends \Lib\Controller {
   const DAYS_PER_PAGE = 7;
 
   public function indexAction($args) {
-    # the daily maps are made from the weather satellites: opening them shows the weather half of
-    # the site (Lib\Cat, v2.0.0)
-    if (\Lib\Cat::current() !== 'weather') {
-      header('Location: /daily?cat=weather', true, 302);
-      exit;
-    }
+    # the Amateur half of the site (Lib\Cat) has its own daily maps (v2.1.0)
+    if (\Lib\Cat::current() === 'amateur') { return $this->amateur($args); }
     $dir = Config::IMAGE_PATH . '/daily';
     $files = glob($dir . '/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json') ?: array();
     rsort($files);
@@ -59,6 +55,47 @@ class DailyController extends \Lib\Controller {
     }
 
     View::renderTemplate('Daily/index.html', array_merge($args, array(
+      'page' => 'daily', 'days' => $days, 'cur_page' => $page, 'page_count' => $pages)));
+  }
+
+  # the amateur satellites' daily maps (v2.1.0), made by scripts/amateur_day.sh in
+  # IMAGE_PATH/daily/amateur: the day's ground tracks and APRS stations (<date>.png), and in
+  # <date>.json its passes with their SSTV pictures, APRS stations and voice
+  private function amateur($args) {
+    $dir = Config::IMAGE_PATH . '/daily/amateur';
+    $files = glob($dir . '/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json') ?: array();
+    rsort($files);
+    $pages = max(1, (int) ceil(count($files) / self::DAYS_PER_PAGE));
+    $page = isset($args['page_no']) ? max(1, min($pages, (int) $args['page_no'])) : 1;
+    $days = array();
+    foreach (array_slice($files, ($page - 1) * self::DAYS_PER_PAGE, self::DAYS_PER_PAGE) as $file) {
+      $info = json_decode(file_get_contents($file), true);
+      if (!is_array($info) || empty($info['date']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $info['date'])) continue;
+      $date = $info['date'];
+      $png = $dir . '/' . $date . '.png';
+      $v = is_file($png) ? filemtime($png) : 0;
+      $passes = array();
+      foreach ($info['passes'] ?? array() as $p) {
+        if (!is_array($p) || !isset($p['id'], $p['sat'], $p['start'])) continue;
+        $pics = array();
+        foreach ($p['pictures'] ?? array() as $pic) {
+          $n = basename((string) ($pic['image'] ?? ''));
+          if ($n === '' || !is_file(Config::IMAGE_PATH . '/' . $n)) continue;
+          $pics[] = array('image' => Config::IMAGE_PATH . '/' . $n,
+                          'thumb' => !empty($pic['thumb']) ? Config::THUMB_PATH . '/' . basename($pic['thumb']) : Config::IMAGE_PATH . '/' . $n);
+        }
+        $passes[] = array('id' => (int) $p['id'], 'sat' => (string) $p['sat'], 'start' => (int) $p['start'],
+                          'kind' => $p['kind'] ?? 'sstv', 'decoded' => !empty($p['decoded']), 'voice' => !empty($p['voice']),
+                          'stations' => count($p['stations'] ?? array()), 'pictures' => $pics,
+                          'max_elev' => $p['max_elev'] ?? null);
+      }
+      $days[] = array('date' => $date, 'ts' => strtotime($date . ' 12:00'), 'passes' => $passes,
+                      'map' => $v ? $png . '?v=' . $v : null,
+                      'thumb' => $v && is_file($dir . '/thumb/' . $date . '.jpg') ? $dir . '/thumb/' . $date . '.jpg?v=' . $v : null,
+                      'pictures' => (int) ($info['pictures'] ?? 0), 'stations' => (int) ($info['stations'] ?? 0),
+                      'voice' => (int) ($info['voice'] ?? 0), 'made' => $info['made'] ?? $v);
+    }
+    View::renderTemplate('Daily/amateur.html', array_merge($args, array(
       'page' => 'daily', 'days' => $days, 'cur_page' => $page, 'page_count' => $pages)));
   }
 

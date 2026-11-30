@@ -569,5 +569,9 @@ return array(
   "empties_amateur" => "passaggi senza nulla di decodificato: i loro spettrogrammi",
   "meteor_nothing" => "Questo passaggio non ha dato immagini. Lo spettrogramma mostra cosa ha ricevuto il ricevitore, e la traccia dove si trovava il satellite.",
   "cat_bar" => "Satelliti mostrati",
+  "amday_hint" => "Tutti i passaggi dei satelliti amatoriali di un giorno su una mappa",
+  "amday_none" => "Ancora nessuna mappa giornaliera amatoriale: ne viene disegnata una dopo ogni passaggio della ISS o di un satellite amatoriale",
+  "amday_map" => "Tracce al suolo",
+  "amday_map_desc" => "Ogni passaggio da orizzonte a orizzonte, le stazioni APRS ascoltate e questa stazione",
 );
 ?>

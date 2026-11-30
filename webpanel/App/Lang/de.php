@@ -569,5 +569,9 @@ return array(
   "empties_amateur" => "Überflüge ohne Dekodierung: ihre Spektrogramme",
   "meteor_nothing" => "Dieser Überflug ergab keine Bilder. Das Spektrogramm zeigt, was der Empfänger hörte, und die Himmelsbahn, wo der Satellit war.",
   "cat_bar" => "Angezeigte Satelliten",
+  "amday_hint" => "Alle Amateurfunksatelliten-Überflüge eines Tages auf einer Karte",
+  "amday_none" => "Noch keine Tageskarten für Amateurfunksatelliten: nach jedem ISS- oder Amateurfunksatelliten-Überflug wird eine gezeichnet",
+  "amday_map" => "Bodenspuren",
+  "amday_map_desc" => "Jeder Überflug von Horizont zu Horizont, die gehörten APRS-Stationen und diese Station",
 );
 ?>

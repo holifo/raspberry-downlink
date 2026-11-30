@@ -455,5 +455,9 @@ return array(
   "empties_amateur" => "passes with nothing decoded: their spectrograms",
   "meteor_nothing" => "This pass gave no images. The spectrogram shows what the receiver heard, and the sky track where the satellite was.",
   "cat_bar" => "Satellites shown",
+  "amday_hint" => "Every amateur satellite pass of a day on one map",
+  "amday_none" => "No amateur daily maps yet: one is drawn after each ISS or amateur satellite pass",
+  "amday_map" => "Ground tracks",
+  "amday_map_desc" => "Each pass from horizon to horizon, the APRS stations heard and this station",
 );
 ?>

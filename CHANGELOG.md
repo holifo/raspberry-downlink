@@ -1,5 +1,16 @@
 # Changelog
 
+## Raspberry-Downlink v2.1.0 (2026-11-30)
+
+### Added
+
+- **A daily map for the amateur satellites.** The Daily map page now has an Amateur half too: one
+  map per day with the ground track of every ISS and other amateur satellite pass the station
+  recorded (dashed when nothing was decoded), the APRS stations heard and your station, next to the
+  day's SSTV pictures, with a chip per pass (SSTV pictures, APRS stations, voice) that opens its
+  capture. The map is redrawn after each amateur pass; the update draws it for the days you already
+  have. `scripts/amateur_day.sh [YYYY-MM-DD|--all]` redraws by hand.
+
 ## Raspberry-Downlink v2.0.1 (2026-11-30)
 
 ### Fixed

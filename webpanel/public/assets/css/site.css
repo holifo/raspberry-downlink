@@ -382,3 +382,8 @@ a.cap-card.sat-ham:hover { border-color: var(--ham); }
 }
 .cat-amateur .sw.empty { background: var(--pl-low); opacity: 1; }
 .sw.ham.aprs { background: linear-gradient(90deg, var(--iss), var(--ham)); opacity: .5; }
+
+/* Daily map, Amateur half (v2.1.0, Daily/amateur.html): the pass chips carry their SSTV / APRS /
+   voice counts; a pass with nothing decoded is faded */
+.daily-passes .sat-chip i { margin: 0 2px 0 6px; font-size: .78em; opacity: .85; }
+.daily-passes .sat-chip.amday-empty { opacity: .55; }

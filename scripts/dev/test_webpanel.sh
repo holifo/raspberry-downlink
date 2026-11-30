@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
+PAGES="/passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -592,6 +592,14 @@ open(v['log_file'], 'w').write(
   '11-11-2026 18:53 %s/scripts/receive_meteor.sh WARN : Low SNR during part of the pass\n'
   '11-11-2026 18:55 %s/scripts/receive_meteor.sh ERROR : Example error line\n' % ((v['downlink_home'],) * 5))
 PY
+
+# the amateur satellites' daily maps (scripts/amateur_day.sh, v2.1.0) from the sample ISS and
+# amateur captures; their tracks from the test copy's orbits
+mkdir -p "$WORK/tle"
+awk '/^ISS$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/meteor.tle" > "$WORK/tle/iss.tle"
+awk '/^(MONITOR-4|NO-44|SONATE-2|UMKA-1)$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/meteor.tle" > "$WORK/tle/ham.tle"
+python3 "$REPO/scripts/image_processors/amateur_day.py" "$WORK/panel.db" "$WORK/srv/images" "$WORK/tle" 37.98 23.73 --all \
+  || echo "  (amateur daily maps not drawn: needs ephem, matplotlib and Pillow)"
 
 # router: /images/... from the sample folder, everything else through index.php
 cat > "$WORK/wp/router.php" <<PHP

@@ -273,6 +273,9 @@ fi
 [ -L "$HOME/.raspberry-lrpt.conf" ] && rm -f "$HOME/.raspberry-lrpt.conf" && removed+=" ~/.raspberry-lrpt.conf"
 [ -L /var/log/raspberry-lrpt ] && sudo rm -f /var/log/raspberry-lrpt && removed+=" /var/log/raspberry-lrpt"
 [ -n "$removed" ] && ok "Old names removed:$removed"
+# v2.1.0: the amateur satellites' daily maps, drawn for the days that already have captures
+# (in the background; later days are drawn after each pass)
+( setsid nohup nice -n 19 ./scripts/amateur_day.sh --all >/dev/null 2>&1 </dev/null & )
 # the About page's update status (git fetch only; daily from cron too)
 ./scripts/update_check.sh >/dev/null 2>&1 || true
 
