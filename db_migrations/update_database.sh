@@ -24,6 +24,7 @@ MIGRATIONS=(
   "09_add_at_job_id.sql               predict_passes  at_job_id"
   "10_add_pass_quality.sql           decoded_passes  quality"
   "11_add_fail_reason.sql            predict_passes  fail_reason"
+  "12_add_decoded.sql                decoded_passes  decoded"
 )
 
 applied=0

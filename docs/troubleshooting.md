@@ -1,6 +1,6 @@
 If you're running into issues, there are some steps you can follow to troubleshoot. Worst case, run the support
 script as `./support.sh` and paste the output into a
-[GitHub issue](https://github.com/holifo/raspberry-lrpt/issues). The station's own guide has a
+[GitHub issue](https://github.com/holifo/raspberry-downlink/issues). The station's own guide has a
 [troubleshooting table](USER_GUIDE.md#troubleshooting) for the common cases, including Discord posts.
 
 # Log Output
@@ -63,25 +63,11 @@ Replace 97.3 with a strong local FM station. If you have an FM trap or LNA you m
 
 # Noise level and interference sources
 
-If you experience strange interference patterns or otherwise a bad reception, it may come from strong FM Radio stations,
-PC switchmode powersupplies, or nearly anything else. If you want to analyze this, you can run these scripts overnight to see
-whats floating around.
-
-```bash
-cd $HOME
-
-raspberry-lrpt/scripts/testing/scan_for.sh 5h
-```
-
-This will scan a range for five hours and produce a heatmap waterfall image in your current working directory afterwards.
-The output of the script will show the file that will be created.
-
-Alternatively, you can call `start_scanning.sh` manually. If required (or curious), you can change the freqency to scan
-there, too.
-
-See [this link](./assets/images/scan_annotated.jpg) for an example output of the frequency analysis.
-
-Please note that scanning will take precedence over scheduled tasks!
+If you experience strange interference patterns or otherwise a bad reception, it may come from strong FM radio stations,
+PC switch-mode power supplies, or nearly anything else. **Admin > Band scan** looks at a band for 2 to 60 minutes with
+`rtl_power` and draws a waterfall and an average/peak spectrum with the strongest signals named, on the Meteor band, 2 m,
+70 cm, the whole VHF range, FM broadcast or a range you set ([how](band_scan.md)). It never runs over a scheduled pass:
+a pass that starts stops it, and the partial scan is still drawn.
 
 # Schedule
 

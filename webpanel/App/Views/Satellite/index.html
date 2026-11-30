@@ -22,13 +22,13 @@
 {% set tomorrow = (now_s + 86400)|date('Y-m-d') %}
 
 <div class="page-head">
-  <h1 class="page-title">{{ lang['sat_title']|default('Meteor live tracking') }}</h1>
+  <h1 class="page-title">{{ lang['sat_title']|default('Live satellite tracking') }}</h1>
   <div class="page-meta">{{ lang['sat_hint']|default('Live positions, coverage at 15° and day/night') }}</div>
 </div>
 
 <div class="sat-layout" data-tz="{{ constant('Config\\Config::TIMEZONE') }}">
   <div id="meteor-map" class="sat-map">
-    <iframe id="meteor-map-frame" src="/satellite/map" title="{{ lang['map_title']|default('Meteor ground tracks') }}"></iframe>
+    <iframe id="meteor-map-frame" src="/satellite/map" title="{{ lang['map_title']|default('Satellite ground tracks') }}"></iframe>
   </div>
 
   {# the selected satellite's details, filled in by satellite.js from the map's 'rl1-sat-state' messages #}

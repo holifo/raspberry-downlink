@@ -32,7 +32,7 @@ $('#confirmDeleteCapture').on('show.bs.modal', function (event) {
   modal.find('.modal-footer a#confirmDeletion').attr('href', '/admin/deleteCapture?id=' + capture_id);
 });
 
-// [Claude AI edit] START - bulk selection handling for the "Delete selected" button:
+// bulk selection handling for the "Delete selected" button:
 // master checkbox toggles all rows, and the submit button stays disabled until
 // at least one row is selected (prevents accidental empty submissions)
 $(function() {
@@ -53,4 +53,3 @@ $(function() {
 
   refreshBulkState();
 });
-// [Claude AI edit] END

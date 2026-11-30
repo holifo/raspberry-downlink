@@ -1,12 +1,12 @@
 # Upgrading from raspberry-noaa-v2
 
-Raspberry-LRPT is a rework of [raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2)
+Raspberry-Downlink is a rework of [raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2)
 for METEOR LRPT only (the NOAA APT satellites were switched off in 2025). A raspberry-noaa-v2
 station can move over and keep its settings and its Meteor captures.
 
 ## What moves over
 
-| From raspberry-noaa-v2 | To Raspberry-LRPT |
+| From raspberry-noaa-v2 | To Raspberry-Downlink |
 |---|---|
 | Location, altitude, image location text, antenna text | the same settings |
 | Receiver, Meteor gains, bias tee, frequency offsets, SDR device ids | the same settings |
@@ -23,12 +23,12 @@ the install shows it for review before it runs. Nothing is deleted: the backup f
 
 ## The station already runs Bookworm or Trixie, 64-bit
 
-Raspberry-LRPT needs Raspberry Pi OS **Bookworm or Trixie, 64-bit**. Check with
+Raspberry-Downlink needs Raspberry Pi OS **Bookworm or Trixie, 64-bit**. Check with
 `cat /etc/os-release`. If it says bookworm or trixie and `uname -m` says aarch64 (on Trixie, build
 the SatDump package first: [Trixie](trixie.md)):
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
 ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh
 ```
 
@@ -52,7 +52,7 @@ The upgrade can't happen in place: the Pi needs a fresh Bookworm or Trixie, 64-b
 file first, on the old system:
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
 ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh --export
 ```
 
@@ -63,7 +63,7 @@ the home folder and run:
 
 ```bash
 sudo apt install git -y
-cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
 ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh --import noaa-v2-station-<date>.tar.gz
 ```
 

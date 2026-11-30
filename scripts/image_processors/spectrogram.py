@@ -468,7 +468,7 @@ def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode=
     for sp in ex.spines.values():
       sp.set_visible(False)
   fig.text(0.13, 0.268, '—', color=colour, fontsize=10, va='center', fontweight='bold')
-  fig.text(0.16, 0.268, 'level at the ISS frequency (Doppler-corrected)   ', color=DIM, fontsize=8.5, va='center')
+  fig.text(0.16, 0.268, 'level at the {} frequency (Doppler-corrected)   '.format(sat_name), color=DIM, fontsize=8.5, va='center')
   if dop is not None:
     fig.text(0.13, 0.292, '- -', color=colour, fontsize=9, va='center')
     fig.text(0.175, 0.292, 'expected Doppler track (drawn just right of the signal)', color=DIM,
@@ -503,10 +503,10 @@ def channel_waterfall(d, tle_file, sat_name, lat, lon, target, out_file, label, 
     src = grid + dop[i]
     ok = np.abs(src) <= 0.9 * zr / 2
     out[i, ok] = np.interp(src[ok], f, zoom[i])
-  full_waterfall(out, grid / 1e3, 'Offset from the ISS frequency {:.3f} MHz after the expected Doppler (kHz)'
+  full_waterfall(out, grid / 1e3, 'Offset from the ' + sat_name + ' frequency {:.3f} MHz after the expected Doppler (kHz)'
                  '  ·  {:.0f} Hz a point  ·  a row every {:.1f} s'.format(target / 1e6, step,
                  float(np.median(np.diff(zt)))), lambda v: '{:+g}'.format(v), zt, out_file,
-                 label + '  ·  ISS channel', colour, marks=[(0, '')], xscale=2)
+                 label + '  ·  ' + sat_name + ' channel', colour, marks=[(0, '')], xscale=2)
 
 
 def write_stats(data_file, t, snr, dlock, el, min_elev):

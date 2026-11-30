@@ -1,9 +1,9 @@
 #!/bin/bash
 #
-# Upgrades a raspberry-noaa-v2 station to Raspberry-LRPT. Run it from a fresh clone in
+# Upgrades a raspberry-noaa-v2 station to Raspberry-Downlink. Run it from a fresh clone in
 # ~/raspberry-lrpt, as the normal user:
 #
-#   cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt
+#   cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
 #   ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh
 #
 # What it does:
@@ -15,7 +15,7 @@
 #     (nothing is deleted; remove that folder yourself when you no longer need it)
 #   - runs install_and_upgrade.sh, which shows the settings for review and asks the new questions
 #
-# Raspberry-LRPT needs Raspberry Pi OS Bookworm or Trixie, 64-bit. On an older system (Bullseye,
+# Raspberry-Downlink needs Raspberry Pi OS Bookworm or Trixie, 64-bit. On an older system (Bullseye,
 # Buster or 32-bit) save the station to a file, put Bookworm or Trixie on the Pi, clone and import it:
 #   upgrade_from_noaa_v2.sh --export      writes ~/noaa-v2-station-<date>.tar.gz
 #   upgrade_from_noaa_v2.sh --import FILE on the new system, from ~/raspberry-lrpt
@@ -96,7 +96,7 @@ if [ "$MODE" == "export" ]; then
   echo
   echo "  It holds your settings, including the web admin password: keep it private."
   echo "  Copy it off the Pi, install Raspberry Pi OS Bookworm or Trixie 64-bit, then:"
-  echo "    cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt"
+  echo "    cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt"
   echo "    ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh --import $(basename "$out")"
   exit 0
 fi
@@ -106,7 +106,7 @@ step "Checks"
 [ "$NEW" == "$HOME/raspberry-lrpt" ] || die "Run this from the clone in ~/raspberry-lrpt (it is in $NEW)"
 codename=$(. /etc/os-release 2>/dev/null; echo "${DEBIAN_CODENAME:-$VERSION_CODENAME}")
 if [ "$codename" != "bookworm" ] && [ "$codename" != "trixie" ]; then
-  die "Raspberry-LRPT needs Raspberry Pi OS Bookworm or Trixie, 64-bit (this is ${codename:-unknown}).
+  die "Raspberry-Downlink needs Raspberry Pi OS Bookworm or Trixie, 64-bit (this is ${codename:-unknown}).
       Save the station first:  $0 --export
       then install Bookworm or Trixie and run this with --import FILE."
 fi
@@ -152,7 +152,7 @@ echo "  This will:"
 echo "   - carry its settings over to $NEW/config/settings.local.yml"
 echo "   - keep its $meteor Meteor captures"
 [ "$MODE" == "upgrade" ] && echo "   - move $noaa NOAA captures and $OLD into $BACKUP"
-echo "   - run the Raspberry-LRPT install (you review the settings there)"
+echo "   - run the Raspberry-Downlink install (you review the settings there)"
 ask "Go ahead?" || die "Stopped, nothing changed"
 $DRY || sudo -v || die "sudo is needed"
 
@@ -242,7 +242,7 @@ if [ "$MODE" == "upgrade" ]; then
 fi
 
 # ---- install --------------------------------------------------------------------------------------
-step "Raspberry-LRPT install"
+step "Raspberry-Downlink install"
 if $DRY; then
   echo "  would run: $NEW/install_and_upgrade.sh --no-reboot"
   echo; echo "${B}Dry run finished - nothing was changed.${N}"
@@ -258,7 +258,7 @@ if [ "$MODE" == "import" ] && [ -d "$SRC/station/images" ]; then
 fi
 
 echo
-echo "${B}${G}Done.${N} The station now runs Raspberry-LRPT from $NEW."
+echo "${B}${G}Done.${N} The station now runs Raspberry-Downlink from $NEW."
 [ "$MODE" == "upgrade" ] && echo "  The old station is in $BACKUP; delete it when you no longer need it."
 echo "  Updates from now on:  cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh"
 if ! $ASSUME_YES && ask "Reboot now so the receiver's drivers load?"; then

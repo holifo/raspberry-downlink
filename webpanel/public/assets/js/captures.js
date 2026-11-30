@@ -1,5 +1,7 @@
 // Captures and Daily map pages: days fold open and shut (the newest is open), and on Captures
-// filter chips show only one satellite, or only day or night passes. Open days and the filter are kept for this browser tab
+// filter chips show only the cards with that tag (data-tags: satellite, day/night, sstv, aprs,
+// voice, empty); the passes that gave nothing sit in a folded <details> per day, which the
+// "empty" filter opens. Open days and the filter are kept for this browser tab
 // (sessionStorage), so they survive paging and going back from a capture. Without JavaScript
 // every day stays open and the tools stay hidden.
 (function () {
@@ -9,7 +11,7 @@
   var days = Array.prototype.slice.call(root.querySelectorAll('.cap-day'));
   var tools = document.getElementById('cap-tools');
   var foldAll = document.getElementById('cap-fold-all');
-  var KEY_DAYS = root.dataset.store || 'rl1-cap-days', KEY_FILTER = 'rl1-cap-filter';
+  var KEY_DAYS = root.dataset.store || 'rl1-cap-days', KEY_FILTER = 'rl1-cap-filter-' + (root.dataset.cat || 'weather');
 
   function load(key, fallback) {
     try { var v = JSON.parse(sessionStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; }
@@ -46,21 +48,34 @@
     updateFoldAll();
   });
 
-  // filters: a card shows when it matches; a day with nothing left says so
+  // filters: a card shows when it has the chosen tag; a day with nothing left says so
   var filters = tools.querySelectorAll('.cap-f');
+  if (!Array.prototype.some.call(filters, function (b) { return b.dataset.f === filter; })) { filter = 'all'; }
   function applyFilter() {
     if (!filters.length) { return; }
-    Array.prototype.forEach.call(tools.querySelectorAll('.cap-f'), function (b) {
+    Array.prototype.forEach.call(filters, function (b) {
       b.classList.toggle('is-on', b.dataset.f === filter);
       b.setAttribute('aria-pressed', b.dataset.f === filter ? 'true' : 'false');
     });
     days.forEach(function (day) {
       var shown = 0;
       Array.prototype.forEach.call(day.querySelectorAll('.cap-card'), function (card) {
-        var ok = filter === 'all' || card.dataset.sat === filter || card.dataset.dn === filter;
+        var tags = (card.dataset.tags || '').split(' ');
+        var ok = filter === 'all' || tags.indexOf(filter) >= 0;
         card.hidden = !ok;
         if (ok) { shown++; }
       });
+      // the grid of results hides when none of its cards is left
+      Array.prototype.forEach.call(day.querySelectorAll('.cap-grid'), function (g) {
+        g.hidden = !g.querySelector('.cap-card:not([hidden])');
+      });
+      var empties = day.querySelector('.cap-empties');
+      if (empties) {
+        var left = empties.querySelectorAll('.cap-card:not([hidden])').length;
+        empties.hidden = left === 0;
+        empties.querySelector('.ce-n').textContent = left;
+        if (filter === 'empty') { empties.open = true; }
+      }
       var none = day.querySelector('.cap-none');
       if (none) { none.hidden = shown > 0; }
       day.classList.toggle('is-filtered-out', shown === 0);

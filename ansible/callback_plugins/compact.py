@@ -16,7 +16,7 @@ from ansible.plugins.callback import CallbackBase
 DOCUMENTATION = '''
     name: compact
     type: stdout
-    short_description: one line per part of the Raspberry-LRPT install
+    short_description: one line per part of the Raspberry-Downlink install
     description: Groups tasks by task file, lists changed tasks, shows details only on failure.
 '''
 

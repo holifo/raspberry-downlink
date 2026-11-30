@@ -112,7 +112,7 @@ project_one() {
   label="$when  ·  $sat"
   $CONVERT -background '#0b1220' "$work/f.png" -flatten \
     -gravity SouthWest -fill white -undercolor '#0b1220cc' -pointsize 26 -annotate +12+12 " $label " \
-    -gravity NorthEast -fill '#9fb3c8' -undercolor '#0b1220cc' -pointsize 18 -annotate +12+12 " ${STATION_TITLE:-Raspberry-LRPT} · $composite " \
+    -gravity NorthEast -fill '#9fb3c8' -undercolor '#0b1220cc' -pointsize 18 -annotate +12+12 " ${STATION_TITLE:-Raspberry-Downlink} · $composite " \
     -quality 90 "$frames/$base.jpg" >> "$LRPT_LOG" 2>&1
   rm -rf "$work"
 }

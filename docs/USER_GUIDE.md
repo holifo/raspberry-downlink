@@ -1,4 +1,4 @@
-# Raspberry-LRPT v1 · User guide
+# Raspberry-Downlink · User guide
 
 A guide to running the station day to day: what it does on its own, what each page of the web
 panel shows, the commands you will use, the settings worth knowing, and what to do when something
@@ -78,7 +78,7 @@ the composites those channels allow.
 | Page | Address | What it shows |
 |---|---|---|
 | **Passes** | `/passes` | Station bar (name, grid square, Recording / Waiting), next pass countdown, live decode panel while recording, passes grouped by day |
-| **Captures** | `/captures` | Every capture as a card, grouped by day; "About the images" explains the channels and every image type |
+| **Captures** | `/captures` | Two tabs: **Weather** (the Meteors) and **Amateur** (the ISS and the other amateur satellites). Each opens with the last 30 days: totals and a chart with one mark per pass (signal quality for the Meteors; pictures, stations and voice for the amateur ones; tap a mark to open the pass). Then the passes by day, with filters. Every recorded pass keeps its page: the ones that gave nothing sit folded under their day with their spectrogram and the reason. "About the images" explains the channels and every image type |
 | **One capture** | click a card | Pass details, every image (zoomable viewer), graphs, spectrogram, recording download |
 | **Daily map** | `/daily` | One map per day of all day passes, one of all night passes, and the day's time-lapse |
 | **Satellites** | `/satellite` | Live map of both satellites, the selected one's details, the coming passes |

@@ -125,7 +125,7 @@
   become: yes
   copy:
     content: |
-      # Raspberry-LRPT: receive_meteor.sh restarts SDRplay's service when it lost the receiver
+      # Raspberry-Downlink: receive_meteor.sh restarts SDRplay's service when it lost the receiver
       {{ target_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart sdrplay, /bin/systemctl restart sdrplay
     dest: /etc/sudoers.d/040_rl1-sdrplay-restart
     owner: root

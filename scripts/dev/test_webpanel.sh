@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/passes /satellite /about /about#changes /captures?page_no=1 /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
+PAGES="/passes /satellite /about /about#changes /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rl1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -350,7 +350,7 @@ if ust != 'none':
     json.dump({'status': ust, 'installed': ver, 'repo': nxt if ust == 'install' else ver,
                'latest': '' if ust in ('off', 'error') else (nxt if ust in ('update', 'install') else ver),
                'behind': 4 if ust == 'update' else 0, 'dirty': 0,
-               'releases': 'https://github.com/holifo/raspberry-lrpt/releases', 'checked': now - 3600,
+               'releases': 'https://github.com/holifo/raspberry-downlink/releases', 'checked': now - 3600,
                'error': 'fatal: unable to access the repository: Could not resolve host: github.com' if ust == 'error' else ''},
               open(os.path.join(srv, 'images', 'update.json'), 'w'))
 # TEST_SDRS=1: two RTL-SDRs (schedule.sh's sdr.json), the Meteors on the Blog V4, the ISS on the
@@ -450,6 +450,57 @@ for i in range(6):
                 subprocess.run(['convert', full, '-resize', '300x220!', os.path.join(srv, 'images/thumb', fp + '-spectrogram-full.jpg')])
         elif r.returncode:
             print('  (spectrogram skipped: %s)' % (r.stderr.strip().splitlines() or ['error'])[-1])
+
+# every pass keeps its page (v1.57.0): today's two failed Meteor passes, and a month of history
+# for the Captures overview (TEST_HISTORY=0 leaves the month out). Passes that gave nothing show
+# a spectrogram-like thumbnail.
+import random
+rnd = random.Random(7)
+def spectro_thumb(fp):
+    if have_im:
+        t = os.path.join(srv, 'images/thumb', fp + '-website-thumbnail.jpg')
+        if not os.path.exists(spectro_thumb.master):
+            subprocess.run(['convert', '-size', '300x200', 'xc:#0b1220', '-fill', '#1d3a6b', '-draw', 'rectangle 140,0 160,200',
+                            '-attenuate', '0.6', '+noise', 'Gaussian', '-blur', '0x1', spectro_thumb.master], check=False)
+        shutil.copy(spectro_thumb.master, t)
+spectro_thumb.master = os.path.join(work, 'spectro-thumb.jpg')
+def history_pass(sat, ps, elev, decoded, quality=None, sat_type=0, img_count=0, fp=None, fail=None):
+    fp = fp or '%s-hist-%d' % (sat.replace(' ', '-'), ps)
+    db.execute('INSERT OR IGNORE INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
+               'pass_start_azimuth, direction, azimuth_at_max, fail_reason) VALUES (?,?,?,?,?,?,?,?,?)',
+               (sat, ps, ps + 700, elev, 0, 20, ['Southbound', 'Northbound'][ps % 2], 110, fail))
+    db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, gain, '
+               'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) '
+               'VALUES (?,?,?,?,?,?,40,1,0,0,0,0,?)', (ps, fp, int((ps // 3600) % 24 in range(6, 18)), sat_type, img_count,
+                                                     int(decoded), quality))
+    if decoded:
+        src = os.path.join(srv, 'images/thumb', 'METEOR-M2-3-sample0-website-thumbnail.jpg')
+        if have_im and sat_type == 0 and os.path.exists(src):
+            shutil.copy(os.path.join(srv, 'images/thumb', 'METEOR-M2-3-sample0-website-thumbnail.jpg'),
+                        os.path.join(srv, 'images/thumb', fp + '-website-thumbnail.jpg'))
+    else:
+        spectro_thumb(fp)
+for ps, q in ((start, 3), (start + 5400, 12)):
+    db.execute("INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, gain, "
+               "has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) "
+               "VALUES (?,?,1,0,0,0,40,1,0,0,0,0,?)", (ps, 'METEOR-failed-%d' % ps, q))
+    spectro_thumb('METEOR-failed-%d' % ps)
+if os.environ.get('TEST_HISTORY', '1') == '1':
+    for day in range(7, 30):
+        for k in range(rnd.randint(3, 6)):
+            ps = now - day * 86400 + k * 5800 + rnd.randint(0, 900)
+            q = rnd.choice([0, 5, 18, 35, 52, 64, 71, 78, 84, 90, 93])
+            history_pass('METEOR-M2 %d' % (3 + k % 2), ps, rnd.randint(16, 85), q >= 30, q,
+                         fail=None if q >= 30 else rnd.choice(['no_signal', 'no_lock', 'too_short']))
+        for k in range(rnd.randint(4, 9)):
+            ps = now - day * 86400 + 1700 + k * 4100 + rnd.randint(0, 600)
+            sat = rnd.choice(['ISS', 'MONITOR-4', 'UMKA-1', 'NO-44', 'SAKHACUBE'])
+            st = 4 if sat in ('NO-44',) or (sat == 'ISS' and rnd.random() < .7) else 3
+            hit = rnd.random() < (0.35 if sat == 'ISS' else 0.12)
+            history_pass(sat, ps, rnd.randint(15, 80), hit, None, st, rnd.randint(1, 9) if hit else 0)
+    # yesterday: a few amateur passes with nothing decoded, kept with their spectrogram
+    for k, sat in enumerate(('UMKA-1', 'SAKHACUBE', 'NO-44', 'MONITOR-3')):
+        history_pass(sat, now - 86400 - 30000 + k * 3000, 20 + 9 * k, False, None, 4 if sat == 'NO-44' else 3, 0)
 db.commit()
 
 # band scans (Admin > Band scan): two finished scans drawn from made-up rtl_power sweeps

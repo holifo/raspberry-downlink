@@ -35,7 +35,7 @@
           <svg viewBox="0 0 120 70" aria-hidden="true"><path d="M14 4 H106 Q116 35 106 66 H14 Q4 35 14 4 Z"/>
             <path class="g" d="M60 4 V66 M37 4 Q31 35 37 66 M83 4 Q89 35 83 66 M10 21 H110 M7 35 H113 M10 49 H110"/></svg>
           <b>Equal Earth</b>{% if proj == 'equal_earth' %} <span class="lg-tag">{{ lang['proj_used']|default('used here') }}</span>{% endif %}
-          <p>{{ lang['proj_eqearth_desc']|default('Every area keeps its true size, so countries have their real shape and can be compared fairly. The meridians curve gently towards the edges. The live map on the Passes page uses it too.') }}</p>
+          <p>{{ lang['proj_eqearth_desc']|default('Every area keeps its true size, so countries have their real shape and can be compared fairly. The meridians curve gently towards the edges. The live map on the Satellites tab uses it too.') }}</p>
         </div>
         <div class="proj-opt{% if proj != 'equal_earth' %} is-used{% endif %}">
           <svg viewBox="0 0 120 70" aria-hidden="true"><path d="M4 4 H116 V66 H4 Z"/>

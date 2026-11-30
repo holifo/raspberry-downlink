@@ -62,6 +62,8 @@
 .c-status { text-align: center; }
 .st-done { color: #2fb36d; }
 .st-done:hover { color: #23955a; }
+.st-fail { color: #d9534f; }
+.st-fail:hover { color: #b52b27; }
 .st-conflict { color: #e0892b; }
 .st-skip { color: var(--pl-faint); }
 .st-live.missed { color: #d9534f; opacity: 0.7; }

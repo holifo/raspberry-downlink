@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Is there a newer Raspberry-LRPT? (update_check; daily from cron and at the end of each install)
+# Is there a newer Raspberry-Downlink? (update_check; daily from cron and at the end of each install)
 #
 # Runs `git fetch` in the station's own clone (read-only: nothing is pulled or installed) and writes
 # $IMAGE_OUTPUT/update.json for the web panel's About page and footer:

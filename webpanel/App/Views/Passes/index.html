@@ -14,6 +14,8 @@
     'no_lock': lang['fail_no_lock']|default('Signal too weak to decode'),
     'too_short': lang['fail_too_short']|default('Decoded too briefly for a picture'),
     'no_images': lang['fail_no_images']|default('No images made'),
+    'sdr_busy': lang['fail_sdr_busy']|default('Not recorded: the Meteor recording still had the SDR'),
+    'no_sdr': lang['fail_no_sdr']|default('Not recorded: no RTL-SDR found'),
   } %}
   {# station bar: replaces the big page title #}
   <div class="station-bar">
@@ -221,14 +223,17 @@
         {% set own = iss_own_sdr and p.sat_name[:6] != 'METEOR' and p.sat_name not in on_meteor_sdr|default([]) %}
         {% set conflict = (own ? prev_end_iss : prev_end) >= p.pass_start %}
         {% set az = p.pass_start_azimuth %}
-        {% set why = (not p.id and p.fail_reason) ? fail_text[p.fail_reason]|default(p.fail_reason) : '' %}
+        {% set why = p.fail_reason ? fail_text[p.fail_reason]|default(p.fail_reason) : '' %}
         <div class="pass-row sat-{{ colour }}{% if p.is_active == false %} skipped{% endif %}{% if conflict %} conflict{% endif %}{% if why %} failed{% endif %}"{% if why %} data-fail="{{ why }}"{% endif %}
              data-sat="{{ p.sat_name }}" data-start="{{ p.pass_start }}" data-end="{{ p.pass_end }}"
              data-elev="{{ p.max_elev }}" data-dir="{{ p.direction }}"
              {% if p.id %}data-capture="/captures/listImages?pass_id={{ p.id }}"{% endif %}
              tabindex="0" role="button" title="{{ lang['show_on_map']|default('Show this pass on the map') }}">
           <span class="c-status">
-            {% if p.id %}
+            {% if p.id and why %}
+              {# a pass that gave no images keeps its spectrogram page (v1.57.0) #}
+              <a href="/captures/listImages?pass_id={{ p.id }}" class="st-fail" title="{{ why }}"><i class="fas fa-times"></i></a>
+            {% elseif p.id %}
               <a href="/captures/listImages?pass_id={{ p.id }}" class="st-done" title="{{ lang['completed_pass'] }}{% if p.quality is not null %} · {{ lang['quality']|default('Quality') }} {{ p.quality }} %{% endif %}"><i class="fas fa-check"></i></a>
             {% elseif conflict %}
               <i class="fas fa-exclamation-triangle st-conflict" title="{{ lang['conflicting_pass'] }}"></i>
@@ -241,7 +246,7 @@
           <span class="c-sat{% if short|length > 6 %} long{% endif %}" title="{{ p.sat_name }}"><span class="sat-dot"></span>{% if short != p.sat_name %}<span class="sat-prefix">METEOR-</span>{% endif %}{{ short }}</span>
           <span class="c-time">
             <span class="t-main">{{ p.pass_start|date('H:i') }}<span class="t-end">&ndash;{{ p.pass_end|date('H:i') }}</span></span>
-            <span class="t-dur">{{ mins }} {{ lang['unit_min']|default('min') }}{% if p.id and p.quality is not null %} · <span class="q-val q-{{ p.quality >= 70 ? 'good' : (p.quality >= 40 ? 'fair' : 'poor') }}" title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ p.quality }} %</span>{% endif %}</span>
+            <span class="t-dur">{{ mins }} {{ lang['unit_min']|default('min') }}{% if p.id and not why and p.quality is not null %} · <span class="q-val q-{{ p.quality >= 70 ? 'good' : (p.quality >= 40 ? 'fair' : 'poor') }}" title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ p.quality }} %</span>{% endif %}</span>
             {% if why %}<span class="t-fail"><i class="fas fa-times"></i> {{ why }}</span>{% endif %}
           </span>
           <span class="c-elev">

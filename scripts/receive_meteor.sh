@@ -250,7 +250,32 @@ fi
 
 log "$SATDUMP live meteor_m2-x_lrpt${mode} $audio_temporary_storage_directory --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency ${METEOR_FREQUENCY}e6 $sdr_id_option $SDR_DEVICE_ID $gain_args $bias_tee_option $SDR_EXTRA_OPTIONS $finish_processing --fill_missing --timeout $CAPTURE_TIME $spectro_opts" "INFO"
 satdump_started=$(date +%s)
-$SATDUMP live meteor_m2-x_lrpt${mode} "$audio_temporary_storage_directory" --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency "${METEOR_FREQUENCY}e6" $sdr_id_option $SDR_DEVICE_ID $gain_args $bias_tee_option $SDR_EXTRA_OPTIONS $finish_processing --fill_missing --timeout $CAPTURE_TIME $spectro_opts >> $LRPT_LOG 2>&1
+run_live() {     # TIMEOUT
+  $SATDUMP live meteor_m2-x_lrpt${mode} "$audio_temporary_storage_directory" --source $receiver --samplerate $samplerate $ppm_correction ${FREQ_OFFSET} --frequency "${METEOR_FREQUENCY}e6" $sdr_id_option $SDR_DEVICE_ID $gain_args $bias_tee_option $SDR_EXTRA_OPTIONS $finish_processing --fill_missing --timeout "$1" $spectro_opts >> $LRPT_LOG 2>&1
+}
+log_mark=$(stat -c %s "$LRPT_LOG" 2>/dev/null || echo 0)
+run_live "$CAPTURE_TIME"
+# SDRplay: the service can list the receiver to sdrplay_check's probe a moment before and still
+# hand satdump live none ("Could not find a handler for source type : sdrplay!", seen 29/11/2026
+# right after "SDRPlay API is ready!"). SatDump then quits in seconds; restart the service and try
+# again (twice at most) for the rest of the pass.
+tries=0
+while [ "$receiver" == "sdrplay" ] && [ "$tries" -lt 2 ] && [ $(( $(date +%s) - satdump_started )) -lt 60 ] &&
+      tail -c +$((log_mark + 1)) "$LRPT_LOG" 2>/dev/null | grep -q "Could not find a handler for source type : sdrplay"; do
+  tries=$((tries + 1))
+  log "SatDump found no SDRplay receiver: restarting SDRplay's service and trying again (${tries}/2)" "WARN"
+  sudo -n systemctl restart sdrplay 2>/dev/null || log "Could not restart the sdrplay service: no sudo rule for it yet (run ./install_and_upgrade.sh once)" "WARN"
+  sleep 8
+  sdrplay_check
+  left=$(( CAPTURE_TIME - ($(date +%s) - satdump_started) ))
+  [ "$left" -lt 60 ] && { log "Too little of the pass left to try again (${left} s)" "WARN"; break; }
+  if [ -n "$spectro_pid" ] && ! kill -0 "$spectro_pid" 2>/dev/null; then
+    python3 "${IMAGE_PROC_DIR}/spectrogram.py" record "${SPECTRO_PORT}" "${samplerate}" "${left}" "${SPECTRO_DATA}" "${METEOR_FREQUENCY}" >> $LRPT_LOG 2>&1 &
+    spectro_pid=$!
+  fi
+  log_mark=$(stat -c %s "$LRPT_LOG" 2>/dev/null || echo 0)
+  run_live "$left"
+done
 satdump_ran=$(( $(date +%s) - satdump_started ))
 rm -f "$LIVE_FILE"
 [ -n "$preview_pid" ] && { kill "$preview_pid" 2>/dev/null; wait "$preview_pid" 2>/dev/null; preview_pid=""; }
@@ -376,6 +401,45 @@ cd "$LRPT_HOME" && rm -rf "$WORK_DIR"
 
 #---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+# the pass's sky track and elevation graphs (sets polar_az_el / polar_direction); drawn for every
+# pass, also one that gave no images, whose page then has the spectrogram and these
+polar_graphs() {
+  if [[ "${PRODUCE_POLAR_AZ_EL}" == "true" ]]; then
+    log "Producing polar graph of azimuth and elevation for pass" "INFO"
+    polar_az_el=1
+    epoch_end=$((EPOCH_START + CAPTURE_TIME))
+    python3 ${IMAGE_PROC_DIR}/polar_plot.py "${SAT_NAME}" \
+                                            "${TLE_FILE}" \
+                                            $EPOCH_START \
+                                            $epoch_end \
+                                            $LAT \
+                                            $LON \
+                                            $SAT_MIN_ELEV \
+                                            $PASS_DIRECTION \
+                                            "${IMAGE_FILE_BASE}-polar-azel.jpg" \
+                                            "azel"
+    ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-polar-azel.jpg" "${IMAGE_THUMB_BASE}-polar-azel.jpg"
+  fi
+
+  polar_direction=0
+  if [[ "${PRODUCE_POLAR_DIRECTION}" == "true" ]]; then
+    log "Producing polar graph of direction for pass" "INFO"
+    polar_direction=1
+    epoch_end=$((EPOCH_START + CAPTURE_TIME))
+    python3 ${IMAGE_PROC_DIR}/polar_plot.py "${SAT_NAME}" \
+                                            "${TLE_FILE}" \
+                                            $EPOCH_START \
+                                            $epoch_end \
+                                            $LAT \
+                                            $LON \
+                                            $SAT_MIN_ELEV \
+                                            $PASS_DIRECTION \
+                                            "${IMAGE_FILE_BASE}-polar-direction.png" \
+                                            "direction"
+    ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-polar-direction.png" "${IMAGE_THUMB_BASE}-polar-direction.png"
+  fi
+}
+
 if [ -n "$(find /srv/images -maxdepth 1 -type f -name "$(basename "$IMAGE_FILE_BASE")*.jpg" -print -quit)" ]; then
 
   meteor_suffixes=(
@@ -438,48 +502,16 @@ if [ -n "$(find /srv/images -maxdepth 1 -type f -name "$(basename "$IMAGE_FILE_B
 
   log "Some images were produced, adding them to the database" "INFO"
   [ -f "${IMAGE_FILE_BASE}-spectrogram.png" ] && spectrogram=1
-  if [[ "${PRODUCE_POLAR_AZ_EL}" == "true" ]]; then
-    log "Producing polar graph of azimuth and elevation for pass" "INFO"
-    polar_az_el=1
-    epoch_end=$((EPOCH_START + CAPTURE_TIME))
-    python3 ${IMAGE_PROC_DIR}/polar_plot.py "${SAT_NAME}" \
-                                            "${TLE_FILE}" \
-                                            $EPOCH_START \
-                                            $epoch_end \
-                                            $LAT \
-                                            $LON \
-                                            $SAT_MIN_ELEV \
-                                            $PASS_DIRECTION \
-                                            "${IMAGE_FILE_BASE}-polar-azel.jpg" \
-                                            "azel"
-    ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-polar-azel.jpg" "${IMAGE_THUMB_BASE}-polar-azel.jpg"
-  fi
-
-  polar_direction=0
-  if [[ "${PRODUCE_POLAR_DIRECTION}" == "true" ]]; then
-    log "Producing polar graph of direction for pass" "INFO"
-    polar_direction=1
-    epoch_end=$((EPOCH_START + CAPTURE_TIME))
-    python3 ${IMAGE_PROC_DIR}/polar_plot.py "${SAT_NAME}" \
-                                            "${TLE_FILE}" \
-                                            $EPOCH_START \
-                                            $epoch_end \
-                                            $LAT \
-                                            $LON \
-                                            $SAT_MIN_ELEV \
-                                            $PASS_DIRECTION \
-                                            "${IMAGE_FILE_BASE}-polar-direction.png" \
-                                            "direction"
-    ${IMAGE_PROC_DIR}/thumbnail.sh 300 "${IMAGE_FILE_BASE}-polar-direction.png" "${IMAGE_THUMB_BASE}-polar-direction.png"
-  fi
+  polar_graphs
 
   # check if we got an image, and post-process if so
 
   log "I got a successful jpg images" "INFO"
 
   # insert or replace in case there was already an insert due to the spectrogram creation
-  $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
-                                      VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $LRPT_LOG 2>&1
+  img_count=$(find "${IMAGE_OUTPUT}" -maxdepth 1 -type f -name "${FILENAME_BASE}-*.jpg" ! -name "*-polar-*" ! -name "*-spectrogram*" | wc -l)
+  $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
+                                      VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, $img_count, 1, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $LRPT_LOG 2>&1
 
   pass_id=$($SQLITE3 $DB_FILE "SELECT id FROM decoded_passes ORDER BY id DESC LIMIT 1;")
   $SQLITE3 $DB_FILE "UPDATE predict_passes \
@@ -515,6 +547,15 @@ else
   $SQLITE3 $DB_FILE "UPDATE predict_passes SET fail_reason = '$reason', \
                        fail_detail = '${q_snr_peak}|${q_locked}|${satdump_ran}' \
                      WHERE pass_start = $EPOCH_START;" >> $LRPT_LOG 2>&1
+  # every pass keeps its page when it has a spectrogram (v1.57.0): the Captures page lists it as
+  # "no images" with the reason, and its page shows the spectrogram and the sky track
+  if [ -f "${IMAGE_FILE_BASE}-spectrogram.png" ]; then
+    polar_graphs
+    "${IMAGE_PROC_DIR}/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> $LRPT_LOG 2>&1
+    $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
+                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, 0, 0, 1, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $LRPT_LOG 2>&1
+    log "Pass kept on the site with its spectrogram (no images)" "INFO"
+  fi
 fi
 
 rm -f "${SPECTRO_DATA}" "${SPECTRO_STATS}"

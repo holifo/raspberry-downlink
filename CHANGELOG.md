@@ -1,6 +1,80 @@
 # Changelog
 
-## Raspberry-LRPT v1.55.0 (29/11/2026)
+## Raspberry-Downlink v1.57.4 (2026-11-30)
+
+### Changed
+
+- **The repository is now github.com/holifo/raspberry-downlink** (it was raspberry-lrpt; GitHub
+  redirects the old address, and issues and history moved with it). The install points an
+  existing station's clone at the new address by itself; the folder stays `~/raspberry-lrpt`.
+
+## Raspberry-Downlink v1.57.3 (2026-11-30)
+
+### Fixed
+
+- An amateur satellite's capture page and spectrogram named the ISS ("ISS channel", "the ISS's
+  receiver"); they now name the pass's satellite.
+
+## Raspberry-Downlink v1.57.2 (2026-11-30)
+
+### Fixed
+
+- **SDRplay:** when SatDump stops at once with "Could not find a handler for source type :
+  sdrplay!" (right after "SDRPlay API is ready!"), the capture now restarts SDRplay's service and
+  starts SatDump again for the rest of the pass (twice at most). The log says "trying again (1/2)".
+
+## Raspberry-Downlink v1.57.1 (2026-11-30)
+
+### Fixed
+
+- **2 m amateur satellite passes right after a Meteor pass were skipped** with
+  `sdr_2m: meteor`: they waited for the whole Meteor processing (many minutes) instead of only the
+  recording. They now start as soon as the receiver is free. The ISS voice recorder too.
+- A pass that could not be recorded now says why on the Passes page ("the Meteor recording still
+  had the SDR" or "no RTL-SDR found").
+
+## Raspberry-Downlink v1.57.0 (2026-11-29)
+
+### Added
+
+- **Captures in two tabs:** **Weather** (the Meteors) and **Amateur** (the ISS and the other
+  amateur satellites), each with its own pages and filters.
+- **A 30-day overview** on each tab: totals (passes, with images, average and best signal
+  quality; or SSTV pictures, APRS stations and passes with voice) and a chart with one mark per
+  pass, placed in time and coloured by satellite. Passes that gave nothing are marked under the
+  axis. Tap a mark to open its pass.
+- **A spectrogram for every pass:** a Meteor pass that gives no images, and an amateur satellite
+  pass with nothing decoded, now keep their page with the spectrogram and the sky track. On the
+  Captures page they sit folded under their day with the reason, so the results stay in front. A
+  new "No images" / "Nothing decoded" filter shows only them. On the Passes page the ✗ of such a
+  pass links to its page.
+- Amateur cards show how many pictures or stations they have, and a microphone when voice was heard.
+
+## Raspberry-Downlink v1.56.0 (2026-11-29)
+
+### Changed
+
+- **New name: Raspberry-Downlink** (it was Raspberry-LRPT), because the station now records the
+  ISS and other amateur satellites besides the Meteors. A new logo (the Meteor satellite with the
+  ISS on its orbit and its downlink), and the new name in the page titles, the footer, the About
+  page, the README, the docs and the install's messages. Folders, settings files and commands stay
+  the same, so an update needs nothing extra. Browsers ask for the admin login once more (its
+  realm has the new name).
+- The Satellites tab is now "Live satellite tracking", as it shows every satellite the station
+  records.
+
+### Removed
+
+- The old rtl_power scanning scripts in `scripts/testing/` (Admin > Band scan replaces them), an
+  unused template tool, an unused tooltip script and picture, and unused translations.
+
+### Docs
+
+- New: [two RTL-SDRs](docs/two_rtlsdrs.md) (replaces the old, partly wrong device-ID page) and a
+  current [hardware](docs/hardware.md) page. Every doc is now linked from the README.
+- The reception test (`scripts/testing/test_reception.sh`) uses `test_sdr_device_id`.
+
+## Raspberry-LRPT v1.55.0 (2026-11-29)
 
 ### Added
 
@@ -20,7 +94,7 @@
 - Two passes recorded at once: the live panel shows the one that started first; the ISS always
   takes it. Each pass keeps its own spectra file.
 
-## Raspberry-LRPT v1.54.1 (29/11/2026)
+## Raspberry-LRPT v1.54.1 (2026-11-29)
 
 ### Fixed
 

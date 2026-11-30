@@ -64,8 +64,8 @@ if [ "$(dpkg-query -W -f='${Version}' librtlsdr-dev 2>/dev/null)" != "$rtl_versi
   git fetch -q --depth 1 origin "$rtl_commit"
   git -c advice.detachedHead=false checkout -q FETCH_HEAD
   { printf 'rtl-sdr (%s) unstable; urgency=medium\n\n' "$rtl_version"
-    printf '  * RTL-SDR Blog driver %s, packaged by Raspberry-LRPT.\n\n' "${rtl_commit:0:7}"
-    printf ' -- Raspberry-LRPT <raspberry-lrpt@localhost>  %s\n\n' "$(date -R)"
+    printf '  * RTL-SDR Blog driver %s, packaged by Raspberry-Downlink.\n\n' "${rtl_commit:0:7}"
+    printf ' -- Raspberry-Downlink <raspberry-lrpt@localhost>  %s\n\n' "$(date -R)"
     cat debian/changelog; } > debian/changelog.new && mv debian/changelog.new debian/changelog
   dpkg-buildpackage -b --no-sign -uc -us > "$WORK/rtl/build.log" 2>&1 || die "RTL-SDR Blog build failed: $WORK/rtl/build.log"
   sudo apt-get install -y -q --allow-downgrades "$WORK"/rtl/librtlsdr0_*.deb "$WORK"/rtl/librtlsdr-dev_*.deb "$WORK"/rtl/rtl-sdr_*.deb

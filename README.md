@@ -1,17 +1,18 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/raspberry-lrpt-dark.svg">
-    <img src="assets/raspberry-lrpt-light.svg" alt="Raspberry-LRPT v1" width="520">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/raspberry-downlink-dark.svg">
+    <img src="assets/raspberry-downlink-light.svg" alt="Raspberry-Downlink" width="560">
   </picture>
 </p>
 
-# Raspberry-LRPT v1
+# Raspberry-Downlink
 
 A Raspberry Pi ground station for the **METEOR-M2 3** and **METEOR-M2 4** weather satellites (LRPT,
 137.9 MHz), decoding with **SatDump 1.2.3**. Built on
 [raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2) and reworked for METEOR LRPT.
-**Extra:** between Meteor passes it also catches the slow-scan TV pictures the **ISS** sends during
-ARISS events, and between events the APRS stations it relays, live on a map. Made by holifo (SV5QNF).
+**Extras:** between Meteor passes it also catches the **ISS** (its slow-scan TV pictures during
+ARISS events, its APRS digipeater live on a map, its voice) and other **amateur satellites'** SSTV
+pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
 
 > **Use at your own risk.** This code has not had a security review. It is a hobby project, much of it
 > written with the help of AI and tested on one working station. Don't expose the web panel to the
@@ -34,16 +35,18 @@ ARISS events, and between events the APRS stations it relays, live on a map. Mad
   - **Passes:** next-pass countdown, passes grouped by day, and a live decode panel while a pass
     is recorded (spectrum and waterfall, SNR, Viterbi and frame-sync locks, BER, and a live picture
     of what has been decoded so far).
-  - **Satellites** (`/satellite`): live ground-track map (full screen, zoom), the selected
-    satellite's details (position, look angles, next pass, orbit) and the coming passes; tap a
-    pass to see its track.
+  - **Satellites** (`/satellite`): live ground-track map of every satellite the station records
+    (full screen, zoom), the selected satellite's details (position, look angles, next pass, orbit,
+    downlink) and the coming passes; tap a pass to see its track.
   - **About** (`/about`), in tabs: **Station** (the software version and whether an update is out,
     checked daily with `git fetch`; the footer says so too, it never updates itself), **Meteor-M**
     (the satellites working now, every launch and the planned ones, the LRPT signal and the
     instruments), **ISS** as an extra (its orbit, its amateur radio frequencies and the year's ARISS
     SSTV events) and **Sources**. Add a photo of your station to it with
     `./scripts/station_photo.sh photo.jpg "caption"`.
-  - **Captures:** image grid per pass with a zoomable viewer.
+  - **Captures:** Weather and Amateur tabs, each with a 30-day overview (totals, one mark per
+    pass) and the passes by day; every pass keeps its spectrogram, also the ones that gave
+    nothing. Image grid per pass with a zoomable viewer.
   - **Daily map** (`/daily`): every pass of a day projected onto one map of the region, one for the
     daytime passes and one for the night (SatDump's projection tool), plus a time-lapse of the
     day's passes over Greece. Days fold open and shut.
@@ -95,13 +98,15 @@ More in [the screenshots](docs/webpanel_screenshots.md).
 - Raspberry Pi 4 or 5 (or a 64-bit Debian PC) with **Raspberry Pi OS Bookworm or Trixie, 64-bit**.
   Both have a ready SatDump package ([Trixie](docs/trixie.md)).
 - A receiver: an RTL-SDR, Airspy (Mini, R2 or HF+ Discovery), HackRF One, SDRplay RSP or MSi2500
-  (MiriSDR) receiver ([receivers](docs/receivers.md)), and a 137 MHz antenna such as a QFH.
+  (MiriSDR) receiver ([receivers](docs/receivers.md)), and a 137 MHz antenna such as a QFH. The
+  extras need an RTL-SDR, best a second one ([two RTL-SDRs](docs/two_rtlsdrs.md)). More in
+  [hardware](docs/hardware.md).
 
 ## Install
 
 ```bash
 sudo apt install git -y
-cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
 cd raspberry-lrpt
 ./install_and_upgrade.sh
 ```
@@ -126,7 +131,7 @@ or adds is listed in [what the install changes](docs/install_changes.md).
 A raspberry-noaa-v2 station keeps its settings and Meteor captures:
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
 ~/raspberry-lrpt/scripts/tools/upgrade_from_noaa_v2.sh
 ```
 
@@ -170,16 +175,18 @@ processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that c
 ## More
 
 - **[User guide](docs/USER_GUIDE.md)**: how the station works, every page, commands, settings and
-  troubleshooting
-- [Screenshots of every view](docs/webpanel_screenshots.md)
-- [What the install changes on your Pi](docs/install_changes.md)
-- [Changelog](CHANGELOG.md)
-- [Annotation](docs/annotation.md), [pruning](docs/pruning.md), [database backups](docs/db_backups.md),
-  [TLS for the web panel](docs/tls_webserver.md), [posting to Discord](docs/discord.md),
-  [receivers](docs/receivers.md), [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md),
-  [Trixie](docs/trixie.md), [the image label](docs/annotation.md), [ISS SSTV](docs/iss_sstv.md),
-  [other amateur satellites](docs/ham_sats.md),
-  [troubleshooting](docs/troubleshooting.md)
+  troubleshooting ([troubleshooting](docs/troubleshooting.md))
+- [Screenshots of every view](docs/webpanel_screenshots.md) · [Changelog](CHANGELOG.md)
+- **Station:** [hardware](docs/hardware.md), [receivers](docs/receivers.md),
+  [two RTL-SDRs](docs/two_rtlsdrs.md), [Trixie](docs/trixie.md),
+  [what the install changes on your Pi](docs/install_changes.md),
+  [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md)
+- **Satellites:** [METEOR-M2 LRPT](docs/meteor.md), [ISS](docs/iss_sstv.md),
+  [other amateur satellites](docs/ham_sats.md)
+- **Web panel and images:** [Admin settings](docs/admin_settings.md), [band scan](docs/band_scan.md),
+  [the image label](docs/annotation.md), [TLS for the web panel](docs/tls_webserver.md),
+  [posting to Discord](docs/discord.md)
+- **Upkeep:** [pruning](docs/pruning.md), [database backups](docs/db_backups.md)
 
 ## Licence
 
@@ -187,13 +194,13 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 
 ## Credits
 
-* **holifo (SV5QNF)**: Raspberry-LRPT v1, the LRPT-only rework of raspberry-noaa-v2. Much of the code,
+* **holifo (SV5QNF)**: Raspberry-Downlink (Raspberry-LRPT until v1.55), the rework of raspberry-noaa-v2 for METEOR LRPT and its extras. Much of the code,
   documentation and translations was written with the help of AI ([Claude](https://www.anthropic.com/claude)
   by Anthropic), to holifo's instructions and tested on a working station.
 
 ### The projects it grew from
 
-* **[jekhokie](https://github.com/jekhokie/raspberry-noaa-v2)**: raspberry-noaa-v2, the project Raspberry-LRPT is built on.
+* **[jekhokie](https://github.com/jekhokie/raspberry-noaa-v2)**: raspberry-noaa-v2, the project Raspberry-Downlink is built on.
 * **[MihajloPi](https://github.com/MihajloPi/raspberry-noaa-v2)**: the raspberry-noaa-v2 fork it started from. Brought in SatDump
   for live Meteor decoding and support for Airspy, HackRF and SDRplay receivers.
 * **[Richard AI4Y](https://www.qrz.com/db/AI4Y)**: Debian 12 (Bookworm) and 64-bit Raspberry Pi OS support, the verification
@@ -202,12 +209,6 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 * **[Nico Rey](https://github.com/reynico/raspberry-noaa)** and **[haslettj](https://www.instructables.com/id/Raspberry-Pi-NOAA-Weather-Satellite-Receiver/)**:
   raspberry-noaa and the original Raspberry Pi weather-satellite receiver guide that started it all.
 * **[Silvio I6CBI](https://www.qrz.com/db/I6CBI)**: testing of the SDRplay and MiriSDR receivers.
-
-### Reception testing scripts (`scripts/testing/`)
-
-* **[Kyle Keen](http://kmkeen.com/rtl-power/)**: rtl_power and the heat map behind the spectrum scans.
-* **[Pascal P.](https://github.com/Cirromulus)**: the frequency/spectrum scan scripts.
-* **[Socowi](https://stackoverflow.com/a/50434292)**: the time parser in `t2sec.sh`.
 
 ### Software it uses
 

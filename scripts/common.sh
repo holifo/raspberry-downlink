@@ -48,6 +48,17 @@ IMAGE_PROC_DIR="${SCRIPTS_DIR}/image_processors"
 # a capture script that is running (its process, not an editor or a shell that mentions it)
 METEOR_RUNNING='^(/usr)?/bin/bash [^ ]*/receive_meteor\.sh '
 ISS_RUNNING='^(/usr)?/bin/bash [^ ]*/receive_iss\.sh '
+# meteor_sdr_busy: true while a Meteor recording holds its RTL-SDR, i.e. `satdump live` runs and
+# its recording time (live.json's "end") is not over. receive_meteor.sh itself keeps going for many
+# minutes after that (products, rain and capitals maps, labels), with the dongle already free: a 2 m
+# pass (sdr_2m) that waited for the whole script was skipped after every Meteor pass (v1.57.1).
+meteor_sdr_busy() {
+  pgrep -f '(^|/)satdump live ' >/dev/null || return 1
+  local end
+  end=$(sed -n 's/.*"end": *\([0-9]*\).*/\1/p' "${IMAGE_OUTPUT}/live.json" 2>/dev/null)
+  [ -z "$end" ] && return 0
+  [ $(( end + 15 )) -gt "$(date +%s)" ]
+}
 
 # frequency ranges for objects
 METEOR_M2_3_FREQ="137.9000"

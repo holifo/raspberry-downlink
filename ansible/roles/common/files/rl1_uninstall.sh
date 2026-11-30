@@ -36,7 +36,7 @@ ask_remove() {
   [[ "$a" =~ ^[Yy] ]]
 }
 
-echo "Raspberry-LRPT uninstall: the station's programs, folders, settings and cron jobs go."
+echo "Raspberry-Downlink uninstall: the station's programs, folders, settings and cron jobs go."
 echo "Two kinds of software may also be used by other programs on this Pi:"
 echo ""
 REMOVE_WEB=false
@@ -167,7 +167,7 @@ web_site() {
   loggit "INFO" "------------------------------"
   for site in default default-tls; do
     f="${SITES}/${site}"
-    if [ -f "$f" ] && grep -qE 'Raspberry-LRPT web panel|/var/www/wx-new' "$f"; then
+    if [ -f "$f" ] && grep -qE 'Raspberry-(LRPT|Downlink) web panel|/var/www/wx-new' "$f"; then
       sudo rm -f "$f" "${ENABLED}/${site}"
       loggit "PASS" "web panel site ${site} removed"
     fi

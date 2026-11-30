@@ -1,5 +1,5 @@
 ---
-- name: install raspberry-lrpt web panel
+- name: install Raspberry-Downlink web panel
   hosts: webserver
   connection: local
   gather_facts: no

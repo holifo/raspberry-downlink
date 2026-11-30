@@ -3,8 +3,8 @@
 namespace Lib;
 
 # The station software's release notes for the About page: CHANGELOG.md, copied next to the web
-# panel by the install (like VERSION). Only the Raspberry-LRPT releases are read (the history
-# from before the rename is left out). The file is the project's own Markdown; this turns the
+# panel by the install (like VERSION). Only this project's releases are read ("## Raspberry-Downlink
+# vX", or "## Raspberry-LRPT vX" up to v1.55.0); the history from before the first rename is left out. The file is the project's own Markdown; this turns the
 # little of it that the changelog uses (### headings, "- " lists two deep, ``` code, `code`,
 # **bold**, [links](…)) into HTML, escaping everything first.
 class Changelog {
@@ -17,7 +17,7 @@ class Changelog {
     $cur = null;
     foreach (preg_split('/\r?\n/', (string) file_get_contents($f)) as $line) {
       if (preg_match('/^# /', $line) && $cur !== null) { break; }          # "# Before the rename"
-      if (preg_match('/^## Raspberry-LRPT v([0-9][0-9.]*)\s*(?:\(([0-9-]+)\))?/', $line, $m)) {
+      if (preg_match('/^## Raspberry-(?:Downlink|LRPT) v([0-9][0-9.]*)\s*(?:\(([0-9-]+)\))?/', $line, $m)) {
         if ($cur !== null) { $out[] = $cur; }
         if (count($out) >= self::MAX) { $cur = null; break; }
         $cur = array('version' => $m[1], 'date' => $m[2] ?? '', 'lines' => array());

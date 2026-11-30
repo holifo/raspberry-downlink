@@ -87,7 +87,6 @@ html[data-theme="dark"] .custom-select {
   color: #dbe4ee;
 }
 html[data-theme="dark"] .form-control:focus { background-color: #0f1724; color: #fff; }
-html[data-theme="dark"] .tooltip-inner { background-color: #2a3a50; }
 
 /* site.css links that should keep the text colour, not the link blue */
 html[data-theme="dark"] a.cap-card, html[data-theme="dark"] a.cap-card:hover,
@@ -107,7 +106,7 @@ html[data-theme="dark"] .lang-menu .dropdown-item.active { background: #2f80ed; 
 #theme-toggle { line-height: 1; padding: 0.3rem 0.5rem; }
 
 /* footer logo: its lettering follows the text colour */
-html[data-theme="dark"] footer .lrpt-logo { color: #dbe4ee; }
+html[data-theme="dark"] footer .rd-logo { color: #dbe4ee; }
 html[data-theme="dark"] footer .footer-credit, html[data-theme="dark"] footer .footer-credit a { color: #5f7187; }
 
 /* small phones: the navbar has no room for the timezone next to the toggle */

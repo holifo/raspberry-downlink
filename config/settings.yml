@@ -38,10 +38,11 @@ receiver_type: 'rtlsdr'
 sdr_extra_options: ''
 sdrplay_licence_accepted: false
 
-# test settings when running test scripts
-#   test_gain - gain to use for scanner test scripts
-#   test_sdr_device_id - device ID of the SDR device to be used for scanner test scripts
-#   test_enable_bias_tee - whether to enable bias tee when running scanner test scripts
+# settings for the reception test (scripts/testing/test_reception.sh, which streams an FM station
+# to your computer; see docs/troubleshooting.md)
+#   test_gain - gain
+#   test_sdr_device_id - which RTL-SDR (its index, 0 = the first)
+#   test_enable_bias_tee - power an LNA through the antenna cable
 #   test_freq_offset - receiver frequency offset (PPM)
 test_gain: 29.7
 test_sdr_device_id: 0
@@ -217,7 +218,7 @@ antenna_information: 'QFH'
 produce_spectrogram: true
 live_preview: true
 
-# look for a newer Raspberry-LRPT on GitHub once a day and after each install (scripts/update_check.sh:
+# look for a newer Raspberry-Downlink on GitHub once a day and after each install (scripts/update_check.sh:
 # git fetch only, it never updates by itself); the About page shows the result and the footer says
 # when an update is available
 update_check: true

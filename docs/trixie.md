@@ -1,6 +1,6 @@
 # Raspberry Pi OS Trixie
 
-Raspberry-LRPT runs on Raspberry Pi OS **Bookworm** and **Trixie** (Debian 12 and 13), 64-bit. The
+Raspberry-Downlink runs on Raspberry Pi OS **Bookworm** and **Trixie** (Debian 12 and 13), 64-bit. The
 install picks the right package names for each:
 
 | | Bookworm | Trixie |
@@ -22,7 +22,7 @@ are in `software/`, so a Trixie station installs straight away. To build one you
 SatDump commit, or a new release), run:
 
 ```bash
-cd ~ && git clone https://github.com/holifo/raspberry-lrpt raspberry-lrpt
+cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-lrpt
 ~/raspberry-lrpt/scripts/tools/build_satdump_deb.sh
 cd ~/raspberry-lrpt && ./install_and_upgrade.sh
 ```

@@ -11,49 +11,95 @@ class Capture extends \Lib\Model {
   public $gain;
   public $info = [];
 
-  # get a list of captures for the given page and total number
-  # of configured images per page
-  public function getList($page, $img_per_page) {
+  # the two kinds of capture (v1.57.0): weather (the Meteors, sat_type 0) and amateur (the ISS and
+  # the other amateur satellites, sat_type 3 SSTV and 4 APRS); the Captures page has a tab for each
+  const CATEGORIES = array('weather' => 'decoded_passes.sat_type < 3',
+                           'amateur' => 'decoded_passes.sat_type >= 3');
+
+  public static function categoryWhere($cat) {
+    return self::CATEGORIES[$cat] ?? self::CATEGORIES['weather'];
+  }
+
+  # get a list of captures of one category for the given page and number per page
+  public function getList($page, $img_per_page, $cat = 'weather') {
+    $where = self::categoryWhere($cat);
     $query = $this->db_conn->prepare("SELECT decoded_passes.id,
                                              predict_passes.pass_start,
                                              file_path,
                                              daylight_pass,
                                              sat_type,
                                              img_count,
+                                             IFNULL(decoded, 1) AS decoded,
                                              gain,
                                              quality,
+                                             snr_peak,
                                              predict_passes.sat_name,
                                              predict_passes.max_elev,
                                              predict_passes.pass_start_azimuth,
                                              predict_passes.direction,
-                                             predict_passes.azimuth_at_max
+                                             predict_passes.azimuth_at_max,
+                                             predict_passes.fail_reason
                                              FROM decoded_passes
                                              INNER JOIN predict_passes
                                                ON predict_passes.pass_start = decoded_passes.pass_start
+                                             WHERE $where
                                              ORDER BY decoded_passes.pass_start DESC LIMIT ? OFFSET ?;");
     $query->bindValue(1, $img_per_page);
     $query->bindValue(2, $img_per_page * ($page-1));
     $result = $query->execute();
 
     $captures = [];
-    $i = 0;
-    while ($row = $result->fetchArray()) {
-      # ISS voice (iss_voice.sh): the card says so
+    while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+      # ISS voice (iss_voice.sh) and the cross-band repeater: the card says so
       $row['voice'] = is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-voice.json')
                       || is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-repeater.json');
-      $captures[$i] = $row;
-      $i++;
+      $captures[] = $row;
     }
 
     $this->list = $captures;
   }
 
-  # get total number of pages to display images given the
-  # passed number of images per page
-  public function totalPages($images_per_page) {
-    $decoded_passes = $this->db_conn->querySingle("SELECT count() FROM decoded_passes;");
-    return ceil($decoded_passes/$images_per_page);
+  # number of pages of one category
+  public function totalPages($images_per_page, $cat = 'weather') {
+    $n = $this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";");
+    return max(1, ceil($n / $images_per_page));
   }
+
+  # captures per category, for the tabs
+  public function counts() {
+    $out = array();
+    foreach (array_keys(self::CATEGORIES) as $cat) {
+      $out[$cat] = (int) $this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";");
+    }
+    return $out;
+  }
+
+  # every capture of one category since $days days ago, oldest first, for the page's overview
+  # (KPIs and the pass chart): pass_start, sat_name, sat_type, img_count, decoded, quality,
+  # max_elev, daylight_pass
+  public $history = [];
+  public function getHistory($cat = 'weather', $days = 30) {
+    $since = time() - $days * 86400;
+    $result = $this->db_conn->query("SELECT decoded_passes.id, decoded_passes.pass_start, decoded_passes.sat_type,
+                                            IFNULL(decoded_passes.img_count, 0) AS img_count,
+                                            IFNULL(decoded_passes.decoded, 1) AS decoded,
+                                            decoded_passes.quality, decoded_passes.daylight_pass,
+                                            decoded_passes.file_path,
+                                            predict_passes.sat_name, predict_passes.max_elev
+                                     FROM decoded_passes
+                                     LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
+                                     WHERE " . self::categoryWhere($cat) . " AND decoded_passes.pass_start > $since
+                                     ORDER BY decoded_passes.pass_start ASC;");
+    $out = [];
+    while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
+      $row['voice'] = $row['sat_type'] >= 3 && (is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-voice.json')
+                      || is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-repeater.json'));
+      $out[] = $row;
+    }
+    $this->history = $out;
+    $this->since = $since;
+  }
+  public $since = 0;
 
   # get the enhancements for the particular capture
   public function getEnhancements($id) {
@@ -182,6 +228,8 @@ class Capture extends \Lib\Model {
                                              decoded_passes.snr_peak,
                                              decoded_passes.snr_avg,
                                              decoded_passes.locked_s,
+                                             IFNULL(decoded_passes.decoded, 1) AS decoded,
+                                             predict_passes.fail_reason,
                                              predict_passes.sat_name,
                                              predict_passes.pass_end,
                                              predict_passes.max_elev,
@@ -193,24 +241,6 @@ class Capture extends \Lib\Model {
     $query->bindValue(1, $id);
     $result = $query->execute();
     $this->info = $result->fetchArray() ?: [];
-  }
-
-  # signal quality of the Meteor passes since $days days ago, oldest first, for the chart on the
-  # Captures page: [[pass_start, quality, sat_name], …] (passes from before v1.40.0 have none)
-  public $quality_history = [];
-  public function getQualityHistory($days = 30) {
-    $since = time() - $days * 86400;
-    $result = $this->db_conn->query("SELECT decoded_passes.pass_start, quality, predict_passes.sat_name,
-                                            predict_passes.max_elev
-                                     FROM decoded_passes
-                                     LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
-                                     WHERE quality IS NOT NULL AND sat_type < 3 AND decoded_passes.pass_start > $since
-                                     ORDER BY decoded_passes.pass_start ASC;");
-    $out = [];
-    while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
-      $out[] = $row;
-    }
-    $this->quality_history = $out;
   }
 
   # the decoded frames (.cadu) kept for this capture, if any: name, size in MB

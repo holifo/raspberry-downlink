@@ -145,7 +145,7 @@ FORM = [
   ('housekeeping', [
     ('delete_older_than_n', '', 'Delete captures older than', 'Days (0 = keep).'),
     ('delete_oldest_n', '', 'Delete the oldest N captures', 'On each clean-up run (0 = none).'),
-    ('update_check', '', 'Update check', 'Look for a newer Raspberry-LRPT on GitHub once a day (it never updates by itself).'),
+    ('update_check', '', 'Update check', 'Look for a newer Raspberry-Downlink on GitHub once a day (it never updates by itself).'),
     ('log_level', '', 'Log level', 'How much the scripts write to the Live log.'),
     ('storage', 'i', 'The Pi runs from', 'sd: decode on a RAM disk to spare the card; ssd: no RAM disk.'),
     ('disable_wifi_power_mgmt', 'i', 'Wi-Fi power saving off', 'Keep wlan0 awake (needs a reboot after the install).'),

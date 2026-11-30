@@ -48,7 +48,7 @@ while [ -f "$LIVE_FILE" ]; do
   avail=$(awk '/MemAvailable/ { print int($2 / 1024) }' /proc/meminfo)
   if [ "$size" -ge 262144 ] && [ "$size" -gt "$last_size" ] && [ "${avail:-0}" -ge 400 ]; then
     last_size=$size
-    rm -rf "$TMP_DIR"/*
+    rm -rf "${TMP_DIR:?}"/*
     head -c $(( size / 1024 * 1024 )) "$CADU" > "$TMP_DIR/part.cadu"      # whole 1024-byte frames
     nice -n 19 ionice -c 3 $SATDUMP meteor_m2-x_lrpt cadu "$TMP_DIR/part.cadu" "$TMP_DIR/out" \
       > "$TMP_DIR/satdump.log" 2>&1 &

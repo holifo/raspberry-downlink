@@ -57,6 +57,11 @@ if [ "$SAT_NAME" != "ISS" ]; then
     exit 0
   fi
 fi
+# pass_skipped REASON: a pass that could not be recorded keeps its row with the reason, which the
+# Passes page shows on its ✗ (fail_text in Passes/index.html)
+pass_skipped() {
+  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET fail_reason = '$1', is_active = 0 WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$LRPT_LOG" 2>&1
+}
 # forget_pass: a pass with nothing to show leaves nothing behind (its row and any files)
 forget_pass() {
   $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$LRPT_LOG" 2>&1
@@ -81,15 +86,17 @@ REC_FREQ=$SSTV_FREQ
 read -r SDR_INDEX SDR_MODE <<< "$(iss_sdr_for "$REC_FREQ")"
 if [ "$SDR_MODE" == "none" ]; then
   log "${LABEL} pass skipped: no RTL-SDR found (it records with rtl_fm)" "WARN"
+  pass_skipped no_sdr
   exit 0
 fi
 log "${LABEL} records on RTL-SDR #${SDR_INDEX} ($([ "$SDR_MODE" == dedicated ] && echo "its own, alongside the Meteors" || echo "shared with the Meteors, which come first"))" "INFO"
 
 if [ "$SDR_MODE" == "shared" ]; then
   # a Meteor pass that is still being decoded keeps the SDR busy: wait up to a minute, then give up
-  for _ in $(seq 12); do pgrep -f "$METEOR_RUNNING" >/dev/null || break; sleep 5; done
-  if pgrep -f "$METEOR_RUNNING" >/dev/null; then
+  for _ in $(seq 12); do meteor_sdr_busy || break; sleep 5; done
+  if meteor_sdr_busy; then
     log "${LABEL} pass skipped: a Meteor capture is still using the SDR" "WARN"
+    pass_skipped sdr_busy
     exit 0
   fi
 
@@ -307,7 +314,7 @@ if [ "$mode" == "aprs" ]; then
   if [ "${stations:-0}" -eq 0 ] 2>/dev/null || [ -z "$stations" ]; then
     stations=0
     log "No APRS packets heard in this ${LABEL} pass" "INFO"
-    if [ "$VOICE" -eq 0 ] && { [ "$has_spectrogram" -eq 0 ] || [ "$HAM" == "true" ]; }; then
+    if [ "$VOICE" -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
       forget_pass
       exit 0
     fi
@@ -332,8 +339,8 @@ if [ "$mode" == "aprs" ]; then
   daylight=0
   [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
   # sat_type 4 = APRS (the ISS or another amateur satellite); img_count = stations heard
-  $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 4, $stations, $has_spectrogram, 0, 0, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
+  $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
+                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 4, $stations, $(( stations > 0 )), $has_spectrogram, 0, 0, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
   pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
   $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$LRPT_LOG" 2>&1
   log "${LABEL} APRS pass added to the site (${stations} station(s)$([ "$VOICE" -eq 1 ] && echo ", with voice"))" "INFO"
@@ -376,7 +383,7 @@ done <<< "$decoded"
 iss_spectrogram "SSTV"
 if [ "$n" -eq 0 ]; then
   log "No SSTV pictures in this ${LABEL} pass (no event, or too weak)" "INFO"
-  if [ "$VOICE" -eq 0 ] && { [ "$has_spectrogram" -eq 0 ] || [ "$HAM" == "true" ]; }; then
+  if [ "$VOICE" -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
     forget_pass
     exit 0
   fi
@@ -409,8 +416,8 @@ daylight=0
 [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
 
 # sat_type 3 = SSTV, of the ISS or another amateur satellite (0 = Meteor)
-$SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                     VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 3, $n, $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
+$SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
+                     VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 3, $n, $(( n > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$LRPT_LOG" 2>&1
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
 $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$LRPT_LOG" 2>&1
 log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"

@@ -24,13 +24,13 @@ cat > $pkg/DEBIAN/control <<CTL
 Package: predict
 Version: $version
 Architecture: $(dpkg --print-architecture)
-Maintainer: Raspberry-LRPT <raspberry-lrpt@localhost>
+Maintainer: Raspberry-Downlink <raspberry-lrpt@localhost>
 Depends: libc6, libncurses6, libtinfo6, netbase
 Section: hamradio
 Priority: optional
 Homepage: https://github.com/kd2bd/predict
 Description: Satellite tracking and orbital prediction (KD2BD)
- PREDICT 2.2.5 (${commit:0:7}), built from the author's repository by Raspberry-LRPT.
+ PREDICT 2.2.5 (${commit:0:7}), built from the author's repository by Raspberry-Downlink.
 CTL
 dpkg-deb --build --root-owner-group $pkg /tmp/predict.deb > /dev/null
 rm -rf /tmp/predict-src /tmp/predict-pkg

@@ -76,8 +76,8 @@
             git -c advice.detachedHead=false checkout -q FETCH_HEAD
             {
               printf 'rtl-sdr (%s) unstable; urgency=medium\n\n' "{{ rtlsdr_blog_version }}"
-              printf '  * RTL-SDR Blog driver %s, packaged by Raspberry-LRPT.\n\n' "{{ rtlsdr_blog_commit[:7] }}"
-              printf ' -- Raspberry-LRPT <raspberry-lrpt@localhost>  %s\n\n' "$(date -R)"
+              printf '  * RTL-SDR Blog driver %s, packaged by Raspberry-Downlink.\n\n' "{{ rtlsdr_blog_commit[:7] }}"
+              printf ' -- Raspberry-Downlink <raspberry-lrpt@localhost>  %s\n\n' "$(date -R)"
               cat debian/changelog
             } > debian/changelog.new
             mv debian/changelog.new debian/changelog

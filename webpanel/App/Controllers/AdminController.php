@@ -16,7 +16,7 @@ class AdminController extends \Lib\Controller {
     if (Config::LOCK_ADMIN == "true") {
       if (!isset($_SERVER['PHP_AUTH_USER']) ||
           ($_SERVER['PHP_AUTH_USER'] != Config::ADMIN_USER || $_SERVER['PHP_AUTH_PW'] != Config::ADMIN_PASS)) {
-        header('WWW-Authenticate: Basic realm="raspberry-lrpt"');
+        header('WWW-Authenticate: Basic realm="Raspberry-Downlink"');
         header('HTTP/1.0 401 Unauthorized');
         echo 'Auth required';
         exit;
@@ -368,7 +368,7 @@ class AdminController extends \Lib\Controller {
     View::renderTemplate('Admin/captures.html', $args);
   }
 
-  # [Claude AI edit] START - bulk deletion support ("Delete selected" button)
+  # bulk deletion support ("Delete selected" button)
   #
   # The two private helpers below intentionally perform the exact same steps as
   # the existing deletePassAction/deleteCaptureAction endpoints (which are left
@@ -494,7 +494,6 @@ class AdminController extends \Lib\Controller {
 
     View::renderTemplate('Admin/captures.html', $args);
   }
-  # [Claude AI edit] END - bulk deletion support
 
   # the Live log moved to /log (LogController); old bookmarks land there
   public function logAction($args) {

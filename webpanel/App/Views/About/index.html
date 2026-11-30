@@ -35,7 +35,7 @@
 
 <div class="page-head">
   <h1 class="page-title">{{ lang['about_title']|default('About') }}</h1>
-  <div class="page-meta">{% if lrpt_version %}Raspberry-LRPT v{{ lrpt_version }} · {% endif %}{{ lang['mi_checked']|default('Checked') }} {{ checked|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}</div>
+  <div class="page-meta">{% if lrpt_version %}Raspberry-Downlink v{{ lrpt_version }} · {% endif %}{{ lang['mi_checked']|default('Checked') }} {{ checked|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}</div>
 </div>
 
 <nav class="subnav ab-tabs" role="tablist">
@@ -90,13 +90,13 @@
 {# ---- about this software: who made it, and that AI was used ---- #}
 <h2 class="mi-h" id="about">{{ lang['about_h']|default('About this software') }}</h2>
 <div class="mi-box mi-about">
-  <p>{{ (lang['about_p']|default('Raspberry-LRPT is free, open-source ground station software for the Meteor-M weather satellites, made by {author} and based on {upstream}.'))|e|replace({
+  <p>{{ (lang['about_p']|default('Raspberry-Downlink is free, open-source ground station software for the Meteor-M weather satellites, with the ISS and other amateur satellites as extras. It was called Raspberry-LRPT until v1.55. Made by {author} and based on {upstream}.'))|e|replace({
         '{author}': '<a href="https://github.com/holifo" rel="noopener" target="_blank">holifo</a>',
         '{upstream}': '<a href="https://github.com/jekhokie/raspberry-noaa-v2" rel="noopener" target="_blank">raspberry-noaa-v2</a>'})|raw }}</p>
   <p><i class="fas fa-robot"></i> {{ (lang['about_ai']|default('Made with the help of AI. Much of the code, the documentation and the translations on this site were written by {claude}, an AI assistant made by Anthropic (most recently the Claude Opus 5.5 model, used through Claude Code), working to holifo\'s instructions. holifo decided what to build and tested it on a working station.'))|e|replace({
         '{claude}': '<a href="https://www.anthropic.com/claude" rel="noopener" target="_blank">Claude</a>'})|raw }}</p>
   <p><i class="fab fa-github"></i> {{ (lang['about_repo']|default('Source code, updates and issue reports: {repo}.'))|e|replace({
-        '{repo}': '<a href="' ~ lrpt_repo ~ '" rel="noopener" target="_blank">github.com/holifo/raspberry-lrpt</a>'})|raw }}</p>
+        '{repo}': '<a href="' ~ lrpt_repo ~ '" rel="noopener" target="_blank">github.com/holifo/raspberry-downlink</a>'})|raw }}</p>
   <p><i class="fas fa-shield-alt"></i> {{ lang['about_security']|default('Use it at your own risk: this software has not had a security review. Serve the web panel over HTTPS with a strong admin password if it can be reached from the internet.') }}</p>
   <p class="mi-dim">{{ lang['about_ai_note']|default('The satellite facts on this page were checked against the sources in the Sources tab on the date shown at the top, but AI can make mistakes: if something looks wrong, please say so on GitHub.') }}</p>
 </div>

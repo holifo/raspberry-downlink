@@ -21,7 +21,7 @@ if [ -z "${DISCORD_WEBHOOK}" ]; then
 fi
 
 if [ "$1" == "--test" ]; then
-  set -- "Test message from ${STATION_TITLE:-Raspberry-LRPT}: Discord posting works."
+  set -- "Test message from ${STATION_TITLE:-Raspberry-Downlink}: Discord posting works."
 fi
 message=$1
 shift

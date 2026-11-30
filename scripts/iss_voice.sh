@@ -40,8 +40,8 @@ if [ "$SDR_INDEX" == "$MAIN_SDR" ]; then
 fi
 
 if [ "$SDR_MODE" == "shared" ]; then
-  for _ in $(seq 12); do pgrep -f "$METEOR_RUNNING" >/dev/null || break; sleep 5; done
-  if pgrep -f "$METEOR_RUNNING" >/dev/null; then
+  for _ in $(seq 12); do meteor_sdr_busy || break; sleep 5; done
+  if meteor_sdr_busy; then
     log "ISS voice not recorded: a Meteor capture is still using RTL-SDR #${SDR_INDEX}" "INFO"
     exit 0
   fi

@@ -74,7 +74,7 @@ class Config {
   const METEOR_DAY_ENHANCEMENTS = '{{ meteor_daytime_enhancements|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
   const METEOR_NIGHT_ENHANCEMENTS = '{{ meteor_nighttime_enhancements|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
 
-  # raspberry-lrpt log file, shown live in Admin > Live log
+  # the station log (/var/log/raspberry-lrpt/output.log), shown live on the Live log page
   const LOG_FILE = '{{ log_file }}';
 
   # admin endpoint auth

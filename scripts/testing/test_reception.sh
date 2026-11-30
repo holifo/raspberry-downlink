@@ -19,7 +19,7 @@ command_exists() {
 command_exists "sox"
 command_exists "socat"
 
-IP=$(ip route | grep "link src" | awk {'print $NF'})
+IP=$(ip route | grep "link src" | awk '{print $NF}')
 
 if pgrep "rtl_fm" > /dev/null
 then
@@ -34,6 +34,6 @@ echo "$(tput setaf 2)
     $(tput sgr0)
 "
 
-rtl_fm ${TEST_ENABLE_BIAS_TEE} -f "$1M" -s 256k -g $TEST_GAIN -p $TEST_FREQ_OFFSET -E deemp -F 9 - \
+rtl_fm ${TEST_ENABLE_BIAS_TEE} -d "${TEST_SDR_DEVICE_ID:-0}" -f "$1M" -s 256k -g $TEST_GAIN -p $TEST_FREQ_OFFSET -E deemp -F 9 - \
         | sox -traw -r256k -es -b16 -c1 -V1 - -tmp3 - \
         | socat -u - TCP-LISTEN:8073 1>/dev/null

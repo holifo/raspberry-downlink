@@ -22,7 +22,7 @@ import os
 import sys
 import urllib.request
 
-UA = {'User-Agent': 'raspberry-lrpt (weather satellite ground station)'}
+UA = {'User-Agent': 'raspberry-downlink (satellite ground station)'}
 TLEAPI = 'https://tle.ivanstanojevic.me/api/tle/{}'
 AMSAT = 'https://www.amsat.org/tle/dailytle.txt'
 SATNOGS = 'https://db.satnogs.org/api/tle/?format=json&norad_cat_id={}'

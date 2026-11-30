@@ -4,13 +4,13 @@
 #
 #   noaa_v2_import.py settings OLD_SETTINGS.yml LOCAL.yml   write the old station's answers (location,
 #                                                            receiver, gains, web login, ...) to
-#                                                            Raspberry-LRPT's settings.local.yml
+#                                                            Raspberry-Downlink's settings.local.yml
 #   noaa_v2_import.py bases DB meteor|other                 print the image file bases of the Meteor
 #                                                            or the other (NOAA) captures, one a line
 #   noaa_v2_import.py prune DB                              delete everything that isn't Meteor from
 #                                                            the database; prints what it removed
 #
-# Only settings Raspberry-LRPT knows are carried over, and only values its schema accepts; the
+# Only settings Raspberry-Downlink knows are carried over, and only values its schema accepts; the
 # install's setup questions show them for review ("Keep these settings?").
 
 import json
@@ -24,7 +24,7 @@ import yaml
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCHEMA = os.path.join(REPO, 'config', 'settings_schema.json')
 
-# raspberry-noaa-v2 setting -> Raspberry-LRPT setting (same meaning)
+# raspberry-noaa-v2 setting -> Raspberry-Downlink setting (same meaning)
 CARRY = [
     'latitude', 'longitude', 'altitude', 'ground_station_location', 'antenna_information',
     'receiver_type', 'use_device_string', 'lang_setting', 'ntp_server',
@@ -43,7 +43,7 @@ UPSTREAM_EXAMPLE_WEBHOOK = '1135901731918717068'
 
 
 def schema_ok(props, key, value):
-    """True when the value fits Raspberry-LRPT's schema for that setting."""
+    """True when the value fits Raspberry-Downlink's schema for that setting."""
     p = props.get(key)
     if p is None:
         return False

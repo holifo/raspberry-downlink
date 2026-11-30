@@ -1,6 +1,6 @@
 # Receivers
 
-Raspberry-LRPT records with SatDump 1.2.3, which talks to the receiver itself. The install asks
+Raspberry-Downlink records with SatDump 1.2.3, which talks to the receiver itself. The install asks
 which receiver the station has, then sets up only what that receiver needs. These are the same
 receivers raspberry-noaa-v2 supported:
 
@@ -72,7 +72,9 @@ still come out empty, go through these in order.
 ready!", means SatDump loaded SDRplay's API but the API listed no receiver, so the pass stopped at
 once. Since v1.50.3 each capture checks this first: when SatDump finds no SDRplay receiver it
 restarts SDRplay's service and looks again, and the log says what it found ("SDRplay receiver
-found: RSP1A …") or what to do next. That restart needs a sudo rule the install adds, so run
+found: RSP1A …") or what to do next. Since v1.57.2, when the probe found the receiver and SatDump still
+stopped with this message seconds later, the capture restarts the service and starts SatDump
+again (twice at most) for the rest of the pass; the log says "trying again (1/2)". That restart needs a sudo rule the install adds, so run
 `./install_and_upgrade.sh` once after updating. The same message also came when
 `use_device_string` was true and the device ID was a serial number: SatDump numbers SDRplay
 receivers 0, 1, … instead, so use `0` for the first one (a capture now falls back to the first

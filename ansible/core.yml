@@ -1,5 +1,5 @@
 ---
-- name: install raspberry-lrpt core
+- name: install Raspberry-Downlink core
   hosts: core
   connection: local
   gather_facts: no

@@ -5,7 +5,7 @@ namespace Lib;
 use Config\Config;
 
 # The result of scripts/update_check.sh (IMAGE_PATH/update.json, written daily and by each
-# install): is a newer Raspberry-LRPT on GitHub? Used by the About page and the footer.
+# install): is a newer Raspberry-Downlink on GitHub? Used by the About page and the footer.
 class Update {
   public static function status() {
     static $cached = false;

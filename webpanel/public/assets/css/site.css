@@ -230,7 +230,8 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .cap-peek { display: none; width: 100%; gap: 4px; padding: 6px 0 2px 20px; overflow: hidden; }
 .cap-peek img { height: 44px; width: 60px; object-fit: cover; object-position: center 30%; border-radius: 4px; background: var(--pl-img); }
 .js-fold .cap-day.is-closed .cap-peek { display: flex; }
-.js-fold .cap-day.is-closed .cap-grid, .js-fold .cap-day.is-closed .cap-none { display: none !important; }
+.js-fold .cap-day.is-closed .cap-grid, .js-fold .cap-day.is-closed .cap-body-day,
+.js-fold .cap-day.is-closed .cap-none { display: none !important; }
 .cap-day.is-filtered-out .cap-peek { opacity: .35; }
 .cap-none { color: var(--pl-dim); font-size: .88rem; padding: 10px 4px; }
 .cap-img { position: relative; }
@@ -298,16 +299,104 @@ a.cap-card.sat-ham:hover { border-color: var(--ham); }
 .q-good { color: #23955a; }
 .q-fair { color: #b7791f; }
 .q-poor { color: #c0392b; }
-.q-chart { margin: 0 0 1rem; padding: 10px 14px 8px; border: 1px solid var(--pl-line); border-radius: 10px;
-  background: var(--pl-card); }
-.q-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
-  font-size: 0.85rem; color: var(--pl-dim); margin-bottom: 4px; }
-.q-chart-head strong { color: inherit; font-size: 0.95rem; }
-.q-chart svg { display: block; width: 100%; height: 110px; overflow: visible; }
-.q-chart .q-axis { stroke: var(--pl-line); stroke-width: 1; }
-.q-chart .q-lbl { fill: var(--pl-faint); font-size: 10px; }
-.q-chart .q-bar.m23 { fill: var(--m23); }
-.q-chart .q-bar.m24 { fill: var(--m24); }
-.q-chart .q-bar.other { fill: var(--pl-low); }
-.q-chart .q-avg { stroke: var(--pl-dim); stroke-width: 1; stroke-dasharray: 3 3; }
-.q-chart-note { font-size: 0.75rem; color: var(--pl-faint); margin-top: 4px; }
+
+/* ---- Captures (v1.57.0): Weather / Amateur tabs, the overview, results and empty passes ---- */
+.cap-cats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+.cap-cat { display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto; align-items: center;
+  column-gap: 12px; padding: 10px 14px; border: 1px solid var(--pl-line); border-radius: 10px; color: inherit;
+  background: var(--pl-card); position: relative; overflow: hidden; transition: border-color .15s, background .15s; }
+.cap-cat:hover { color: inherit; text-decoration: none; background: var(--pl-hover); }
+.cap-cat > i { grid-row: 1 / 3; font-size: 1.35rem; color: var(--pl-faint); width: 1.6rem; text-align: center; }
+.cap-cat .cc-name { font-weight: 700; font-size: 1rem; }
+.cap-cat .cc-sub { grid-column: 2; font-size: .78rem; color: var(--pl-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cap-cat .cc-n { grid-column: 3; grid-row: 1 / 3; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--pl-dim); }
+.cap-cat::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; }
+.cap-cat.cat-weather.is-on::after { background: linear-gradient(90deg, var(--m23), var(--m24)); }
+.cap-cat.cat-amateur.is-on::after { background: linear-gradient(90deg, var(--iss), var(--ham)); }
+.cap-cat.cat-weather.is-on > i { color: var(--m23); }
+.cap-cat.cat-amateur.is-on > i { color: var(--iss); }
+.cap-cat.is-on { border-color: var(--pl-low); }
+.cap-cat.is-on .cc-n { color: inherit; }
+
+.cap-ov { margin: 0 0 14px; padding: 12px 14px 10px; border: 1px solid var(--pl-line); border-radius: 12px; background: var(--pl-card); }
+.ov-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.ov-head h2 { font-size: 1rem; font-weight: 700; margin: 0; }
+.ov-sub { font-size: .8rem; color: var(--pl-faint); }
+.ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.cat-amateur .ov-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpi { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--pl-hover); min-width: 0; }
+.kpi-v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+.kpi-v small { font-size: .8rem; font-weight: 600; color: var(--pl-dim); }
+.kpi-v .fas { font-size: .95rem; color: var(--pl-faint); margin-right: 2px; }
+.kpi-l { font-size: .76rem; color: var(--pl-dim); }
+.kpi-bar { height: 4px; border-radius: 2px; background: var(--pl-track); overflow: hidden; margin-top: 3px; }
+.kpi-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--m23), var(--m24)); }
+.ov-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
+  font-size: .85rem; color: var(--pl-dim); margin-bottom: 6px; }
+.ov-chart-head strong { color: inherit; font-size: .9rem; }
+.ov-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: .76rem; }
+.ov-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.sw.m23 { background: var(--m23); } .sw.m24 { background: var(--m24); }
+.sw.iss { background: var(--iss); } .sw.ham { background: var(--ham); } .sw.ham.aprs { opacity: .5; }
+.sw.avg { height: 0; border-top: 2px dashed var(--pl-dim); border-radius: 0; vertical-align: 3px; }
+.sw.voice { border-radius: 50%; background: #e0a526; }
+.sw.empty { background: var(--rec); opacity: .55; height: 5px; vertical-align: 1px; }
+.ov-plot { position: relative; padding: 0 0 18px 34px; }
+.ov-plot svg { display: block; width: 100%; height: 132px; overflow: visible; }
+.ov-day { fill: var(--pl-hover); }
+.ov-grid { stroke: var(--pl-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ov-axis { stroke: var(--pl-low); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.ov-avg { stroke: var(--pl-dim); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.ov-bar.m23 { fill: var(--m23); } .ov-bar.m24 { fill: var(--m24); }
+.ov-bar.iss { fill: var(--iss); } .ov-bar.ham { fill: var(--ham); }
+.ov-bar.aprs { fill-opacity: .55; }
+.ov-voice { fill: #e0a526; }
+.ov-empty { fill: var(--rec); fill-opacity: .5; }
+.cat-amateur .ov-empty { fill: var(--pl-low); fill-opacity: .8; }
+.ov-mark:hover .ov-bar, .ov-mark:hover .ov-empty { fill-opacity: 1; filter: brightness(1.2); }
+.ov-y { position: absolute; left: 0; top: 0; height: 120px; width: 30px; display: flex; flex-direction: column;
+  justify-content: space-between; font-size: .68rem; color: var(--pl-faint); text-align: right; line-height: 1; white-space: nowrap; }
+.ov-x { position: absolute; left: 34px; right: 0; bottom: 0; height: 14px; font-size: .68rem; color: var(--pl-faint); }
+.ov-x span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ov-x span.last { transform: translateX(-100%); }
+.ov-note { font-size: .74rem; color: var(--pl-faint); margin-top: 4px; }
+
+.cap-f.f-empty.is-on { border-color: var(--rec); box-shadow: inset 0 0 0 1px var(--rec); }
+.sum-empty { color: var(--pl-faint); }
+.cap-badges { position: absolute; bottom: 6px; inset-inline-end: 6px; display: flex; gap: 4px; }
+.cap-badges span { font-size: .72rem; font-weight: 700; background: rgba(11, 18, 32, .8); color: #fff;
+  padding: 1px 7px; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.cap-badges .fa-microphone { color: #f2c45a; }
+
+/* passes that gave nothing: folded under the day, small cards with their spectrogram */
+.cap-empties { margin: 6px 0 4px; border: 1px dashed var(--pl-line); border-radius: 8px; padding: 0 10px; }
+.cap-empties > summary { cursor: pointer; list-style: none; padding: 7px 0; font-size: .84rem; color: var(--pl-dim); }
+.cap-empties > summary::-webkit-details-marker { display: none; }
+.cap-empties > summary::before { content: "\25B8"; display: inline-block; width: 1em; transition: transform .15s; }
+.cap-empties[open] > summary::before { transform: rotate(90deg); }
+.cap-empties > summary .fa-stream { color: var(--pl-faint); margin-right: 4px; }
+.cap-empties .ce-n { font-weight: 700; color: inherit; }
+.cap-grid.mini { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; padding: 2px 0 10px; }
+.cap-card.is-empty { opacity: .9; }
+.cap-card.is-empty .cap-img { aspect-ratio: 3 / 2; }
+.cap-card.is-empty .cap-img img { object-fit: cover; }
+.cap-card.is-empty .cap-body { padding: 6px 8px 7px; gap: 2px; }
+.cap-card.is-empty .cap-top { font-size: .8rem; gap: 6px; }
+.cap-card.is-empty .elev-val { margin-inline-start: auto; color: var(--pl-dim); font-size: .76rem; }
+.cap-why { font-size: .72rem; color: var(--pl-dim); line-height: 1.25; overflow: hidden; text-overflow: ellipsis;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.fail-note { background: var(--pl-hover); color: inherit; border-left: 3px solid var(--rec); }
+
+@media (max-width: 767.98px) {
+  .ov-kpis, .cat-amateur .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cap-cat { padding: 8px 10px; column-gap: 8px; }
+  .cap-cat .cc-sub { font-size: .7rem; }
+  .ov-plot svg { height: 110px; }
+  .ov-y { height: 98px; }
+}
+@media (max-width: 575.98px) {
+  .cap-grid.mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-v { font-size: 1.15rem; }
+}
+.cat-amateur .sw.empty { background: var(--pl-low); opacity: 1; }
+.sw.ham.aprs { background: linear-gradient(90deg, var(--iss), var(--ham)); opacity: .5; }

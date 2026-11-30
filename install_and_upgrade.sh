@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Install or upgrade a Raspberry-LRPT Meteor station.
+# Install or upgrade a Raspberry-Downlink Meteor station.
 # Run from ~/raspberry-lrpt as the normal user (not with sudo):
 #   cd ~/raspberry-lrpt && git pull && ./install_and_upgrade.sh
 #
@@ -62,7 +62,7 @@ fi
 exec > >(tee -a "$LOG") 2>&1
 LOGGING=true
 
-echo "${BOLD}Raspberry-LRPT - install/upgrade v$(cat VERSION 2>/dev/null || echo '?') ($(git rev-parse --short HEAD 2>/dev/null))${RESET}"
+echo "${BOLD}Raspberry-Downlink - install/upgrade v$(cat VERSION 2>/dev/null || echo '?') ($(git rev-parse --short HEAD 2>/dev/null))${RESET}"
 echo "${DIM}$(date '+%d/%m/%Y %H:%M:%S') · log: $LOG${RESET}"
 
 step "Checking the system"
@@ -91,6 +91,14 @@ ok "Internet: OK"
 sudo -v || die "This script needs sudo rights"
 # (9>&-: the loop must not hold the install lock after the install ends)
 ( while kill -0 $$ 2>/dev/null; do sudo -n true; sleep 50; done ) >/dev/null 2>&1 9>&- &
+
+# the public repo was renamed raspberry-lrpt -> raspberry-downlink (v1.57.4): GitHub redirects the
+# old address, but point the clone at the new one so it never depends on the redirect
+origin=$(git remote get-url origin 2>/dev/null)
+if [[ "$origin" =~ ^(https://github\.com/|git@github\.com:)holifo/raspberry-lrpt(\.git)?$ ]]; then
+  git remote set-url origin "${origin/raspberry-lrpt/raspberry-downlink}" &&
+    ok "Git remote: now ${origin/raspberry-lrpt/raspberry-downlink} (the repo was renamed)"
+fi
 
 # local changes to tracked files block the next "git pull"
 changed=$(git status --porcelain --untracked-files=no)
@@ -125,7 +133,7 @@ stock=$(dpkg-query -W -f='${Conffiles}\n' nginx-common 2>/dev/null | awk '$1 ~ /
 own_sites=()
 for f in "$sites/default" "$sites/default-tls"; do
   [ -f "$f" ] || continue
-  grep -qE 'Raspberry-LRPT web panel|/var/www/wx-new' "$f" && continue        # ours (or raspberry-noaa-v2's)
+  grep -qE 'Raspberry-(LRPT|Downlink) web panel|/var/www/wx-new' "$f" && continue        # ours (or raspberry-noaa-v2's)
   [ -n "$stock" ] && [ "$(md5sum < "$f" | cut -d' ' -f1)" == "$stock" ] && continue   # Debian's sample
   own_sites+=("$f")
 done

@@ -14,14 +14,13 @@
         </button>
       </div>
     {% elseif status_msg == 'SuccessBulk' %}
-      {# [Claude AI edit] START - success message for the bulk "Delete selected" action #}
+      {# success message for the bulk "Delete selected" action #}
       <div class="alert alert-success alert-dismissible fade show" role="alert">
         {{ lang['successful_delete_selected']|default('Successfully deleted selected items') }}
         <button type="button" class="close" data-dismiss="alert" aria-label="Close">
           <span aria-hidden="true">&times;</span>
         </button>
       </div>
-      {# [Claude AI edit] END #}
     {% else %}
       <div class="alert alert-danger alert-dismissible fade show" role="alert">
         {{ status_msg }}
