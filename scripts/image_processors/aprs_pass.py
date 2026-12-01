@@ -32,9 +32,9 @@ import ephem
 import matplotlib.patheffects as pe
 
 COAST = '/usr/share/satdump/resources/maps/ne_10m_coastline.shp'
-# the satellites' own digipeater calls: the ISS's, NO-44's (W3ADO-1, PCSAT) and SONATE-2's; a
+# the satellites' own digipeater calls: the ISS's, NO-44's (W3ADO-1, PCSAT), SONATE-2's and IO-86's (YB0X-1); a
 # packet relayed by one of them was "heard through the satellite" (the field keeps its old name)
-ISS_DIGI = re.compile(r'(RS0ISS|NA1SS|ARISS|W3ADO|PCSAT|DP0SNX|SONATE)', re.I)
+ISS_DIGI = re.compile(r'(RS0ISS|NA1SS|ARISS|W3ADO|PCSAT|DP0SNX|SONATE|YB0X)', re.I)
 PKT_LINE = re.compile(r'^\[[^\]]*\]\s+(\S+?)>(\S*?):(.*)$')
 
 

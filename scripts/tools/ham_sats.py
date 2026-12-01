@@ -25,7 +25,7 @@ passes. An SSTV-only satellite listed plain records every pass and keeps those t
     ham_sats.py status [SETTING]              a readable summary
 
 SETTING defaults to $HAM_SATS. Frequencies and NORAD numbers from AMSAT's live image and
-digipeater lists and SatNOGS DB (checked 29/11/2026); keep them in step when one changes.
+digipeater lists and SatNOGS DB (checked 29/11/2026; GALAPAGOS and IO-86 added 01/12/2026, public issue #7); keep them in step when one changes.
 """
 import datetime as dt
 import os
@@ -42,8 +42,11 @@ SATS = {
     'MONITOR-3':    (57180, 435.290, 'Robot 36', None,    'Monitor-3',           'RS58S'),
     'LOBACHEVSKY':  (67284, 436.320, 'Robot 36', None,    'Lobachevsky',         'RS83S'),
     'QMR-KWT-2':    (67291, 436.950, 'Robot 36', None,    'QMR-KWT-2',           'RS95S'),
+    'GALAPAGOS':    (67279, 437.050, 'Robot 36', None,    'GALAPAGOS-UTE-SWSU',  'HC1PX'),
     'SONATE-2':     (59112, 145.880, 'Martin M1', 145.825, 'SONATE-2',           'DP0SNX'),
     'NO-44':        (26931, None,    None,       145.825, 'NO-44 (PCSat)',       'W3ADO-1'),
+    # 6° inclination: only heard within about 30° of the equator (not from Europe)
+    'IO-86':        (40931, 435.880, 'PD50',     145.825, 'LAPAN-A2 (IO-86)',    'YB0X-1'),
 }
 
 ENTRY = re.compile(r'^([A-Z0-9-]+)(?:@(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2}))?$')

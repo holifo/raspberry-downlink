@@ -91,8 +91,8 @@ pictures. Between Meteor passes the station records the ISS's passes and decodes
   page with a filter on/off switch (`iss_voice`, off by default).
 - Needs an RTL-SDR (it can be a second one beside another receiver); off by default, with an on/off switch on Admin > Passes (`iss_sstv`). See [ISS SSTV](docs/iss_sstv.md).
 - **Other amateur satellites:** the same way, SSTV pictures from UmKA-1, VIZARD-meteo,
-  SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2 and SONATE-2, and the APRS digipeaters of
-  NO-44 and SONATE-2, on the ISS's RTL-SDR, or the 2 m ones on the Meteors' antenna (`sdr_2m`)
+  SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2, GALAPAGOS-UTE-SWSU, SONATE-2 and (near the
+  equator) IO-86, and the APRS digipeaters of NO-44, SONATE-2 and IO-86, on the ISS's RTL-SDR, or the 2 m ones on the Meteors' antenna (`sdr_2m`)
   (`ham_sats`, none by default;
   `scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` for an event). See
   [other amateur satellites](docs/ham_sats.md).

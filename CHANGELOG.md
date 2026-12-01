@@ -1,5 +1,18 @@
 # Changelog
 
+## Raspberry-Downlink v2.5.0 (2026-12-01)
+
+### Added
+
+- **Two more SSTV satellites** for `ham_sats`, from AMSAT's list of image-transmitting satellites
+  (public issue #7, thanks Eelco): `GALAPAGOS` (GALAPAGOS-UTE-SWSU, HC1PX, NORAD 67279, 437.050 MHz
+  Robot 36) and `IO-86` (LAPAN-A2, NORAD 40931, SSTV 435.880 MHz PD50 during its events, APRS
+  145.825 MHz). IO-86 flies a 6° orbit, so it is only heard within about 30° of the equator, not
+  from Europe. The PD50 decoding was checked with a test picture (all 256 rows, colours right).
+  Left out: JAMX01 (still on a temporary NORAD number, and its SSTV frequency differs between
+  AMSAT and SatNOGS) and the SSDV satellites, which need a digital demodulator per satellite
+  rather than an SSTV decoder. `docs/ham_sats.md` lists them.
+
 ## Raspberry-Downlink v2.4.1 (2026-12-01)
 
 ### Fixed

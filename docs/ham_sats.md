@@ -18,11 +18,18 @@ Meteors always come first**.
 | `MONITOR-3` | Monitor-3 (RS58S) | 57180 | SSTV 435.290 MHz, Robot 36 |
 | `LOBACHEVSKY` | Lobachevsky (RS83S) | 67284 | SSTV 436.320 MHz, Robot 36 |
 | `QMR-KWT-2` | QMR-KWT-2 (RS95S) | 67291 | SSTV 436.950 MHz, Robot 36 |
+| `GALAPAGOS` | GALAPAGOS-UTE-SWSU (HC1PX) | 67279 | SSTV 437.050 MHz, Robot 36 |
 | `SONATE-2` | SONATE-2 (DP0SNX) | 59112 | SSTV 145.880 MHz, Martin M1; APRS 145.825 MHz |
 | `NO-44` | NO-44 / PCSat (W3ADO-1) | 26931 | APRS 145.825 MHz |
+| `IO-86` | LAPAN-A2 (YB0X-1) | 40931 | SSTV 435.880 MHz, PD50 (events); APRS 145.825 MHz. **Only within about 30° of the equator** (6° orbit): never above the horizon from Europe |
 
 Frequencies and NORAD numbers come from AMSAT's live lists and the SatNOGS DB (checked
-29/11/2026). They are kept in `SATS` in `scripts/tools/ham_sats.py`; `scripts/ham_sat.sh list`
+29/11/2026; GALAPAGOS and IO-86 added on 01/12/2026 from AMSAT's image list, public issue #7).
+
+Not included from that list: **JAMX01** (launched August 2026, still on a temporary NORAD number,
+and its SSTV frequency differs between AMSAT (435.175) and SatNOGS (435.075)), and the **SSDV**
+satellites (AO-123, the Geoscan ones, HyperView-1G, …): SSDV is a digital packet format that needs
+its own demodulator per satellite, not an SSTV decoder. They are kept in `SATS` in `scripts/tools/ham_sats.py`; `scripts/ham_sat.sh list`
 prints them.
 
 Most of these satellites only send pictures **during announced events** (a few days at a time), and
@@ -32,7 +39,7 @@ some are switched off for months. Events are announced on
 
 ## Antenna and receiver
 
-- **70 cm** satellites (seven of them, 435–438 MHz) record on the ISS's RTL-SDR (`iss_sdr_device`,
+- **70 cm** satellites (435–438 MHz) record on the ISS's RTL-SDR (`iss_sdr_device`,
   see [ISS SSTV](iss_sstv.md)), which wants a 70 cm antenna. With a second RTL-SDR they record
   alongside the Meteors; with one, an overlapping Meteor pass wins.
 - **2 m** satellites (SONATE-2, NO-44, and the ISS when its frequencies are 2 m) follow `sdr_2m`:
