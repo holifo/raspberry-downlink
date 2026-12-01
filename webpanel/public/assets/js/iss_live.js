@@ -9,6 +9,8 @@
 //     stations list, or beside the newest SSTV picture live_sstv.sh has decoded
 // An rtl_fm recording (a 2 m satellite on the Meteors' dongle, or one shared RTL-SDR) has no
 // spectra: then only the map, the APRS stations or the SSTV picture show (.il-lite).
+// The ISS's 2 m voice band, recorded at the same time on the other receiver (iss_voice.sh, v2.6.0),
+// comes as d.voice and gets its own row (#il-2m): band, voice channel with its Doppler, level.
 (function () {
   'use strict';
   var card = document.getElementById('iss-card');
@@ -19,10 +21,12 @@
   var rows = Array.prototype.slice.call(document.querySelectorAll('.pass-row.sat-iss[data-start], .pass-row.sat-ham[data-start]'));
   var satName = 'ISS', issTitle = document.getElementById('il-title').textContent;
   var C = {};
-  ['il-wide', 'il-wide-wf', 'il-zoom', 'il-zoom-wf', 'il-hist', 'il-audio'].forEach(function (id) {
+  ['il-wide', 'il-wide-wf', 'il-zoom', 'il-zoom-wf', 'il-hist', 'il-audio',
+   'il2-wide', 'il2-wide-wf', 'il2-zoom', 'il2-zoom-wf', 'il2-hist'].forEach(function (id) {
     C[id] = $(id); C[id + 'X'] = C[id].getContext('2d');
   });
   var timer = null, polling = false, seen = false, lastPass = null, lastT = 0, history = [], known = {};
+  var vLastT = 0, vHistory = [];
   var scale = {};
   var DPR = window.devicePixelRatio || 1;
 
@@ -55,7 +59,7 @@
     r.hi = Math.max(r.hi * 0.97 + hi * 0.03, r.lo + 12);
     return [r.lo - 4, r.hi + 2];
   }
-  function line(c, x, arr, rg, colourStr, marks) {
+  function line(c, x, arr, rg, colourStr, marks, fill) {
     size(c);
     var w = c.width, h = c.height, n = arr.length, min = rg[0], max = rg[1];
     x.fillStyle = '#0b1220'; x.fillRect(0, 0, w, h);
@@ -76,7 +80,7 @@
     }
     x.strokeStyle = colourStr; x.lineWidth = 1.4 * DPR; x.stroke();
     x.lineTo(w, h); x.lineTo(0, h); x.closePath();
-    x.fillStyle = 'rgba(167,139,250,0.10)'; x.fill();
+    x.fillStyle = fill || 'rgba(167,139,250,0.10)'; x.fill();
   }
   function waterfall(c, x, arr, rg, marks, rowH) {
     size(c);
@@ -119,20 +123,62 @@
   function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
-  function drawHistory() {
-    var c = C['il-hist'], x = C['il-histX'];
+  function drawHistory(id, hist, col) {
+    id = id || 'il-hist'; hist = hist || history;
+    var c = C[id], x = C[id + 'X'];
     size(c);
     var w = c.width, h = c.height;
     x.fillStyle = '#0b1220'; x.fillRect(0, 0, w, h);
-    if (history.length < 2) { return; }
-    var max = Math.max(20, Math.max.apply(null, history.map(function (p) { return p.v; })));
-    var t0 = history[0].t, dt = Math.max(1, history[history.length - 1].t - t0);
+    if (hist.length < 2) { return; }
+    var max = Math.max(20, Math.max.apply(null, hist.map(function (p) { return p.v; })));
+    var t0 = hist[0].t, dt = Math.max(1, hist[hist.length - 1].t - t0);
     x.beginPath();
-    history.forEach(function (p, i) {
+    hist.forEach(function (p, i) {
       var px = (p.t - t0) / dt * w, py = h - p.v / max * (h - 4) - 2;
       if (i === 0) { x.moveTo(px, py); } else { x.lineTo(px, py); }
     });
-    x.strokeStyle = '#a78bfa'; x.lineWidth = 1.5 * DPR; x.stroke();
+    x.strokeStyle = col || '#a78bfa'; x.lineWidth = 1.5 * DPR; x.stroke();
+  }
+
+  function bandName(mhz) { return +mhz < 300 ? '2 m' : '70 cm'; }
+  // the 2 m voice band (d.voice): the same drawings as the main band, in green
+  function showVoice(v) {
+    var box = $('il-2m');
+    box.hidden = !v;
+    $('il-tag').hidden = !v;
+    if (!v) { return; }
+    $('il-tag').textContent = '';
+    $('il2-freq').textContent = v.frequency ? (+v.frequency).toFixed(3) + ' MHz' : '–';
+    if (!v.live || v.t === vLastT) { return; }
+    vLastT = v.t;
+    var dop = dopplerAt(v, Date.now() / 1000);
+    $('il2-dop').textContent = dop === null ? '–' : (dop >= 0 ? '+' : '') + (dop / 1000).toFixed(1) + ' kHz';
+    var lv = v.level || 0;
+    $('il2-level').textContent = lv.toFixed(1) + ' dB';
+    $('il2-level-bar').style.width = Math.max(0, Math.min(100, lv / 30 * 100)) + '%';
+    $('il2-level-bar').className = lv >= 12 ? 'good' : (lv >= 6 ? 'fair' : '');
+    vHistory.push({ t: v.t, v: lv });
+    if (vHistory.length > 1500) { vHistory.shift(); }
+    $('il2-peak').textContent = (T.peak || 'peak') + ' ' + Math.max.apply(null, vHistory.map(function (p) { return p.v; })).toFixed(1) + ' dB';
+    drawHistory('il2-hist', vHistory, '#5fd38a');
+    var G = '#5fd38a', GF = 'rgba(95,211,138,0.10)';
+    if (v.wide && v.wide.length) {
+      var span = v.rate || 2381400, cen = v.center_hz || 0, tgt = (+v.frequency || 0) * 1e6;
+      var f = 0.5 + (tgt + (dop || 0) - cen) / span;
+      $('il2-band').textContent = ((cen - span / 2) / 1e6).toFixed(2) + '–' + ((cen + span / 2) / 1e6).toFixed(2) + ' MHz';
+      var w = v.wide.slice(), mid = w.length / 2;
+      w[mid] = (w[mid - 1] + w[mid + 1]) / 2;
+      var rg = range('v-wide', w);
+      line(C['il2-wide'], C['il2-wideX'], w, rg, G, [{ f: f, c: 'rgba(95,211,138,0.6)', dash: [3, 4] }], GF);
+      waterfall(C['il2-wide-wf'], C['il2-wide-wfX'], w, rg, [], 1);
+    }
+    if (v.zoom && v.zoom.length) {
+      var zs = v.zoom_span || 44100, fd = 0.5 + (dop || 0) / zs;
+      var rz = range('v-zoom', v.zoom);
+      line(C['il2-zoom'], C['il2-zoomX'], v.zoom, rz, G,
+           [{ f: 0.5, c: 'rgba(159,179,200,0.35)' }, { f: fd, c: 'rgba(242,179,61,0.8)', dash: [3, 3] }], GF);
+      waterfall(C['il2-zoom-wf'], C['il2-zoom-wfX'], v.zoom, rz, dop === null ? [] : [{ f: fd, rgb: [242, 179, 61] }], 1);
+    }
   }
 
   function showAprs(list) {
@@ -187,6 +233,8 @@
     $('il-title').textContent = ham && T.title_other ? T.title_other : issTitle;
     $('il-chan').textContent = ham ? $('il-chan').dataset.other : $('il-chan').dataset.iss;
     showMap(d);
+    showVoice(ham ? null : d.voice);
+    if (d.voice && !ham) { $('il-tag').textContent = bandName(d.frequency); }
     var now = Date.now() / 1000;
     $('il-mode').textContent = (d.mode || '') + (d.frequency ? ' · ' + (+d.frequency).toFixed(3) + ' MHz' : '');
     $('il-left').textContent = d.end && d.end > now ? mmss(d.end - now) + ' ' + (T.left || 'left') : '';
@@ -260,9 +308,9 @@
   }
 
   function reset() {
-    history = []; known = {}; scale = {}; lastT = 0;
+    history = []; known = {}; scale = {}; lastT = 0; vHistory = []; vLastT = 0;
     picSrc = ''; $('il-pic-img').hidden = true; $('il-pic-img').removeAttribute('src'); $('il-pic-wait').hidden = false;
-    ['il-wide-wf', 'il-zoom-wf', 'il-audio'].forEach(function (id) {
+    ['il-wide-wf', 'il-zoom-wf', 'il-audio', 'il2-wide-wf', 'il2-zoom-wf'].forEach(function (id) {
       var c = C[id]; C[id + 'X'].clearRect(0, 0, c.width, c.height);
     });
   }

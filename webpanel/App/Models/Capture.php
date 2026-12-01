@@ -153,7 +153,8 @@ class Capture extends \Lib\Model {
     foreach (glob(addcslashes($prefix, '*?[') . '*.jpg') ?: [] as $file) {
       $e = '-' . substr($file, strlen($prefix));
       if (in_array($e, $enhancements) || in_array($e, ['-website-thumbnail.jpg', '-polar-azel.jpg', '-histogram.jpg',
-                                                         '-spectrogram-full.jpg', '-spectrogram-channel.jpg'])) { continue; }
+                                                         '-spectrogram-full.jpg', '-spectrogram-channel.jpg',
+                                                         '-spectrogram-2m-full.jpg', '-spectrogram-2m-channel.jpg'])) { continue; }
       $others[] = $e;
     }
     sort($others, SORT_NATURAL);    # SSTV_2 before SSTV_10
@@ -164,6 +165,12 @@ class Capture extends \Lib\Model {
       array_push($enhancements, '-spectrogram.png');
       # the full-resolution pictures spectrogram.py writes next to it (v1.44.0)
       foreach (['-spectrogram-channel.jpg', '-spectrogram-full.jpg'] as $e) {
+        if (file_exists($prefix . substr($e, 1))) { $enhancements[] = $e; }
+      }
+    }
+    # the ISS's 2 m voice band, recorded beside the pass (iss_voice.sh, v2.6.0)
+    if (file_exists($prefix . 'spectrogram-2m.png')) {
+      foreach (['-spectrogram-2m.png', '-spectrogram-2m-channel.jpg', '-spectrogram-2m-full.jpg'] as $e) {
         if (file_exists($prefix . substr($e, 1))) { $enhancements[] = $e; }
       }
     }

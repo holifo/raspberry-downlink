@@ -1,5 +1,21 @@
 # Changelog
 
+## Raspberry-Downlink v2.6.0 (2026-12-01)
+
+### Added
+
+- **Both bands live on ISS passes.** The ISS's 2 m voice (145.800 MHz), recorded at the same time
+  as its 70 cm APRS or SSTV on the other receiver, is now recorded over the whole band like the
+  70 cm one, so the Passes page's ISS panel shows it live in a second row, "2 m band · ISS voice":
+  the band, the voice channel with its expected Doppler, and the signal level with its history.
+  The main row is tagged 70 cm. The pass's page also gets a 2 m spectrogram (with its
+  full-resolution band and the voice channel with the Doppler removed), whether or not anyone
+  talked, and the amateur image legend explains it. Without `rtl_sdr` or scipy the voice is
+  recorded as before (audio only). Two whole-band recordings at once take noticeably more of a
+  Pi 4's processor during ISS passes. Tested with a simulated 2.38 MS/s recording of speech on
+  145.800 MHz: the live files came and went with the recording, the voice was found (2 stretches)
+  and the 2 m spectrogram drawn; not tested on the air.
+
 ## Raspberry-Downlink v2.5.1 (2026-12-01)
 
 ### Fixed

@@ -90,6 +90,19 @@ class PassesController extends \Lib\Controller {
       if (($info['mode'] ?? '') === 'APRS') {
         $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/aprs-live.csv');
       }
+      # the ISS's 2 m voice band, recorded at the same time on the other dongle (iss_voice.sh,
+      # v2.6.0): its own info (times, frequency, Doppler) and spectra, shown as a second band
+      $vi = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-voice-info.json'), true);
+      if (($info['sat'] ?? 'ISS') === 'ISS' && is_array($vi) && isset($vi['end']) && time() <= $vi['end'] + 120) {
+        unset($vi['pid']);
+        $vi['live'] = false;
+        $vd = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-voice.json'), true);
+        if (is_array($vd) && time() - (int) ($vd['t'] ?? 0) <= 10) {
+          $vi['live'] = true;
+          foreach (array('t', 'wide', 'zoom', 'level') as $k) { $vi[$k] = $vd[$k] ?? null; }
+        }
+        $out['voice'] = $vi;
+      }
       # SSTV: live_sstv.sh's newest picture, this pass's only, versioned so the browser reloads it
       $pv = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-sstv.json'), true);
       if (is_array($pv) && ($pv['start'] ?? null) == ($info['start'] ?? 0) && is_file(Config::IMAGE_PATH . '/iss-live-sstv.jpg')) {

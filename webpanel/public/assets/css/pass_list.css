@@ -213,3 +213,22 @@
 .iss-live.il-lite .live-spec, .iss-live.il-lite .il-zoombox, .iss-live.il-lite .live-stats,
 .iss-live.il-lite .il-sstv { display: none; }
 .iss-live .il-lite-note { grid-column: 1 / -1; margin: 0; }
+
+/* the ISS's 2 m voice band beside its 70 cm pass (v2.6.0, iss_voice.sh's whole-band recording) */
+.il-2m { grid-column: 1 / -1; border-color: #2c3f5c; }
+.il-2m[hidden], .il-bandtag[hidden] { display: none; }
+.il-2m-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+.il-2m .live-note { margin-top: 6px; }
+#il2-wide, #il2-zoom { height: 90px; }
+#il2-wide-wf, #il2-zoom-wf { height: 130px; margin-top: 4px; background: #0b1220; }
+#il2-hist { height: 56px; margin-top: 6px; }
+.il-bandtag { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 999px; font-size: .68rem;
+  letter-spacing: 0; background: rgba(167,139,250,.18); color: #cdbdff; }
+.il-bandtag.is-2m { background: rgba(95,211,138,.16); color: #9ee6b8; }
+@media (max-width: 991.98px) {
+  .il-2m-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .il-2m-grid > div:first-child { grid-column: 1 / -1; }
+}
+@media (max-width: 575.98px) {
+  .il-2m-grid { grid-template-columns: minmax(0, 1fr); }
+}

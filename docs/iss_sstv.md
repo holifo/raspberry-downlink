@@ -229,8 +229,15 @@ talking are kept, noise-filtered, and the pass's page gets a player.
   so Meteor passes come first: the voice recording waits for a Meteor capture to finish, ends 20 s
   before the next Meteor pass, and a Meteor pass stops it. When the voice would need the dongle the
   pass itself uses (one RTL-SDR, or SSTV on 145.800), the voice isn't recorded.
-- **Recording:** `rtl_fm -M fm -s 32000 -r 16000` (48 kHz wide on 70 cm, for the larger Doppler
-  shift), started by `receive_iss.sh` (`scripts/iss_voice.sh`).
+- **Recording:** started by `receive_iss.sh` (`scripts/iss_voice.sh`). Since v2.6.0 it records
+  the whole band the dongle sees (2.38 MHz around 145.800, `rtl_sdr` + `iq_fm.py`, like the pass's
+  own 70 cm recording), so the 2 m band is **live on the Passes page too**: the ISS panel gets a
+  second row, "2 m band · ISS voice", with the band, the voice channel with its expected Doppler,
+  and the signal level (someone talking shows as a wide trace on the Doppler line). The pass's page
+  gets a 2 m spectrogram (`-spectrogram-2m.png`, with its full-resolution band and the voice
+  channel with the Doppler removed), whether or not anyone talked. Without `rtl_sdr` or scipy it
+  falls back to `rtl_fm -M fm -s 32000 -r 16000` (48 kHz wide on 70 cm), audio only. Two
+  whole-band recordings at once take noticeably more of a Pi 4's processor during ISS passes.
 - **Finding the voice** (`image_processors/voice_clean.py`): an FM receiver with no signal gives
   loud hiss that rises with frequency, and a carrier quiets it. The hiss above the voice band
   (about 4.5-7.5 kHz) is measured every 20 ms: 6 dB below its no-signal level starts a carrier,

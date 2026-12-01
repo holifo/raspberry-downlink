@@ -125,7 +125,7 @@
     </div>
     <div class="live-grid">
       <div class="live-box live-spec">
-        <div class="live-cap"><span>{{ lang['il_band']|default('Whole band') }}</span><span class="live-dim" id="il-band"></span></div>
+        <div class="live-cap"><span>{{ lang['il_band']|default('Whole band') }} <span class="il-bandtag" id="il-tag" hidden></span></span><span class="live-dim" id="il-band"></span></div>
         <canvas id="il-wide" width="640" height="110"></canvas>
         <canvas id="il-wide-wf" width="640" height="170"></canvas>
       </div>
@@ -148,6 +148,32 @@
         </dl>
         <div class="live-cap"><span>{{ lang['il_history']|default('Level during the pass') }}</span></div>
         <canvas id="il-hist" width="300" height="70"></canvas>
+      </div>
+      {# the ISS's 2 m voice band, recorded at the same time on the other receiver (iss_voice.sh) #}
+      <div class="live-box il-2m" id="il-2m" hidden>
+        <div class="live-cap"><span>{{ lang['il_2m']|default('2 m band · ISS voice') }} <span class="il-bandtag is-2m">2 m</span></span><span class="live-dim" id="il2-band"></span></div>
+        <div class="il-2m-grid">
+          <div>
+            <canvas id="il2-wide" width="640" height="90"></canvas>
+            <canvas id="il2-wide-wf" width="640" height="130"></canvas>
+          </div>
+          <div>
+            <div class="live-cap"><span>{{ lang['il_2m_channel']|default('Voice channel') }}</span><span class="live-dim">±22 kHz</span></div>
+            <canvas id="il2-zoom" width="300" height="90"></canvas>
+            <canvas id="il2-zoom-wf" width="300" height="130"></canvas>
+          </div>
+          <div class="il-2m-stats">
+            <div class="live-cap"><span>{{ lang['il_level']|default('Signal level') }}</span><span class="live-dim" id="il2-peak"></span></div>
+            <div class="live-big" id="il2-level">–</div>
+            <div class="live-bar"><span id="il2-level-bar"></span></div>
+            <dl class="live-dl">
+              <dt>{{ lang['il_freq']|default('Frequency') }}</dt><dd id="il2-freq">–</dd>
+              <dt>{{ lang['il_doppler_now']|default('Doppler now') }}</dt><dd id="il2-dop">–</dd>
+            </dl>
+            <canvas id="il2-hist" width="300" height="56"></canvas>
+          </div>
+        </div>
+        <div class="live-note">{{ lang['il_2m_note']|default('Recorded at the same time on the 2 m receiver. Someone talking shows as a wide trace on the Doppler line; the talking is kept, noise-filtered, on the pass\'s page after the pass.') }}</div>
       </div>
       {# the ISS on a live map (with the APRS stations heard) beside the stations list, or beside
          the SSTV picture decoded so far (live_sstv.sh) #}

@@ -12,6 +12,12 @@
 # to compare), -voice.json (the stretches) and -voice.png (+ its thumbnail) when there was voice;
 # nothing otherwise.
 #
+# Like the pass itself (receive_iss.sh), it records the whole band the dongle sees when rtl_sdr and
+# scipy are there (v2.6.0): iq_fm.py demodulates the voice channel and keeps the spectra, so the
+# Passes page's ISS panel shows this band live too (iss-live-voice-info.json + iss-live-voice.json,
+# gone when this script ends) and the pass gets a 2 m spectrogram (<base>-spectrogram-2m.png, with
+# -spectrogram-2m-full.jpg and -spectrogram-2m-channel.jpg). Without them: rtl_fm, audio only.
+#
 # Which RTL-SDR: the one the frequency's band uses (iss_sdr_for: with sdr_2m: meteor, 2 m goes to
 # the Meteors' dongle and antenna). It must not be the one the pass itself records on. On the
 # Meteors' dongle Meteor passes come first, as for every recording there: it waits for a running
@@ -27,7 +33,7 @@ MAIN_SDR=$4
 FREQ="${ISS_VOICE_FREQ}"
 IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${FILENAME_BASE}"
 IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${FILENAME_BASE}"
-RATE=16000          # audio up to 8 kHz: the hiss above the voice band tells whether a carrier is there
+RATE=16000          # rtl_fm: audio up to 8 kHz: the hiss above the voice band tells whether a carrier is there
 
 read -r SDR_INDEX SDR_MODE <<< "$(iss_sdr_for "$FREQ")"
 if [ "$SDR_MODE" == "none" ] || [ -z "$SDR_INDEX" ]; then
@@ -81,10 +87,60 @@ fi
 SPAN=32000
 is_2m "$FREQ" || SPAN=48000
 
+WIDE=false
+if command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null; then
+  WIDE=true
+  RATE=22050        # iq_fm.py's audio
+fi
+SPEC_NPZ="$WORK_DIR/voice-spectrum.npz"
+LIVE_INFO="${IMAGE_OUTPUT}/iss-live-voice-info.json"
+LIVE_SPEC="${IMAGE_OUTPUT}/iss-live-voice.json"
 start=$(date +%s)
-log "Recording ISS voice ${FREQ} MHz FM on RTL-SDR #${SDR_INDEX} for ${CAPTURE_TIME} s" "INFO"
-timeout "$CAPTURE_TIME" $RTL_FM -f "${FREQ}M" -M fm -s $SPAN -r $RATE -g "$ISS_SSTV_GAIN" -E dc \
-  $dev_args $ppm_args $bias_args - > "$RAW" 2>> "$DOWNLINK_LOG"
+# remove the live files only while they are still this recording's
+drop_live() {
+  grep -q "\"start\": ${start}[,}]" "$LIVE_INFO" 2>/dev/null && rm -f "$LIVE_INFO" "$LIVE_SPEC"
+  return 0
+}
+trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"; drop_live' EXIT
+
+if [ "$WIDE" == "true" ]; then
+  target=$(awk -v f="$FREQ" 'BEGIN { printf "%.0f", f * 1e6 }')
+  center=$((target - 264600))                          # the voice frequency 264.6 kHz above centre
+  # the live panel's second band: times, frequency and the expected Doppler every 5 s
+  python3 - "$TLE_FILE" "$LAT" "$LON" "$start" "$CAPTURE_TIME" "$FREQ" "$center" "$$" "$LIVE_INFO" "$IMAGE_PROC_DIR" <<'PY' 2>> "$DOWNLINK_LOG"
+import json, os, sys
+tle, lat, lon, start, cap, mhz, center, pid, out, proc = sys.argv[1:]
+sys.path.insert(0, proc)
+import spectrogram
+start, cap, target = int(start), int(cap), float(mhz) * 1e6
+times = list(range(start, start + cap + 1, 5))
+dop = spectrogram.doppler(tle, 'ISS', lat, lon, times, target)
+info = {'band': '2m', 'mode': 'Voice', 'start': start, 'end': start + cap, 'frequency': float(mhz),
+        'center_hz': int(center), 'rate': 2381400, 'zoom_span': 44100, 'pid': int(pid),
+        'doppler': [[t, round(float(d))] for t, d in zip(times, dop)] if dop is not None else []}
+json.dump(info, open(out + '.tmp', 'w'))
+os.replace(out + '.tmp', out)
+PY
+  log "Recording ISS voice ${FREQ} MHz on RTL-SDR #${SDR_INDEX} for ${CAPTURE_TIME} s (whole band, live on the Passes page)" "INFO"
+  timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$ISS_SSTV_GAIN" \
+    -n $((2381400 * CAPTURE_TIME)) $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG" |
+    python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$LIVE_SPEC" > "$RAW" 2>> "$DOWNLINK_LOG"
+  drop_live
+  # the 2 m band's spectrogram for the pass's page (kept whatever was heard)
+  if [ -s "$SPEC_NPZ" ] && nice -n 10 python3 "$IMAGE_PROC_DIR/spectrogram.py" render-iq "$SPEC_NPZ" \
+       "${IMAGE_FILE_BASE}-spectrogram-2m.png" ISS "$TLE_FILE" "$LAT" "$LON" "$ISS_SSTV_MIN_ELEV" "Voice 2 m" >> "$DOWNLINK_LOG" 2>&1; then
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram-2m.png" "${IMAGE_THUMB_BASE}-spectrogram-2m.png" >> "$DOWNLINK_LOG" 2>&1
+    [ -f "${IMAGE_FILE_BASE}-spectrogram-2m-full.jpg" ] && $CONVERT "${IMAGE_FILE_BASE}-spectrogram-2m-full.jpg" -resize '300x220!' -strip -interlace Line \
+      "${IMAGE_THUMB_BASE}-spectrogram-2m-full.jpg" >> "$DOWNLINK_LOG" 2>&1
+    [ -f "${IMAGE_FILE_BASE}-spectrogram-2m-channel.jpg" ] && $CONVERT "${IMAGE_FILE_BASE}-spectrogram-2m-channel.jpg" -thumbnail 300x -strip -interlace Line \
+      "${IMAGE_THUMB_BASE}-spectrogram-2m-channel.jpg" >> "$DOWNLINK_LOG" 2>&1
+    log "Spectrogram of the 2 m band saved" "INFO"
+  fi
+else
+  log "Recording ISS voice ${FREQ} MHz FM on RTL-SDR #${SDR_INDEX} for ${CAPTURE_TIME} s" "INFO"
+  timeout "$CAPTURE_TIME" $RTL_FM -f "${FREQ}M" -M fm -s $SPAN -r $RATE -g "$ISS_SSTV_GAIN" -E dc \
+    $dev_args $ppm_args $bias_args - > "$RAW" 2>> "$DOWNLINK_LOG"
+fi
 size=$(stat -c %s "$RAW" 2>/dev/null || echo 0)
 if [ "$size" -lt $((RATE * 2 * 5)) ]; then
   log "ISS voice: the RTL-SDR gave no audio (${size} bytes)" "WARN"

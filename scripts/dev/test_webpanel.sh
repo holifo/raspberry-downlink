@@ -335,6 +335,21 @@ if lis in ('aprs', 'sstv'):
                    + (30 if lis == 'sstv' and abs(i * 3000 / 139 - 1200) < 25 else 0), 1) for i in range(140)]
     json.dump({'t': now + 3600, 'wide': wide, 'zoom': zoom, 'audio': audio, 'level': 21.4},
               open(os.path.join(srv, 'images', 'iss-live.json'), 'w'))
+    # the ISS's 2 m voice band beside it (iss_voice.sh's whole-band recording, v2.6.0; TEST_LIVE_VOICE=0 leaves it out)
+    if live_sat == 'ISS' and os.environ.get('TEST_LIVE_VOICE', '1') != '0':
+        json.dump({'band': '2m', 'mode': 'Voice', 'start': now - 200, 'end': now + 400, 'frequency': 145.8,
+                   'center_hz': 145.8e6 - 264600, 'rate': 2381400, 'zoom_span': 44100, 'pid': 1,
+                   'doppler': [[t, round(3300 * math.cos(math.pi * (t - now + 200) / 600))] for t in range(now - 200, now + 401, 5)]},
+                  open(os.path.join(srv, 'images', 'iss-live-voice-info.json'), 'w'))
+        vd = 3300 * math.cos(math.pi * 200 / 600)
+        vw = [round(-60 + random.gauss(0, 1.2), 1) for _ in range(512)]
+        kv = int(256 + (264600 + vd) / 2381400 * 512)
+        for j in range(kv - 1, kv + 2): vw[j] = -40.0
+        vz = [round(-68 + random.gauss(0, 1.5), 1) for _ in range(256)]
+        kvz = int(128 + vd / 44100 * 256)
+        for j in range(kvz - 20, kvz + 21): vz[j] = -50.0 + random.gauss(0, 2)
+        json.dump({'t': now + 3600, 'wide': vw, 'zoom': vz, 'audio': [], 'level': 16.2},
+                  open(os.path.join(srv, 'images', 'iss-live-voice.json'), 'w'))
     # SSTV: live_sstv.sh's picture, two thirds of a Robot 36 picture received so far
     if lis == 'sstv' and have_im:
         subprocess.run(['convert', '-size', '320x160', 'plasma:steelblue-orange', '-size', '320x80', 'xc:black',

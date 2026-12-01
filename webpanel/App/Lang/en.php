@@ -692,5 +692,12 @@ return array(
   "lg_am_channel" => "Satellite channel: a narrow strip around the satellite's frequency with the Doppler shift removed, so its signal stands as a straight vertical line",
   "lg_am_sstv" => "SSTV pictures: slow-scan TV pictures the satellite sent, decoded from the recording (Robot 36, PD or Martin modes)",
   "lg_am_aprs" => "APRS map: radio amateurs whose position packets the satellite's digipeater relayed during the pass, on a map with the satellite's track",
+  "il_2m" => "2 m band · ISS voice",
+  "il_2m_channel" => "Voice channel",
+  "il_2m_note" => "Recorded at the same time on the 2 m receiver. Someone talking shows as a wide trace on the Doppler line; the talking is kept, noise-filtered, on the pass's page after the pass.",
+  "spectrogram_2m" => "2 m band (ISS voice): spectrogram",
+  "spectrogram_2m_full" => "2 m band, full resolution",
+  "spectrogram_2m_channel" => "ISS voice channel, Doppler removed",
+  "lg_am_2m" => "2 m band: on ISS passes, the 145.800 MHz voice band recorded at the same time on the 2 m receiver, with its own spectrogram and voice channel",
 );
 ?>

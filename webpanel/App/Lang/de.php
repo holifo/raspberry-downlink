@@ -806,5 +806,12 @@ return array(
   "lg_am_channel" => "Satellitenkanal: ein schmaler Streifen um die Frequenz des Satelliten ohne Doppler-Verschiebung, sodass sein Signal als gerade senkrechte Linie erscheint",
   "lg_am_sstv" => "SSTV-Bilder: Slow-Scan-TV-Bilder, die der Satellit gesendet hat, aus der Aufnahme dekodiert (Robot 36, PD oder Martin)",
   "lg_am_aprs" => "APRS-Karte: Funkamateure, deren Positionspakete der Digipeater des Satelliten während des Überflugs weitergeleitet hat, auf einer Karte mit der Bahn des Satelliten",
+  "il_2m" => "2-m-Band · ISS-Sprache",
+  "il_2m_channel" => "Sprachkanal",
+  "il_2m_note" => "Gleichzeitig mit dem 2-m-Empfänger aufgenommen. Wenn jemand spricht, erscheint eine breite Spur auf der Doppler-Linie; das Gesprochene wird nach dem Überflug rauschgefiltert auf der Seite des Überflugs gespeichert.",
+  "spectrogram_2m" => "2-m-Band (ISS-Sprache): Spektrogramm",
+  "spectrogram_2m_full" => "2-m-Band, volle Auflösung",
+  "spectrogram_2m_channel" => "ISS-Sprachkanal, ohne Doppler",
+  "lg_am_2m" => "2-m-Band: bei ISS-Überflügen das Sprachband auf 145,800 MHz, gleichzeitig mit dem 2-m-Empfänger aufgenommen, mit eigenem Spektrogramm und Sprachkanal",
 );
 ?>

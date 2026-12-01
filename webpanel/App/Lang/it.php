@@ -806,5 +806,12 @@ return array(
   "lg_am_channel" => "Canale del satellite: una striscia stretta attorno alla frequenza del satellite senza lo spostamento Doppler, così il suo segnale appare come una linea verticale dritta",
   "lg_am_sstv" => "Immagini SSTV: immagini televisive a scansione lenta inviate dal satellite, decodificate dalla registrazione (modi Robot 36, PD o Martin)",
   "lg_am_aprs" => "Mappa APRS: i radioamatori i cui pacchetti di posizione il digipeater del satellite ha ritrasmesso durante il passaggio, su una mappa con la traccia del satellite",
+  "il_2m" => "Banda 2 m · voce della ISS",
+  "il_2m_channel" => "Canale voce",
+  "il_2m_note" => "Registrato contemporaneamente sul ricevitore 2 m. Quando qualcuno parla appare una traccia larga sulla linea Doppler; il parlato viene conservato, filtrato dal rumore, sulla pagina del passaggio dopo il passaggio.",
+  "spectrogram_2m" => "Banda 2 m (voce della ISS): spettrogramma",
+  "spectrogram_2m_full" => "Banda 2 m, piena risoluzione",
+  "spectrogram_2m_channel" => "Canale voce della ISS, senza Doppler",
+  "lg_am_2m" => "Banda 2 m: nei passaggi della ISS, la banda voce a 145,800 MHz registrata contemporaneamente sul ricevitore 2 m, con il proprio spettrogramma e canale voce",
 );
 ?>
