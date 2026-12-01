@@ -6,7 +6,10 @@
 #     owner accepted SDRplay's licence in the setup questions (sdrplay_licence_accepted).
 #  2. SatDump's SDRplay plugin: the SatDump package has none, so it is built here from SatDump's
 #     source at the commit the package came from (satdump_commit), against the package's headers.
-#     It loads the API at run time (dlopen), so it needs only the headers to build.
+#     It loads the API at run time (dlopen), so it needs only the headers to build. Our patch
+#     (files/rd1_sdrplay_plugin.patch, v2.4.1) locks the API around GetDevices/SelectDevice and asks
+#     again for up to ~15 s when the service lists no receiver yet: 1.2.3 asked once and stopped with
+#     "Could not find a handler for source type : sdrplay" right after "SDRPlay API is ready!".
 - name: SDRplay licence accepted
   assert:
     that: sdrplay_licence_accepted | default(false) | bool
@@ -97,7 +100,7 @@
 
 - name: SDRplay plugin (built from SatDump's source)
   when: >-
-    sdrplay_plugin_commit.stdout | default('') != satdump_commit
+    sdrplay_plugin_commit.stdout | default('') != satdump_commit + '+' + sdrplay_plugin_patch
     or not (satdump_plugins + '/libsdrplay_sdr_support.so') is file
   block:
     - name: SatDump source of the SDRplay plugin
@@ -110,6 +113,19 @@
         git fetch -q --depth 1 --filter=blob:none origin {{ satdump_commit }}
         git sparse-checkout set plugins/sdr_sources/sdrplay_sdr_support
         git -c advice.detachedHead=false checkout -q FETCH_HEAD
+
+    - name: SDRplay plugin patch copied
+      copy:
+        src: rd1_sdrplay_plugin.patch
+        dest: /tmp/satdump-src/rd1_sdrplay_plugin.patch
+        mode: 0644
+
+    - name: SDRplay plugin patched (API lock, waits for the receiver)
+      command: >-
+        git apply --directory=plugins/sdr_sources/sdrplay_sdr_support
+        /tmp/satdump-src/rd1_sdrplay_plugin.patch
+      args:
+        chdir: /tmp/satdump-src
 
     - name: SDRplay plugin compiled
       shell: >-
@@ -126,7 +142,7 @@
         set -e
         install -m 0644 /tmp/libsdrplay_sdr_support.so "{{ satdump_plugins }}/libsdrplay_sdr_support.so"
         mkdir -p /usr/local/share/raspberry-downlink
-        echo "{{ satdump_commit }}" > /usr/local/share/raspberry-downlink/sdrplay_plugin.commit
+        echo "{{ satdump_commit }}+{{ sdrplay_plugin_patch }}" > /usr/local/share/raspberry-downlink/sdrplay_plugin.commit
         rm -rf /tmp/satdump-src /tmp/libsdrplay_sdr_support.so
 
 # the station user may restart SDRplay's service, and nothing else: receive_meteor.sh does it when

@@ -1,5 +1,22 @@
 # Changelog
 
+## Raspberry-Downlink v2.4.1 (2026-12-01)
+
+### Fixed
+
+- **SDRplay receivers: "Could not find a handler for source type : sdrplay!"** right after
+  "SDRPlay API is ready!", which still lost passes on RSP stations. SatDump 1.2.3's SDRplay plugin
+  asked SDRplay's service for its receivers once, without locking the API, and gave up when the
+  service had none to list at that moment: just after it was started, or just after the check
+  the station runs before each pass had let go of the receiver. The install now builds the plugin
+  with a fix of ours (`ansible/roles/common/files/rd1_sdrplay_plugin.patch`): it locks the API
+  around listing and opening the receiver, as SDRplay's documentation asks, and asks again for up
+  to about 15 seconds before giving up. Reproduced and tested with SatDump 1.2.3 and a stand-in for
+  SDRplay's library (receiver listed only after a few seconds, or only with the API locked): the old
+  plugin stopped with exactly this message, the new one found the receiver and opened it. Not
+  tested here on SDRplay hardware. Run `./install_and_upgrade.sh` after `git pull` so the plugin is
+  rebuilt (its marker file then ends in `+rd1.1`).
+
 ## Raspberry-Downlink v2.4.0 (2026-11-30)
 
 ### Added
