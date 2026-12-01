@@ -799,5 +799,12 @@ return array(
   "cx_to_stub" => "→ Anpassleitung",
   "cx_w_dc" => "Diese Antenne ist zwischen Innenleiter und Schirm gleichstrommäßig kurzgeschlossen. Das Bias-Tee des SDR nie einschalten, außer ein LNA sitzt dazwischen: sonst wird es kurzgeschlossen.",
   "cx_w_dc_now" => "Die Vorstufe unten ist auf Bias-Tee ohne LNA eingestellt: eines davon ändern.",
+  "lg_am_title" => "Zu den Bildern: was ein Überflug eines Amateurfunksatelliten aufzeichnet",
+  "lg_am_intro" => "Amateurfunksatelliten und die ISS senden SSTV-Bilder, APRS-Pakete oder FM-Sprache. Die Station zeichnet jeden Überflug auf und behält, was sie dekodiert hat; wurde nichts dekodiert, zeigen die Spektrogramme trotzdem, was der Empfänger gehört hat, also ob der Satellit gesendet hat.",
+  "lg_am_spectro" => "Spektrogramm: das Band, das der Empfänger während des Überflugs gehört hat, die erwartete Doppler-Spur des Satelliten (gestrichelt) und der Pegel entlang dieser Spur. Kurze helle Striche auf der Spur sind Aussendungen; eine helle senkrechte Linie in der Mitte ist die Mittenspitze des Empfängers selbst, kein Signal",
+  "lg_am_full" => "Spektrogramm in voller Auflösung: dasselbe Band, ein Pixel pro Frequenzschritt und Zeitzeile, zum Hineinzoomen",
+  "lg_am_channel" => "Satellitenkanal: ein schmaler Streifen um die Frequenz des Satelliten ohne Doppler-Verschiebung, sodass sein Signal als gerade senkrechte Linie erscheint",
+  "lg_am_sstv" => "SSTV-Bilder: Slow-Scan-TV-Bilder, die der Satellit gesendet hat, aus der Aufnahme dekodiert (Robot 36, PD oder Martin)",
+  "lg_am_aprs" => "APRS-Karte: Funkamateure, deren Positionspakete der Digipeater des Satelliten während des Überflugs weitergeleitet hat, auf einer Karte mit der Bahn des Satelliten",
 );
 ?>

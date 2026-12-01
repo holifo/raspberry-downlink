@@ -685,5 +685,12 @@ return array(
   "cx_to_stub" => "→ stub",
   "cx_w_dc" => "This antenna is a DC short between centre and braid. Never turn on the SDR's bias tee unless an LNA sits between them: the bias tee would be shorted.",
   "cx_w_dc_now" => "The front end below is set to a bias tee with no LNA: change one of them.",
+  "lg_am_title" => "About the images: what an amateur-satellite pass records",
+  "lg_am_intro" => "Amateur satellites and the ISS send SSTV pictures, APRS packets or FM voice. The station records each pass and keeps whatever it decoded; when nothing was decoded, the spectrograms still show what the receiver heard, so you can see whether the satellite was transmitting.",
+  "lg_am_spectro" => "Spectrogram: the band the receiver heard during the pass, the satellite's expected Doppler track (dashed) and the signal level along it. Short bright marks on the track are transmissions; a bright vertical line in the middle is the receiver's own centre spike, not a signal",
+  "lg_am_full" => "Spectrogram, full resolution: the same band, one pixel per frequency step and time row, to zoom into",
+  "lg_am_channel" => "Satellite channel: a narrow strip around the satellite's frequency with the Doppler shift removed, so its signal stands as a straight vertical line",
+  "lg_am_sstv" => "SSTV pictures: slow-scan TV pictures the satellite sent, decoded from the recording (Robot 36, PD or Martin modes)",
+  "lg_am_aprs" => "APRS map: radio amateurs whose position packets the satellite's digipeater relayed during the pass, on a map with the satellite's track",
 );
 ?>

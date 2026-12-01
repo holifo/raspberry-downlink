@@ -97,7 +97,7 @@
   </ol>
 </section>
 {% endfor %}
-{% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower} %}
+{% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower, amateur: capture.sat_type >= 3} %}
 
 <div class="cap-grid" data-viewer>
   {% for enhancement in capture.enhancements %}

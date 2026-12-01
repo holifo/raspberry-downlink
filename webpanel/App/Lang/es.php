@@ -799,5 +799,12 @@ return array(
   "cx_to_stub" => "→ stub",
   "cx_w_dc" => "Esta antena es un cortocircuito en continua entre vivo y malla. Nunca actives el bias tee del SDR si no hay un LNA en medio: quedaría en cortocircuito.",
   "cx_w_dc_now" => "La etapa de entrada de abajo está en bias tee sin LNA: cambia una de las dos.",
+  "lg_am_title" => "Sobre las imágenes: qué registra un paso de un satélite de radioaficionados",
+  "lg_am_intro" => "Los satélites de radioaficionados y la ISS envían imágenes SSTV, paquetes APRS o voz FM. La estación graba cada paso y guarda lo que decodificó; cuando no se decodificó nada, los espectrogramas siguen mostrando lo que oyó el receptor, así que se ve si el satélite transmitía.",
+  "lg_am_spectro" => "Espectrograma: la banda que oyó el receptor durante el paso, la traza Doppler esperada del satélite (discontinua) y el nivel a lo largo de ella. Las marcas cortas y brillantes sobre la traza son transmisiones; una línea vertical brillante en el centro es el pico central del propio receptor, no una señal",
+  "lg_am_full" => "Espectrograma a resolución completa: la misma banda, un píxel por paso de frecuencia y fila de tiempo, para ampliar",
+  "lg_am_channel" => "Canal del satélite: una franja estrecha alrededor de la frecuencia del satélite sin el desplazamiento Doppler, de modo que su señal aparece como una línea vertical recta",
+  "lg_am_sstv" => "Imágenes SSTV: imágenes de televisión de barrido lento enviadas por el satélite, decodificadas de la grabación (modos Robot 36, PD o Martin)",
+  "lg_am_aprs" => "Mapa APRS: los radioaficionados cuyos paquetes de posición retransmitió el digipetidor del satélite durante el paso, en un mapa con la traza del satélite",
 );
 ?>

@@ -1,6 +1,31 @@
 {# Folded legend: MSU-MR channels and the images a capture can have.
-   Include with `have` (lower-case file names of this pass joined by '|') to mark the images present. #}
+   Include with `have` (lower-case file names of this pass joined by '|') to mark the images present,
+   and `amateur` true on ISS / amateur-satellite pages, which get their own short legend instead. #}
 {% set have = have|default('') %}
+{% set amateur = amateur|default(false) %}
+{% if amateur %}
+{% set am_items = [
+  ['lg_am_spectro', "Spectrogram: the band the receiver heard during the pass, the satellite's expected Doppler track (dashed) and the signal level along it. Short bright marks on the track are transmissions; a bright vertical line in the middle is the receiver's own centre spike, not a signal", ['spectrogram.png']],
+  ['lg_am_full', 'Spectrogram, full resolution: the same band, one pixel per frequency step and time row, to zoom into', ['spectrogram-full']],
+  ['lg_am_channel', "Satellite channel: a narrow strip around the satellite's frequency with the Doppler shift removed, so its signal stands as a straight vertical line", ['spectrogram-channel']],
+  ['lg_am_sstv', 'SSTV pictures: slow-scan TV pictures the satellite sent, decoded from the recording (Robot 36, PD or Martin modes)', ['sstv_']],
+  ['lg_am_aprs', "APRS map: radio amateurs whose position packets the satellite's digipeater relayed during the pass, on a map with the satellite's track", ['aprs-map']],
+  ['lg_voice', "Voice: the ISS's FM voice heard during the pass (school contacts, crew calls), noise-filtered; the card shows when in the pass and the voice's spectrogram", ['voice', 'repeater']],
+  ['lg_skytrack', 'Sky track: the pass seen from the station, overhead in the centre', ['polar-direction']],
+  ['lg_elaz', "Elevation & azimuth: the satellite's height and direction during the pass", ['polar-azel']]
+] %}
+<details class="daily-about img-legend">
+  <summary><i class="fas fa-circle-info"></i> {{ lang['lg_am_title']|default('About the images: what an amateur-satellite pass records') }}</summary>
+  <div class="lg-box">
+    <p class="lg-intro">{{ lang['lg_am_intro']|default('Amateur satellites and the ISS send SSTV pictures, APRS packets or FM voice. The station records each pass and keeps whatever it decoded; when nothing was decoded, the spectrograms still show what the receiver heard, so you can see whether the satellite was transmitting.') }}</p>
+    <ul class="lg-list">
+      {% for o in am_items %}
+        <li{% if have and o[2]|filter(m => m in have)|length > 0 %} class="lg-here"{% endif %}>{{ lang[o[0]]|default(o[1]) }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</details>
+{% else %}
 {% set channels = [
   ['1', '0.5–0.7 µm', 'lg_ch1', 'Visible red light: clouds, land and sea by day'],
   ['2', '0.7–1.1 µm', 'lg_ch2', 'Near infrared: vegetation bright, water dark; by day'],
@@ -84,3 +109,4 @@
     </ul>
   </div>
 </details>
+{% endif %}

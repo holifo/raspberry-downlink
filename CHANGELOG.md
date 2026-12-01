@@ -1,5 +1,16 @@
 # Changelog
 
+## Raspberry-Downlink v2.5.1 (2026-12-01)
+
+### Fixed
+
+- **"About the images" on ISS and amateur-satellite pages** showed METEOR's channels and
+  composites, none of which an amateur pass has. Those pages (one capture, and Captures in the
+  Amateur half) now have their own short legend: the spectrograms (with a note that the bright
+  line in the middle is the receiver's centre spike, not a signal), the satellite channel, SSTV
+  pictures, the APRS map, voice, sky track and elevation graph, marking the ones the pass has.
+  Meteor pages keep the full legend. New text in all nine languages.
+
 ## Raspberry-Downlink v2.5.0 (2026-12-01)
 
 ### Added

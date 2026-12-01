@@ -799,5 +799,12 @@ return array(
   "cx_to_stub" => "→ stub",
   "cx_w_dc" => "Questa antenna è un corto in continua tra centrale e calza. Non accendere mai il bias tee dello SDR se tra i due non c’è un LNA: verrebbe cortocircuitato.",
   "cx_w_dc_now" => "Lo stadio d’ingresso qui sotto è impostato su bias tee senza LNA: cambia uno dei due.",
+  "lg_am_title" => "Sulle immagini: cosa registra un passaggio di un satellite radioamatoriale",
+  "lg_am_intro" => "I satelliti radioamatoriali e la ISS inviano immagini SSTV, pacchetti APRS o voce FM. La stazione registra ogni passaggio e tiene ciò che ha decodificato; quando non è stato decodificato nulla, gli spettrogrammi mostrano comunque cosa ha sentito il ricevitore, quindi se il satellite trasmetteva.",
+  "lg_am_spectro" => "Spettrogramma: la banda sentita dal ricevitore durante il passaggio, la traccia Doppler attesa del satellite (tratteggiata) e il livello lungo la traccia. Brevi segni chiari sulla traccia sono trasmissioni; una linea verticale chiara al centro è il picco centrale del ricevitore stesso, non un segnale",
+  "lg_am_full" => "Spettrogramma a piena risoluzione: la stessa banda, un pixel per passo di frequenza e riga di tempo, da ingrandire",
+  "lg_am_channel" => "Canale del satellite: una striscia stretta attorno alla frequenza del satellite senza lo spostamento Doppler, così il suo segnale appare come una linea verticale dritta",
+  "lg_am_sstv" => "Immagini SSTV: immagini televisive a scansione lenta inviate dal satellite, decodificate dalla registrazione (modi Robot 36, PD o Martin)",
+  "lg_am_aprs" => "Mappa APRS: i radioamatori i cui pacchetti di posizione il digipeater del satellite ha ritrasmesso durante il passaggio, su una mappa con la traccia del satellite",
 );
 ?>

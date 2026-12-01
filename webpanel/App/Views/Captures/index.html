@@ -288,7 +288,7 @@
 </div>
 {% endif %}
 
-{% include "Captures/legend.html" %}
+{% include "Captures/legend.html" with {amateur: cat == 'amateur'} %}
 
 {% if page_count > 1 %}{% include('Captures/pagination.html') %}{% endif %}
 {% endblock %}
