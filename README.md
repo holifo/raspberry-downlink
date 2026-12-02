@@ -42,8 +42,9 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     checked daily with `git fetch`; the footer says so too, it never updates itself), **Meteor-M**
     (the satellites working now, every launch and the planned ones, the LRPT signal and the
     instruments), **ISS** as an extra (its orbit, its amateur radio frequencies and the year's ARISS
-    SSTV events), **Antennas** as an extra (calculators for a V-dipole, dipole, ground plane, J-pole
-    and QFH: a live drawing to scale and a cut list in metric or imperial, and a printable build
+    SSTV events), **Antennas** as an extra (calculators for a V-dipole, dipole, ground plane, J-pole,
+    QFH, turnstile, eggbeater, parasitic Lindenblad, hand-held Yagi and an experimental,
+    AI-suggested crossed V: a live drawing to scale and a cut list in metric or imperial, and a printable build
     sheet with the short parts at full size; how to connect the coax to each antenna (feed-point
     drawing, steps, choke, multimeter check, bias-tee warning); the gain and direction of each antenna as a sky map
     and side and top views, with the RHCP gain a satellite pass sees; and the feed line and front end: coax loss,

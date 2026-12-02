@@ -1,5 +1,23 @@
 # Changelog
 
+## Raspberry-Downlink v2.7.0 (2026-12-02)
+
+### Added
+
+- **Five more antennas in the About page's Antennas calculator**, each with a to-scale drawing,
+  cut list, print sheet, gain pattern and coax wiring:
+  - **Turnstile** (crossed dipoles fed 90° apart through a quarter-wave line, drooping legs,
+    optional reflector).
+  - **Eggbeater** (two crossed full-wave loops, K5OE's design, 93 Ω phasing line).
+  - **Parasitic Lindenblad** (AA2TX's design scaled to your frequency: one driven dipole and four
+    tilted wires, circular all round, strongest low down).
+  - **Hand-held Yagi** (3 to 7 elements, with the pattern drawn for the elevation you point it at).
+  - **Crossed V over a screen**, marked **experimental**: an AI-suggested idea, shown with a warning
+    that nobody has built or measured it.
+- The coax section explains the phasing line for the crossed antennas: which end goes where, and
+  which way round gives right-hand circular (Meteor) and how to swap it.
+- The pattern model handles a reflector or ground screen (as a perfect, infinite screen).
+
 ## Raspberry-Downlink v2.6.0 (2026-12-01)
 
 ### Added

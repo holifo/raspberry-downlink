@@ -1,5 +1,6 @@
 /* Antenna calculators on the About page's Antennas tab (#pane-antennas, item 54 in CLAUDE.md).
-   Five receiving antennas (V-dipole, half-wave dipole, ground plane, J-pole, QFH). Everything is
+   Ten receiving antennas (V-dipole, half-wave dipole, ground plane, J-pole, QFH; since v2.7.0
+   turnstile, eggbeater, parasitic Lindenblad, hand-held Yagi and an experimental crossed V). Everything is
    worked out in millimetres; the unit switch only changes what is shown and typed. The drawing
    (inline SVG), the cut list and the print sheet (#ant-print, A4/Letter with 1:1 parts and a
    100 mm check ruler) are redrawn on every input. State is kept in localStorage `rd1-ant`.
@@ -91,9 +92,116 @@
                P('bend', 'ant_bend', 'Bending radius', 10, 'len', 0, 100, 1),
                P('d', 'ant_diam', 'Conductor diameter', 6, 'len', 0.5, 30, 0.1)],
       calc: qfh
+    },
+    // v2.7.0: more satellite antennas. Turnstile, eggbeater and Lindenblad are fixed, circularly
+    // polarised and well known; the Yagi is a hand-held beam; the cross-V is an AI-suggested
+    // experiment (exp: true), shown with a warning.
+    turnstile: {
+      k: 'ant_turnstile', en: 'Turnstile (crossed dipoles)',
+      dk: 'ant_turnstile_desc', den: 'Two half-wave dipoles crossed at 90° and fed 90° apart through a quarter-wave phasing line, over a reflector: circular polarisation from a few rods.',
+      params: [P('k', 'ant_k', 'Shortening factor', 0.95, 'num', 0.85, 1.05, 0.001),
+               P('droop', 'ant_droop2', 'Leg droop', 30, 'deg', 0, 60, 1),
+               P('refl', 'ant_refl', 'Reflector below (wavelengths, 0 = none)', 0.3, 'num', 0, 0.6, 0.01),
+               P('vf', 'ant_vf', 'Phasing coax velocity factor', 0.66, 'num', 0.5, 1, 0.01),
+               P('d', 'ant_diam', 'Conductor diameter', 4, 'len', 0.5, 30, 0.1)],
+      calc: function (f, p) {
+        var lam = C / f, leg = lam / 4 * p.k;
+        var parts = [{ k: 'ant_leg', en: 'Leg', qty: 4, mm: leg },
+                     { k: 'ant_phasing', en: 'Phasing line, 75 Ω coax (λ/4 × velocity factor)', qty: 1, mm: lam / 4 * p.vf }];
+        if (p.refl > 0) {
+          parts.push({ k: 'ant_reflrod', en: 'Reflector rod (or a mesh screen at least λ across)', qty: 2, mm: lam / 2 * 1.05 });
+          parts.push({ k: 'ant_refl_dist', en: 'Reflector below the dipoles', qty: 0, mm: lam * p.refl });
+        }
+        return { lam: lam, parts: parts,
+          note: ['ant_n_turnstile', 'Feed one dipole straight from the coax and the other through the phasing line from the first one\'s terminals: the line\'s 90° delay makes the field rotate. Drooping the legs 30° widens the coverage towards the horizon; a reflector about 0.3 λ below fills in overhead.'],
+          draw: drawTurnstile };
+      }
+    },
+    eggbeater: {
+      k: 'ant_egg', en: 'Eggbeater (crossed loops)',
+      dk: 'ant_egg_desc', den: 'Two full-wave loops crossed at 90° and fed 90° apart (K5OE\'s design): circular polarisation, strongest towards the horizon, small and sturdy.',
+      params: [P('k', 'ant_kloop', 'Loop length factor', 1.02, 'num', 0.9, 1.15, 0.001),
+               P('refl', 'ant_refl', 'Reflector below (wavelengths, 0 = none)', 0.2, 'num', 0, 0.6, 0.01),
+               P('vf', 'ant_vf93', 'Phasing coax velocity factor (93 Ω)', 0.84, 'num', 0.5, 1, 0.01),
+               P('d', 'ant_diam', 'Conductor diameter', 3, 'len', 0.5, 30, 0.1)],
+      calc: function (f, p) {
+        var lam = C / f, L = lam * p.k, D = L / Math.PI;
+        var parts = [{ k: 'ant_loop', en: 'Loop conductor', qty: 2, mm: L },
+                     { k: 'ant_loop_d', en: 'Loop diameter', qty: 0, mm: D },
+                     { k: 'ant_phasing93', en: 'Phasing line, 93 Ω coax (λ/4 × velocity factor)', qty: 1, mm: lam / 4 * p.vf }];
+        if (p.refl > 0) {
+          parts.push({ k: 'ant_reflrod', en: 'Reflector rod (or a mesh screen at least λ across)', qty: 2, mm: lam / 2 * 1.05 });
+          parts.push({ k: 'ant_refl_dist', en: 'Reflector below the dipoles', qty: 0, mm: lam * p.refl });
+        }
+        return { lam: lam, parts: parts, D: D,
+          note: ['ant_n_egg', 'Bend each conductor into a circle and stand the two loops at right angles, joined at the top with an insulator. Each loop is about 100 Ω: one fed straight, the other through the 93 Ω (RG-62) quarter-wave line, together close to 50 Ω.'],
+          draw: drawEgg };
+      }
+    },
+    lindenblad: {
+      k: 'ant_linden', en: 'Parasitic Lindenblad (AA2TX)',
+      dk: 'ant_linden_desc', den: 'One driven dipole and four tilted parasitic wires around it: circular polarisation all round, strongest low down where passes spend most of their time.',
+      params: [P('tilt', 'ant_tilt', 'Tilt of the parasitic wires', 30, 'deg', 15, 45, 1),
+               P('d', 'ant_diam', 'Conductor diameter', 3.3, 'len', 0.5, 30, 0.1)],
+      calc: function (f, p) {
+        // AA2TX (AMSAT Symposium 2006) at 436 MHz, scaled by wavelength: dipole 12-3/8" with a
+        // 1/4" gap, parasitic wires 11-3/4", centred 4-1/16" from the axis, 30° tilt
+        var lam = C / f, s = lam / (C / 436);
+        return { lam: lam, parts: [
+          { k: 'ant_driven_half', en: 'Driven dipole half', qty: 2, mm: (314.3 - 6.35) / 2 * s },
+          { k: 'ant_parasitic', en: 'Parasitic wire', qty: 4, mm: 298.5 * s },
+          { k: 'ant_radius', en: 'Wire centre from the dipole axis', qty: 0, mm: 103.2 * s },
+          { k: 'ant_total', en: 'Total length', qty: 0, mm: 314.3 * s }],
+          info: [[T('ant_tilt', 'Tilt of the parasitic wires'), p.tilt + '°']],
+          note: ['ant_n_linden', 'The dipole stands vertical in the middle and is fed directly by the coax; the four wires are not connected to anything. Tilt them all the same way: seen from outside, each wire\'s upper end to the right (the tops turn anticlockwise seen from above) gives right-hand circular. Lengths scaled from AA2TX\'s 70 cm design.'],
+          draw: drawLinden };
+      }
+    },
+    yagi: {
+      k: 'ant_yagi', en: 'Hand-held Yagi',
+      dk: 'ant_yagi_desc', den: 'A short beam you point at the satellite by hand during the pass: much more gain, but it has to follow the satellite.',
+      params: [P('n', 'ant_elements', 'Elements', 3, 'num', 3, 7, 1),
+               P('aim', 'ant_aim', 'Pointed at elevation (for the pattern)', 45, 'deg', 0, 90, 1),
+               P('d', 'ant_diam', 'Conductor diameter', 4, 'len', 0.5, 30, 0.1)],
+      calc: function (f, p) {
+        var lam = C / f, n = Math.round(Math.max(3, Math.min(7, p.n))), el = [], x = 0, parts = [];
+        // usual short-Yagi proportions: reflector 0.495 λ, driven 0.473 λ, directors from 0.44 λ
+        // getting 0.005 λ shorter; 0.2 λ to the driven element, then 0.15 λ, then 0.2–0.3 λ
+        var SP = [0.2, 0.15, 0.2, 0.25, 0.25, 0.3];
+        el.push({ k: 'ant_yagi_r', en: 'Reflector', len: 0.495 * lam, x: 0 });
+        x += SP[0] * lam; el.push({ k: 'ant_yagi_de', en: 'Driven element (both halves)', len: 0.473 * lam, x: x, de: true });
+        for (var i = 0; i < n - 2; i++) { x += SP[i + 1] * lam; el.push({ k: 'ant_yagi_d', en: 'Director', len: (0.44 - 0.005 * i) * lam, x: x, n: i + 1 }); }
+        el.forEach(function (e) {
+          parts.push({ label: T(e.k, e.en) + (e.n ? ' ' + e.n : ''), qty: 1, mm: e.len });
+          if (e.x > 0) parts.push({ label: '↳ ' + T('ant_from_refl', 'from the reflector'), qty: 0, mm: e.x });
+        });
+        parts.push({ k: 'ant_boom', en: 'Boom (plus a little to hold)', qty: 0, mm: x + 0.1 * lam });
+        return { lam: lam, parts: parts, els: el,
+          note: ['ant_n_yagi', 'Elements across a non-metal boom (or insulated from a metal one). The driven element is split in the middle for the coax. Hold the elements across the satellite\'s path and turn the boom slowly as it goes by; a few degrees of error cost little.'],
+          draw: drawYagi };
+      }
+    },
+    crossv: {
+      k: 'ant_crossv', en: 'Crossed V over a screen (experimental)', exp: true,
+      dk: 'ant_crossv_desc', den: 'An AI-suggested experiment: two V-dipoles crossed at 90° and phased like a turnstile, legs drooping, over a ground screen, aiming at more right-hand gain at 20–40° than a single V.',
+      params: [P('k', 'ant_k', 'Shortening factor', 0.975, 'num', 0.85, 1.05, 0.001),
+               P('angle', 'ant_angle', 'Angle between the legs', 120, 'deg', 60, 180, 1),
+               P('droop', 'ant_droop2', 'Leg droop', 25, 'deg', 0, 60, 1),
+               P('refl', 'ant_refl', 'Reflector below (wavelengths, 0 = none)', 0.35, 'num', 0, 0.6, 0.01),
+               P('vf', 'ant_vf', 'Phasing coax velocity factor', 0.66, 'num', 0.5, 1, 0.01),
+               P('d', 'ant_diam', 'Conductor diameter', 4, 'len', 0.5, 30, 0.1)],
+      calc: function (f, p) {
+        var lam = C / f, leg = lam / 4 * p.k;
+        var parts = [{ k: 'ant_leg', en: 'Leg', qty: 4, mm: leg },
+                     { k: 'ant_phasing', en: 'Phasing line, 75 Ω coax (λ/4 × velocity factor)', qty: 1, mm: lam / 4 * p.vf }];
+        if (p.refl > 0) parts.push({ k: 'ant_screen', en: 'Ground screen below the apex (mesh, at least λ across)', qty: 0, mm: lam * p.refl });
+        return { lam: lam, parts: parts,
+          note: ['ant_n_crossv', 'Two V-dipoles on one insulating hub, rotated 90° to each other, the legs drooping. Feed one V from the coax and the other through the phasing line, as for a turnstile. Untested: compare it with a known antenna before relying on it.'],
+          draw: drawCrossV };
+      }
     }
   };
-  var ORDER = ['vdipole', 'dipole', 'gp', 'jpole', 'qfh'];
+  var ORDER = ['vdipole', 'dipole', 'gp', 'jpole', 'qfh', 'turnstile', 'eggbeater', 'lindenblad', 'yagi', 'crossv'];
 
   // QFH after John Coppens ON6JC (jcoppens.com/ant/qfh/calc.en.php, qfhcalc.js): the wavelength
   // is lengthened for the conductor diameter (table, mm), the large loop is 1.026 and the small
@@ -175,7 +283,7 @@
 
   ORDER.forEach(function (t) {
     var o = document.createElement('option');
-    o.value = t; o.textContent = T(TYPES[t].k, TYPES[t].en);
+    o.value = t; o.textContent = (TYPES[t].exp ? '⚗ ' : '') + T(TYPES[t].k, TYPES[t].en);
     typeSel.appendChild(o);
   });
 
@@ -390,6 +498,123 @@
       text(g, cx, 20, T(x[2], x[3]), 'ad-cap');
     });
     caption(s, W, H, T('ant_cap_qfh', 'Side view, same scale · mount the loops at 90° to each other'));
+    return s;
+  }
+
+  // crossed antennas (turnstile, cross-V): top view on the left, side view with the reflector on
+  // the right. legs: [[x, y], …] tips seen from above in mm (x right, y up), centre at the hub.
+  function drawCrossed(r, p, legs, sideHalf, sideDrop, cap) {
+    var W = 640, H = 380, s = newSvg(W, H), g = el('g', {}, s), leg = r.parts[0].mm, lam = r.lam;
+    var ext = 1; legs.forEach(function (t) { ext = Math.max(ext, Math.abs(t[0]), Math.abs(t[1])); });
+    var refl = p.refl > 0 ? lam * p.refl : 0;
+    var sc = Math.min(130 / ext, 260 / Math.max(2 * sideHalf, 1), (H - 130) / Math.max(sideDrop + refl, 1));
+    var tx = 160, ty = 175;
+    el('line', { x1: tx - 150, y1: ty, x2: tx + 150, y2: ty, 'class': 'ad-ext' }, g);
+    el('line', { x1: tx, y1: ty - 150, x2: tx, y2: ty + 150, 'class': 'ad-ext' }, g);
+    legs.forEach(function (t, i) {
+      el('line', { x1: tx, y1: ty, x2: tx + t[0] * sc, y2: ty - t[1] * sc, 'class': 'ad-wire' + (i >= 2 ? ' ad-b' : '') }, g);
+    });
+    feed(g, tx, ty);
+    text(g, tx, 22, T('ant_cap_topv', 'From above'), 'ad-cap');
+    text(g, tx + legs[0][0] * sc + 4, ty - legs[0][1] * sc - 12, 'A', 'ad-cap', 'start');
+    text(g, tx + legs[2][0] * sc + 6, ty - legs[2][1] * sc + 4, 'B', 'ad-cap', 'start');
+    // side view: one element's two legs, drooping, and the reflector below
+    var sx = 470, sy = 80, hx = sideHalf * sc, hy = sideDrop * sc;
+    el('line', { x1: sx, y1: sy, x2: sx - hx, y2: sy + hy, 'class': 'ad-wire' }, g);
+    el('line', { x1: sx, y1: sy, x2: sx + hx, y2: sy + hy, 'class': 'ad-wire' }, g);
+    el('line', { x1: sx, y1: sy - 20, x2: sx, y2: H - 40, 'class': 'ad-mast' }, g);
+    feed(g, sx, sy);
+    dim(g, sx, sy, sx + hx, sy + hy, fmt(leg), -24);
+    if (p.droop) text(g, sx - hx + 8, sy + hy + 18, p.droop + '°', 'ad-cap', 'start');
+    if (refl) {
+      var ry = sy + refl * sc, rw = Math.max(hx * 1.15, 60);
+      el('line', { x1: sx - rw, y1: ry, x2: sx + rw, y2: ry, 'class': 'ad-wire ad-refl' }, g);
+      dim(g, sx + rw, sy, sx + rw, ry, fmt(refl), -26);
+      text(g, sx, ry + 18, T('ant_reflector', 'reflector'), 'ad-cap');
+    }
+    text(g, sx, 22, T('ant_cap_sidev', 'From the side'), 'ad-cap');
+    caption(s, W, H, cap);
+    return s;
+  }
+  function drawTurnstile(r, p) {
+    var leg = r.parts[0].mm, d = p.droop * Math.PI / 180, h = leg * Math.cos(d);
+    return drawCrossed(r, p, [[-h, 0], [h, 0], [0, -h], [0, h]], h, leg * Math.sin(d),
+      T('ant_cap_turnstile', 'Dipole A fed by the coax, dipole B through the phasing line'));
+  }
+  function drawCrossV(r, p) {
+    var leg = r.parts[0].mm, d = p.droop * Math.PI / 180, h = leg * Math.cos(d), a = p.angle * Math.PI / 360;
+    // V A opens downwards on the page, V B (a quarter turn anticlockwise) to the right
+    return drawCrossed(r, p, [[-h * Math.sin(a), -h * Math.cos(a)], [h * Math.sin(a), -h * Math.cos(a)], [h * Math.cos(a), -h * Math.sin(a)], [h * Math.cos(a), h * Math.sin(a)]],
+      h * Math.sin(a), leg * Math.sin(d), T('ant_cap_crossv', 'Two V-dipoles on one hub, a quarter turn apart'));
+  }
+  function drawEgg(r, p) {
+    var W = 640, H = 400, s = newSvg(W, H), g = el('g', {}, s), D = r.D, lam = r.lam;
+    var refl = p.refl > 0 ? lam * p.refl : 0, sc = Math.min(300 / D, (H - 110) / (D + refl));
+    var cx = 230, top = 50, R = D / 2 * sc, cy = top + R;
+    el('circle', { cx: cx, cy: cy, r: R, 'class': 'ad-wire ad-loop' }, g);
+    el('line', { x1: cx, y1: top, x2: cx, y2: top + 2 * R, 'class': 'ad-wire ad-b' }, g);
+    el('line', { x1: cx, y1: top + 2 * R, x2: cx, y2: H - 40, 'class': 'ad-mast' }, g);
+    feed(g, cx, top + 2 * R);
+    el('rect', { x: cx - 7, y: top - 7, width: 14, height: 14, rx: 3, 'class': 'cx-block' }, g);
+    dim(g, cx - R, cy, cx + R, cy, fmt(D), 0);
+    text(g, cx + R + 10, cy - R * 0.7, 'A', 'ad-cap', 'start');
+    text(g, cx + 10, top + 24, 'B', 'ad-cap', 'start');
+    text(g, cx + 18, top - 4, T('ant_insulator', 'insulator'), 'ad-cap', 'start');
+    if (refl) {
+      var ry = top + 2 * R + refl * sc;
+      el('line', { x1: cx - R * 1.3, y1: ry, x2: cx + R * 1.3, y2: ry, 'class': 'ad-wire ad-refl' }, g);
+      dim(g, cx + R * 1.3, top + 2 * R, cx + R * 1.3, ry, fmt(refl), -26);
+    }
+    var lx = 450;
+    text(g, lx, 90, T('ant_egg_l1', 'Loop A seen face on,'), 'ad-cap', 'start');
+    text(g, lx, 110, T('ant_egg_l2', 'loop B edge on'), 'ad-cap', 'start');
+    text(g, lx, 140, T('ant_loop', 'Loop conductor') + ':', 'ad-cap', 'start');
+    text(g, lx, 160, fmt(r.parts[0].mm) + ' × 2', 'ad-lbl', 'start');
+    caption(s, W, H, T('ant_cap_egg', 'Side view · feed at the bottom, the loops joined by an insulator at the top'));
+    return s;
+  }
+  function drawLinden(r, p) {
+    var W = 640, H = 430, s = newSvg(W, H), g = el('g', {}, s);
+    var tot = r.parts[3].mm, half = r.parts[0].mm, par = r.parts[1].mm, rad = r.parts[2].mm, ti = p.tilt * Math.PI / 180;
+    var sc = (H - 110) / tot, cx = 250, cy = (H - 20) / 2, gap = Math.max((tot - 2 * half) * sc, 6);
+    // the parasitic wires at 45°, 135°, 225°, 315° around the axis, seen from the side
+    [45, 135, 225, 315].forEach(function (a) {
+      var ps = a * Math.PI / 180, x = cx + rad * Math.sin(ps) * sc, depth = Math.cos(ps);
+      var hx = Math.cos(ps) * Math.sin(ti) * par / 2 * sc, hy = Math.cos(ti) * par / 2 * sc;
+      el('line', { x1: x - hx, y1: cy + hy, x2: x + hx, y2: cy - hy, 'class': 'ad-wire ad-b' + (depth < 0 ? ' ad-back' : '') }, g);
+    });
+    el('line', { x1: cx, y1: cy - gap / 2 - half * sc, x2: cx, y2: cy - gap / 2, 'class': 'ad-wire' }, g);
+    el('line', { x1: cx, y1: cy + gap / 2, x2: cx, y2: cy + gap / 2 + half * sc, 'class': 'ad-wire' }, g);
+    el('line', { x1: cx, y1: cy, x2: 20, y2: cy, 'class': 'ad-coax' }, g);
+    feed(g, cx, cy);
+    dim(g, cx, cy - gap / 2 - half * sc, cx, cy + gap / 2 + half * sc, fmt(tot), -150);
+    var x0 = cx + rad * Math.sin(Math.PI / 4) * sc;
+    dim(g, cx, cy + gap / 2 + half * sc + 18, x0, cy + gap / 2 + half * sc + 18, fmt(rad), -16);
+    var lx = 430;
+    text(g, lx, 110, T('ant_parasitic', 'Parasitic wire') + ':', 'ad-cap', 'start');
+    text(g, lx, 130, fmt(par) + ' × 4', 'ad-lbl', 'start');
+    text(g, lx, 160, T('ant_tilt', 'Tilt of the parasitic wires') + ':', 'ad-cap', 'start');
+    text(g, lx, 180, p.tilt + '°', 'ad-lbl', 'start');
+    caption(s, W, H, T('ant_cap_linden', 'Side view · driven dipole in the middle, four tilted wires around it, not connected'));
+    return s;
+  }
+  function drawYagi(r, p) {
+    var els = r.els, W = 640, H = 380, s = newSvg(W, H), g = el('g', {}, s);
+    var boom = els[els.length - 1].x, sc = Math.min((W - 120) / Math.max(boom, 1), (H - 150) / els[0].len);
+    var x0 = (W - boom * sc) / 2, cy = 175;
+    el('line', { x1: x0 - 30, y1: cy, x2: x0 + boom * sc + 30, y2: cy, 'class': 'ad-mast' }, g);
+    els.forEach(function (e, i) {
+      var x = x0 + e.x * sc, h = e.len / 2 * sc;
+      if (e.de) {
+        el('line', { x1: x, y1: cy - h, x2: x, y2: cy - 5, 'class': 'ad-wire' }, g);
+        el('line', { x1: x, y1: cy + 5, x2: x, y2: cy + h, 'class': 'ad-wire' }, g);
+        feed(g, x, cy);
+      } else el('line', { x1: x, y1: cy - h, x2: x, y2: cy + h, 'class': 'ad-wire' + (i === 0 ? ' ad-refl' : '') }, g);
+      text(g, x, cy - h - 14, i === 0 ? 'R' : (e.de ? 'DE' : 'D' + e.n), 'ad-cap');
+      if (i > 0) dim(g, x0 + els[i - 1].x * sc, cy + 105, x, cy + 105, fmt(e.x - els[i - 1].x), 0);
+    });
+    text(g, x0 + boom * sc + 34, cy, '→', 'ad-lbl', 'start');
+    caption(s, W, H, T('ant_cap_yagi', 'From above · point the end with the directors at the satellite'));
     return s;
   }
 
@@ -809,8 +1034,72 @@
           acc += segl[i - 1];
         }
       });
+    } else if (type === 'turnstile' || type === 'crossv') {
+      // two dipoles a quarter turn apart, B fed 90° late through the phasing line (x then −j·y:
+      // right-hand circular upwards); legs drooping; the cross-V's legs also bent into a V
+      var lg = r.parts[0].mm, kl = Math.PI / (2 * lg), dd = p.droop * Math.PI / 180;
+      var ha = type === 'crossv' ? p.angle * Math.PI / 360 : Math.PI / 2;
+      [[0, 0], [Math.PI / 2, -Math.PI / 2]].forEach(function (e) {
+        var rot = e[0], ph = e[1];
+        // in the element's own frame the current flows from tip 1 to tip 2 along +x
+        // (a V opens towards −y, like the V-dipole above rotated)
+        var t1 = [-lg * Math.cos(dd) * Math.sin(ha), -lg * Math.cos(dd) * Math.cos(ha), -lg * Math.sin(dd)];
+        var t2 = [lg * Math.cos(dd) * Math.sin(ha), -lg * Math.cos(dd) * Math.cos(ha), -lg * Math.sin(dd)];
+        var R = function (v) { return [v[0] * Math.cos(rot) - v[1] * Math.sin(rot), v[0] * Math.sin(rot) + v[1] * Math.cos(rot), v[2]]; };
+        wire(segs, R(t1), [0, 0, 0], nseg(lg, lam), function (s) { return cplx(Math.sin(kl * s), ph); });
+        wire(segs, [0, 0, 0], R(t2), nseg(lg, lam), function (s) { return cplx(Math.sin(kl * (lg - s)), ph); });
+      });
+      if (p.refl > 0) screen(segs, lam * p.refl);
+    } else if (type === 'eggbeater') {
+      // two one-wavelength loops standing on the feed point, crossed; current cos(2πs/L) from the
+      // feed, loop B 90° late
+      var Lc = r.parts[0].mm, Rr = Lc / (2 * Math.PI), m2 = 72;
+      [[0, 0], [Math.PI / 2, -Math.PI / 2]].forEach(function (e) {
+        var rot = e[0], ph = e[1], prev = [0, 0, 0];
+        for (var i = 1; i <= m2; i++) {
+          var phi = 2 * Math.PI * i / m2, q = Rr * Math.sin(phi);
+          var pt = [q * Math.cos(rot), q * Math.sin(rot), Rr - Rr * Math.cos(phi)];
+          (function (s0) {
+            wire(segs, prev, pt, 1, function (s) { return cplx(Math.cos(2 * Math.PI * (s0 + s) / Lc), ph); });
+          })((i - 1) * Lc / m2);
+          prev = pt;
+        }
+      });
+      if (p.refl > 0) screen(segs, lam * p.refl);
+    } else if (type === 'lindenblad') {
+      // modelled as the classic Lindenblad: four tilted half-wave dipoles around the axis, all in
+      // phase, which the parasitic version imitates
+      var pl = r.parts[1].mm, hl2 = pl / 2, kp = Math.PI / pl, rd = r.parts[2].mm, tl = p.tilt * Math.PI / 180;
+      [0, 90, 180, 270].forEach(function (a) {
+        var ps = a * Math.PI / 180, c = [rd * Math.cos(ps), rd * Math.sin(ps), 0];
+        var u = [-Math.sin(ps) * Math.sin(tl) * LIND_SENSE, Math.cos(ps) * Math.sin(tl) * LIND_SENSE, Math.cos(tl)];
+        var e1 = [c[0] - u[0] * hl2, c[1] - u[1] * hl2, -u[2] * hl2], e2 = [c[0] + u[0] * hl2, c[1] + u[1] * hl2, u[2] * hl2];
+        wire(segs, e1, e2, nseg(pl, lam), function (s) { return [Math.sin(kp * s), 0]; });
+      });
+    } else if (type === 'yagi') {
+      // a travelling wave along the boom (β = 1.3·k, a slow wave as on a Yagi), the
+      // reflector a little weaker, the directors weaker towards the tip; the boom points north,
+      // raised to the aim elevation, the elements horizontal east–west
+      var ay = p.aim * Math.PI / 180, bv = [Math.cos(ay), 0, Math.sin(ay)], kk = 2 * Math.PI / lam;
+      r.els.forEach(function (e, i) {
+        var amp = i === 0 ? 0.9 : (e.de ? 1 : Math.max(0.4, 0.8 - 0.05 * (e.n - 1))), ph = -YAGI_BETA * kk * e.x;
+        var c = [bv[0] * e.x, bv[1] * e.x, bv[2] * e.x], hh = e.len / 2, ke2 = Math.PI / e.len;
+        wire(segs, [c[0], c[1] - hh, c[2]], [c[0], c[1] + hh, c[2]], nseg(e.len, lam), function (s) { return cplx(amp * Math.sin(ke2 * s), ph); });
+      });
     }
     return segs;
+  }
+  var LIND_SENSE = 1, YAGI_BETA = 1.3;   // β checked: 3, 5, 7 elements give 6.5, 9.1, 10.4 dBi
+  // a ground screen d below the feed: each segment's mirror image with the current reversed
+  // (horizontal currents image opposite, vertical ones the same); the pattern then covers the
+  // upper half only
+  function screen(segs, d) {
+    var n = segs.length;
+    for (var i = 0; i < n; i++) {
+      var g = segs[i];
+      segs.push({ p: [g.p[0], g.p[1], -2 * d - g.p[2]], u: [g.u[0], g.u[1], -g.u[2]], re: -g.re, im: -g.im });
+    }
+    segs.screen = true;
   }
 
   // the pattern on the grid: total, RHCP and LHCP directivity (linear), normalised by the
@@ -818,7 +1107,8 @@
   function pattern(segs, lam) {
     var k = 2 * Math.PI / lam, nEl = Math.round(180 / PAT_EL) + 1, nAz = Math.round(360 / PAT_AZ);
     var tot = new Float64Array(nEl * nAz), rh = new Float64Array(nEl * nAz), lh = new Float64Array(nEl * nAz), sum = 0;
-    for (var ie = 0; ie < nEl; ie++) {
+    var e0 = segs.screen ? Math.round(90 / PAT_EL) : 0;   // with a ground screen nothing below the horizon
+    for (var ie = e0; ie < nEl; ie++) {
       var el = (-90 + ie * PAT_EL) * Math.PI / 180, th = Math.PI / 2 - el, ct = Math.cos(th), st = Math.sin(th);
       for (var ia = 0; ia < nAz; ia++) {
         var az = ia * PAT_AZ * Math.PI / 180, cp = Math.cos(az), sp = Math.sin(az);
@@ -840,7 +1130,7 @@
         var rr = [Et[0] - Ef[1], Et[1] + Ef[0]], ll = [Et[0] + Ef[1], Et[1] - Ef[0]];
         var idx = ie * nAz + ia;
         tot[idx] = t2; rh[idx] = (rr[0] * rr[0] + rr[1] * rr[1]) / 2; lh[idx] = (ll[0] * ll[0] + ll[1] * ll[1]) / 2;
-        var w = Math.cos(el) * (ie === 0 || ie === nEl - 1 ? 0.5 : 1);
+        var w = Math.cos(el) * (ie === e0 || ie === nEl - 1 ? 0.5 : 1);
         sum += t2 * w;
       }
     }
@@ -1026,7 +1316,12 @@
       dipole: ['pat_hint_dipole', 'A figure of eight: nothing off the ends of the wire. Mounted horizontally it hears overhead passes; vertically it hears the horizon all round.'],
       gp: ['pat_hint_gp', 'Low-angle and all round, with a hole straight up: good for terrestrial signals and low passes, poor overhead.'],
       jpole: ['pat_hint_jpole', 'Like a vertical half-wave dipole: strongest at the horizon, a hole overhead.'],
-      qfh: ['pat_hint_qfh', 'A wide dome of right-hand circular gain: strongest overhead and still useful down to about 10°. This is why a QFH suits polar-orbiting satellites.']
+      qfh: ['pat_hint_qfh', 'A wide dome of right-hand circular gain: strongest overhead and still useful down to about 10°. This is why a QFH suits polar-orbiting satellites.'],
+      turnstile: ['pat_hint_turnstile', 'Right-hand circular overhead, turning linear (horizontal) towards the horizon. The reflector (modelled as a ground screen) removes the downward lobe; droop and its distance trade overhead against low passes.'],
+      eggbeater: ['pat_hint_egg', 'Circular overhead, horizontal polarisation and most gain low down: it favours the long, low parts of a pass. A reflector (modelled as a ground screen) fills in the sky above.'],
+      lindenblad: ['pat_hint_linden', 'Circular at every azimuth with its gain near the horizon, little straight up. Modelled as the classic four-dipole Lindenblad, which the parasitic version imitates.'],
+      yagi: ['pat_hint_yagi', 'One narrow beam where you point it, with the most gain of these antennas. Linear polarisation, so about 3 dB below the total for a circular signal; turn it about the boom if the signal fades.'],
+      crossv: ['pat_hint_crossv', 'Experimental: compare it with the turnstile and the QFH at the same frequency. The screen (modelled as perfect and infinite) removes the downward half.']
     };
     hint.textContent = HINTS[st.type] ? T(HINTS[st.type][0], HINTS[st.type][1]) : '';
     hint.hidden = !hint.textContent;
@@ -1091,6 +1386,30 @@
         [T('cx_s_j_choke', 'The J-pole is fed off-centre, so it needs a choke: 3–5 turns of the coax just below the feed, or ferrite beads there.'), {}],
         [T('cx_s_seal', 'Seal the feed point against water (self-amalgamating tape or a sealed box) and fit the connector at the other end of the coax.'), {}]
       ];
+    } else if (type === 'turnstile' || type === 'crossv' || type === 'eggbeater') {
+      var egg = type === 'eggbeater', ph = r.parts.filter(function (x) { return /^ant_phasing/.test(x.k || ''); })[0];
+      I.imp = egg ? '≈ 50 Ω' : '≈ 35–50 Ω';
+      I.dc = egg ? 'short' : 'open'; I.balanced = true; I.phased = true;
+      I.steps = [
+        [egg ? T('cx_s_egg_ends', 'Each loop\'s two ends meet at the feed point at the bottom, one on each side of a small insulating block.') : T('cx_s_ts_hub', 'Mount the four legs on an insulating hub: element A\'s two legs on one line, element B\'s a quarter turn round.'), {}],
+        [T('cx_s_ts_main', 'Main coax: centre conductor to one end of A, braid to the other end of A, leads under {p}.'), { p: fmt(pig) }],
+        [T('cx_s_ts_phase', 'Phasing line ({l} of {c} coax, measured from braid end to braid end): at A, its centre to A\'s centre-conductor end and its braid to A\'s braid end; at B, its centre to one end of B and its braid to the other.'), { l: fmt(ph.mm), c: egg ? '93 Ω (RG-62)' : '75 Ω (RG-59 / RG-6)' }],
+        [T('cx_s_ts_hand', 'For right-hand circular (Meteor, most satellites): seen from above, B\'s end on the phasing line\'s centre must be a quarter turn anticlockwise from A\'s end on the main coax\'s centre. If passes are weak overhead and better off to the side, swap the phasing line\'s two leads at B.'), {}],
+        [T('cx_s_choke', 'Stop current on the outside of the braid: clip 3–5 ferrite beads on the coax right at the feed (mix 43 up to about 300 MHz, mix 61 above), or wind a few turns of the coax as small as it allows.'), {}],
+        [T('cx_s_seal', 'Seal the feed point against water (self-amalgamating tape or a sealed box) and fit the connector at the other end of the coax.'), {}]
+      ];
+      if (egg) I.steps.splice(3, 0, [T('cx_s_egg_vf', 'Check your RG-62\'s velocity factor on its data sheet (0.84 for foam types, about 0.66 for solid): the phasing length depends on it.'), {}]);
+    } else if (type === 'lindenblad' || type === 'yagi') {
+      I.imp = type === 'yagi' ? '≈ 25 Ω' : '≈ 50 Ω';
+      I.dc = 'open'; I.balanced = true;
+      I.steps = [
+        [T('cx_s_strip', 'Strip the coax end: jacket back about {a}, comb the braid out and twist it into one lead; strip the inner insulation back about {b}.'), { a: fmt(Math.max(15, pig * 2)), b: fmt(Math.max(6, pig)) }],
+        [T(type === 'yagi' ? 'cx_s_yagi_de' : 'cx_s_lin_de', type === 'yagi' ? 'Only the driven element connects: centre conductor to one half, braid to the other, leads under {p}. Reflector and directors connect to nothing (a metal boom may touch their middles).' : 'Only the middle dipole connects: centre conductor to the upper half, braid to the lower half, leads under {p}. The four tilted wires connect to nothing.'), { p: fmt(pig) }],
+        [T('cx_s_choke', 'Stop current on the outside of the braid: clip 3–5 ferrite beads on the coax right at the feed (mix 43 up to about 300 MHz, mix 61 above), or wind a few turns of the coax as small as it allows.'), {}],
+        type === 'yagi' ? [T('cx_s_yagi_match', 'A short Yagi\'s driven element is near 25 Ω. For receiving, feed it directly: the mismatch costs about half a dB. To transmit through it, add a hairpin or gamma match.'), {}]
+          : [T('cx_s_lin_route', 'Run the coax down along the axis, away from the tilted wires, before it leaves the antenna.'), {}],
+        [T('cx_s_seal', 'Seal the feed point against water (self-amalgamating tape or a sealed box) and fit the connector at the other end of the coax.'), {}]
+      ];
     } else {
       I.imp = '≈ 50 Ω';
       I.dc = 'short'; I.balanced = true;
@@ -1121,7 +1440,28 @@
     function wireTo(x1, y1, x2, y2, kind) { el('path', { d: 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + (y1 + y2) / 2 + ' ' + x2 + ',' + (y1 + y2) / 2 + ' ' + x2 + ',' + y2, 'class': kind === 'c' ? 'cx-lead-c' : 'cx-lead-b' }, g); }
     function tag(x, y, kind, anchor) { text(g, x, y, kind === 'c' ? T('cx_centre', 'centre conductor') : T('cx_braid', 'braid (shield)'), kind === 'c' ? 'cx-tag-c' : 'cx-tag-b', anchor || 'middle'); }
     var cx = W / 2;
-    if (type === 'vdipole' || type === 'dipole') {
+    if (type === 'turnstile' || type === 'crossv' || type === 'eggbeater') {
+      // from above: A left–right on the main coax, B up–down on the phasing line; B's centre end
+      // a quarter turn anticlockwise from A's (A's centre on the left, B's at the bottom)
+      var py = 165, RA = 210;
+      s.setAttribute('viewBox', '0 0 ' + W + ' 340');
+      el('line', { x1: cx - RA, y1: py, x2: cx - 30, y2: py, 'class': 'cx-arm-c' }, g);
+      el('line', { x1: cx + 30, y1: py, x2: cx + RA, y2: py, 'class': 'cx-arm-b' }, g);
+      el('line', { x1: cx, y1: py + 30, x2: cx, y2: py + 140, 'class': 'cx-arm-c cx-small' }, g);
+      el('line', { x1: cx, y1: py - 140, x2: cx, y2: py - 30, 'class': 'cx-arm-b cx-small' }, g);
+      el('rect', { x: cx - 30, y: py - 30, width: 60, height: 60, rx: 8, 'class': 'cx-block' }, g);
+      // the phasing line: from A's terminals round to B's
+      el('path', { d: 'M' + (cx + 26) + ',' + (py + 6) + ' C' + (cx + 130) + ',' + (py + 70) + ' ' + (cx + 70) + ',' + (py + 120) + ' ' + (cx + 4) + ',' + (py + 28), 'class': 'cx-phase' }, g);
+      text(g, cx + 84, py + 112, T('cx_phasing', 'phasing line') + ' (λ/4)', 'ad-cap', 'start');
+      text(g, cx - RA, py - 22, 'A · ' + T('cx_centre', 'centre conductor'), 'cx-tag-c', 'start');
+      text(g, cx + RA, py - 22, 'A · ' + T('cx_braid', 'braid (shield)'), 'cx-tag-b', 'end');
+      text(g, cx + 14, py + 134, 'B · ' + T('cx_ph_centre', 'phasing line centre'), 'cx-tag-c', 'start');
+      text(g, cx + 14, py - 130, 'B · ' + T('cx_ph_braid', 'phasing line braid'), 'cx-tag-b', 'start');
+      // a quarter turn anticlockwise from A's centre end to B's
+      el('path', { d: 'M' + (cx - 90) + ',' + py + ' A90,90 0 0 0 ' + cx + ',' + (py + 90), 'class': 'ad-arc', 'marker-end': 'url(#' + arr + ')' }, g);
+      text(g, cx - 92, py + 82, '¼ ↺', 'ad-lbl');
+      text(g, 8, 14, T('cx_ph_top', 'Seen from above at the feed point'), 'ad-cap', 'start');
+    } else if (type === 'vdipole' || type === 'dipole' || type === 'lindenblad' || type === 'yagi') {
       var y = 90;
       el('rect', { x: cx - 40, y: y - 14, width: 80, height: 28, rx: 5, 'class': 'cx-block' }, g);
       if (type === 'vdipole') {
@@ -1246,6 +1586,10 @@
     var r = t.calc(st.f, p);
     last = { t: t, r: r, p: p };
     desc.textContent = T(t.dk, t.den);
+    var xw = root.querySelector('.ant-exp');
+    if (!xw) { xw = document.createElement('p'); xw.className = 'ant-exp'; desc.parentNode.insertBefore(xw, desc.nextSibling); }
+    xw.hidden = !t.exp;
+    xw.textContent = t.exp ? '⚗ ' + T('ant_exp_warn', 'Experimental, suggested by AI: nobody has built or measured this one. The pattern below is its only test so far, and that model is idealised. Build it to experiment, next to an antenna you know works.') : '';
     lamBox.textContent = T('ant_wavelength', 'Wavelength') + ' λ = ' + fmt(r.lam) + ' · ' + st.f + ' MHz';
     svgBox.innerHTML = '';
     FS = Math.min(1.8, Math.max(1, 560 / (svgBox.clientWidth || 640)));

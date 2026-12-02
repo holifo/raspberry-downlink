@@ -48,6 +48,13 @@
 .ad-pill { fill: var(--pl-card); stroke: var(--pl-line); }
 .ad-lbl { fill: currentColor; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ad-cap { fill: var(--pl-dim); font-size: 12px; }
+/* v2.7.0: the second element of crossed antennas, reflectors, the experimental warning */
+.ad-b { stroke: #4fa3c7; }
+.ad-refl { stroke: var(--pl-dim); stroke-width: 4; stroke-dasharray: 10 4; }
+.ant-exp { margin: 6px 0 0; padding: 6px 10px; border-radius: 6px; font-size: .85rem;
+  border: 1px dashed #b98a1e; color: #8a6510; background: rgba(242, 179, 61, .1); }
+html[data-theme="dark"] .ant-exp { color: #f2c46d; border-color: #f2b33d; }
+.cx-phase { fill: none; stroke: #4fa3c7; stroke-width: 4; stroke-dasharray: 7 4; }
 
 
 /* ---- feed line & front end (#ant-fe) ---- */
