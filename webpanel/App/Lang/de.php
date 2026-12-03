@@ -880,5 +880,8 @@ return array(
   "ant_elements" => "Elemente",
   "ant_aim" => "Ausgerichtet auf Elevation (für das Diagramm)",
   "ant_n_linden" => "Der Dipol steht senkrecht in der Mitte und wird direkt vom Koax gespeist; die vier Drähte sind nirgends angeschlossen. Alle gleich neigen: von außen gesehen das obere Ende jedes Drahts rechts (die Spitzen drehen sich von oben gesehen gegen den Uhrzeigersinn) ergibt rechtsdrehend zirkular. Längen aus dem 70-cm-Entwurf von AA2TX skaliert.",
+  "seg_tones" => "Töne oder Daten",
+  "seg_carrier" => "Signal, keine klare Sprache",
+  "seg_as_heard" => "So behalten, wie empfangen, ohne Rauschfilter",
 );
 ?>

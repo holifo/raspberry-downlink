@@ -254,15 +254,23 @@ if [ "$SAT_NAME" == "ISS" ] && [ "${ISS_VOICE:-false}" == "true" ] && [ "$WIDE" 
 fi
 repeater_clean() {
   [ -s "$REP_RAW" ] || return 0
-  local n secs
-  read -r n secs < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$REP_RAW" 22050 "$REC_START" \
+  local n secs nv
+  # v2.7.1: the repeater channel's audio is kept too (keep_recordings, in its own folder), so a pass
+  # can be listened to or decoded again when the filter missed something
+  if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+    mkdir -p "${METEOR_AUDIO_OUTPUT}/repeater"
+    $SOX -t raw -r 22050 -e signed -b 16 -c 1 "$REP_RAW" "${METEOR_AUDIO_OUTPUT}/repeater/${FILENAME_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
+      log "Repeater channel kept as ${METEOR_AUDIO_OUTPUT}/repeater/${FILENAME_BASE}.wav" "INFO"
+    ls -1t "${METEOR_AUDIO_OUTPUT}/repeater/"*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
+  fi
+  read -r n secs nv < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$REP_RAW" 22050 "$REC_START" \
                      "${IMAGE_FILE_BASE}-repeater" --freq "$ISS_REPEATER_FREQ" --sat ISS --label "ISS repeater" 2>> "$DOWNLINK_LOG" | tail -1)
   if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
     [ -f "${IMAGE_FILE_BASE}-repeater.png" ] &&
       "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-repeater.png" "${IMAGE_THUMB_BASE}-repeater.png" >> "$DOWNLINK_LOG" 2>&1
-    log "ISS repeater: ${n} stretch(es) of people talking, ${secs} s, noise-filtered and kept" "INFO"
+    log "ISS repeater: ${n} stretch(es) kept, ${secs} s (${nv:-0} with speech, noise-filtered; the others as heard)" "INFO"
   else
-    log "ISS repeater: nobody talking through it in this pass" "INFO"
+    log "ISS repeater: no signal on it in this pass" "INFO"
   fi
   rm -f "$REP_RAW"
 }

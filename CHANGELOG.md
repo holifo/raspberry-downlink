@@ -1,5 +1,18 @@
 # Changelog
 
+## Raspberry-Downlink v2.7.1 (2026-12-03)
+
+### Fixed
+
+- **ISS voice and repeater: signals the filter didn't judge to be speech are now kept.** A
+  transmission of 3 s or more that the voice filter took for tones, data or a bare carrier was
+  thrown away, so a pass with someone clearly on the ISS repeater could still say "nobody
+  talking". Such stretches are now kept as heard (without the noise filter) and marked "tones or
+  data" or "signal, no clear speech" on the pass's page. Every signal found is written to the log
+  with what the filter made of it.
+- The repeater channel's audio is now kept like the pass recording (`keep_recordings`, in
+  `/srv/audio/meteor/repeater/`), so a pass can be listened to or decoded again.
+
 ## Raspberry-Downlink v2.7.0 (2026-12-02)
 
 ### Added

@@ -880,5 +880,8 @@ return array(
   "ant_elements" => "Éléments",
   "ant_aim" => "Pointée à l'élévation (pour le diagramme)",
   "ant_n_linden" => "Le dipôle est vertical au centre et alimenté directement par le coax ; les quatre fils ne sont reliés à rien. Les incliner tous dans le même sens : vu de l'extérieur, l'extrémité haute de chaque fil à droite (les sommets tournent dans le sens inverse des aiguilles d'une montre vu de dessus) donne une circulaire droite. Longueurs mises à l'échelle depuis la conception 70 cm d'AA2TX.",
+  "seg_tones" => "tonalités ou données",
+  "seg_carrier" => "signal, sans parole claire",
+  "seg_as_heard" => "Gardé tel que reçu, sans filtre anti-bruit",
 );
 ?>

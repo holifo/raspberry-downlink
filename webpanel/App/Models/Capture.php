@@ -141,7 +141,8 @@ class Capture extends \Lib\Model {
       $segs = array();
       foreach (array_slice($data['segments'], 0, 200) as $sg) {
         $segs[] = array('t' => (int) round((float) ($sg['t'] ?? 0)), 'dur' => (float) ($sg['dur'] ?? 0),
-                        'at' => (float) ($sg['at'] ?? 0));
+                        'at' => (float) ($sg['at'] ?? 0),
+                        'kind' => in_array($sg['kind'] ?? 'voice', ['voice', 'tones', 'carrier'], true) ? ($sg['kind'] ?? 'voice') : 'voice');
       }
       $this->voices[] = array('kind' => $kind, 'segments' => $segs,
                               'voice_s' => (float) ($data['voice_s'] ?? 0),

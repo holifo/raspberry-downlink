@@ -880,5 +880,8 @@ return array(
   "ant_elements" => "Elementi",
   "ant_aim" => "Puntata all'elevazione (per il diagramma)",
   "ant_n_linden" => "Il dipolo sta verticale al centro ed è alimentato direttamente dal coassiale; i quattro fili non sono collegati a nulla. Inclinarli tutti nello stesso verso: visto dall'esterno, l'estremità alta di ogni filo a destra (le punte girano in senso antiorario viste dall'alto) dà la circolare destra. Lunghezze scalate dal progetto a 70 cm di AA2TX.",
+  "seg_tones" => "toni o dati",
+  "seg_carrier" => "segnale, senza parlato chiaro",
+  "seg_as_heard" => "Tenuto come ricevuto, senza filtro del rumore",
 );
 ?>

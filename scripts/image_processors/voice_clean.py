@@ -52,6 +52,8 @@ GAIN_FLOOR = 10 ** (-18 / 20)
 TARGET_RMS_DB = -20.0
 TONAL_MAX = 0.55        # a stretch whose voice band is mostly one narrow peak is tones (SSTV, data)
 ACTIVITY_MIN_DB = 6.0   # level range (10th-90th percentile) a voice stretch has at least (a bare carrier: ~2 dB)
+KEEP_OTHER_S = 3.0      # v2.7.1: a carrier this long that isn't judged speech (tones, data, a quiet
+                        # talker) is still kept, unfiltered, and marked; before, it was dropped
 
 
 def read_raw(path):
@@ -319,20 +321,25 @@ def main():
         y = signal.sosfiltfilt(bp, de).astype(np.float32)
         kind, tonal, act = classify(y, rate)
         kinds.append(kind)
-        if kind != 'voice':
+        keep = kind == 'voice' or b - a >= KEEP_OTHER_S
+        print('{}: signal at {} for {:.1f} s: {} (tonal {:.2f}, level range {:.1f} dB){}'.format(
+            opts.get('--label') or sat, time.strftime('%H:%M:%S', time.localtime(start + a)), b - a, kind,
+            tonal, act, '' if keep else ', too short, not kept'), file=sys.stderr)
+        if not keep:
             ignored.append({'t': round(start + a, 2), 'dur': round(b - a, 2), 'kind': kind})
             continue
-        clean = level(gate(denoise(y, rate), rate, a, ft, quiet), rate)
         plain = level(gate(signal.sosfiltfilt(bp, piece).astype(np.float32), rate, a, ft, quiet), rate)
-        kept.append((a, b, fade(clean, rate), fade(plain, rate)))
+        # speech gets the noise filter; tones and data would be spoilt by it, so they stay as heard
+        clean = level(gate(denoise(y, rate), rate, a, ft, quiet), rate) if kind == 'voice' else plain
+        kept.append((a, b, fade(clean, rate), fade(plain, rate), kind))
 
     if not kept:
-        print('0 0')
+        print('0 0 0')
         return
     gap = np.zeros(int(GAP_OUT_S * rate), np.float32)
     out_clean, out_plain, at = [], [], 0.0
-    for a, b, c, p in kept:
-        info.append({'t': round(start + a, 2), 'dur': round(len(c) / rate, 2), 'at': round(at, 2), 'kind': 'voice'})
+    for a, b, c, p, k in kept:
+        info.append({'t': round(start + a, 2), 'dur': round(len(c) / rate, 2), 'at': round(at, 2), 'kind': k})
         out_clean += [c, gap]
         out_plain += [p, gap]
         at += len(c) / rate + GAP_OUT_S
@@ -350,7 +357,7 @@ def main():
         card(base + '.png', rate, total, start, segs, kinds, clean, freq, sat, opts.get('--label'))
     except Exception as e:                       # the picture is a nice-to-have
         print('voice card not drawn: {}'.format(e), file=sys.stderr)
-    print('{} {}'.format(len(info), voice_s))
+    print('{} {} {}'.format(len(info), voice_s, sum(1 for s in info if s['kind'] == 'voice')))
 
 
 if __name__ == '__main__':

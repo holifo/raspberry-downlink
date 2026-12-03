@@ -880,5 +880,8 @@ return array(
   "ant_elements" => "Elementos",
   "ant_aim" => "Apuntada a la elevación (para el diagrama)",
   "ant_n_linden" => "El dipolo va vertical en el centro y se alimenta directamente desde el coaxial; los cuatro hilos no se conectan a nada. Inclínalos todos igual: visto desde fuera, el extremo superior de cada hilo a la derecha (las puntas giran en sentido antihorario vistas desde arriba) da circular derecha. Longitudes escaladas del diseño de 70 cm de AA2TX.",
+  "seg_tones" => "tonos o datos",
+  "seg_carrier" => "señal, sin voz clara",
+  "seg_as_heard" => "Guardado tal como se recibió, sin filtro de ruido",
 );
 ?>

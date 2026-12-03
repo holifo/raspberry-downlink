@@ -272,6 +272,8 @@ a.cap-card.sat-ham:hover { border-color: var(--ham); }
 .voice-segs button:hover, .voice-segs li.playing button { background: var(--iss); color: #fff; }
 .voice-segs .fa-play { font-size: .7em; margin-right: 2px; }
 .voice-dur { opacity: .8; }
+.voice-kind { margin-left: .4em; padding: 0 .45em; border-radius: 8px; font-size: .78em; background: rgba(224, 137, 43, .16); color: #b4661a; }
+html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .aprs-list { margin: 18px 0 8px; }
 .aprs-h { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }
 .aprs-n { display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 10px; text-align: center;

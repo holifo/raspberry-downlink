@@ -147,13 +147,13 @@ if [ "$size" -lt $((RATE * 2 * 5)) ]; then
   exit 0
 fi
 
-read -r n secs < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$RAW" $RATE "$start" "${IMAGE_FILE_BASE}-voice" \
+read -r n secs nv < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$RAW" $RATE "$start" "${IMAGE_FILE_BASE}-voice" \
                    --freq "$FREQ" --sat ISS 2>> "$DOWNLINK_LOG" | tail -1)
 if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
   [ -f "${IMAGE_FILE_BASE}-voice.png" ] &&
     "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-voice.png" >> "$DOWNLINK_LOG" 2>&1
-  log "ISS voice heard: ${n} stretch(es), ${secs} s, noise-filtered and kept" "INFO"
+  log "ISS voice heard: ${n} stretch(es) kept, ${secs} s (${nv:-0} with speech, noise-filtered; the others as heard)" "INFO"
 else
-  log "ISS voice: nobody talking in this pass" "INFO"
+  log "ISS voice: no signal on 145.800 in this pass" "INFO"
 fi
 exit 0

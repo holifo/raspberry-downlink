@@ -95,7 +95,9 @@
   <ol class="voice-segs">
     {% for sg in v.segments %}
     <li><button type="button" data-at="{{ sg.at }}" data-dur="{{ sg.dur }}"><i class="fas fa-play"></i> {{ sg.t|date('H:i:s') }}</button>
-      <span class="voice-dur">{{ sg.dur|round }} s</span></li>
+      <span class="voice-dur">{{ sg.dur|round }} s</span>
+      {% if sg.kind == 'tones' %}<span class="voice-kind" title="{{ lang['seg_as_heard']|default('Kept as heard, without the noise filter') }}">{{ lang['seg_tones']|default('tones or data') }}</span>
+      {% elseif sg.kind == 'carrier' %}<span class="voice-kind" title="{{ lang['seg_as_heard']|default('Kept as heard, without the noise filter') }}">{{ lang['seg_carrier']|default('signal, no clear speech') }}</span>{% endif %}</li>
     {% endfor %}
   </ol>
 </section>
