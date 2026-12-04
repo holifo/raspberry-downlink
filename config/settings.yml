@@ -178,6 +178,11 @@ map_capitals: true
 capitals_map: true
 #   capitals_map_area - empty: the whole pass; or a fixed area as "west east south north" in degrees
 capitals_map_area: ""
+#   capitals_map_style - gis: the whole pass on a Lambert conic map with a lat/lon grid, white
+#                        coastlines, orange borders, capitals in yellow and the station as a red
+#                        cross; classic: north-up latitude/longitude map cropped to the pass,
+#                        capitals in green. Both get the usual label panel (annotation.yml).
+capitals_map_style: gis
 
 # processing settings
 #   flip_meteor_image - whether the meteor image should be flipped

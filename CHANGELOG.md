@@ -1,5 +1,16 @@
 # Changelog
 
+## Raspberry-Downlink v2.8.1 (2026-12-04)
+
+### Changed
+
+- **The capitals map has a new look** (`capitals_map_style: gis`, the default). It shows the
+  whole pass on a Lambert conic map with a red latitude/longitude grid, white coastlines, orange
+  borders, the capitals in yellow and the station as a red cross. The station's label panel goes
+  on it like on every other image. `capitals_map_style: classic` keeps the old north-up map with
+  the capitals in green. The map is drawn by `scripts/image_processors/gis_map.py` from
+  SatDump's projection of the pass, using the Natural Earth files that come with SatDump.
+
 ## Raspberry-Downlink v2.8.0 (2026-12-04)
 
 ### Changed

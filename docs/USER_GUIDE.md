@@ -185,9 +185,13 @@ Days drawn before v1.39.0 keep their old look (AVHRR 221 by day, 3.9 µm IR at n
 are redrawn: `scripts/daily_map.sh --all` redraws every day whose passes are still kept (2 days).
 
 **Capitals map** (setting `capitals_map`): every pass with a map also gets a picture of the whole
-pass, north up, with the borders and the capital cities in green; MSA by day, MCIR at night. To
-draw a fixed area instead, set `capitals_map_area` to "west east south north" in degrees (empty =
-the whole pass).
+pass, MSA by day and MCIR at night. The look is set by `capitals_map_style`:
+- `gis` (default): a Lambert conic map with a red latitude/longitude grid, white coastlines,
+  orange borders, the capitals in yellow and your station as a red cross
+- `classic`: north up, with the borders and the capital cities in green
+
+Your label panel goes on it like on every other image. To draw a fixed area instead, set
+`capitals_map_area` to "west east south north" in degrees (empty = the whole pass).
 
 ```
   7°W                                              63°E

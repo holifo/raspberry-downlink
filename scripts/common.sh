@@ -386,10 +386,12 @@ rain_images() {
   return 0
 }
 
-# capitals_map DIR DAYLIGHT EPOCH: the whole pass projected north up with the borders, the station
-# and the capitals' names (green: SatDump's default_cities_color, set by Ansible), MSA by day and
-# MCIR at night, as DIR/msu_mr_Capitals_map_projected.png, which the label/thumbnail loop then
-# picks up like the others. SatDump can't fit a projection to the pass by itself, so it projects
+# capitals_map DIR DAYLIGHT EPOCH: the whole pass with the borders, the station and the capitals'
+# names, MSA by day and MCIR at night, as DIR/msu_mr_Capitals_map_projected.png, which the
+# label/thumbnail loop then picks up like the others. capitals_map_style gis (default): projected
+# without overlays, then gis_map.py warps it to a Lambert conic map and draws the grid, coasts,
+# borders, capitals and the station itself; classic: north up, SatDump's overlays (capitals green: its
+# default_cities_color, set by Ansible). SatDump can't fit a projection to the pass by itself, so it projects
 # onto a box wide enough for any pass heard here (90° x 75° around the station, 0.025°/px) and
 # crop_to_swath.py cuts that down to the pass (the borders and names drawn outside it don't
 # count). With capitals_map_area ("west east south north") it projects that area at 0.01°/px
@@ -411,14 +413,19 @@ capitals_map() {
     res=0.025
   fi
   tmp="$dir/capitals_map.tmp.png"
+  local gis=0 overlays=(--draw_map_overlay --draw_qth_overlay
+                        --draw_cities_overlay --cities_type 0 --cities_scale_rank 3 --cities_size 24)
+  [ "${CAPITALS_MAP_STYLE:-gis}" == "gis" ] && { gis=1; overlays=(); }
   nice -n 10 $SATDUMP project -layer --type product --file "$dir/product.cbor" --composite "$comp" \
     -target --type equirec --offset_x "$w" --offset_y "$n" --scalar_x "$res" --scalar_y "-$res" \
             --width "$(awk -v a="$w" -v b="$e" -v r="$res" 'BEGIN{printf "%d", (b-a)/r}')" \
             --height "$(awk -v a="$s" -v b="$n" -v r="$res" 'BEGIN{printf "%d", (b-a)/r}')" \
-            --draw_map_overlay --draw_qth_overlay \
-            --draw_cities_overlay --cities_type 0 --cities_scale_rank 3 --cities_size 24 \
-            --file "$tmp" >> "$DOWNLINK_LOG" 2>&1
-  if [ -s "$tmp" ]; then
+            "${overlays[@]}" --file "$tmp" >> "$DOWNLINK_LOG" 2>&1
+  if [ -s "$tmp" ] && [ $gis -eq 1 ]; then
+    while IFS= read -r line; do [ -n "$line" ] && log "$line" "INFO"; done < <(
+      nice -n 10 python3 "$DOWNLINK_HOME/scripts/image_processors/gis_map.py" "$tmp" "$out" \
+        --bounds "$w" "$n" "$e" "$s" --qth "$LAT" "$LON" 2>&1)
+  elif [ -s "$tmp" ]; then
     while IFS= read -r line; do [ -n "$line" ] && log "$line" "INFO"; done < <(
       python3 "$DOWNLINK_HOME/scripts/image_processors/crop_to_swath.py" "$tmp" "$out" \
         $([ -n "${CAPITALS_MAP_AREA:-}" ] && echo --keep) 2>&1)

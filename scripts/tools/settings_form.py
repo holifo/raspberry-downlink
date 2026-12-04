@@ -121,6 +121,7 @@ FORM = [
     ('map_capitals', 'i', 'Capital cities', 'Write capitals (in green) on the projected images and the daily map.'),
     ('capitals_map', '', 'Capitals map', 'A picture for every pass: the whole pass, north up, with the borders and the capital cities in green.'),
     ('capitals_map_area', 'a', 'Capitals map area', 'Empty: the whole pass. Or a fixed area as "west east south north" in degrees.'),
+    ('capitals_map_style', '', 'Capitals map look', 'gis: Lambert conic map with a grid, white coasts, orange borders, yellow capitals and the station as a red cross; classic: north-up map cropped to the pass, capitals in green.'),
     ('map_projection', '', 'Map projection', 'equal_earth keeps every area\'s true size; equirectangular is SatDump\'s plain grid.'),
     ('enable_animation', '', 'Time-lapse', 'A time-lapse of each day\'s passes on the Daily map page.'),
     ('animation_area', '', 'Time-lapse area', '"west east south north" in degrees.'),
