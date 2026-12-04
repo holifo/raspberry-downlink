@@ -3,7 +3,7 @@
 # Is there a newer Raspberry-Downlink? (update_check; daily from cron and at the end of each install)
 #
 # Runs `git fetch` in the station's own clone (read-only: nothing is pulled or installed) and writes
-# $IMAGE_OUTPUT/update.json for the web panel's About page and footer:
+# $STATUS_DIR/update.json for the web panel's About page and footer:
 #
 #   status     ok (up to date) | update (newer commits on GitHub) | install (pulled, but
 #              install_and_upgrade.sh not run since) | error (the check failed) | off
@@ -20,7 +20,7 @@
 . "$HOME/.raspberry-downlink.conf"
 . "$DOWNLINK_HOME/scripts/common.sh"
 
-OUT="${IMAGE_OUTPUT}/update.json"
+OUT="${STATUS_DIR}/update.json"
 json_str() { python3 -c 'import json,sys; print(json.dumps(sys.argv[1]))' "$1"; }
 
 write() {   # status latest behind error

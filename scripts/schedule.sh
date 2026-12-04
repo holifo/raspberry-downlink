@@ -215,16 +215,16 @@ fi
 
 # the enabled amateur satellites (names, NORAD, frequencies) for the Satellites tab's map and details
 if [ -n "$ham_names" ]; then
-  python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" json "$HAM_SATS" > "${IMAGE_OUTPUT}/ham-sats.json.tmp" 2>/dev/null &&
-    mv "${IMAGE_OUTPUT}/ham-sats.json.tmp" "${IMAGE_OUTPUT}/ham-sats.json"
+  python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" json "$HAM_SATS" > "${STATUS_DIR}/ham-sats.json.tmp" 2>/dev/null &&
+    mv "${STATUS_DIR}/ham-sats.json.tmp" "${STATUS_DIR}/ham-sats.json"
 else
-  rm -f "${IMAGE_OUTPUT}/ham-sats.json"
+  rm -f "${STATUS_DIR}/ham-sats.json"
 fi
 
 # the RTL-SDRs and what each records, for the web panel's Live log (sdr_roles, common.sh), and
 # the ISS's dongle for the Passes pages. Written before the "all passes already scheduled" exit
 # below, so a re-install or a dongle swap updates them too.
-sdr_roles > "${IMAGE_OUTPUT}/sdr.json.tmp" 2>/dev/null && mv "${IMAGE_OUTPUT}/sdr.json.tmp" "${IMAGE_OUTPUT}/sdr.json"
+sdr_roles > "${STATUS_DIR}/sdr.json.tmp" 2>/dev/null && mv "${STATUS_DIR}/sdr.json.tmp" "${STATUS_DIR}/sdr.json"
 if [ "$ISS_SSTV" == "true" ] || [ -n "$ham_names" ]; then     # the other amateur satellites use the ISS's dongle
   read -r iss_idx iss_mode <<< "$(iss_sdr)"
   # the 2 m satellites that record on the Meteors' dongle (sdr_2m: meteor), for the conflict marks
@@ -233,7 +233,7 @@ if [ "$ISS_SSTV" == "true" ] || [ -n "$ham_names" ]; then     # the other amateu
     on_meteor_sdr "$n" && m_list="$m_list${m_list:+, }\"$n\""
   done
   printf '{"index": "%s", "mode": "%s", "on_meteor": [%s], "made": %s}\n' "$iss_idx" "$iss_mode" "$m_list" "$(date +%s)" \
-    > "${IMAGE_OUTPUT}/iss-sdr.json" 2>/dev/null
+    > "${STATUS_DIR}/iss-sdr.json" 2>/dev/null
 fi
 
 # section to remove all existing scheduled jobs/captures and clear

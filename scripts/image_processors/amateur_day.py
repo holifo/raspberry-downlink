@@ -49,7 +49,7 @@ def rows_for(db, t0, t1):
 def sat_of(base, name):
   if name:
     return name
-  parts = base.rsplit('-', 2)            # <SAT>-YYYYmmdd-HHMMSS
+  parts = os.path.basename(base).rsplit('-', 2)   # [amateur/<SAT>/<date>/]<SAT>-YYYYmmdd-HHMMSS
   return parts[0] if len(parts) == 3 else base
 
 
@@ -75,7 +75,7 @@ def pass_info(row, out, tle_dir, lat, lon):
     pics = sorted(glob.glob(os.path.join(out, base + '-SSTV_*.jpg')),
                   key=lambda p: int(p.rsplit('_', 1)[1].split('.')[0]) if p.rsplit('_', 1)[1].split('.')[0].isdigit() else 0)
     for p in pics:
-      n = os.path.basename(p)
+      n = os.path.relpath(p, out)            # amateur/<SAT>/<date>/<file> since v2.8.0
       th = os.path.join(out, 'thumb', n)
       info['pictures'].append({'image': n, 'thumb': n if os.path.exists(th) else None})
   if not track:

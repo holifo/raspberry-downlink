@@ -2,7 +2,7 @@
 #
 # Live preview of a Meteor pass (live_preview): while satdump live records, decode the frames it
 # has written so far about every PREVIEW_EVERY seconds and save a small picture for the web panel's
-# live decode panel ($IMAGE_OUTPUT/live-preview.jpg + live-preview.json).
+# live decode panel ($STATUS_DIR/live-preview.jpg + live-preview.json).
 #
 #   live_preview.sh CADU START DAYLIGHT FLIP
 #
@@ -13,7 +13,7 @@
 #
 # SatDump writes the raw channel pictures (MSU-MR-N.png) before its slow products step, so each
 # decode is stopped as soon as it reaches that step: a few seconds at the lowest priority. It runs
-# until $IMAGE_OUTPUT/live.json is gone (receive_meteor.sh also kills it when SatDump ends), and
+# until $STATUS_DIR/live.json is gone (receive_meteor.sh also kills it when SatDump ends), and
 # skips itself on a Pi with fewer than 4 cores, or a round when memory is short, so the live
 # decode always comes first.
 
@@ -23,9 +23,9 @@
 CADU="$1"; START="$2"; DAYLIGHT="$3"; FLIP="$4"
 PREVIEW_EVERY="${PREVIEW_EVERY:-45}"
 PREVIEW_FIRST="${PREVIEW_FIRST:-60}"
-LIVE_FILE="${IMAGE_OUTPUT}/live.json"
-OUT_JPG="${IMAGE_OUTPUT}/live-preview.jpg"
-OUT_JSON="${IMAGE_OUTPUT}/live-preview.json"
+LIVE_FILE="${STATUS_DIR}/live.json"
+OUT_JPG="${STATUS_DIR}/live-preview.jpg"
+OUT_JSON="${STATUS_DIR}/live-preview.json"
 
 if [ "$(nproc)" -lt "${PREVIEW_MIN_CORES:-4}" ]; then
   log "Live preview skipped: it needs 4 CPU cores ($(nproc) here), the live decode comes first" "INFO"

@@ -189,7 +189,7 @@ class LogController extends \Lib\Controller {
     # two or more RTL-SDRs: each with its role (schedule.sh writes sdr.json), whether it is still
     # on USB (its serial in /sys) and whether its recorder is running (SatDump for the Meteors,
     # rtl_fm or rtl_sdr for the ISS)
-    $list = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/sdr.json'), true);
+    $list = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/sdr.json'), true);
     if (is_array($list) && count($list) > 1) {
       $serials = array();
       foreach (glob('/sys/bus/usb/devices/*/serial') ?: array() as $sf) {

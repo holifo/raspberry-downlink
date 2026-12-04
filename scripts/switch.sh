@@ -117,7 +117,7 @@ if [ "$want" == "false" ]; then
   if [ "$what" == "iss" ]; then
     rm -f "$DOWNLINK_HOME/tmp/iss.tle"
     # the Live log's dongle list: the ISS's dongle is free again
-    ISS_SSTV=false sdr_roles > "$IMAGE_OUTPUT/sdr.json.tmp" 2>/dev/null && mv "$IMAGE_OUTPUT/sdr.json.tmp" "$IMAGE_OUTPUT/sdr.json"
+    ISS_SSTV=false sdr_roles > "$STATUS_DIR/sdr.json.tmp" 2>/dev/null && mv "$STATUS_DIR/sdr.json.tmp" "$STATUS_DIR/sdr.json"
     # the web map's orbit copy without the ISS (the other amateur satellites stay on it)
     [ -s "$DOWNLINK_HOME/tmp/orbit.tle" ] && { cat "$DOWNLINK_HOME/tmp/orbit.tle"
       if [ -n "$HAM_SATS" ] && [ -s "$DOWNLINK_HOME/tmp/ham.tle" ]; then cat "$DOWNLINK_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/meteor.tle"

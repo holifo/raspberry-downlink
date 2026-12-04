@@ -31,7 +31,7 @@ class PassesController extends \Lib\Controller {
 
   public function liveAction($args) {
     $out = array('live' => false, 'time' => time());
-    $info = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live.json'), true);
+    $info = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/live.json'), true);
     if (is_array($info) && isset($info['end']) && time() <= $info['end'] + 120) {
       $port = (int) ($info['port'] ?? 8091);
       $ctx = stream_context_create(array('http' => array('timeout' => 1.5)));
@@ -41,9 +41,9 @@ class PassesController extends \Lib\Controller {
         'frequency' => $info['frequency'] ?? null, 'samplerate' => $info['samplerate'] ?? null,
         'max_elev' => $info['max_elev'] ?? null, 'preview_on' => !empty($info['preview'])));
       # live picture (live_preview.sh): only this pass's, with a version so the browser reloads it
-      $pv = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live-preview.json'), true);
-      if (is_array($pv) && ($pv['start'] ?? null) == ($info['start'] ?? 0) && is_file(Config::IMAGE_PATH . '/live-preview.jpg')) {
-        $out['preview'] = '/images/live-preview.jpg?v=' . (int) ($pv['made'] ?? 0);
+      $pv = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/live-preview.json'), true);
+      if (is_array($pv) && ($pv['start'] ?? null) == ($info['start'] ?? 0) && is_file(Config::IMAGE_PATH . '/live/live-preview.jpg')) {
+        $out['preview'] = '/images/live/live-preview.jpg?v=' . (int) ($pv['made'] ?? 0);
         $out['preview_channel'] = (int) ($pv['channel'] ?? 0);
         $out['preview_lines'] = (int) ($pv['lines'] ?? 0);
       }
@@ -75,12 +75,12 @@ class PassesController extends \Lib\Controller {
   # second), plus the APRS stations heard so far. Public, like /passes/live; read by iss_live.js.
   public function issliveAction($args) {
     $out = array('active' => false, 'time' => time());
-    $info = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-info.json'), true);
+    $info = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/iss-live-info.json'), true);
     if (is_array($info) && isset($info['end']) && time() <= $info['end'] + 120) {
       $out = array_merge($out, $info, array('active' => true, 'live' => false));
       # the spectra of the pass that has the panel (iss-live-<pid>.json since v1.55.0; iss-live.json before)
       $lf = (string) ($info['live_file'] ?? '');
-      $f = Config::IMAGE_PATH . '/' . (preg_match('/^iss-live(-\d+)?\.json$/', $lf) ? $lf : 'iss-live.json');
+      $f = Config::IMAGE_PATH . '/live/' . (preg_match('/^iss-live(-\d+)?\.json$/', $lf) ? $lf : 'iss-live.json');
       unset($out['pid'], $out['live_file']);
       $data = @json_decode((string) @file_get_contents($f), true);
       if (is_array($data) && time() - (int) ($data['t'] ?? 0) <= 10) {
@@ -88,15 +88,15 @@ class PassesController extends \Lib\Controller {
         foreach (array('t', 'wide', 'zoom', 'audio', 'level') as $k) { $out[$k] = $data[$k] ?? null; }
       }
       if (($info['mode'] ?? '') === 'APRS') {
-        $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/aprs-live.csv');
+        $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/live/aprs-live.csv');
       }
       # the ISS's 2 m voice band, recorded at the same time on the other dongle (iss_voice.sh,
       # v2.6.0): its own info (times, frequency, Doppler) and spectra, shown as a second band
-      $vi = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-voice-info.json'), true);
+      $vi = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/iss-live-voice-info.json'), true);
       if (($info['sat'] ?? 'ISS') === 'ISS' && is_array($vi) && isset($vi['end']) && time() <= $vi['end'] + 120) {
         unset($vi['pid']);
         $vi['live'] = false;
-        $vd = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-voice.json'), true);
+        $vd = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/iss-live-voice.json'), true);
         if (is_array($vd) && time() - (int) ($vd['t'] ?? 0) <= 10) {
           $vi['live'] = true;
           foreach (array('t', 'wide', 'zoom', 'level') as $k) { $vi[$k] = $vd[$k] ?? null; }
@@ -104,9 +104,9 @@ class PassesController extends \Lib\Controller {
         $out['voice'] = $vi;
       }
       # SSTV: live_sstv.sh's newest picture, this pass's only, versioned so the browser reloads it
-      $pv = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/iss-live-sstv.json'), true);
-      if (is_array($pv) && ($pv['start'] ?? null) == ($info['start'] ?? 0) && is_file(Config::IMAGE_PATH . '/iss-live-sstv.jpg')) {
-        $out['picture'] = '/images/iss-live-sstv.jpg?v=' . (int) ($pv['made'] ?? 0);
+      $pv = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/iss-live-sstv.json'), true);
+      if (is_array($pv) && ($pv['start'] ?? null) == ($info['start'] ?? 0) && is_file(Config::IMAGE_PATH . '/live/iss-live-sstv.jpg')) {
+        $out['picture'] = '/images/live/iss-live-sstv.jpg?v=' . (int) ($pv['made'] ?? 0);
         $out['picture_mode'] = (string) ($pv['mode'] ?? '');
         $out['picture_rows'] = (int) ($pv['rows'] ?? 0);
         $out['picture_complete'] = !empty($pv['complete']);
@@ -123,14 +123,14 @@ class PassesController extends \Lib\Controller {
   # /passes/live; read by the Satellites map. Stations are grouped by call sign, last position wins.
   public function aprsAction($args) {
     $out = array('active' => false, 'time' => time(), 'stations' => array());
-    $info = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/aprs-live.json'), true);
+    $info = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/aprs-live.json'), true);
     if (is_array($info) && isset($info['end']) && time() <= $info['end'] + 120) {
       $out['active'] = true;
       $out['start'] = $info['start'] ?? null;
       $out['end'] = $info['end'] ?? null;
       $out['frequency'] = $info['frequency'] ?? null;
       $out['sat'] = $info['sat'] ?? 'ISS';        # the ISS, or another amateur satellite (ham_sats)
-      $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/aprs-live.csv');
+      $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/live/aprs-live.csv');
     }
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');

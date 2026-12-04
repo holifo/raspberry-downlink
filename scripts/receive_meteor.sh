@@ -35,8 +35,10 @@ export START_DATE; START_DATE=$(date -d "@$EPOCH_START" '+%d-%m-%Y %H:%M')
 
 # base directory plus filename_base for re-use
 AUDIO_FILE_BASE="${METEOR_AUDIO_OUTPUT}/${FILENAME_BASE}"
-IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${FILENAME_BASE}"
-IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${FILENAME_BASE}"
+PASS_REL=$(pass_rel "$FILENAME_BASE")          # meteor/<SAT>/<date>/<base> (v2.8.0)
+IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${PASS_REL}"
+IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${PASS_REL}"
+pass_dirs "$PASS_REL"
 
 case "$RECEIVER_TYPE" in
      "rtlsdr")
@@ -227,15 +229,15 @@ case "$WORK_DIR" in
 esac
 cd "$WORK_DIR" || { log "Can't use the working folder $WORK_DIR" "ERROR"; exit 1; }
 # whatever happens, the folder doesn't stay behind (on the RAM disk it would hold memory)
-LIVE_FILE="${IMAGE_OUTPUT}/live.json"
-PREVIEW_FILES="${IMAGE_OUTPUT}/live-preview.jpg ${IMAGE_OUTPUT}/live-preview.json"
+LIVE_FILE="${STATUS_DIR}/live.json"
+PREVIEW_FILES="${STATUS_DIR}/live-preview.jpg ${STATUS_DIR}/live-preview.json"
 preview_pid=""
 trap 'cd "$DOWNLINK_HOME"; [ -n "$preview_pid" ] && kill "$preview_pid" 2>/dev/null; rm -rf "$WORK_DIR"; rm -f "$LIVE_FILE" $PREVIEW_FILES' EXIT
 audio_temporary_storage_directory="$WORK_DIR"
 # spectrogram: SatDump has no recording to analyse afterwards, so its built-in web server
 # serves the live spectrum and spectrogram.py samples it once a second during the pass
 # The same server feeds the web panel's live signal view (PassesController::liveAction), which
-# finds the pass in $IMAGE_OUTPUT/live.json while SatDump runs.
+# finds the pass in $STATUS_DIR/live.json while SatDump runs.
 SPECTRO_PORT=8091
 spectro_opts="--fft_enable --fft_size 4096 --fft_rate 4 --http_server 127.0.0.1:${SPECTRO_PORT}"
 spectro_pid=""
@@ -523,9 +525,9 @@ if [ -n "$(find /srv/images -maxdepth 1 -type f -name "$(basename "$IMAGE_FILE_B
   log "I got a successful jpg images" "INFO"
 
   # insert or replace in case there was already an insert due to the spectrogram creation
-  img_count=$(find "${IMAGE_OUTPUT}" -maxdepth 1 -type f -name "${FILENAME_BASE}-*.jpg" ! -name "*-polar-*" ! -name "*-spectrogram*" | wc -l)
+  img_count=$(find "$(dirname "$IMAGE_FILE_BASE")" -maxdepth 1 -type f -name "${FILENAME_BASE}-*.jpg" ! -name "*-polar-*" ! -name "*-spectrogram*" | wc -l)
   $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
-                                      VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, $img_count, 1, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
+                                      VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 0, $img_count, 1, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
 
   pass_id=$($SQLITE3 $DB_FILE "SELECT id FROM decoded_passes ORDER BY id DESC LIMIT 1;")
   $SQLITE3 $DB_FILE "UPDATE predict_passes \
@@ -545,7 +547,7 @@ if [ -n "$(find /srv/images -maxdepth 1 -type f -name "$(basename "$IMAGE_FILE_B
   daily_map_later "$EPOCH_START"
 
   # post the pass to Discord (discord_webhook in settings; in the background, never waited for)
-  discord_pass "$FILENAME_BASE" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
+  discord_pass "$PASS_REL" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
                "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true
 else
   # why: kept with the scheduled pass so the Passes page can say it (pass_fail_reason, common.sh)
@@ -567,7 +569,7 @@ else
     polar_graphs
     "${IMAGE_PROC_DIR}/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> $DOWNLINK_LOG 2>&1
     $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
-                       VALUES ($EPOCH_START, \"$FILENAME_BASE\", $daylight, 0, 0, 0, 1, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
+                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 0, 0, 0, 1, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
     log "Pass kept on the site with its spectrogram (no images)" "INFO"
   fi
 fi

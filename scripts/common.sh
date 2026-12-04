@@ -35,6 +35,21 @@ FFMPEG="/usr/bin/ffmpeg"
 # v2.7.2: the ISS's and amateur satellites' recordings live apart from the Meteor ones, one folder
 # per satellite (/srv/audio/amateur/<SAT>/, the ISS repeater in ISS/repeater/)
 AMATEUR_AUDIO_OUTPUT="${AMATEUR_AUDIO_OUTPUT:-$(dirname "${METEOR_AUDIO_OUTPUT:-/srv/audio/meteor}")/amateur}"
+# v2.8.0: every file has its place (docs/folders.md). A pass's pictures go to
+#   $IMAGE_OUTPUT/<meteor|amateur>/<SAT>/<YYYY-MM-DD>/<base>-*  (thumbnails the same under thumb/)
+# and decoded_passes.file_path holds that relative path, so the web panel finds them as before.
+# pass_rel BASE prints it: METEOR-M2-3-20261203-072921 -> meteor/METEOR-M2-3/2026-12-03/METEOR-…
+pass_rel() {
+  local base=$1 sat=${1%-*-*} d cat=amateur
+  d=$(echo "$base" | sed -nE 's/.*-([0-9]{4})([0-9]{2})([0-9]{2})-[0-9]{6}$/\1-\2-\3/p')
+  [[ "$sat" == METEOR* ]] && cat=meteor
+  echo "${cat}/${sat}/${d:-undated}/${base}"
+}
+# pass_dirs REL: makes the pass's picture and thumbnail folders
+pass_dirs() { mkdir -p "$(dirname "$IMAGE_OUTPUT/$1")" "$(dirname "$IMAGE_OUTPUT/thumb/$1")"; }
+# small status files the web panel reads (live.json, iss-live*.json, sdr.json, update.json, …)
+STATUS_DIR="${IMAGE_OUTPUT:-/srv/images}/live"
+[ -d "$STATUS_DIR" ] || mkdir -p "$STATUS_DIR" 2>/dev/null
 SOX="/usr/bin/sox"
 GMIC="/usr/bin/gmic"
 IDENTIFY="/usr/bin/identify"
@@ -58,7 +73,7 @@ ISS_RUNNING='^(/usr)?/bin/bash [^ ]*/receive_iss\.sh '
 meteor_sdr_busy() {
   pgrep -f '(^|/)satdump live ' >/dev/null || return 1
   local end
-  end=$(sed -n 's/.*"end": *\([0-9]*\).*/\1/p' "${IMAGE_OUTPUT}/live.json" 2>/dev/null)
+  end=$(sed -n 's/.*"end": *\([0-9]*\).*/\1/p' "${STATUS_DIR}/live.json" 2>/dev/null)
   [ -z "$end" ] && return 0
   [ $(( end + 15 )) -gt "$(date +%s)" ]
 }
@@ -108,7 +123,7 @@ on_meteor_sdr() {
 }
 
 # sdr_roles: JSON list of the RTL-SDRs with each one's role (meteor, iss, meteor+iss, spare), as
-# schedule.sh saves it for the Live log ($IMAGE_OUTPUT/sdr.json); the other amateur satellites
+# schedule.sh saves it for the Live log ($STATUS_DIR/sdr.json); the other amateur satellites
 # (ham_sats) record on the ISS's dongle, so they give it its role too
 sdr_roles() {
   local meteor=0
@@ -302,7 +317,7 @@ ${DISCORD_SITE_URL%/}/captures/listImages?pass_id=${id}"
     return 0
   fi
   if [[ "$sat" != METEOR* ]]; then        # the ISS or another amateur satellite: its SSTV pictures
-    order=$(cd "${IMAGE_OUTPUT}" && ls "${base}"-SSTV_*.jpg 2>/dev/null | sed "s/^${base}-//; s/\.jpg$//" | sort -t_ -k2n | tr '\n' ' ')
+    order=$(cd "$(dirname "${IMAGE_OUTPUT}/${base}")" && ls "$(basename "$base")"-SSTV_*.jpg 2>/dev/null | sed "s/^.*-\(SSTV_[0-9]*\)\.jpg$/\1/" | sort -t_ -k2n | tr '\n' ' ')
     day_word="SSTV pictures"
   elif [ "$day" == "1" ]; then
     order="${METEOR_DAY_THUMBNAIL} ${METEOR_DAY_ENHANCEMENTS}"; day_word="day pass"

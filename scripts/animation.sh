@@ -8,9 +8,9 @@
 #
 # Input:   the passes' SatDump products kept for the daily map
 #          ($METEOR_AUDIO_OUTPUT/products/<pass>, kept 2 days; needs daily_map: true), and the
-#          frames already made from them ($IMAGE_OUTPUT/animation/frames, kept 7 days), so a day
+#          frames already made from them ($IMAGE_OUTPUT/daily/meteor/frames, kept 7 days), so a day
 #          can still be rebuilt after its products are gone
-# Output:  $IMAGE_OUTPUT/daily/timelapse/<YYYY-MM-DD>.webm and .mp4, the last frame as
+# Output:  $IMAGE_OUTPUT/daily/meteor/timelapse/<YYYY-MM-DD>.webm and .mp4, the last frame as
 #          <YYYY-MM-DD>.jpg, and <YYYY-MM-DD>.json (area, passes, when it was made) for the web
 #          panel. A day with no frames is left as it is.
 #
@@ -27,8 +27,8 @@ redo=false
 [ "$1" = "--redo" ] && { redo=true; shift; }
 
 products="$METEOR_AUDIO_OUTPUT/products"
-frames="$IMAGE_OUTPUT/animation/frames"
-out="$IMAGE_OUTPUT/daily/timelapse"
+frames="$IMAGE_OUTPUT/daily/meteor/frames"     # v2.8.0 (was animation/frames)
+out="$IMAGE_OUTPUT/daily/meteor/timelapse"
 mkdir -p "$frames" "$out" "$DOWNLINK_HOME/tmp"
 
 # pass_day BASE: the (local) day of a pass, from the UTC time in its name

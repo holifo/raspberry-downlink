@@ -55,6 +55,15 @@
     # images and videos: group www-data, so the web panel can read them
     - { path: "{{ images_output }}", group: www-data, mode: "0775" }
     - { path: "{{ images_output }}/thumb", group: www-data, mode: "0775" }
+    # v2.8.0: one folder per category (each satellite and day below it), docs/folders.md
+    - { path: "{{ images_output }}/meteor", group: www-data, mode: "0775" }
+    - { path: "{{ images_output }}/amateur", group: www-data, mode: "0775" }
+    - { path: "{{ images_output }}/thumb/meteor", group: www-data, mode: "0775" }
+    - { path: "{{ images_output }}/thumb/amateur", group: www-data, mode: "0775" }
+    - { path: "{{ images_output }}/daily", group: www-data, mode: "0775" }
+    - { path: "{{ images_output }}/daily/meteor", group: www-data, mode: "0775" }
+    - { path: "{{ images_output }}/daily/amateur", group: www-data, mode: "0775" }
+    - { path: "{{ images_output }}/live", group: www-data, mode: "0775" }
     - { path: "{{ videos_output }}", group: www-data, mode: "0775" }
     # band scans (Admin > Band scan): read by the web panel, not served by nginx
     - { path: "{{ images_output | dirname }}/scans", group: www-data, mode: "2750" }

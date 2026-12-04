@@ -191,9 +191,10 @@ for k, (sat, s) in enumerate((('MONITOR-4', now + 3 * 3600 + 37), ('NO-44', now 
     db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
                'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
                (sat, s, s + 600, [47, 38][k], 1, [20, 300][k], 'Southbound', 100))
+os.makedirs(os.path.join(srv, 'images', 'live'), exist_ok=True)   # status files (v2.8.0)
 # schedule.sh's ham-sats.json (the enabled ones, for the Satellites tab's map and details)
 subprocess.run(['python3', os.path.join(repo, 'scripts/tools/ham_sats.py'), 'json', 'MONITOR-4 NO-44 UMKA-1'],
-               stdout=open(os.path.join(srv, 'images', 'ham-sats.json'), 'w'), check=False)
+               stdout=open(os.path.join(srv, 'images', 'live', 'ham-sats.json'), 'w'), check=False)
 ham_ps = now - 86400 - 9013
 db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
            'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
@@ -287,8 +288,8 @@ if os.environ.get('TEST_VOICE', '1') == '1':
             subprocess.run(['convert', os.path.join(srv, 'images', 'ISS-aprs-sample-repeater.png'), '-resize', '300x',
                             os.path.join(srv, 'images/thumb', 'ISS-aprs-sample-repeater.png')], check=False)
 json.dump({'base': 'ISS-live', 'start': now - 200, 'end': now + 400, 'frequency': '437.825'},
-          open(os.path.join(srv, 'images', 'aprs-live.json'), 'w'))
-aprs_csv(os.path.join(srv, 'images', 'aprs-live.csv'), now - 180, 5)
+          open(os.path.join(srv, 'images', 'live', 'aprs-live.json'), 'w'))
+aprs_csv(os.path.join(srv, 'images', 'live', 'aprs-live.csv'), now - 180, 5)
 # TEST_LIVE_METEOR=1: a Meteor pass being recorded now, with its live picture (live_preview.sh),
 # so the live decode panel shows the picture box (SatDump's /api is absent: "Waiting for SatDump")
 if os.environ.get('TEST_LIVE_METEOR') == '1':
@@ -297,15 +298,15 @@ if os.environ.get('TEST_LIVE_METEOR') == '1':
                ('METEOR-M2 4', now - 240, now + 540, 61, 1, 190, 'Southbound', 100))
     json.dump({'sat': 'METEOR-M2 4', 'start': now - 230, 'end': now + 530, 'samplerate': 1024000,
                'frequency': 137.9, 'max_elev': 61, 'port': 9, 'preview': True},
-              open(os.path.join(srv, 'images', 'live.json'), 'w'))
+              open(os.path.join(srv, 'images', 'live', 'live.json'), 'w'))
     pic = os.environ.get('TEST_LIVE_PICTURE', '')
     if pic and os.path.isfile(pic):
-        shutil.copy(pic, os.path.join(srv, 'images', 'live-preview.jpg'))
+        shutil.copy(pic, os.path.join(srv, 'images', 'live', 'live-preview.jpg'))
     elif have_im:
         subprocess.run(['convert', '-size', '480x620', 'plasma:gray20-white', '-colorspace', 'Gray',
-                        os.path.join(srv, 'images', 'live-preview.jpg')], check=False)
+                        os.path.join(srv, 'images', 'live', 'live-preview.jpg')], check=False)
     json.dump({'start': now - 230, 'made': now - 20, 'channel': 2, 'lines': 1640},
-              open(os.path.join(srv, 'images', 'live-preview.json'), 'w'))
+              open(os.path.join(srv, 'images', 'live', 'live-preview.json'), 'w'))
 # TEST_LIVE_ISS=aprs|sstv: an ISS pass on its own RTL-SDR being recorded now, for the live ISS
 # panel (iss-live-info.json from receive_iss.sh, iss-live.json from iq_fm.py; 't' is set ahead so
 # the panel counts it as fresh however long the screenshots take)
@@ -322,7 +323,7 @@ if lis in ('aprs', 'sstv'):
                # TEST_LIVE_LITE=1: an rtl_fm recording (a 2 m satellite on the Meteors' dongle), no spectra
                'spectra': os.environ.get('TEST_LIVE_LITE') != '1',
                'doppler': [[t, round(9800 * math.cos(math.pi * (t - now + 200) / 600))] for t in range(now - 200, now + 401, 5)]},
-              open(os.path.join(srv, 'images', 'iss-live-info.json'), 'w'))
+              open(os.path.join(srv, 'images', 'live', 'iss-live-info.json'), 'w'))
     dop = 9800 * math.cos(math.pi * 200 / 600)
     wide = [round(-62 + random.gauss(0, 1.2), 1) for _ in range(512)]
     k = int(256 + (264600 + dop) / 2381400 * 512)
@@ -334,13 +335,13 @@ if lis in ('aprs', 'sstv'):
     audio = [round(-40 + random.gauss(0, 2) + (25 if lis == 'sstv' and 1450 < i * 3000 / 139 < 2350 else 0)
                    + (30 if lis == 'sstv' and abs(i * 3000 / 139 - 1200) < 25 else 0), 1) for i in range(140)]
     json.dump({'t': now + 3600, 'wide': wide, 'zoom': zoom, 'audio': audio, 'level': 21.4},
-              open(os.path.join(srv, 'images', 'iss-live.json'), 'w'))
+              open(os.path.join(srv, 'images', 'live', 'iss-live.json'), 'w'))
     # the ISS's 2 m voice band beside it (iss_voice.sh's whole-band recording, v2.6.0; TEST_LIVE_VOICE=0 leaves it out)
     if live_sat == 'ISS' and os.environ.get('TEST_LIVE_VOICE', '1') != '0':
         json.dump({'band': '2m', 'mode': 'Voice', 'start': now - 200, 'end': now + 400, 'frequency': 145.8,
                    'center_hz': 145.8e6 - 264600, 'rate': 2381400, 'zoom_span': 44100, 'pid': 1,
                    'doppler': [[t, round(3300 * math.cos(math.pi * (t - now + 200) / 600))] for t in range(now - 200, now + 401, 5)]},
-                  open(os.path.join(srv, 'images', 'iss-live-voice-info.json'), 'w'))
+                  open(os.path.join(srv, 'images', 'live', 'iss-live-voice-info.json'), 'w'))
         vd = 3300 * math.cos(math.pi * 200 / 600)
         vw = [round(-60 + random.gauss(0, 1.2), 1) for _ in range(512)]
         kv = int(256 + (264600 + vd) / 2381400 * 512)
@@ -349,13 +350,13 @@ if lis in ('aprs', 'sstv'):
         kvz = int(128 + vd / 44100 * 256)
         for j in range(kvz - 20, kvz + 21): vz[j] = -50.0 + random.gauss(0, 2)
         json.dump({'t': now + 3600, 'wide': vw, 'zoom': vz, 'audio': [], 'level': 16.2},
-                  open(os.path.join(srv, 'images', 'iss-live-voice.json'), 'w'))
+                  open(os.path.join(srv, 'images', 'live', 'iss-live-voice.json'), 'w'))
     # SSTV: live_sstv.sh's picture, two thirds of a Robot 36 picture received so far
     if lis == 'sstv' and have_im:
         subprocess.run(['convert', '-size', '320x160', 'plasma:steelblue-orange', '-size', '320x80', 'xc:black',
-                        '-append', '-resize', '480x', os.path.join(srv, 'images', 'iss-live-sstv.jpg')], check=False)
+                        '-append', '-resize', '480x', os.path.join(srv, 'images', 'live', 'iss-live-sstv.jpg')], check=False)
         json.dump({'start': now - 200, 'made': now - 10, 'mode': 'Robot36', 'rows': 160, 'complete': False},
-                  open(os.path.join(srv, 'images', 'iss-live-sstv.json'), 'w'))
+                  open(os.path.join(srv, 'images', 'live', 'iss-live-sstv.json'), 'w'))
 # the update check's result (scripts/update_check.sh): TEST_UPDATE=ok (default) | update | install |
 # error | off | none (no file)
 ust = os.environ.get('TEST_UPDATE', 'ok')
@@ -367,13 +368,13 @@ if ust != 'none':
                'behind': 4 if ust == 'update' else 0, 'dirty': 0,
                'releases': 'https://github.com/holifo/raspberry-downlink/releases', 'checked': now - 3600,
                'error': 'fatal: unable to access the repository: Could not resolve host: github.com' if ust == 'error' else ''},
-              open(os.path.join(srv, 'images', 'update.json'), 'w'))
+              open(os.path.join(srv, 'images', 'live', 'update.json'), 'w'))
 # TEST_SDRS=1: two RTL-SDRs (schedule.sh's sdr.json), the Meteors on the Blog V4, the ISS on the
 # other; the dev machine has neither on USB, so the card shows them as missing
 if os.environ.get('TEST_SDRS') == '1':
     json.dump([{'index': 0, 'maker': 'Realtek', 'model': 'RTL2838UHIDIR', 'serial': '10000001', 'role': 'iss'},
                {'index': 1, 'maker': 'RTLSDRBlog', 'model': 'Blog V4', 'serial': '00000004', 'role': 'meteor'}],
-              open(os.path.join(srv, 'images', 'sdr.json'), 'w'))
+              open(os.path.join(srv, 'images', 'live', 'sdr.json'), 'w'))
 # a station photo for the About page (scripts/station_photo.sh) with TEST_STATION_PHOTO=1, or
 # TEST_STATION_PHOTO=file to use a real picture
 sp = os.environ.get('TEST_STATION_PHOTO', '')
@@ -480,7 +481,8 @@ def spectro_thumb(fp):
         shutil.copy(spectro_thumb.master, t)
 spectro_thumb.master = os.path.join(work, 'spectro-thumb.jpg')
 def history_pass(sat, ps, elev, decoded, quality=None, sat_type=0, img_count=0, fp=None, fail=None):
-    fp = fp or '%s-hist-%d' % (sat.replace(' ', '-'), ps)
+    # a real station's name (<SAT>-YYYYmmdd-HHMMSS), so sort_files.py moves them like on a Pi (v2.8.0)
+    fp = fp or '%s-%s' % (sat.replace(' ', '-'), time.strftime('%Y%m%d-%H%M%S', time.gmtime(ps)))
     db.execute('INSERT OR IGNORE INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
                'pass_start_azimuth, direction, azimuth_at_max, fail_reason) VALUES (?,?,?,?,?,?,?,?,?)',
                (sat, ps, ps + 700, elev, 0, 20, ['Southbound', 'Northbound'][ps % 2], 110, fail))
@@ -556,7 +558,7 @@ except Exception as e:
     print('  (band scans skipped: %s)' % e)
 
 # daily maps (scripts/daily_map.sh): two days of day and night maps over the sample captures
-daily = os.path.join(srv, 'images/daily')
+daily = os.path.join(srv, 'images/daily/meteor')
 os.makedirs(os.path.join(daily, 'thumb'), exist_ok=True)
 for back in (1, 2):
     day = time.strftime('%Y-%m-%d', time.localtime(now - 86400 * back))
@@ -607,6 +609,10 @@ open(v['log_file'], 'w').write(
   '11-11-2026 18:53 %s/scripts/receive_meteor.sh WARN : Low SNR during part of the pass\n'
   '11-11-2026 18:55 %s/scripts/receive_meteor.sh ERROR : Example error line\n' % ((v['downlink_home'],) * 5))
 PY
+
+# ---- the folders of a v2.8.0 station: sort what was seeded flat (pictures per satellite and day,
+# daily maps into daily/meteor, status files into live/), as step 5 of the install does
+python3 "$REPO/scripts/tools/sort_files.py" "$WORK/srv/images" "$WORK/panel.db" | sed 's/^/  sorted: /'
 
 # the amateur satellites' daily maps (scripts/amateur_day.sh, v2.1.0) from the sample ISS and
 # amateur captures; their tracks from the test copy's orbits

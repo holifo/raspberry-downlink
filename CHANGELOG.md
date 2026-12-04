@@ -1,5 +1,24 @@
 # Changelog
 
+## Raspberry-Downlink v2.8.0 (2026-12-04)
+
+### Changed
+
+- **Every file in its folder, by category, satellite and day** ([folders](docs/folders.md)).
+  Pictures no longer pile up in one folder: a Meteor pass's go to
+  `/srv/images/meteor/<SAT>/<date>/`, the ISS's and the amateur satellites' to
+  `/srv/images/amateur/<SAT>/<date>/`, with the thumbnails in the same folders under
+  `/srv/images/thumb/`. The weather daily maps, time-lapses and their frames are in
+  `/srv/images/daily/meteor/` (beside `daily/amateur/`), and the small status files the live panels
+  read are in `/srv/images/live/`.
+- The install (step 5) moves everything already there and updates the captures in the database,
+  once; `scripts/tools/sort_files.py --dry-run` shows what it would do.
+- Pruning deletes all of a capture's files (voice and APRS files too) and the folders left empty.
+
+### Fixed
+
+- `prune_oldest.sh` deleted the newest pictures (`-mtime -N`) instead of the pruned captures' files.
+
 ## Raspberry-Downlink v2.7.2 (2026-12-04)
 
 ### Changed

@@ -463,9 +463,10 @@ More in [troubleshooting.md](troubleshooting.md).
 | Code, database, settings | `~/raspberry-downlink` (`config/`, `db/panel.db`) |
 | Shell settings made by the install | `~/.raspberry-downlink.conf` |
 | Log | `/var/log/raspberry-downlink/output.log` |
-| Images and thumbnails | `/srv/images`, `/srv/images/thumb` |
-| Daily maps | `/srv/images/daily` (`<date>-day.jpg`, `<date>-night.jpg`, `<date>.json`) |
-| Daily time-lapses | `/srv/images/daily/timelapse` (`<date>.webm`, `.mp4`, `.jpg`, `.json`); frames in `/srv/images/animation/frames` (7 days) |
+| Pass pictures | `/srv/images/meteor/<SAT>/<date>/`, `/srv/images/amateur/<SAT>/<date>/` (thumbnails the same under `/srv/images/thumb/`); see [folders](folders.md) |
+| Daily maps | `/srv/images/daily/meteor` (`<date>-day.jpg`, `<date>-night.jpg`, `<date>.json`), amateur ones in `/srv/images/daily/amateur` |
+| Daily time-lapses | `/srv/images/daily/meteor/timelapse` (`<date>.webm`, `.mp4`, `.jpg`, `.json`); frames in `/srv/images/daily/meteor/frames` (7 days) |
+| Status files for the live panels | `/srv/images/live` |
 | Meteor recordings | `/srv/audio/meteor/*.cadu` |
 | ISS and amateur satellite recordings | `/srv/audio/amateur/<SAT>/*.wav` (the ISS repeater channel in `/srv/audio/amateur/ISS/repeater`) |
 | Products for the daily map | `/srv/audio/meteor/products` (2 days) |

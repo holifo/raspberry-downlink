@@ -49,7 +49,9 @@ base_info() {   # METEOR-M2-4-20261112-013220 -> "METEOR-M2 4|<utc epoch>"
   local d=${BASH_REMATCH[2]} t=${BASH_REMATCH[3]}
   echo "METEOR-M2 ${BASH_REMATCH[1]}|$(date -u -d "${d:0:4}-${d:4:2}-${d:6:2} ${t:0:2}:${t:2:2}:${t:4:2}" +%s)"
 }
-on_site() { [ -n "$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE file_path = '$1' LIMIT 1;")" ]; }
+# a capture's file_path is meteor/<SAT>/<date>/<base> since v2.8.0, plain <base> before
+fp_match() { echo "(file_path = '$1' OR file_path = '$(pass_rel "$1")')"; }
+on_site() { [ -n "$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE $(fp_match "$1") LIMIT 1;")" ]; }
 
 list() {
   if [ ${#FILES[@]} -eq 0 ]; then echo "No recordings in $METEOR_AUDIO_OUTPUT"; return 1; fi
@@ -60,7 +62,7 @@ list() {
     if info=$(base_info "$f"); then
       sat=${info%%|*}; ep=${info##*|}
       if on_site "$b"; then
-        if [ -n "$(ls "$IMAGE_OUTPUT"/"$b"-*corrected*.jpg 2>/dev/null | head -1)" ]; then state="${G}on the site${N}"; else state="${Y}on the site, no images${N}"; fi
+        if [ -n "$(ls "$IMAGE_OUTPUT/$(pass_rel "$b")"-*corrected*.jpg 2>/dev/null | head -1)" ]; then state="${G}on the site${N}"; else state="${Y}on the site, no images${N}"; fi
       else state="${D}not on the site${N}"; fi
       printf "  %2d  %-12s %s  %6s  %s\n" "$i" "${sat#METEOR-}" "$(date -d "@$ep" '+%a %d/%m %H:%M')" "$(du -h "$f" | cut -f1)" "$state"
     else
@@ -104,7 +106,8 @@ process() {
 
   say "$base: $SAT_NAME, $(date -d "@$epoch_start" '+%d/%m %H:%M'), ${SAT_MAX_ELEVATION}° ${PASS_DIRECTION}, $([ $daylight = 1 ] && echo day || echo night)"
 
-  local image_base="$IMAGE_OUTPUT/$base" thumb_base="$IMAGE_OUTPUT/thumb/$base"
+  local rel; rel=$(pass_rel "$base"); pass_dirs "$rel"
+  local image_base="$IMAGE_OUTPUT/$rel" thumb_base="$IMAGE_OUTPUT/thumb/$rel"
   if on_site "$base" || ls "$image_base"-*.jpg >/dev/null 2>&1; then
     if ! $YES; then
       read -r -p "  $base is already on the site. Replace its images? [y/N] " ans < /dev/tty
@@ -197,16 +200,16 @@ process() {
   # database: replace this recording's row (keeping the live pass's signal numbers, which only
   # the recording could measure), mark the scheduled pass as captured
   local q_vals q sp sa ls
-  q_vals=$($SQLITE3 "$DB_FILE" "SELECT quality, snr_peak, snr_avg, locked_s FROM decoded_passes WHERE file_path = '$base' ORDER BY id DESC LIMIT 1;" 2>/dev/null)
+  q_vals=$($SQLITE3 "$DB_FILE" "SELECT quality, snr_peak, snr_avg, locked_s FROM decoded_passes WHERE $(fp_match "$base") ORDER BY id DESC LIMIT 1;" 2>/dev/null)
   IFS='|' read -r q sp sa ls <<< "$q_vals"
-  $SQLITE3 "$DB_FILE" "DELETE FROM decoded_passes WHERE file_path = '$base';
+  $SQLITE3 "$DB_FILE" "DELETE FROM decoded_passes WHERE $(fp_match "$base");
     INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, has_spectrogram,
                                 has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s)
-    VALUES ($epoch_start, '$base', $daylight, 0, $n, $spectro, $az_el, $direction, $GAIN,
+    VALUES ($epoch_start, '$rel', $daylight, 0, $n, $spectro, $az_el, $direction, $GAIN,
             ${q:-NULL}, ${sp:-NULL}, ${sa:-NULL}, ${ls:-NULL});
     UPDATE predict_passes SET is_active = 0, fail_reason = NULL, fail_detail = NULL WHERE pass_start = $epoch_start;" >> "$DOWNLINK_LOG" 2>&1 \
     || { fail "$base: the database update failed"; return 1; }
-  local id; id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE file_path = '$base' LIMIT 1;")
+  local id; id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE file_path = '$rel' LIMIT 1;")
   echo "  ${G}ok${N}  published: /captures/listImages?pass_id=$id"
   # the daily maps are redrawn once at the end, not while the next recording decodes
   if [ "${DAILY_MAP:-false}" = "true" ] && [ -d "$METEOR_AUDIO_OUTPUT/products/$base" ]; then

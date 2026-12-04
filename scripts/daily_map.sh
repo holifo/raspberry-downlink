@@ -8,7 +8,7 @@
 #
 # Input:   the passes' SatDump products, which receive_meteor.sh and reprocess_meteor.sh keep in
 #          $METEOR_AUDIO_OUTPUT/products/<pass> (save_daily_product in common.sh)
-# Output:  $IMAGE_OUTPUT/daily/<YYYY-MM-DD>-day.jpg and -night.jpg, thumbnails in daily/thumb,
+# Output:  $IMAGE_OUTPUT/daily/meteor/<YYYY-MM-DD>-day.jpg and -night.jpg, thumbnails in daily/thumb,
 #          and <YYYY-MM-DD>.json with the passes each map is made of (read by the web panel).
 #          A day with no kept products is left as it is.
 #
@@ -32,7 +32,7 @@ day="${1:-$(date +%F)}"
 date -d "$day" >/dev/null 2>&1 || { log "Daily map: not a date: $day" "ERROR"; exit 1; }
 
 products="$METEOR_AUDIO_OUTPUT/products"
-out="$IMAGE_OUTPUT/daily"
+out="$IMAGE_OUTPUT/daily/meteor"     # v2.8.0: daily/meteor and daily/amateur
 mkdir -p "$out/thumb" "$DOWNLINK_HOME/tmp"
 
 # one run at a time; a second one waits for the first
@@ -59,7 +59,7 @@ for dir in $(ls -1d "$products"/METEOR-M2-* 2>/dev/null | sort -r); do
   [ -f "$dir/product.cbor" ] || continue
 
   # day or night as the capture page has it; a pass deleted from the site is left out
-  daylight=$($SQLITE3 "$DB_FILE" "SELECT daylight_pass FROM decoded_passes WHERE file_path = '$base' ORDER BY id DESC LIMIT 1;" 2>/dev/null)
+  daylight=$($SQLITE3 "$DB_FILE" "SELECT daylight_pass FROM decoded_passes WHERE file_path = '$base' OR file_path LIKE '%/$base' ORDER BY id DESC LIMIT 1;" 2>/dev/null)
   [ -n "$daylight" ] || continue
 
   if [ "$daylight" = "1" ] && [ -f "$dir/MSU-MR-1.png" ] && [ -f "$dir/MSU-MR-2.png" ]; then

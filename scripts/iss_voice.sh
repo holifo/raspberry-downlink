@@ -31,8 +31,10 @@ EPOCH_START=$2
 CAPTURE_TIME=$3
 MAIN_SDR=$4
 FREQ="${ISS_VOICE_FREQ}"
-IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${FILENAME_BASE}"
-IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${FILENAME_BASE}"
+PASS_REL=$(pass_rel "$FILENAME_BASE")
+IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${PASS_REL}"
+IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${PASS_REL}"
+pass_dirs "$PASS_REL"
 RATE=16000          # rtl_fm: audio up to 8 kHz: the hiss above the voice band tells whether a carrier is there
 
 read -r SDR_INDEX SDR_MODE <<< "$(iss_sdr_for "$FREQ")"
@@ -93,8 +95,8 @@ if command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null; then
   RATE=22050        # iq_fm.py's audio
 fi
 SPEC_NPZ="$WORK_DIR/voice-spectrum.npz"
-LIVE_INFO="${IMAGE_OUTPUT}/iss-live-voice-info.json"
-LIVE_SPEC="${IMAGE_OUTPUT}/iss-live-voice.json"
+LIVE_INFO="${STATUS_DIR}/iss-live-voice-info.json"
+LIVE_SPEC="${STATUS_DIR}/iss-live-voice.json"
 start=$(date +%s)
 # remove the live files only while they are still this recording's
 drop_live() {

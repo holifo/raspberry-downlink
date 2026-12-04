@@ -228,6 +228,13 @@ rm -f config/.settings.pending.yml
 step "Updating the database"
 "$DOWNLINK_HOME/db_migrations/update_database.sh" || die "Database update failed"
 ok "Database schema up to date"
+# v2.8.0: pictures sorted into meteor/<SAT>/<date> and amateur/<SAT>/<date>, daily maps into
+# daily/meteor, status files into live/ (does nothing once done; docs/folders.md)
+if sorted=$(python3 "$DOWNLINK_HOME/scripts/tools/sort_files.py" "$IMAGE_OUTPUT" "$DB_FILE" 2>&1); then
+  ok "Files in their folders: $sorted"
+else
+  echo "  WARN: sorting the files failed: $sorted"
+fi
 
 step "Updating the web panel"
 # mirror webpanel/ into the web root; keep the generated Config.php, the composer

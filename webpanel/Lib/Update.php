@@ -11,7 +11,7 @@ class Update {
     static $cached = false;
     if ($cached !== false) { return $cached; }
     $cached = null;
-    $f = Config::IMAGE_PATH . '/update.json';
+    $f = Config::IMAGE_PATH . '/live/update.json';
     if (!is_readable($f)) { return $cached; }
     $j = json_decode((string) @file_get_contents($f), true);
     if (!is_array($j) || empty($j['status'])) { return $cached; }

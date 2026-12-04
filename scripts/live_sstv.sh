@@ -2,7 +2,7 @@
 #
 # Live SSTV picture of an ISS pass: while receive_iss.sh records an SSTV pass on the ISS's own
 # RTL-SDR, decode the audio received so far about every SSTV_LIVE_EVERY seconds and save the
-# newest picture for the Passes page's ISS live panel ($IMAGE_OUTPUT/iss-live-sstv.jpg + .json).
+# newest picture for the Passes page's ISS live panel ($STATUS_DIR/iss-live-sstv.jpg + .json).
 #
 #   live_sstv.sh RAW RATE START
 #
@@ -24,9 +24,9 @@ RAW="$1"; RATE="$2"; START="$3"
 EVERY="${SSTV_LIVE_EVERY:-30}"
 FIRST="${SSTV_LIVE_FIRST:-45}"
 WINDOW="${SSTV_LIVE_WINDOW:-240}"
-INFO_FILE="${IMAGE_OUTPUT}/iss-live-info.json"
-OUT_JPG="${IMAGE_OUTPUT}/iss-live-sstv.jpg"
-OUT_JSON="${IMAGE_OUTPUT}/iss-live-sstv.json"
+INFO_FILE="${STATUS_DIR}/iss-live-info.json"
+OUT_JPG="${STATUS_DIR}/iss-live-sstv.jpg"
+OUT_JSON="${STATUS_DIR}/iss-live-sstv.json"
 
 if [ "$(nproc)" -lt "${PREVIEW_MIN_CORES:-4}" ]; then
   log "Live SSTV picture skipped: it needs 4 CPU cores ($(nproc) here), the recording comes first" "INFO"

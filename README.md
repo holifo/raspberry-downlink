@@ -181,7 +181,7 @@ processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that c
 | Code, database, settings | `~/raspberry-downlink` (`config/settings.yml`, your answers in `config/settings.local.yml`, `db/panel.db`) |
 | Shell settings made by the install | `~/.raspberry-downlink.conf` |
 | Log | `/var/log/raspberry-downlink/output.log` |
-| Images / recordings | `/srv/images`; Meteor `/srv/audio/meteor`, ISS and amateur satellites `/srv/audio/amateur/<SAT>` |
+| Images / recordings | by category, satellite and day: `/srv/images/meteor/…`, `/srv/images/amateur/…`, `/srv/audio/meteor`, `/srv/audio/amateur/<SAT>` ([folders](docs/folders.md)) |
 | Web panel | `/var/www/wx-new` |
 
 ## More
@@ -191,7 +191,7 @@ processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that c
 - [Screenshots of every view](docs/webpanel_screenshots.md) · [Changelog](CHANGELOG.md)
 - **Station:** [hardware](docs/hardware.md), [receivers](docs/receivers.md),
   [two RTL-SDRs](docs/two_rtlsdrs.md), [Trixie](docs/trixie.md),
-  [what the install changes on your Pi](docs/install_changes.md),
+  [what the install changes on your Pi](docs/install_changes.md), [where the files are](docs/folders.md),
   [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md)
 - **Satellites:** [METEOR-M2 LRPT](docs/meteor.md), [ISS](docs/iss_sstv.md),
   [other amateur satellites](docs/ham_sats.md)

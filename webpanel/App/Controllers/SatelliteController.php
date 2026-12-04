@@ -51,7 +51,7 @@ class SatelliteController extends \Lib\Controller {
       if ($n !== '' && preg_match('/^[A-Z0-9-]+$/', $n)) { $names[$n] = true; }
     }
     if (!$names) { return array(); }
-    $file = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/ham-sats.json'), true);
+    $file = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/ham-sats.json'), true);
     $out = array();
     foreach (array_keys($names) as $n) {
       $out[$n] = (is_array($file) && isset($file[$n]) && is_array($file[$n])) ? $file[$n] : array();

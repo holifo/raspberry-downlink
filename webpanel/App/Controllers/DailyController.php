@@ -2,9 +2,9 @@
 
 # Daily map (/daily): every pass of a day projected onto one map of the region around the
 # station, one map for the daytime passes and one for the night-time passes. The maps and a
-# <date>.json list of the passes in them are made by scripts/daily_map.sh in IMAGE_PATH/daily.
+# <date>.json list of the passes in them are made by scripts/daily_map.sh in IMAGE_PATH/daily/meteor.
 # With enable_animation each day also has a time-lapse of its passes over the animation area,
-# made by scripts/animation.sh in IMAGE_PATH/daily/timelapse (<date>.webm/.mp4/.jpg/.json).
+# made by scripts/animation.sh in IMAGE_PATH/daily/meteor/timelapse (<date>.webm/.mp4/.jpg/.json).
 
 namespace App\Controllers;
 
@@ -17,7 +17,7 @@ class DailyController extends \Lib\Controller {
   public function indexAction($args) {
     # the Amateur half of the site (Lib\Cat) has its own daily maps (v2.1.0)
     if (\Lib\Cat::current() === 'amateur') { return $this->amateur($args); }
-    $dir = Config::IMAGE_PATH . '/daily';
+    $dir = Config::IMAGE_PATH . '/daily/meteor';     # v2.8.0 (was daily/)
     $files = glob($dir . '/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json') ?: array();
     rsort($files);
 
@@ -79,10 +79,11 @@ class DailyController extends \Lib\Controller {
         if (!is_array($p) || !isset($p['id'], $p['sat'], $p['start'])) continue;
         $pics = array();
         foreach ($p['pictures'] ?? array() as $pic) {
-          $n = basename((string) ($pic['image'] ?? ''));
+          $n = self::rel((string) ($pic['image'] ?? ''));     # amateur/<SAT>/<date>/<file> since v2.8.0
           if ($n === '' || !is_file(Config::IMAGE_PATH . '/' . $n)) continue;
+          $t = self::rel((string) ($pic['thumb'] ?? ''));
           $pics[] = array('image' => Config::IMAGE_PATH . '/' . $n,
-                          'thumb' => !empty($pic['thumb']) ? Config::THUMB_PATH . '/' . basename($pic['thumb']) : Config::IMAGE_PATH . '/' . $n);
+                          'thumb' => $t !== '' ? Config::THUMB_PATH . '/' . $t : Config::IMAGE_PATH . '/' . $n);
         }
         $passes[] = array('id' => (int) $p['id'], 'sat' => (string) $p['sat'], 'start' => (int) $p['start'],
                           'kind' => $p['kind'] ?? 'sstv', 'decoded' => !empty($p['decoded']), 'voice' => !empty($p['voice']),
@@ -148,13 +149,20 @@ class DailyController extends \Lib\Controller {
     );
   }
 
+  # a path below the images folder, as written by amateur_day.py: plain names and folders only
+  private static function rel($p) {
+    $p = ltrim($p, '/');
+    return ($p !== '' && preg_match('#^[A-Za-z0-9._ -]+(/[A-Za-z0-9._ -]+)*$#', $p) && strpos($p, '..') === false) ? $p : '';
+  }
+
   # the passes a map is made of, oldest first: satellite, start time and the capture's id
   private function passes($bases) {
     $out = array();
-    $q = $this->db_conn->prepare('SELECT id, pass_start FROM decoded_passes WHERE file_path = :f ORDER BY id DESC LIMIT 1');
+    $q = $this->db_conn->prepare('SELECT id, pass_start FROM decoded_passes WHERE file_path = :f OR file_path LIKE :g ORDER BY id DESC LIMIT 1');
     foreach ($bases as $base) {
       if (!preg_match('/^METEOR-M2-(\d)-/', $base, $m)) continue;
       $q->bindValue(':f', $base, SQLITE3_TEXT);
+      $q->bindValue(':g', '%/' . $base, SQLITE3_TEXT);   # meteor/<SAT>/<date>/<base> since v2.8.0
       $row = $q->execute()->fetchArray(SQLITE3_ASSOC);
       if (!$row) continue;
       $out[] = array('sat' => 'M2 ' . $m[1], 'colour' => 'm2' . $m[1], 'id' => $row['id'], 'start' => $row['pass_start']);
