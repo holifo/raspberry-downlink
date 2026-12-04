@@ -632,6 +632,11 @@ if (preg_match('#/videos/(.*)\$#', \$u, \$m)) {
   if (is_file(\$f)) { header('Content-Type: ' . (\$types[pathinfo(\$f, PATHINFO_EXTENSION)] ?? 'application/octet-stream')); readfile(\$f); return true; }
   http_response_code(404); return true;
 }
+if (preg_match('#^/recordings/amateur/([^/]+)/([^/]+)\$#', \$u, \$m)) {
+  \$f = '$WORK/srv/audio/amateur/' . basename(urldecode(\$m[1])) . '/' . basename(urldecode(\$m[2]));
+  if (is_file(\$f)) { header('Content-Type: application/octet-stream'); header('Content-Disposition: attachment'); readfile(\$f); return true; }
+  http_response_code(404); return true;
+}
 if (preg_match('#^/recordings/(.*)\$#', \$u, \$m)) {
   \$f = '$WORK/srv/audio/meteor/' . basename(urldecode(\$m[1]));
   if (is_file(\$f)) { header('Content-Type: application/octet-stream'); header('Content-Disposition: attachment'); readfile(\$f); return true; }

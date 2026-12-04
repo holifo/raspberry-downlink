@@ -1,5 +1,16 @@
 # Changelog
 
+## Raspberry-Downlink v2.7.2 (2026-12-04)
+
+### Changed
+
+- **Recordings sorted by satellite.** The ISS's and amateur satellites' audio no longer sits in
+  the Meteor folder: each satellite has its own folder, `/srv/audio/amateur/<SAT>/` (for example
+  `ISS`, `NO-44`, `SONATE-2`), and the ISS repeater channel is in `/srv/audio/amateur/ISS/repeater/`.
+  `/srv/audio/meteor` keeps only the Meteor frames (`.cadu`) and the daily-map products. The
+  install moves recordings already there, and `keep_recordings` now counts per satellite.
+  Download links on the pass pages follow (`/recordings/amateur/<SAT>/…`).
+
 ## Raspberry-Downlink v2.7.1 (2026-12-03)
 
 ### Fixed

@@ -51,7 +51,7 @@ back after the install:
 
 - `~/raspberry-downlink/config/settings.local.yml` (your answers; private)
 - `~/raspberry-downlink/db/panel.db` (the capture list)
-- `/srv/images` and `/srv/audio/meteor` (images and recordings)
+- `/srv/images`, `/srv/audio/meteor` and `/srv/audio/amateur` (images and recordings)
 
 A raspberry-noaa-v2 station can use [the upgrade script's --export and --import](upgrade_from_noaa_v2.md).
 

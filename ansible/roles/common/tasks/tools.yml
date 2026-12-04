@@ -60,5 +60,30 @@
     - { path: "{{ images_output | dirname }}/scans", group: www-data, mode: "2750" }
     - { path: "{{ audio_output }}", group: "{{ target_user }}", mode: "0775" }
     - { path: "{{ audio_output }}/meteor", group: "{{ target_user }}", mode: "0775" }
+    - { path: "{{ audio_output }}/amateur", group: "{{ target_user }}", mode: "0775" }
   loop_control:
     label: "{{ item.path }}"
+
+# v2.7.2: the ISS's and amateur satellites' .wav recordings moved out of the Meteor folder into
+# amateur/<SAT>/ (the ISS repeater's into amateur/ISS/repeater/); does nothing once they have moved
+- name: Amateur recordings moved out of the Meteor folder
+  become: true
+  become_user: "{{ target_user }}"
+  ansible.builtin.shell: |
+    set -e
+    src="{{ audio_output }}/meteor"; dst="{{ audio_output }}/amateur"; n=0
+    for f in "$src"/*.wav; do
+      [ -e "$f" ] || continue
+      b=$(basename "$f" .wav); sat="${b%-*-*}"
+      mkdir -p "$dst/$sat"; mv -n "$f" "$dst/$sat/"; n=$((n + 1))
+    done
+    if [ -d "$src/repeater" ]; then
+      mkdir -p "$dst/ISS/repeater"
+      for f in "$src/repeater"/*.wav; do [ -e "$f" ] && mv -n "$f" "$dst/ISS/repeater/" && n=$((n + 1)); done
+      rmdir "$src/repeater" 2>/dev/null || true
+    fi
+    echo "$n"
+  args:
+    executable: /bin/bash
+  register: amateur_audio_move
+  changed_when: amateur_audio_move.stdout | trim != '0'

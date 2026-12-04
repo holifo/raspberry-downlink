@@ -74,7 +74,7 @@ same RTL-SDR: see [other amateur satellites](ham_sats.md).
    go to the `sstv` Python package, which the install adds on 64-bit systems.
 6. **On the site:** a pass with pictures becomes a capture (violet **ISS** card on the Captures
    page, with a filter chip), its pictures as `SSTV 1`, `SSTV 2`, … and the sky track, plus the
-   recording (`.wav`, kept like the Meteor recordings) for decoding again with any SSTV program.
+   recording (`.wav` in `/srv/audio/amateur/ISS`, kept like the Meteor recordings) for decoding again with any SSTV program.
    The Satellites tab shows the ISS on the map and has an ISS tab with its position and next pass.
    With Discord set up, the pictures are posted too.
 
@@ -322,4 +322,4 @@ scheduled, run `./scripts/schedule.sh -x` afterwards.
 - **With one SDR, every pass costs SDR time,** about ten minutes, but never a Meteor pass. If you'd rather record
   only during announced events, put the event's dates in `iss_sstv_dates`.
 - **Decode a recording again:** `python3 scripts/image_processors/sstv_decode.py
-  /srv/audio/meteor/ISS-<date>.wav /tmp/sstv` writes `/tmp/sstv-1.png`, `-2.png`, …
+  /srv/audio/amateur/ISS/ISS-<date>.wav /tmp/sstv` writes `/tmp/sstv-1.png`, `-2.png`, …

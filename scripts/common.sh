@@ -32,6 +32,9 @@ fi
 # binary helpers
 CONVERT="/usr/bin/convert"
 FFMPEG="/usr/bin/ffmpeg"
+# v2.7.2: the ISS's and amateur satellites' recordings live apart from the Meteor ones, one folder
+# per satellite (/srv/audio/amateur/<SAT>/, the ISS repeater in ISS/repeater/)
+AMATEUR_AUDIO_OUTPUT="${AMATEUR_AUDIO_OUTPUT:-$(dirname "${METEOR_AUDIO_OUTPUT:-/srv/audio/meteor}")/amateur}"
 SOX="/usr/bin/sox"
 GMIC="/usr/bin/gmic"
 IDENTIFY="/usr/bin/identify"

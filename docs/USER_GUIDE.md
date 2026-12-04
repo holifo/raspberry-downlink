@@ -466,7 +466,8 @@ More in [troubleshooting.md](troubleshooting.md).
 | Images and thumbnails | `/srv/images`, `/srv/images/thumb` |
 | Daily maps | `/srv/images/daily` (`<date>-day.jpg`, `<date>-night.jpg`, `<date>.json`) |
 | Daily time-lapses | `/srv/images/daily/timelapse` (`<date>.webm`, `.mp4`, `.jpg`, `.json`); frames in `/srv/images/animation/frames` (7 days) |
-| Recordings | `/srv/audio/meteor/*.cadu` |
+| Meteor recordings | `/srv/audio/meteor/*.cadu` |
+| ISS and amateur satellite recordings | `/srv/audio/amateur/<SAT>/*.wav` (the ISS repeater channel in `/srv/audio/amateur/ISS/repeater`) |
 | Products for the daily map | `/srv/audio/meteor/products` (2 days) |
 | Orbits | `~/raspberry-downlink/tmp/orbit.tle`, `~/.config/satdump/satdump_tles.txt` |
 | Web panel | `/var/www/wx-new` |

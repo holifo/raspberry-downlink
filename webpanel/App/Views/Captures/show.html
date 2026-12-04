@@ -44,7 +44,7 @@
     {% endif %}
     {% if capture.recording %}
       {% set ext = capture.recording.name|split('.')|last %}
-      <a class="rec-link" href="/recordings/{{ capture.recording.name|url_encode }}" download
+      <a class="rec-link" href="{{ capture.recording.url }}" download
          title="{{ ext == 'wav' ? lang['recording_hint_wav']|default('FM audio of the pass, for decoding again with any SSTV program') : lang['recording_hint']|default('Decoded frames for offline re-processing: satdump meteor_m2-x_lrpt cadu <file> <output folder>') }}">
         <i class="fas fa-download"></i> {{ lang['recording']|default('Recording') }} .{{ ext }} &middot; {{ capture.recording.size }} MB
       </a>

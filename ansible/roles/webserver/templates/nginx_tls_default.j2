@@ -45,6 +45,12 @@ server {
     add_header Content-Disposition "attachment";
   }
 
+  location /recordings/amateur/ {
+    alias /srv/audio/amateur/;
+    default_type application/octet-stream;
+    add_header Content-Disposition "attachment";
+  }
+
   location /upload {
     client_max_body_size 1024M; # Set the maximum file size to 1 GB
 

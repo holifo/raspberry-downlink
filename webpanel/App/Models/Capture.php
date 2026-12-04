@@ -245,12 +245,22 @@ class Capture extends \Lib\Model {
   # the decoded frames (.cadu) kept for this capture, if any: name, size in MB
   public $recording = [];
   public function getRecording() {
-    $file = Config::RECORDING_PATH . '/' . basename((string)$this->image_path) . '.cadu';
-    if (!is_file($file)) {      # ISS SSTV passes keep their FM audio
-      $file = Config::RECORDING_PATH . '/' . basename((string)$this->image_path) . '.wav';
+    $base = basename((string)$this->image_path);
+    if ($base === '') return;
+    $file = Config::RECORDING_PATH . '/' . $base . '.cadu';
+    $url = '/recordings/' . rawurlencode($base . '.cadu');
+    if (!is_file($file)) {      # the ISS and amateur satellites keep their FM audio, per satellite (v2.7.2)
+      $sat = preg_replace('/-\d{8}-\d{6}$/', '', $base);
+      $root = defined('Config\Config::AMATEUR_RECORDING_PATH') ? Config::AMATEUR_RECORDING_PATH : dirname(Config::RECORDING_PATH) . '/amateur';
+      $file = $root . '/' . $sat . '/' . $base . '.wav';
+      $url = '/recordings/amateur/' . rawurlencode($sat) . '/' . rawurlencode($base . '.wav');
+      if (!is_file($file)) {    # recorded before v2.7.2 and not moved yet
+        $file = Config::RECORDING_PATH . '/' . $base . '.wav';
+        $url = '/recordings/' . rawurlencode($base . '.wav');
+      }
     }
-    if ($this->image_path && is_file($file)) {
-      $this->recording = ['name' => basename($file), 'size' => round(filesize($file) / 1048576, 1)];
+    if (is_file($file)) {
+      $this->recording = ['name' => basename($file), 'url' => $url, 'size' => round(filesize($file) / 1048576, 1)];
     }
   }
 

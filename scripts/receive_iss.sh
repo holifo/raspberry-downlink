@@ -37,7 +37,8 @@ export PASS_SIDE=$8
 
 IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${FILENAME_BASE}"
 IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${FILENAME_BASE}"
-AUDIO_FILE_BASE="${METEOR_AUDIO_OUTPUT}/${FILENAME_BASE}"
+SAT_AUDIO_DIR="${AMATEUR_AUDIO_OUTPUT}/${FILENAME_BASE%-*-*}"   # e.g. /srv/audio/amateur/ISS
+AUDIO_FILE_BASE="${SAT_AUDIO_DIR}/${FILENAME_BASE}"
 RATE=11025
 
 # the ISS, or another amateur satellite: its frequencies and what this pass records
@@ -258,10 +259,10 @@ repeater_clean() {
   # v2.7.1: the repeater channel's audio is kept too (keep_recordings, in its own folder), so a pass
   # can be listened to or decoded again when the filter missed something
   if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
-    mkdir -p "${METEOR_AUDIO_OUTPUT}/repeater"
-    $SOX -t raw -r 22050 -e signed -b 16 -c 1 "$REP_RAW" "${METEOR_AUDIO_OUTPUT}/repeater/${FILENAME_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
-      log "Repeater channel kept as ${METEOR_AUDIO_OUTPUT}/repeater/${FILENAME_BASE}.wav" "INFO"
-    ls -1t "${METEOR_AUDIO_OUTPUT}/repeater/"*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
+    mkdir -p "${SAT_AUDIO_DIR}/repeater"
+    $SOX -t raw -r 22050 -e signed -b 16 -c 1 "$REP_RAW" "${SAT_AUDIO_DIR}/repeater/${FILENAME_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
+      log "Repeater channel kept as ${SAT_AUDIO_DIR}/repeater/${FILENAME_BASE}.wav" "INFO"
+    ls -1t "${SAT_AUDIO_DIR}/repeater/"*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
   fi
   read -r n secs nv < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$REP_RAW" 22050 "$REC_START" \
                      "${IMAGE_FILE_BASE}-repeater" --freq "$ISS_REPEATER_FREQ" --sat ISS --label "ISS repeater" 2>> "$DOWNLINK_LOG" | tail -1)
@@ -339,9 +340,10 @@ if [ "$mode" == "aprs" ]; then
   fi
 
   if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+    mkdir -p "$SAT_AUDIO_DIR"
     $SOX -t raw -r $ARATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
       log "Recording kept as ${AUDIO_FILE_BASE}.wav ($(du -h "${AUDIO_FILE_BASE}.wav" | cut -f1))" "INFO"
-    ls -1t "${METEOR_AUDIO_OUTPUT}/${FILENAME_BASE%-*-*}"-*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
+    ls -1t "${SAT_AUDIO_DIR}"/*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
   fi
 
   daylight=0
@@ -408,9 +410,10 @@ fi
 
 # the recording, for decoding again later (the same keep_recordings count as the Meteor frames)
 if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+  mkdir -p "$SAT_AUDIO_DIR"
   $SOX -t raw -r $RATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
     log "Recording kept as ${AUDIO_FILE_BASE}.wav ($(du -h "${AUDIO_FILE_BASE}.wav" | cut -f1))" "INFO"
-  ls -1t "${METEOR_AUDIO_OUTPUT}/${FILENAME_BASE%-*-*}"-*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
+  ls -1t "${SAT_AUDIO_DIR}"/*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
 fi
 
 polar_direction=0

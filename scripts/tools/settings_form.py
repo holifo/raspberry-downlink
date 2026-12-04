@@ -66,7 +66,7 @@ FORM = [
     ('meteor_m2_4_sun_min_elevation', '', 'Day/night sun elevation (M2 4)', 'As above, for METEOR-M2 4.'),
     ('select_best_overlapping_passes', 'r', 'Pick the best of overlapping passes', 'When two passes overlap, keep the higher one (Meteor before the ISS). Off: both stay and you delete one yourself.'),
     ('days_to_schedule_passes', 'r', 'Days to schedule', 'How many days ahead the passes are scheduled (today counts as 1).'),
-    ('keep_recordings', '', 'Recordings to keep', 'The decoded frames (.cadu) of the newest N passes stay for download and re-processing (0 = none).'),
+    ('keep_recordings', '', 'Recordings to keep', 'The newest N recordings stay for download and re-processing: the Meteor frames (.cadu) and, per amateur satellite, its audio (.wav) (0 = none).'),
     ('meteor_m2_3_sdr_device_id', 'ar', 'METEOR-M2 3 SDR', 'Which SDR records it when several are connected: with "Use device strings" on, its serial number (scripts/switch.sh iss lists them).'),
     ('meteor_m2_4_sdr_device_id', 'ar', 'METEOR-M2 4 SDR', 'Which SDR records it when several are connected: with "Use device strings" on, its serial number (scripts/switch.sh iss lists them).'),
     ('meteor_m2_3_freq_offset', 'a', 'METEOR-M2 3 frequency offset', 'PPM correction (RTL-SDR).'),

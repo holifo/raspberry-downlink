@@ -181,7 +181,7 @@ processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that c
 | Code, database, settings | `~/raspberry-downlink` (`config/settings.yml`, your answers in `config/settings.local.yml`, `db/panel.db`) |
 | Shell settings made by the install | `~/.raspberry-downlink.conf` |
 | Log | `/var/log/raspberry-downlink/output.log` |
-| Images / recordings | `/srv/images`, `/srv/audio/meteor` |
+| Images / recordings | `/srv/images`; Meteor `/srv/audio/meteor`, ISS and amateur satellites `/srv/audio/amateur/<SAT>` |
 | Web panel | `/var/www/wx-new` |
 
 ## More

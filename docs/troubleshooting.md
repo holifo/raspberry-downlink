@@ -190,7 +190,7 @@ Below are some useful commands in a more summary fashion:
 * List the scheduled passes: `atq`
 * Cancel a pass: `atrm <job_id>`
 * Location of the tmp directory: `~/raspberry-downlink/tmp/`
-* Location of the recordings (decoded frames, `.cadu`): `/srv/audio/meteor`
+* Location of the recordings: Meteor (decoded frames, `.cadu`) in `/srv/audio/meteor`, ISS and amateur satellites (`.wav`) in `/srv/audio/amateur/<SAT>`
 * Location of the database: `~/raspberry-downlink/db/panel.db`
 * Location of the images: `/srv/images`
 
