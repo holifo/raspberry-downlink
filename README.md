@@ -59,7 +59,9 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     nothing. Image grid per pass with a zoomable viewer.
   - **Daily map** (`/daily`): every pass of a day projected onto one map of the region, one for the
     daytime passes and one for the night (SatDump's projection tool), plus a time-lapse of the
-    day's passes over Greece. Days fold open and shut. In the Amateur half: one map per day with
+    day's passes over Greece. They are drawn in a GIS look, like each pass's **capitals map**: a
+    Lambert conic map with a red latitude/longitude grid, white coastlines, orange borders, the
+    capitals in yellow and the station as a red cross (`map_projection`, `capitals_map_style`). Days fold open and shut. In the Amateur half: one map per day with
     the ground tracks of the ISS and other amateur satellite passes and the APRS stations heard,
     next to the day's SSTV pictures.
   - **Live log** (`/log`): system dashboard (CPU, temperature, memory, SDR, disk) and the station log.
@@ -173,6 +175,13 @@ cd ~/raspberry-downlink && ./scripts/reprocess_meteor.sh
 It lists the recordings and asks which to process. `-a` processes every recording that isn't on
 the site yet, `all` processes every one, `-l` only lists them, and `./scripts/reprocess_meteor.sh 2`
 processes number 2. `./scripts/daily_map.sh --all` redraws the daily maps that can still be redrawn.
+
+To redo everything the station still has data for in one go (every kept recording, the daily maps,
+the time-lapses and the amateur daily maps), for example after changing how the maps look:
+
+```bash
+cd ~/raspberry-downlink && ./scripts/reprocess_all.sh
+```
 
 ## Files and paths
 

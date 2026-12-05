@@ -14,7 +14,10 @@ a time, so the composites a pass can make depend on what it sends.
    spectrum, SNR and decoder lock: the Passes page shows them live, and they become the pass's
    spectrogram.
 4. After the pass the images are rotated on northbound passes, annotated with the station panel,
-   turned into JPEGs and thumbnails, and added to the database with the pass graphs.
+   turned into JPEGs and thumbnails in `/srv/images/meteor/<SAT>/<date>/`, and added to the
+   database with the pass graphs. A capitals map of the whole pass is drawn too (a Lambert conic
+   map with grid, coastlines, borders, capitals and the station), and the day's daily map and
+   time-lapse are redrawn.
 5. The `.cadu` of the newest `keep_recordings` passes is kept in `/srv/audio/meteor` for offline
    re-processing:
 

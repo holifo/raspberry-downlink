@@ -46,10 +46,44 @@ if command -v satdump >/dev/null; then
   [ -f "$IMG/out/MSU-MR/msu_mr_rgb_AVHRR_221_False_Color_corrected.png" ] || echo "  (SatDump made no images - using the made-up ones)"
 fi
 
+# ---- GIS maps from the test CADU (capitals map, daily maps, a time-lapse frame) --------
+# The test CADU's orbit puts it over South America, so the GIS maps can come from another
+# recording near the station: SHOT_GIS_CADU=/path/to/pass.cadu (kept outside the repo).
+GIS="$IMG/gis"; mkdir -p "$GIS"
+PROD="$IMG/out/MSU-MR/product.cbor"
+if [ -n "${SHOT_GIS_CADU:-}" ] && [ -f "$SHOT_GIS_CADU" ]; then
+  satdump meteor_m2-x_lrpt cadu "$SHOT_GIS_CADU" "$IMG/gisout" >"$IMG/gisout.log" 2>&1
+  [ -f "$IMG/gisout/MSU-MR/product.cbor" ] && PROD="$IMG/gisout/MSU-MR/product.cbor"
+fi
+IP="$REPO/scripts/image_processors"
+if [ -f "$PROD" ]; then
+  say "Drawing GIS maps from the test CADU"
+  QLAT=37.98; QLON=23.73                                  # the public settings' station (Athens)
+  proj() {  # COMPOSITE W N SCALE WIDTH HEIGHT OUT
+    satdump project -layer --type product --file "$PROD" --composite "$1" -target --type equirec \
+      --offset_x "$2" --offset_y "$3" --scalar_x "$4" --scalar_y "-$4" --width "$5" --height "$6" \
+      --file "$7" >>"$GIS/log" 2>&1
+  }
+  lon0=$(awk -v l=$QLON 'BEGIN{print l-35}'); lat0=$(awk -v l=$QLAT 'BEGIN{print l+25}')
+  lon1=$(awk -v l=$lon0 'BEGIN{print l+70}'); lat1=$(awk -v l=$lat0 'BEGIN{print l-50}')
+  for kind in day:MSA night:MCIR; do
+    proj "${kind#*:}" "$lon0" "$lat0" 0.025 2800 2000 "$GIS/${kind%%:*}-plain.png"
+    [ -s "$GIS/${kind%%:*}-plain.png" ] || continue
+    python3 "$IP/blend_layers.py" "$GIS/${kind%%:*}-blend.png" - - "$GIS/${kind%%:*}-plain.png" >>"$GIS/log" 2>&1
+    python3 "$IP/gis_map.py" "$GIS/${kind%%:*}-blend.png" "$GIS/${kind%%:*}.jpg" \
+      --bounds "$lon0" "$lat0" "$lon1" "$lat1" --qth $QLAT $QLON >>"$GIS/log" 2>&1
+  done
+  [ -s "$GIS/day.jpg" ] && cp "$GIS/day.jpg" "$GIS/capitals.jpg"
+  proj MSA 19 42 0.01 1100 800 "$GIS/frame-plain.png"
+  [ -s "$GIS/frame-plain.png" ] && python3 "$IP/gis_map.py" "$GIS/frame-plain.png" "$GIS/frame.jpg" \
+    --bounds 19 42 30 34 --qth $QLAT $QLON --extent box --km-per-px 1 >>"$GIS/log" 2>&1
+  ls "$GIS"/*.jpg >/dev/null 2>&1 || echo "  (no GIS maps drawn - see $GIS/log)"
+fi
+
 say "Sample data"
-python3 - "$WORK" "$IMG/out/MSU-MR" <<'EOF'
-import os, sys, glob, sqlite3, time
-work, real = sys.argv[1], sys.argv[2]
+python3 - "$WORK" "$IMG/out/MSU-MR" "$GIS" <<'EOF'
+import os, sys, glob, sqlite3, time, json, shutil
+work, real, gis = sys.argv[1], sys.argv[2], sys.argv[3]
 srv = os.path.join(work, 'srv')
 db = sqlite3.connect(os.path.join(work, 'panel.db'))
 now = int(time.time())
@@ -68,6 +102,29 @@ try:
     from PIL import Image
 except ImportError:
     sys.exit(0)
+
+# the daily maps and time-lapse posters in the GIS look (map_projection gis)
+daily = os.path.join(srv, 'images/daily/meteor')
+for js in glob.glob(os.path.join(daily, '*.json')):
+    day = os.path.basename(js)[:-5]
+    info = json.load(open(js))
+    for kind in ('day', 'night'):
+        g = os.path.join(gis, kind + '.jpg')
+        if os.path.isfile(g):
+            shutil.copy(g, os.path.join(daily, '%s-%s.jpg' % (day, kind)))
+            t = Image.open(g); t.thumbnail((700, 2000)); t.save(os.path.join(daily, 'thumb', '%s-%s.jpg' % (day, kind)), quality=85)
+            info['size'] = list(Image.open(g).size)
+    if os.path.isfile(os.path.join(gis, 'day.jpg')):
+        info['projection'] = 'gis'
+        info['composites'] = {'day': {'name': 'MSA', 'channels': [1], 'wavelengths': '0.6 µm over a map'},
+                              'night': {'name': 'MCIR', 'channels': [4], 'wavelengths': '3.8 µm over a map'}}
+    json.dump(info, open(js, 'w'))
+fr = os.path.join(gis, 'frame.jpg')
+for js in glob.glob(os.path.join(daily, 'timelapse', '*.json')):
+    if os.path.isfile(fr):
+        t = Image.open(fr); t.thumbnail((640, 640)); t.save(js[:-5] + '.jpg', quality=85)
+        info = json.load(open(js)); info['projection'] = 'gis'; info['composite'] = 'MSA / MCIR'
+        json.dump(info, open(js, 'w'))
 src = {'AVHRR_221_False_Color_corrected': 'msu_mr_rgb_AVHRR_221_False_Color_corrected.png',
        'AVHRR_3a21_False_Color_corrected': 'msu_mr_rgb_AVHRR_3a21_False_Color_corrected.png'}
 if not all(os.path.isfile(os.path.join(real, f)) for f in src.values()):
@@ -81,11 +138,15 @@ for name, f in src.items():
 ch = Image.open(os.path.join(real, 'MSU-MR-2.png')).convert('RGB')
 w, h = ch.size
 pics['MSU-MR_channel_2'] = ch.crop((0, int(h * 0.06), w, int(h * 0.80)))
+if os.path.isfile(os.path.join(gis, 'capitals.jpg')):
+    pics['Capitals_map_projected'] = Image.open(os.path.join(gis, 'capitals.jpg')).convert('RGB')
 caps = [r[0] for r in db.execute('SELECT file_path FROM decoded_passes WHERE sat_type < 3 ORDER BY pass_start DESC')]
 for i, fp in enumerate(caps):
     for old in glob.glob(os.path.join(srv, 'images', fp + '-*.jpg')) + glob.glob(os.path.join(srv, 'images/thumb', fp + '-*.jpg')):
         if 'polar' not in old:
             os.remove(old)
+    os.makedirs(os.path.dirname(os.path.join(srv, 'images', fp)), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.join(srv, 'images/thumb', fp)), exist_ok=True)
     for name, im in pics.items():
         im.save(os.path.join(srv, 'images', '%s-%s.jpg' % (fp, name)), quality=85)
         t = im.copy(); t.thumbnail((300, 600)); t.save(os.path.join(srv, 'images/thumb', '%s-%s.jpg' % (fp, name)), quality=85)
@@ -111,7 +172,8 @@ mkdir -p "$OUT"
 rm -f "$OUT"/*.jpg
 say "Taking screenshots into ${OUT#$REPO/}"
 # the newest Meteor capture (the sample data's ISS captures come first)
-METEOR_ID=$(sqlite3 "$WORK/panel.db" "SELECT id FROM decoded_passes WHERE sat_type < 3 ORDER BY pass_start DESC LIMIT 1" 2>/dev/null)
+METEOR_ID=$(sqlite3 "$WORK/panel.db" "SELECT d.id FROM decoded_passes d LEFT JOIN predict_passes p ON p.pass_start = d.pass_start
+  WHERE d.sat_type < 3 AND IFNULL(d.decoded, 1) = 1 AND p.fail_reason IS NULL ORDER BY d.pass_start DESC LIMIT 1" 2>/dev/null)
 NODE_PATH="$CACHE/node_modules" node - "http://127.0.0.1:$PORT" "$OUT" "$CHROME" "${METEOR_ID:-3}" <<'EOF'
 const { chromium } = require('playwright-core');
 const [base, out, exe, METEOR_ID] = process.argv.slice(2);

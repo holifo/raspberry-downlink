@@ -138,8 +138,14 @@ Generally they don't make a lot of difference unless you have a card which is wi
 
 # Images and Audio
 
-Images are stored in the `/srv/images` directory, and audio in `/srv/audio`. These directories are opened for access by
-the webpanel to display in the browser.
+Images are stored in `/srv/images`, one folder per category, satellite and day
+(`meteor/<SAT>/<date>/`, `amateur/<SAT>/<date>/`, thumbnails the same under `thumb/`), and recordings in
+`/srv/audio` ([folders](folders.md)). nginx serves them to the web panel.
+
+A capture whose page says "no images" although its images show (v2.8.0 and v2.8.1 stored good Meteor
+passes that way) is put right by the next `./install_and_upgrade.sh`. To redraw the images of the
+passes whose recordings are still kept, run `./scripts/reprocess_meteor.sh`; to redo everything
+the station still has data for, `./scripts/reprocess_all.sh`.
 
 Audio may not exist depending on how you configured your installation. By default, the framework will delete audio files
 after images are created to preserve space on your Raspberry Pi. If you disabled deleting audio, the audio should obviously
@@ -192,7 +198,7 @@ Below are some useful commands in a more summary fashion:
 * Location of the tmp directory: `~/raspberry-downlink/tmp/`
 * Location of the recordings: Meteor (decoded frames, `.cadu`) in `/srv/audio/meteor`, ISS and amateur satellites (`.wav`) in `/srv/audio/amateur/<SAT>`
 * Location of the database: `~/raspberry-downlink/db/panel.db`
-* Location of the images: `/srv/images`
+* Location of the images: `/srv/images` (by category, satellite and day; see [folders](folders.md))
 
 # Webpanel Expired Certificate
 

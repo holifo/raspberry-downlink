@@ -404,6 +404,7 @@ install ntpsec; `ntp_server` is then not used.
 | `keep_recordings` | 5 | How many `.cadu` recordings to keep (0 = none) |
 | `daily_map` | true | The daily map page and its maps |
 | `map_capitals` | true | Capital cities' names on the map images and the daily map |
+| `capitals_map_style` | gis | Each pass's capitals map: `gis` (Lambert conic, grid, white coasts, orange borders, yellow capitals, red station cross) or `classic` (north up, capitals in green) |
 | `enable_animation` | true | A time-lapse of each day (00:00–24:00) with that day's maps on the Daily map page |
 | `animation_area` | "19 30 34 42" | Time-lapse area: west east south north (degrees) |
 | `map_projection` | gis | Daily maps and time-lapse: `gis` (Lambert conic, grid, coasts, borders, capitals), `equal_earth` (true areas) or `equirectangular` |

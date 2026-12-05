@@ -1,5 +1,19 @@
 # Changelog
 
+## Raspberry-Downlink v2.9.1 (2026-12-05)
+
+### Changed
+
+- **Docs brought up to date** with the GIS look, the folders and `reprocess_all.sh`: the README
+  (daily map and capitals map, "Re-processing a pass"), the user guide's settings table
+  (`capitals_map_style`), [folders](docs/folders.md), [pruning](docs/pruning.md) (what the prune
+  scripts delete now), [troubleshooting](docs/troubleshooting.md), [Meteor](docs/meteor.md) and
+  [what the install changes](docs/install_changes.md).
+- **The image legend's "Capitals map" line** describes the GIS look (it still said north up with
+  green capitals), in all 9 languages.
+- **New screenshots** of every page. The daily maps, the time-lapse and the capitals map in them
+  are real GIS maps; the capture page shows a pass that decoded.
+
 ## Raspberry-Downlink v2.9.0 (2026-12-05)
 
 ### Changed

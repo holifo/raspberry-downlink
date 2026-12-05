@@ -5,6 +5,12 @@ file and re-run the `install_and_upgrade.sh` script to propagate your settings *
 **NOTE**: Both of these prune scripts delete the associated files and database records for the captures that are in scope.
 Make sure this is what you want as once the script has run and the captures are deleted, they will not be recoverable.
 
+They delete each pruned capture's own files (its pictures and thumbnails in its folder under
+`/srv/images/meteor/…` or `/srv/images/amateur/…`, see [folders](folders.md)) and then any folder
+left empty. `prune_oldest.sh` picks the captures with the oldest pass times (before v2.8.0 it could
+delete the newest pictures instead). `prune_older_than.sh` also removes daily maps, amateur daily
+maps and time-lapses older than the limit.
+
 ## Prune Oldest n Captures
 
 This script, named `scripts/prune_scripts/prune_oldest.sh`, is used to prune the oldest `n` number of captures, where `n` is
