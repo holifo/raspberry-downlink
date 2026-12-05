@@ -16,7 +16,7 @@
   'aprs-map': lang['aprs_map']|default('APRS stations heard'),
   'voice': lang['voice_card']|default('Voice: the pass and its spectrogram'),
   'repeater': lang['repeater_card']|default('Repeater: the pass and its spectrogram')
-} %}
+}|merge(capture.digital.names|default({})) %}
 
 <div class="page-head sat-{{ colour }}">
   <div>
@@ -56,7 +56,7 @@
 </div>
 
 {% if capture.sat_type >= 3 and info.sat_name|default('ISS') != 'ISS' %}
-<p class="sstv-note ham-note"><i class="fas fa-satellite"></i> {{ (lang['ham_note']|default('{sat} is an amateur radio satellite. Its SSTV pictures and APRS relay are switched on for events, announced on the Libre Space community forum and in AMSAT\'s news.'))|replace({'{sat}': info.sat_name})|e }}
+<p class="sstv-note ham-note"><i class="fas fa-satellite"></i> {{ (lang['ham_note']|default('{sat} is an amateur radio satellite. What it sends (SSTV or pictures as data, APRS, an FM repeater) is switched on by its operators, often for events announced on the Libre Space community forum and in AMSAT\'s news.'))|replace({'{sat}': info.sat_name})|e }}
   <a href="https://community.libre.space/" target="_blank" rel="noopener">Libre Space</a></p>
 {% elseif capture.sat_type == 4 %}
 <p class="sstv-note aprs-note"><i class="fas fa-satellite-dish"></i> {{ lang['aprs_note']|default('APRS packets relayed by the International Space Station\'s digipeater and decoded by this station. Each call sign is a radio amateur who was in the ISS\'s footprint at the same time.') }}
@@ -93,7 +93,11 @@
   <h2 class="aprs-h"><i class="fas fa-{{ rep ? 'broadcast-tower' : 'microphone' }}"></i>
     {{ rep ? lang['repeater_title']|default('Talking through the ISS\'s repeater') : lang['voice_title']|default('Voice heard') }}
     <span class="aprs-n">{{ vs // 60 }}:{{ '%02d'|format(vs % 60) }}</span></h2>
+  {% if not rep and info.sat_name|default('ISS') != 'ISS' %}
+  <p class="voice-note">{{ (lang['voice_note_sat']|default('Radio amateurs talking through {sat}\'s FM repeater, heard on {vfreq} MHz: only the stretches with someone talking, with the noise filtered out.'))|replace({'{sat}': info.sat_name, '{vfreq}': '%.3f'|format(v.frequency|default(0))})|e }}</p>
+  {% else %}
   <p class="voice-note">{{ (rep ? lang['repeater_note']|default('Radio amateurs talking to each other through the ISS\'s cross-band repeater, heard on {vfreq} MHz: only the stretches with someone talking, with the noise filtered out.') : lang['voice_note']|default('The ISS\'s FM voice on {vfreq} MHz: only the stretches with someone talking, one after another, with the noise filtered out. Most ISS voice is a school contact or a crew member calling.'))|replace({'{vfreq}': '%.3f'|format(v.frequency|default(rep ? 437.8 : 145.8))})|e }}</p>
+  {% endif %}
   <audio class="voice-audio" controls preload="metadata" src="/images/{{ capture.image_path }}-{{ v.kind }}.m4a"
          data-clean="/images/{{ capture.image_path }}-{{ v.kind }}.m4a" data-raw="/images/{{ capture.image_path }}-{{ v.kind }}-raw.m4a"></audio>
   {% if v.raw %}
@@ -111,6 +115,21 @@
   </ol>
 </section>
 {% endfor %}
+{% if capture.digital.channels is defined and capture.digital.channels %}
+{% set protos = {'genesis': 'GENESIS FSK', 'usp': 'USP', 'geoscan': 'Geoscan', 'ssdv-ccsds': '9k6 BPSK'} %}
+<section class="digi-box">
+  <h2 class="aprs-h"><i class="fas fa-image"></i> {{ lang['digi_title']|default('Pictures sent as data') }}</h2>
+  <p class="voice-note">{{ lang['digi_note']|default('Some satellites send their pictures as data packets (SSDV, or a JPEG file in pieces) instead of SSTV. This station records that channel during the pass and puts the pictures together afterwards; a picture can be partial when packets were lost.') }}</p>
+  <ul class="digi-list">
+  {% for c in capture.digital.channels %}
+    <li><strong>{{ '%.3f'|format(c.mhz) }} MHz</strong> · {{ protos[c.proto]|default(c.proto) }} ·
+      {{ (lang['digi_frames']|default('{n} frames'))|replace({'{n}': c.frames}) }} ·
+      {{ (lang['digi_pictures']|default('{n} picture(s)'))|replace({'{n}': c.pictures}) }}
+      {% if c.frames > 0 and c.pictures == 0 %}<span class="voice-kind">{{ lang['digi_none']|default('no picture in them: telemetry, or a format not known yet; the frames are kept with the recording') }}</span>{% endif %}</li>
+  {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower, amateur: capture.sat_type >= 3} %}
 
 <div class="cap-grid" data-viewer>

@@ -1,36 +1,77 @@
-# Extra: other amateur satellites (SSTV and APRS)
+# Extra: other amateur satellites (SSTV, pictures as data, APRS, FM voice)
 
-Besides the ISS, a few amateur satellites send SSTV pictures or carry an APRS digipeater. The
-station can record them the same way as the ISS: the same recording (`rtl_fm`, or the whole-band
-recording with two RTL-SDRs), the same SSTV decoder and the same APRS decoder (Dire Wolf), on the
-ISS's RTL-SDR (2 m ones optionally on the Meteors', below). Like the ISS, they are an extra: **the
-Meteors always come first**.
+Besides the ISS, many amateur satellites send pictures (as SSTV, or as data packets), carry an APRS
+digipeater or an FM voice repeater. The station can record them the same way as the ISS: the same
+recording (the whole-band recording with `rtl_sdr`, else `rtl_fm`), the same SSTV decoder, Dire
+Wolf for APRS, the ISS voice filter for FM repeaters, and data decoders for pictures sent as
+packets (below), on the ISS's RTL-SDR (2 m ones optionally on the Meteors', below). Like the ISS,
+they are an extra: **the Meteors always come first**.
 
 ## The satellites
 
 | Name in the setting | Satellite (callsign) | NORAD | Sends |
 |---|---|---|---|
-| `UMKA-1` | UmKA-1 (RS40S) | 57172 | SSTV 437.625 MHz, Robot 36 |
-| `VIZARD-METEO` | VIZARD-meteo (RS38S) | 57189 | SSTV 437.825 MHz, Robot 36 |
-| `SAKHACUBE` | SakhaCube-Cholbon (RS18S) | 67290 | SSTV 437.350 MHz, Robot 36 |
-| `UTMN-2` | UTMN-2 (RS27S) | 57203 | SSTV 436.125 MHz, Robot 36 |
-| `MONITOR-4` | Monitor-4 (RS57S) | 57182 | SSTV 436.080 MHz, Robot 36 |
-| `MONITOR-3` | Monitor-3 (RS58S) | 57180 | SSTV 435.290 MHz, Robot 36 |
+| `UMKA-1` | UmKA-1 (RS40S) | 57172 | SSTV 437.625 MHz, Robot 36; pictures as data (USP) on the same frequency |
+| `VIZARD-METEO` | VIZARD-meteo (RS38S) | 57189 | SSTV 437.825 MHz, Robot 36; USP pictures |
+| `SAKHACUBE` | SakhaCube-Cholbon (RS18S) | 67290 | SSTV 437.350 MHz, Robot 36; USP pictures |
+| `UTMN-2` | UTMN-2 (RS27S) | 57203 | SSTV 436.125 MHz, Robot 36; USP pictures 435.485 MHz |
+| `MONITOR-4` | Monitor-4 (RS57S) | 57182 | SSTV 436.080 MHz, Robot 36; USP pictures |
+| `MONITOR-3` | Monitor-3 (RS58S) | 57180 | SSTV 435.290 MHz, Robot 36; USP pictures |
 | `LOBACHEVSKY` | Lobachevsky (RS83S) | 67284 | SSTV 436.320 MHz, Robot 36 |
-| `QMR-KWT-2` | QMR-KWT-2 (RS95S) | 67291 | SSTV 436.950 MHz, Robot 36 |
+| `QMR-KWT-2` | QMR-KWT-2 (RS95S) | 67291 | SSTV 436.950 MHz, Robot 36; USP pictures |
+| `NANOZOND-1` | Nanozond-1 (RS49S) | 57190 | SSTV 437.000 MHz, Robot 36; USP pictures |
 | `GALAPAGOS` | GALAPAGOS-UTE-SWSU (HC1PX) | 67279 | SSTV 437.050 MHz, Robot 36 |
+| `HYPERVIEW-1G` | HyperView-1G (RS66S) | 61772 | USP pictures 436.540 MHz |
+| `LUCA` | Luca (RS90S) | 67287 | USP pictures 437.180 MHz |
+| `GEOSCAN-2`, `-4`, `-5` | Geoscan-2/4/5 (RS92S2/4/5) | 64890, 64892, 64891 | pictures as data (Geoscan) 436.160 / 435.335 / 436.660 MHz |
+| `239ALFEROV` | 239Alferov (RS61S) | 64881 | Geoscan pictures 436.270 MHz |
+| `HADES-SA` | HADES-SA / SpinnyONE (SO-127) | 68446 | SSDV 436.875 MHz (GENESIS FSK, 800 or 200 baud) |
+| `AO-123` | ASRTU-1 (AO-123) | 61781 | FM repeater 435.400 MHz; SSDV 436.210 MHz (9k6 BPSK) |
+| `SO-50` | SaudiSat-1C (SO-50) | 27607 | FM repeater 436.795 MHz |
+| `PO-101` | Diwata-2 (PO-101) | 43678 | FM repeater 145.900 MHz (on by schedule) |
 | `SONATE-2` | SONATE-2 (DP0SNX) | 59112 | SSTV 145.880 MHz, Martin M1; APRS 145.825 MHz |
 | `NO-44` | NO-44 / PCSat (W3ADO-1) | 26931 | APRS 145.825 MHz |
 | `IO-86` | LAPAN-A2 (YB0X-1) | 40931 | SSTV 435.880 MHz, PD50 (events); APRS 145.825 MHz. **Only within about 30° of the equator** (6° orbit): never above the horizon from Europe |
 
-Frequencies and NORAD numbers come from AMSAT's live lists and the SatNOGS DB (checked
-29/11/2026; GALAPAGOS and IO-86 added on 01/12/2026 from AMSAT's image list, public issue #7).
+Frequencies and NORAD numbers come from AMSAT's live lists, the SatNOGS DB and gr-satellites'
+satellite files (checked 29/11/2026, GALAPAGOS and IO-86 on 01/12/2026, the picture-as-data and FM
+satellites on 05/12/2026).
 
-Not included from that list: **JAMX01** (launched August 2026, still on a temporary NORAD number,
-and its SSTV frequency differs between AMSAT (435.175) and SatNOGS (435.075)), and the **SSDV**
-satellites (AO-123, the Geoscan ones, HyperView-1G, …): SSDV is a digital packet format that needs
-its own demodulator per satellite, not an SSTV decoder. They are kept in `SATS` in `scripts/tools/ham_sats.py`; `scripts/ham_sat.sh list`
-prints them.
+Not included: **JAMX01** (temporary NORAD number, SSTV frequency differs between AMSAT and SatNOGS),
+**BY70-4** and **Marina** (picture formats not published), **Horizon** and **SilverSat** (re-entered),
+and IO-86's SSDV (never in view from Europe). `scripts/ham_sat.sh list` prints the catalogue.
+
+### What each pass records
+
+A pass records one **main** downlink, chosen in this order: APRS, SSTV (SSTV first on an event's
+days), pictures as data, FM voice. Every other downlink of that satellite that falls inside the
+recorded band (2.38 MHz with `rtl_sdr`) is decoded from the same recording: a UmKA-1 pass gives the
+SSTV pictures and the USP pictures, an AO-123 pass the repeater's voice and the SSDV pictures.
+
+### Pictures sent as data
+
+- **USP** (the Space-π cubesats) and **Geoscan**: 9k6 GMSK frames demodulated by
+  [gr-satellites](https://github.com/daniestevez/gr-satellites) with each satellite's file; the
+  JPEG file transfers are put together with [SatsDecoder](https://github.com/baskiton/SatsDecoder)'s
+  image receivers.
+- **AO-123** SSDV: gr-satellites (CCSDS frames, file `config/satyaml/ASRTU-1-SSDV.yml`), then
+  [ssdv](https://github.com/daniestevez/ssdv).
+- **HADES-SA** (GENESIS framing, AMSAT-EA): the station's own demodulator
+  (`scripts/image_processors/genesis.py`, after AMSAT-EA's decoder): frequency tracking, both
+  speeds, descrambling, every packet checked by ssdv's Reed-Solomon before it is used.
+- Pictures are saved as `<pass>-DIGI_n.jpg` with `<pass>-digital.json` (frames and pictures per
+  channel); the raw frames are kept beside the recording (`.kss`, `.ssdv`). A picture is partial
+  when packets were lost.
+- gr-satellites needs GNU Radio, about 700 MB with the build tools, and the first install builds it
+  (about 30 minutes on a Pi 4). That part is the setting **`ham_digital`** (on/off; HADES-SA's own
+  decoder, ssdv and SatsDecoder are always installed and small). Without it USP, Geoscan and AO-123
+  SSDV channels are skipped.
+
+### FM voice repeaters
+
+SO-50, AO-123 and PO-101: the repeater's output is cleaned like the ISS's voice
+([ISS voice](iss_sstv.md)) and only the stretches with someone talking are kept; the page plays them.
+A repeater pass with nobody talking keeps only its spectrogram.
 
 Most of these satellites only send pictures **during announced events** (a few days at a time), and
 some are switched off for months. Events are announced on
@@ -96,8 +137,8 @@ are scheduled again. It refuses while a pass is being recorded.
 3. **Overlaps:** passes are compared per dongle. On the Meteors' dongle (one RTL-SDR, or 2 m with
    `sdr_2m: meteor`) Meteor passes win. Among the others, the ISS wins over another satellite,
    then the higher pass wins.
-4. **Recording and decoding:** `receive_iss.sh` tunes the satellite's SSTV or APRS frequency and
-   decodes like an ISS pass. Every pass records the whole band the dongle sees (2.38 MHz, with
+4. **Recording and decoding:** `receive_iss.sh` tunes the satellite's main downlink and decodes
+   like an ISS pass, plus the other downlinks in the band (above). Every pass records the whole band the dongle sees (2.38 MHz, with
    `rtl_sdr`), on the Meteors' dongle too, so each one gets a spectrum: live on the Passes page and
    as the pass's spectrogram. A Meteor pass that starts stops a recording on its dongle, which is
    then decoded up to that point. Robot 36 (and PD) pictures show live on the Passes page; Martin
@@ -119,5 +160,6 @@ are scheduled again. It refuses while a pass is being recorded.
   and "Other sats" beside the M2 3 / M2 4 / ISS tabs picks one for its details (position, next
   pass, orbit, downlink). Tapping one of their rows on the Passes page opens it there.
 - SSTV passes: the pictures, like the ISS. APRS passes: the map of the stations heard and the
-  packet list.
+  packet list. Pictures as data: a "Pictures sent as data" box (frames and pictures per channel)
+  and the pictures in the grid. FM repeaters: the voice player.
 - Discord posts, when Discord is set up, like the ISS's.

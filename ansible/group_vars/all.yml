@@ -42,6 +42,15 @@ predict_from_source: "{{ system_architecture == 'amd64' and raspbian_version.std
 # the SatDump commit that deb was built from (the SDRplay plugin is built from its source)
 satdump_commit: "0b654b4ec091cae61f357aac3150dd06779d056c"
 
+# Pictures amateur satellites send as data (ham_sats with a digital downlink, v2.12.0;
+# scripts/image_processors/digital_decode.py): the ssdv tool (Daniel Estévez's fork, which reads the
+# DSLWP and JY1SAT layouts too), SatsDecoder's image receivers (USP and Geoscan file transfers) and,
+# with ham_digital: true, gr-satellites built from source (the Debian packages are too old for the
+# USP and Geoscan SatYAML files: Bookworm 4.4, Trixie 5.5)
+ssdv_commit: "8c726f57ec60b1f35ee32d72b4c3ce2c790a41fa"
+satsdecoder_commit: "57fe55d2aab8d458b7f77bb8752551fd4543ceaf"
+gr_satellites_commit: "ce0571b0efa6b5d76951c55a0300af81cd518600"
+
 # SDRplay's API (closed source), installed only for receiver_type: sdrplay
 sdrplay_api_version: "3.15.2"
 # our fixes to SatDump's SDRplay plugin (files/rd1_sdrplay_plugin.patch); a new value rebuilds it

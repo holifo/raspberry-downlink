@@ -157,9 +157,17 @@ iss_repeater_frequency: 437.800
 # Other amateur satellites (docs/ham_sats.md), recorded like the ISS on the ISS's RTL-SDR: names
 # separated by spaces, each plain (every pass) or with an event's dates, NAME@YYYY-MM-DD..YYYY-MM-DD
 # (only those days). SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3,
-# LOBACHEVSKY, QMR-KWT-2, SONATE-2 (2 m, Martin M1); APRS: SONATE-2, NO-44. A satellite with both
-# records SSTV on its event's days and APRS on its plain passes. scripts/ham_sat.sh sets them.
+# LOBACHEVSKY, QMR-KWT-2, NANOZOND-1, GALAPAGOS, SONATE-2 (2 m, Martin M1); APRS: SONATE-2, NO-44;
+# FM voice repeaters: SO-50, AO-123, PO-101; pictures as data: HADES-SA and AO-123 (SSDV), the
+# Space-pi satellites, HYPERVIEW-1G and LUCA (USP), GEOSCAN-2/4/5 and 239ALFEROV (Geoscan). A
+# satellite with SSTV and APRS records SSTV on its event's days and APRS on its plain passes; every
+# pass also records the satellite's other downlinks that fit in the band (scripts/tools/ham_sats.py).
+# scripts/ham_sat.sh sets them.
 ham_sats: ''
+# pictures sent as data by the satellites above (USP and Geoscan file transfers, 9k6 BPSK SSDV):
+# the install builds gr-satellites and installs GNU Radio for them (about 30 minutes the first time
+# on a Pi 4, several hundred MB). HADES-SA's SSDV needs none of it.
+ham_digital: false
 iss_sdr_device: ""
 # Which RTL-SDR records the 2 m satellites (144-146 MHz: SONATE-2, NO-44, the ISS on 145.800 or
 # 145.825): iss = the ISS's dongle like the rest; meteor = the Meteors' dongle and antenna (a

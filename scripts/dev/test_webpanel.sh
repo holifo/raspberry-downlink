@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
+PAGES="/passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -531,6 +531,23 @@ if os.environ.get('TEST_HISTORY', '1') == '1':
     # yesterday: a few amateur passes with nothing decoded, kept with their spectrogram
     for k, sat in enumerate(('UMKA-1', 'SAKHACUBE', 'NO-44', 'MONITOR-3')):
         history_pass(sat, now - 86400 - 30000 + k * 3000, 20 + 9 * k, False, None, 4 if sat == 'NO-44' else 3, 0)
+# last, so the ids above stay as they were: a HADES-SA pass with an SSDV picture sent as data (digital_decode.py, v2.12.0)
+hades_ps = now - 86400 - 5011
+db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
+           'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
+           ('HADES-SA', hades_ps, hades_ps + 610, 64, 0, 200, 'Northbound', 290))
+db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, gain, '
+           'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram) '
+           'VALUES (?,?,1,3,1,40,0,0,0,0,0)', (hades_ps, 'HADES-SA-sample'))
+json.dump({'channels': [{'mhz': 436.875, 'proto': 'genesis', 'frames': 31,
+                         'pictures': [{'n': 1, 'what': 'SSDV image 3 (31 packets)'}]}]},
+          open(os.path.join(srv, 'images', 'HADES-SA-sample-digital.json'), 'w'))
+if have_im:
+    img = os.path.join(srv, 'images', 'HADES-SA-sample-DIGI_1.jpg')
+    subprocess.run(['convert', '-size', '320x240', 'gradient:skyblue-navy', '-gravity', 'north', '-fill', 'white',
+                    '-pointsize', '22', '-annotate', '+0+12', 'SO-127 SSDV', img], check=False)
+    for suffix in ('-DIGI_1.jpg', '-website-thumbnail.jpg'):
+        subprocess.run(['convert', img, '-resize', '300x', os.path.join(srv, 'images/thumb', 'HADES-SA-sample' + suffix)], check=False)
 db.commit()
 
 # band scans (Admin > Band scan): two finished scans drawn from made-up rtl_power sweeps

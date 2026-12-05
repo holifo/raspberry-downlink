@@ -150,6 +150,21 @@ class Capture extends \Lib\Model {
                               'raw' => file_exists($prefix . $kind . '-raw.m4a'));
       if (file_exists($prefix . $kind . '.png')) { $enhancements[] = '-' . $kind . '.png'; }
     }
+    # pictures amateur satellites sent as data (digital_decode.py, v2.12.0): what each one is and
+    # how many frames each channel gave
+    $data = @json_decode((string) @file_get_contents($prefix . 'digital.json'), true);
+    if (is_array($data) && !empty($data['channels'])) {
+      $names = array();
+      $chans = array();
+      foreach (array_slice($data['channels'], 0, 8) as $c) {
+        $chans[] = array('mhz' => (float) ($c['mhz'] ?? 0), 'proto' => (string) ($c['proto'] ?? ''),
+                         'frames' => (int) ($c['frames'] ?? 0), 'pictures' => count($c['pictures'] ?? array()));
+        foreach (array_slice($c['pictures'] ?? array(), 0, 100) as $p) {
+          $names['DIGI_' . (int) ($p['n'] ?? 0)] = (string) ($p['what'] ?? '');
+        }
+      }
+      $this->digital = array('channels' => $chans, 'names' => $names);
+    }
     $others = [];
     foreach (glob(addcslashes($prefix, '*?[') . '*.jpg') ?: [] as $file) {
       $e = '-' . substr($file, strlen($prefix));
@@ -197,6 +212,7 @@ class Capture extends \Lib\Model {
   public $sat_type = 0;
   public $aprs = [];
   public $voices = [];
+  public $digital = [];
   public $img_count = 0;
 
   # get the image path for the specific capture

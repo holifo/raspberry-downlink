@@ -18,8 +18,10 @@
 #
 # The other amateur satellites (ham_sats, scripts/tools/ham_sats.py) record with this script too,
 # on the same RTL-SDR, with their own frequencies: SSTV (sat_type 3) or APRS (sat_type 4) as
-# ham_sats.py says for the pass's day. Unlike the ISS, a pass of theirs with nothing decoded is
-# not kept at all (most of their passes, outside their events).
+# ham_sats.py says for the pass's day, and since v2.12.0 their FM voice repeaters and pictures
+# sent as data (SSDV, file transfers: digital_decode.py), the main downlink and every other one
+# that fits in the recorded band at once (ham_sats.py plan). A pass with nothing decoded keeps its
+# spectrogram (v1.57.0).
 
 TIMER_START=$(date '+%s')
 
@@ -54,6 +56,13 @@ if [ "$SAT_NAME" != "ISS" ]; then
   HAM_MODE=$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" mode "$SAT_NAME" "$EPOCH_START" "$HAM_SATS" 2>/dev/null)
   SSTV_FREQ=$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" freq "$SAT_NAME" sstv 2>/dev/null)
   APRS_FREQ=$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" freq "$SAT_NAME" aprs 2>/dev/null)
+  # the pass's main downlink and the others recorded with it: "kind mhz proto satyaml" a line,
+  # the main one first (v2.12.0)
+  HAM_PLAN=$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" plan "$SAT_NAME" "$EPOCH_START" "$HAM_SATS" 2>/dev/null |
+             python3 -c 'import json, sys
+p = json.load(sys.stdin)
+for d in ([p["main"]] if p["main"] else []) + p["extras"]:
+    print(d["kind"], "%.3f" % d["mhz"], d.get("proto") or "-", d.get("grsat") or "-")' 2>/dev/null)
   if [ -z "$HAM_MODE" ] || [ "$HAM_MODE" == "skip" ]; then
     log "${LABEL} pass skipped: ham_sats no longer asks for it" "INFO"
     $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
@@ -82,6 +91,7 @@ elif [ "${ISS_APRS}" == "true" ]; then
 fi
 REC_FREQ=$SSTV_FREQ
 [ "$mode" == "aprs" ] && REC_FREQ=$APRS_FREQ
+[ "$mode" == "voice" ] || [ "$mode" == "digital" ] && REC_FREQ=$(head -1 <<< "$HAM_PLAN" | cut -d' ' -f2)
 
 # which RTL-SDR (iss_sdr_device; sdr_2m sends 2 m to the Meteors' one): the ISS's own dongle
 # records alongside the Meteors; the Meteors' one (a station with one RTL-SDR, or a 2 m pass with
@@ -214,7 +224,7 @@ iss_audio() {
     center=$((target - 264600))                          # the ISS frequency 264.6 kHz above centre
     timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$ISS_SSTV_GAIN" \
       -n $((2381400 * CAPTURE_TIME)) $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG" |
-      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$ISS_LIVE" $REP_ARGS 2>> "$DOWNLINK_LOG"
+      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$ISS_LIVE" $REP_ARGS $EXTRA_ARGS 2>> "$DOWNLINK_LOG"
   else
     # rtl_fm prints "Tuned to" a frequency 252 kHz higher: it tunes the dongle to one side (a
     # quarter of its 1.008 MS/s) to keep the DC spike off the signal, and still listens on $mhz
@@ -255,6 +265,124 @@ if [ "$SAT_NAME" == "ISS" ] && [ "${ISS_VOICE:-false}" == "true" ] && [ "$WIDE" 
   REP_ARGS="--extra $(awk -v f="$ISS_REPEATER_FREQ" 'BEGIN { printf "%.0f", f * 1e6 }'):$REP_RAW"
   log "The ISS's cross-band repeater (${ISS_REPEATER_FREQ} MHz) is taken from the same recording" "INFO"
 fi
+# The satellite's other downlinks in the band (ham_sats.py plan, v2.12.0): FM voice as audio
+# (--extra, noise-filtered after the pass like the ISS's voice) and pictures sent as data as
+# complex samples (--iq, decoded after the pass by digital_decode.py). Only from the whole-band
+# recording; a main downlink that is voice or data is taken the same way.
+EXTRA_ARGS=""
+EXTRA_LIST=()          # "kind file mhz proto satyaml"
+DOPPLER_JSON="$WORK_DIR/doppler.json"
+if [ "$HAM" == "true" ] && [ -n "$HAM_PLAN" ]; then
+  i=0
+  while read -r kind mhz proto grsat; do
+    i=$((i + 1))
+    [ "$i" -eq 1 ] && [ "$kind" != "voice" ] && [ "$kind" != "digital" ] && continue   # the main one: stdout
+    [ "$i" -eq 1 ] && [ "$kind" == "voice" ] && continue                               # stdout is its audio
+    if [ "$WIDE" != "true" ]; then
+      log "${LABEL}: its ${kind} downlink on ${mhz} MHz needs the whole-band recording (rtl_sdr and scipy), left out" "WARN"
+      continue
+    fi
+    if [ "$kind" == "digital" ] && [ "$proto" != "genesis" ] && ! command -v gr_satellites > /dev/null; then
+      log "${LABEL}: its pictures on ${mhz} MHz (${proto}) need gr-satellites (ham_digital: true and the install), left out" "INFO"
+      continue
+    fi
+    hz=$(awk -v f="$mhz" 'BEGIN { printf "%.0f", f * 1e6 }')
+    if [ "$kind" == "voice" ]; then
+      f="$WORK_DIR/x${i}-voice.raw"
+      EXTRA_ARGS="$EXTRA_ARGS --extra ${hz}:${f}"
+    elif [ "$kind" == "digital" ]; then
+      f="$WORK_DIR/x${i}-iq.cs16"
+      EXTRA_ARGS="$EXTRA_ARGS --iq ${hz}:${f}"
+    else
+      continue
+    fi
+    EXTRA_LIST+=("$kind $f $mhz $proto $grsat")
+    log "${LABEL}: ${kind} on ${mhz} MHz recorded in the same pass$([ "$kind" == digital ] && echo " (${proto}, decoded after the pass)")" "INFO"
+  done <<< "$HAM_PLAN"
+  if [ -n "$EXTRA_ARGS" ]; then
+    # the Doppler shift through the pass, so the data channels follow the satellite
+    python3 - "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$EPOCH_START" "$CAPTURE_TIME" "$REC_FREQ" "$DOPPLER_JSON" "$IMAGE_PROC_DIR" <<'PY' 2>> "$DOWNLINK_LOG"
+import json, sys
+tle, sat, lat, lon, start, cap, mhz, out, proc = sys.argv[1:]
+sys.path.insert(0, proc)
+import spectrogram
+start, cap = int(start), int(cap)
+times = list(range(start - 60, start + cap + 120, 5))
+d = spectrogram.doppler(tle, sat, lat, lon, times, float(mhz) * 1e6)
+json.dump([[t, round(float(x), 1)] for t, x in zip(times, d)] if d is not None else [], open(out, 'w'))
+PY
+    [ -s "$DOPPLER_JSON" ] && EXTRA_ARGS="$EXTRA_ARGS --doppler $DOPPLER_JSON"
+  fi
+fi
+# extras_decode: after the recording, the voice and data channels: sets DIGI (pictures from data)
+DIGI=0
+extras_decode() {
+  local e kind f mhz proto grsat out n line kss
+  for e in "${EXTRA_LIST[@]}"; do
+    read -r kind f mhz proto grsat <<< "$e"
+    [ -s "$f" ] || continue
+    if [ "$kind" == "voice" ]; then
+      voice_channel "$f" "$mhz"
+    elif [ "$kind" == "digital" ]; then
+      log "${LABEL}: decoding the data on ${mhz} MHz (${proto})" "INFO"
+      kss=""
+      if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+        mkdir -p "$SAT_AUDIO_DIR"
+        kss="${AUDIO_FILE_BASE}-${mhz}.kss"
+      fi
+      out=$(nice -n 15 ionice -c 3 python3 "$IMAGE_PROC_DIR/digital_decode.py" "$f" 44100 "$proto" "$grsat" \
+              "$WORK_DIR/digi-${mhz}" $([ -n "$kss" ] && echo "--kiss $kss") 2>> "$DOWNLINK_LOG")
+      while read -r line; do
+        case "$line" in
+          *'"file"'*)
+            DIGI=$((DIGI + 1))
+            local src what
+            src=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["file"])' "$line")
+            what=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["what"])' "$line")
+            $CONVERT "$src" -quality 95 "${IMAGE_FILE_BASE}-DIGI_${DIGI}.jpg" >> "$DOWNLINK_LOG" 2>&1 &&
+              "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-DIGI_${DIGI}.jpg" "${IMAGE_THUMB_BASE}-DIGI_${DIGI}.jpg" >> "$DOWNLINK_LOG" 2>&1
+            log "${LABEL}: picture ${DIGI} from data on ${mhz} MHz: ${what}" "INFO" ;;
+          *'"frames"'*)
+            n=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["frames"])' "$line")
+            log "${LABEL}: ${n} data frame(s) decoded on ${mhz} MHz" "INFO"
+            [ -n "$kss" ] && [ -f "$kss" ] && ls -1t "${SAT_AUDIO_DIR}"/*.kss "${SAT_AUDIO_DIR}"/*.ssdv 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
+            DIGI_FRAMES=$(( ${DIGI_FRAMES:-0} + n )) ;;
+        esac
+      done <<< "$out"
+      # the pass's list of data pictures and frames, for its page
+      [ -f "$WORK_DIR/digi-${mhz}-digital.json" ] && python3 - "$WORK_DIR/digi-${mhz}-digital.json" "${IMAGE_FILE_BASE}-digital.json" "$mhz" "$DIGI" <<'PY' 2>> "$DOWNLINK_LOG"
+import json, os, sys
+src, dst, mhz, total = sys.argv[1:]
+d = json.load(open(src))
+have = json.load(open(dst)) if os.path.isfile(dst) else {'channels': []}
+first = int(total) - d['pictures'] + 1
+have['channels'].append({'mhz': float(mhz), 'proto': d['proto'], 'frames': d['frames'],
+                         'pictures': [{'n': first + i, 'what': p['what']} for i, p in enumerate(d['list'])]})
+json.dump(have, open(dst, 'w'))
+PY
+    fi
+    rm -f "$f"
+  done
+  [ "$DIGI" -gt 0 ] && log "${LABEL}: ${DIGI} picture(s) from data" "INFO"
+  return 0
+}
+# voice_channel RAW MHZ: an FM repeater's channel, the talking kept (voice_clean.py, like the ISS)
+voice_channel() {
+  local n secs nv
+  if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+    mkdir -p "$SAT_AUDIO_DIR"
+    $SOX -t raw -r 22050 -e signed -b 16 -c 1 "$1" "${AUDIO_FILE_BASE}-voice.wav" >> "$DOWNLINK_LOG" 2>&1
+  fi
+  read -r n secs nv < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$1" 22050 "$REC_START" \
+                     "${IMAGE_FILE_BASE}-voice" --freq "$2" --sat "$SAT_NAME" --label "${LABEL} FM repeater" 2>> "$DOWNLINK_LOG" | tail -1)
+  if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
+    [ -f "${IMAGE_FILE_BASE}-voice.png" ] &&
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-voice.png" >> "$DOWNLINK_LOG" 2>&1
+    log "${LABEL} FM repeater (${2} MHz): ${n} stretch(es) kept, ${secs} s (${nv:-0} with speech)" "INFO"
+  else
+    log "${LABEL} FM repeater (${2} MHz): nobody heard on it in this pass" "INFO"
+  fi
+}
 repeater_clean() {
   [ -s "$REP_RAW" ] || return 0
   local n secs nv
@@ -281,6 +409,7 @@ voice_wait() {
   [ -n "$voice_pid" ] && wait "$voice_pid" 2>/dev/null
   voice_pid=""
   repeater_clean
+  extras_decode
   { [ -s "${IMAGE_FILE_BASE}-voice.json" ] || [ -s "${IMAGE_FILE_BASE}-repeater.json" ]; } && VOICE=1
   VOICE_PNG=""
   for v in voice repeater; do
@@ -363,6 +492,66 @@ if [ "$mode" == "aprs" ]; then
   exit 0
 fi
 
+# A satellite whose main downlink this pass is an FM voice repeater or data (pictures sent as
+# SSDV or file transfers), v2.12.0: record, then the same after-pass steps as its other downlinks
+if [ "$mode" == "voice" ] || [ "$mode" == "digital" ]; then
+  what=$([ "$mode" == voice ] && echo "FM repeater" || echo "data")
+  log "Recording ${LABEL} ${REC_FREQ} MHz (${what}) for ${CAPTURE_TIME} s (max elevation ${SAT_MAX_ELEVATION}°)" "INFO"
+  if [ "$WIDE" != "true" ] && [ "$mode" == "digital" ]; then
+    log "${LABEL} pass skipped: its data downlink needs the whole-band recording (rtl_sdr and python3-scipy)" "WARN"
+    pass_skipped no_sdr
+    exit 0
+  fi
+  if [ "$mode" == "digital" ] && [ ${#EXTRA_LIST[@]} -eq 0 ]; then
+    log "${LABEL} pass skipped: nothing on it this station can decode (see above)" "INFO"
+    forget_pass
+    exit 0
+  fi
+  iss_live_info "$([ "$mode" == voice ] && echo Voice || echo Data)" "$REC_FREQ"
+  REC_START=$(date +%s)
+  if [ "$mode" == "voice" ]; then
+    iss_audio "$REC_FREQ" $RATE > "$RAW"
+  else
+    iss_audio "$REC_FREQ" $RATE > /dev/null
+  fi
+  voice_wait
+  [ "$mode" == "voice" ] && [ -s "$RAW" ] && voice_channel "$RAW" "$REC_FREQ"
+  { [ -s "${IMAGE_FILE_BASE}-voice.json" ]; } && VOICE=1
+  iss_spectrogram "$([ "$mode" == voice ] && echo "FM voice" || echo "Data")"
+  if [ "$DIGI" -eq 0 ] && [ "$VOICE" -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
+    log "Nothing decoded in this ${LABEL} pass" "INFO"
+    forget_pass
+    exit 0
+  fi
+  if [ "$DIGI" -gt 0 ]; then
+    cp "${IMAGE_THUMB_BASE}-DIGI_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
+  elif [ -f "${IMAGE_FILE_BASE}-voice.png" ]; then
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-voice.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+  else
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+  fi
+  polar_direction=0
+  if [[ "${PRODUCE_POLAR_DIRECTION}" == "true" ]]; then
+    python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$TLE_FILE" "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) \
+      "$LAT" "$LON" "$ISS_SSTV_MIN_ELEV" "$PASS_DIRECTION" "${IMAGE_FILE_BASE}-polar-direction.png" direction >> "$DOWNLINK_LOG" 2>&1 &&
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-polar-direction.png" "${IMAGE_THUMB_BASE}-polar-direction.png" >> "$DOWNLINK_LOG" 2>&1 &&
+      polar_direction=1
+  fi
+  daylight=0
+  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
+  # sat_type 3: pictures (here from data) or voice, like an SSTV pass
+  $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
+                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $DIGI, $(( DIGI > 0 || VOICE > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
+  pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
+  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
+  log "${LABEL} pass added to the site: ${DIGI} picture(s) from data$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
+  amateur_day_later "$EPOCH_START"
+  [ "$DIGI" -gt 0 ] && { discord_pass "$PASS_REL" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
+               "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }
+  log "Total processing time: $(date -ud "@$(( $(date +%s) - TIMER_START ))" +'%H:%M.%S')" "INFO"
+  exit 0
+fi
+
 log "Recording ${LABEL} ${SSTV_FREQ} MHz FM for ${CAPTURE_TIME} s (max elevation ${SAT_MAX_ELEVATION}°)" "INFO"
 # 48 kHz: room for the FM signal plus the Doppler shift (±3.5 kHz on 2 m, ±10 kHz on 70 cm); audio 11025 Hz
 iss_live_info SSTV "$SSTV_FREQ"
@@ -394,7 +583,10 @@ while read -r line; do
 done <<< "$decoded"
 
 iss_spectrogram "SSTV"
-if [ "$n" -eq 0 ]; then
+if [ "$n" -eq 0 ] && [ "$DIGI" -gt 0 ]; then
+  log "No SSTV pictures in this ${LABEL} pass, ${DIGI} from data" "INFO"
+  cp "${IMAGE_THUMB_BASE}-DIGI_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
+elif [ "$n" -eq 0 ]; then
   log "No SSTV pictures in this ${LABEL} pass (no event, or too weak)" "INFO"
   if [ "$VOICE" -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
     forget_pass
@@ -431,13 +623,13 @@ daylight=0
 
 # sat_type 3 = SSTV, of the ISS or another amateur satellite (0 = Meteor)
 $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                     VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $n, $(( n > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
+                     VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $((n + DIGI)), $(( n + DIGI > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
 $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
-log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
+log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$DIGI" -gt 0 ] && echo ", ${DIGI} from data")$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
 amateur_day_later "$EPOCH_START"
 
-[ "$n" -gt 0 ] && { discord_pass "$PASS_REL" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
+[ $((n + DIGI)) -gt 0 ] && { discord_pass "$PASS_REL" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
              "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }
 
 log "Total processing time: $(date -ud "@$(( $(date +%s) - TIMER_START ))" +'%H:%M.%S')" "INFO"

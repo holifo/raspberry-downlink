@@ -5,7 +5,8 @@
 #          demodulate the ISS frequency on the way, like rtl_fm did.
 #
 #   rtl_sdr -s 2381400 -f <ISS MHz - 264.6 kHz> ... - | iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json]
-#                                                     [--extra HZ:AUDIO.raw]... > audio
+#                                                     [--extra HZ:AUDIO.raw]... [--iq HZ:IQ.cs16]...
+#                                                     [--doppler DOPPLER.json] > audio
 #
 # stdin   unsigned 8-bit I/Q from rtl_sdr at RATE (2 381 400 S/s = 108 x 22 050: the decimation
 #         steps are whole numbers, and the ISS frequency sits OFFSET (264.6 kHz = RATE / 9) above
@@ -27,6 +28,14 @@
 #         people talking) beside its APRS (437.825). Within +/-40 kHz of TARGET it is taken from the
 #         264.6 kHz stage (cheap: a mixer and the /6 filter); further away it gets its own chain
 #         from the full rate.
+#
+# --iq HZ:IQ.cs16 (v2.12.0) writes another channel as complex samples instead of FM audio: 44 100
+#         S/s, int16 I and Q interleaved (gr_satellites --rawint16 --iq), +/-19.8 kHz: the digital
+#         picture downlinks (SSDV, file transfers: 9k6 BPSK/GFSK, GMSK, GENESIS FSK) that are decoded
+#         after the pass (digital_decode.py). With --doppler (a JSON list [[epoch, Hz], ...] of the
+#         Doppler shift at TARGET, every few seconds, from spectrogram.doppler) the channel follows
+#         the satellite: its shift is scaled to its own frequency and taken out, so the decoders see
+#         the signal within a few hundred Hz of the middle.
 #
 # Chain: mix down by OFFSET -> /9 (264.6 kHz) -> /6 (44.1 kHz, +/-22 kHz: the FM signal and
 # the ISS's +/-10 kHz Doppler on 70 cm) -> FM discriminator -> /2 -> DC removed -> 22 050 Hz.
@@ -93,7 +102,12 @@ class Channel:
   """Another FM channel of the recording (--extra): mixer, decimators and discriminator of its
   own, written to a file. near: taken from the 264.6 kHz stage (within +/-40 kHz of the target)."""
 
-  def __init__(self, hz, path, center, target):
+  def __init__(self, hz, path, center, target, iq=False, doppler=None):
+    self.iq = iq
+    self.hz = hz
+    self.doppler = doppler            # (times, Hz at target) or None
+    self.target = target
+    self.t = None                     # time of the next sample (set by feed)
     self.near = abs(hz - target) <= 40000
     self.rate = RATE // 9 if self.near else RATE
     self.shift = (hz - target) if self.near else (hz - center)
@@ -107,11 +121,16 @@ class Channel:
     self.last = np.complex64(1)
     self.out = open(path, 'wb')
 
-  def feed(self, x):
+  def feed(self, x, t=None):
     n = len(x)
     if not n:
       return
-    if self.table is None or len(self.table) < n:       # the mixer: a table, turned once per block
+    step = self.step
+    if self.doppler is not None and t is not None:        # follow the satellite: this block's Doppler
+      d = float(np.interp(t, self.doppler[0], self.doppler[1])) * self.hz / self.target
+      step = -2 * np.pi * (self.shift + d) / self.rate
+    if step != self.step or self.table is None or len(self.table) < n:
+      self.step = step                                    # the mixer: a table, turned once per block
       self.table = np.exp(1j * self.step * np.arange(max(n, BLOCK // 9 + 64))).astype(np.complex64)
     y = x * (self.table[:n] * np.complex64(np.exp(1j * self.phase)))
     self.phase = float((self.phase + self.step * n) % (2 * np.pi))
@@ -119,6 +138,11 @@ class Channel:
       y = self.d1(y)
     y = self.d2(y)
     if not len(y):
+      return
+    if self.iq:                       # complex 44.1 kHz, int16 I/Q (full scale = 1.0 at the input)
+      v = np.empty(2 * len(y), np.float32)
+      v[0::2], v[1::2] = y.real, y.imag
+      self.out.write(np.clip(v * 16384, -32767, 32767).astype('<i2').tobytes())
       return
     prev = np.concatenate(([self.last], y[:-1]))
     self.last = y[-1]
@@ -129,24 +153,38 @@ class Channel:
 
 def main():
   args = sys.argv[1:]
-  extra = []
+  extra, iqs, doppler = [], [], None
   while '--extra' in args:
     i = args.index('--extra')
     extra.append(args[i + 1])
     del args[i:i + 2]
+  while '--iq' in args:
+    i = args.index('--iq')
+    iqs.append(args[i + 1])
+    del args[i:i + 2]
+  if '--doppler' in args:
+    i = args.index('--doppler')
+    try:
+      d = json.load(open(args[i + 1]))
+      if d:
+        doppler = (np.array([p[0] for p in d], float), np.array([p[1] for p in d], float))
+    except (OSError, ValueError, IndexError, TypeError):
+      print('iq_fm.py: no Doppler table read, the IQ channels are not corrected', file=sys.stderr)
+    del args[i:i + 2]
   if len(args) not in (3, 4):
-    sys.exit('usage: iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json] [--extra HZ:AUDIO.raw]...  (u8 I/Q on stdin, audio on stdout)')
+    sys.exit('usage: iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json] [--extra HZ:AUDIO.raw]... '
+             '[--iq HZ:IQ.cs16]... [--doppler DOPPLER.json]  (u8 I/Q on stdin, audio on stdout)')
   out_file, center, target = args[0], float(args[1]), float(args[2])
   live = args[3] if len(args) == 4 else None
   channels = []
-  for e in extra:
+  for e, iq in [(e, False) for e in extra] + [(e, True) for e in iqs]:
     hz, _, path = e.partition(':')
     try:
       hz = float(hz)
     except ValueError:
       continue
     if abs(hz - center) < RATE * 0.45 and path:     # inside the band the dongle sees
-      channels.append(Channel(hz, path, center, target))
+      channels.append(Channel(hz, path, center, target, iq, doppler if iq else None))
     else:
       print('iq_fm.py: {:.0f} Hz is outside the recorded band, not demodulated'.format(hz), file=sys.stderr)
   AN = 1024                                       # audio FFT (22.05 kHz) for the live panel
@@ -207,7 +245,7 @@ def main():
     y1 = d1(x * mix[:n])
     y = d2(y1)
     for ch in channels:
-      ch.feed(y1 if ch.near else x)
+      ch.feed(y1 if ch.near else x, now_t)
     zbuf = np.concatenate((zbuf, y))
     i = 0
     while i + ZN <= len(zbuf):

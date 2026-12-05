@@ -1,5 +1,31 @@
 # Changelog
 
+## Raspberry-Downlink v2.12.0 (2026-12-05)
+
+### Added
+
+- **More amateur satellites, and pictures sent as data** ([other amateur satellites](docs/ham_sats.md)).
+  The catalogue grows from twelve to twenty-three:
+  - **SSDV**: HADES-SA (SO-127), decoded by the station's own GENESIS demodulator (both speeds,
+    every packet checked by SSDV's error correction), and AO-123's 9k6 SSDV.
+  - **USP pictures** of the Space-π cubesats (UmKA-1, VIZARD-meteo, SakhaCube, UTMN-2, Monitor-3/4,
+    QMR-KWT-2, Nanozond-1, HyperView-1G, Luca) and **Geoscan pictures** (Geoscan-2/4/5,
+    239Alferov), through gr-satellites and SatsDecoder.
+  - **FM voice repeaters**: SO-50, AO-123 and PO-101, noise-filtered like the ISS's voice, only the
+    stretches with someone talking kept.
+  - A pass decodes every downlink of its satellite inside the recorded band: a UmKA-1 pass gives
+    both its SSTV and its data pictures, an AO-123 pass its repeater voice and its SSDV.
+- **"Pictures sent as data"** on a capture's page (frames and pictures per channel), a legend row,
+  and the downlinks in the Satellites tab's details.
+- **`ham_digital`** setting: installs GNU Radio and builds gr-satellites (about 700 MB with the
+  build tools, about 30 minutes on a Pi 4) for the USP, Geoscan and AO-123 pictures. Off by default;
+  HADES-SA, SSTV, APRS and voice don't need it.
+
+### Not tested on the air
+
+The decoders were tested with simulated signals (HADES-SA: all 31 packets of a picture down to
+5 dB SNR) and synthetic frames; please report a pass that should have given a picture.
+
 ## Raspberry-Downlink v2.11.0 (2026-12-05)
 
 ### Added

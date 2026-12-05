@@ -395,3 +395,8 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
   font-size: .82em; font-weight: 600; text-align: center; line-height: 1.45; }
 .ch-list .ch-vis { background: #fde9b8; color: #7a5200; }
 .ch-list .ch-ir { background: #f8d0c8; color: #8a2414; }
+
+/* pictures sent as data (SSDV, file transfers) on an amateur capture's page (v2.12.0) */
+.digi-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-card); }
+.digi-list { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
+.digi-list li { margin: 3px 0; }

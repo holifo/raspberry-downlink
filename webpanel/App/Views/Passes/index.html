@@ -310,7 +310,7 @@
     <span><span class="sat-dot sat-m24"></span>M2 4</span>
     {% else %}
     {% if constant('Config\\Config::ISS_SSTV') %}<span title="{{ lang['iss_sstv_hint']|default('ISS slow-scan TV pictures, ' ~ constant('Config\\Config::ISS_SSTV_FREQ') ~ ' MHz FM (ARISS events)') }}"><span class="sat-dot sat-iss"></span>ISS SSTV{% if constant('Config\\Config::ISS_APRS') %} · APRS{% endif %}</span>{% endif %}
-    {% if constant('Config\\Config::HAM_SATS') %}<span title="{{ lang['ham_hint']|default('Other amateur satellites: SSTV pictures and APRS, recorded like the ISS') }}"><span class="sat-dot sat-ham"></span>{{ lang['ham_legend']|default('Other amateur sats') }}</span>{% endif %}
+    {% if constant('Config\\Config::HAM_SATS') %}<span title="{{ lang['ham_hint']|default('Other amateur satellites: SSTV, pictures as data, APRS and FM repeaters, recorded like the ISS') }}"><span class="sat-dot sat-ham"></span>{{ lang['ham_legend']|default('Other amateur sats') }}</span>{% endif %}
     {% endif %}
     <span><span class="elev-bar low mini"><span style="width:60%"></span></span>{{ lang['low_pass']|default('under 30°') }}</span>
     {% if weather %}<span><i class="fas fa-sun"></i> / <i class="fas fa-moon"></i> {{ lang['day_night']|default('day / night images') }}</span>{% endif %}

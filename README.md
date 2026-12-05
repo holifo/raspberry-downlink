@@ -242,6 +242,9 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 * **[d3](https://d3js.org)** and **[satellite.js](https://github.com/shashwatak/satellite-js)**: the live map on the Satellites page.
 * **[sstv](https://github.com/colaclanth/sstv)**: SSTV decoding for the ISS extra (besides the station's own decoder).
 * **[Dire Wolf](https://github.com/wb2osz/direwolf)** by John Langner, WB2OSZ: decodes the ISS's APRS packets.
+* **[gr-satellites](https://github.com/daniestevez/gr-satellites)** by Daniel Estévez, EA4GPZ, with **[GNU Radio](https://www.gnuradio.org)**, and Daniel's **[ssdv](https://github.com/daniestevez/ssdv)** (after Philip Heron's original): pictures sent as data by amateur satellites.
+* **[SatsDecoder](https://github.com/baskiton/SatsDecoder)** by baskiton: puts together the USP and Geoscan cubesats' pictures.
+* **[AMSAT-EA](https://www.amsat-ea.org)**: HADES-SA's GENESIS format, which the station's own decoder follows.
 * **[flag-icons](https://github.com/lipis/flag-icons)** (MIT): the flags in the language menu.
 * **[John Coppens, ON6JC](https://jcoppens.com/ant/qfh/calc.en.php)**: the QFH calculator whose formulas
   the Antennas tab uses (conductor-diameter correction table, loop factors, bending correction), with

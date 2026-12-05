@@ -103,6 +103,10 @@
     var h = HAM[n] || {}, parts = [];
     if (h.sstv) { parts.push((+h.sstv).toFixed(3) + ' MHz FM (SSTV' + (h.sstv_mode ? ', ' + h.sstv_mode : '') + ')'); }
     if (h.aprs) { parts.push((+h.aprs).toFixed(3) + ' MHz APRS'); }
+    if (h.voice) { parts.push((+h.voice).toFixed(3) + ' MHz FM ' + tr('si_voice_rep', 'voice repeater')); }
+    (h.digital || []).forEach(function (d) {
+      parts.push((+d.mhz).toFixed(3) + ' MHz ' + d.proto + ' (' + (d.what === 'SSDV' ? 'SSDV' : tr('si_pictures_data', 'pictures as data')) + ')');
+    });
     DOWNLINK[n] = parts.join(' · ') + (h.call ? ' · ' + h.call : '');
   });
   var hamSel = document.getElementById('si-ham');

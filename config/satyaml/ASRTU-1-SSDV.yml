@@ -1,0 +1,21 @@
+# AO-123 (ASRTU-1) SSDV downlink, for gr-satellites (digital_decode.py, ssdv-ccsds).
+# gr-satellites' own ASRTU-1.yml has only the 435.400 MHz telemetry; the SSDV transmitter on
+# 436.210 MHz uses the same 9k6 BPSK CCSDS framing (SA2KNG's and PE0SAT's settings on the Libre
+# Space forum, "SSDV fm RS64S (ASRTU-1)"), and gr_satellites_ssdv --satellite DSLWP reads the
+# pictures from the frames.
+name: ASRTU-1
+norad: 61781
+data:
+  &tlm Telemetry:
+    unknown
+transmitters:
+  9k6 BPSK SSDV downlink:
+    frequency: 436.210e+6
+    modulation: BPSK
+    baudrate: 9600
+    framing: CCSDS Concatenated
+    precoding: differential
+    RS basis: conventional
+    frame size: 223
+    data:
+    - *tlm

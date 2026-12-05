@@ -33,6 +33,7 @@ dongle can't be used as a TV tuner.
 |---|---|
 | Packages: SatDump, predict, nginx, PHP-FPM, ImageMagick, ffmpeg, sox, Direwolf, Python libraries and build tools (the full list is in `ansible/roles/common/tasks/dependencies.yml`); `sstv` from pip | apt, pip |
 | The receiver's own pieces: the Airspy or HackRF tools, udev rules, or SDRplay's API with its `sdrplay` service and SatDump's SDRplay plugin | Only for that receiver |
+| Amateur picture decoders: [ssdv](https://github.com/daniestevez/ssdv) built into `/usr/local/bin`, [SatsDecoder](https://github.com/baskiton/SatsDecoder) in `/usr/local/share/raspberry-downlink/SatsDecoder`, `python3-construct`; with `ham_digital: true` also GNU Radio (apt, about 700 MB with the build tools) and [gr-satellites](https://github.com/daniestevez/gr-satellites) built into `/usr/local` | apt, `/usr/local` |
 | Cron jobs: schedule passes daily at 00:01 and after a reboot, check for a new version daily, fix `/run/user` permissions after a reboot, and every 15 minutes the maintenance-reboot check (it does nothing unless `maintenance_reboot` is set) | your user's crontab |
 | SatDump's rain colour table and two "Rain Likelihood" composites (setting `rain_images`; taken out again when it is off) | `/usr/share/satdump/resources/lut/cal/rd1_rain.png`, `/usr/share/satdump/satdump_cfg.json` |
 | sudo rules so the web panel can remove scheduled passes, use the Meteor / ISS switches, the settings page and the band scan (only those commands: `switch.sh --web …`, `settings_web.sh show` / `apply` and `band_scan.sh status` / `start` / `stop` / `delete`, as the station user) | `/etc/sudoers.d/020_*`, `030_*` |
@@ -64,5 +65,8 @@ packages. It **asks** before removing software other programs may use, and Enter
   your own site comes back if the install saved a copy (`default.before-raspberry-downlink-<date>`);
   nginx is then reloaded.
 - **the RTL-SDR driver package (`rtl-sdr`).**
+
+gr-satellites (`ham_digital`) is removed by the list of files its build installed. GNU Radio is
+left in place, since other radio programs use it; `sudo apt purge gnuradio` removes it.
 
 Back up first with `~/.rd1_utils/rd1_backup_restore.sh` if you want to keep your captures.

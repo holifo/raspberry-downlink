@@ -317,8 +317,10 @@ ${DISCORD_SITE_URL%/}/captures/listImages?pass_id=${id}"
     return 0
   fi
   if [[ "$sat" != METEOR* ]]; then        # the ISS or another amateur satellite: its SSTV pictures
-    order=$(cd "$(dirname "${IMAGE_OUTPUT}/${base}")" && ls "$(basename "$base")"-SSTV_*.jpg 2>/dev/null | sed "s/^.*-\(SSTV_[0-9]*\)\.jpg$/\1/" | sort -t_ -k2n | tr '\n' ' ')
-    day_word="SSTV pictures"
+    # SSTV pictures, then pictures sent as data (DIGI_n, v2.12.0)
+    order=$(cd "$(dirname "${IMAGE_OUTPUT}/${base}")" && { ls "$(basename "$base")"-SSTV_*.jpg 2>/dev/null | sort -t_ -k2n
+            ls "$(basename "$base")"-DIGI_*.jpg 2>/dev/null | sort -t_ -k2n; } | sed "s/^.*-\(\(SSTV\|DIGI\)_[0-9]*\)\.jpg$/\1/" | tr '\n' ' ')
+    day_word="pictures"
   elif [ "$day" == "1" ]; then
     order="${METEOR_DAY_THUMBNAIL} ${METEOR_DAY_ENHANCEMENTS}"; day_word="day pass"
   else

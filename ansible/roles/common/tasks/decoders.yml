@@ -1,0 +1,116 @@
+---
+# Pictures amateur satellites send as data (v2.12.0, scripts/image_processors/digital_decode.py):
+#   - the ssdv tool, Daniel Estévez's fork (SSDV, and the DSLWP layout AO-123's pictures use)
+#   - SatsDecoder's image receivers (github.com/baskiton/SatsDecoder: USP and Geoscan file transfers)
+#   - with ham_digital: true, gr-satellites (the radio side of the USP, Geoscan and 9k6 BPSK
+#     downlinks), built from source: about 30 minutes the first time on a Pi 4, and GNU Radio with
+#     it (several hundred MB). HADES-SA's GENESIS FSK needs only the ssdv tool.
+# Each is fetched at a fixed commit (group_vars) and rebuilt only when that commit changes.
+
+- name: Decoder folder
+  become: yes
+  file:
+    path: /usr/local/share/raspberry-downlink
+    state: directory
+    mode: 0755
+
+- name: Decoder packages
+  become: yes
+  apt:
+    name:
+      - python3-construct
+    state: present
+    install_recommends: no
+
+- name: ssdv tool check
+  command: cat /usr/local/share/raspberry-downlink/ssdv.commit
+  register: ssdv_have
+  changed_when: false
+  failed_when: false
+
+- name: ssdv tool (built from source)
+  become: yes
+  when: ssdv_have.stdout | default('') != ssdv_commit or not '/usr/local/bin/ssdv' is file
+  shell: |
+    set -e
+    rm -rf /tmp/ssdv-src
+    git init -q /tmp/ssdv-src
+    cd /tmp/ssdv-src
+    git remote add origin https://github.com/daniestevez/ssdv
+    git fetch -q --depth 1 origin {{ ssdv_commit }}
+    git -c advice.detachedHead=false checkout -q FETCH_HEAD
+    make -s CFLAGS="-O2 -Wno-stringop-truncation" > /dev/null
+    install -m 0755 ssdv /usr/local/bin/ssdv
+    echo "{{ ssdv_commit }}" > /usr/local/share/raspberry-downlink/ssdv.commit
+    rm -rf /tmp/ssdv-src
+
+- name: SatsDecoder check
+  command: git -C /usr/local/share/raspberry-downlink/SatsDecoder rev-parse HEAD
+  register: satsdecoder_have
+  changed_when: false
+  failed_when: false
+
+- name: SatsDecoder (image receivers)
+  become: yes
+  when: satsdecoder_have.stdout | default('') != satsdecoder_commit
+  shell: |
+    set -e
+    rm -rf /usr/local/share/raspberry-downlink/SatsDecoder
+    git init -q /usr/local/share/raspberry-downlink/SatsDecoder
+    cd /usr/local/share/raspberry-downlink/SatsDecoder
+    git remote add origin https://github.com/baskiton/SatsDecoder
+    git fetch -q --depth 1 origin {{ satsdecoder_commit }}
+    git -c advice.detachedHead=false checkout -q FETCH_HEAD
+    chmod -R a+rX .
+
+- name: gr-satellites check
+  command: cat /usr/local/share/raspberry-downlink/gr-satellites.commit
+  register: grsat_have
+  changed_when: false
+  failed_when: false
+
+- name: gr-satellites and GNU Radio (ham_digital)
+  when: ham_digital | default(false) | bool and grsat_have.stdout | default('') != gr_satellites_commit
+  block:
+    - name: GNU Radio and build tools
+      become: yes
+      apt:
+        name:
+          - gnuradio
+          - gnuradio-dev
+          - cmake
+          - g++
+          - pybind11-dev
+          - python3-pybind11
+          - python3-requests
+          - python3-websocket
+          - libspdlog-dev
+        state: present
+        install_recommends: no
+
+    - name: gr-satellites built (about 30 minutes on a Pi 4)
+      become: yes
+      shell: |
+        set -e
+        rm -rf /tmp/gr-satellites-src
+        git init -q /tmp/gr-satellites-src
+        cd /tmp/gr-satellites-src
+        git remote add origin https://github.com/daniestevez/gr-satellites
+        git fetch -q --depth 1 origin {{ gr_satellites_commit }}
+        git -c advice.detachedHead=false checkout -q FETCH_HEAD
+        mkdir build
+        cd build
+        cmake .. -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -Wno-dev > /tmp/gr-satellites-build.log 2>&1
+        jobs=$(( $(awk '/MemTotal/ {print int($2 / 1500000)}' /proc/meminfo) ))
+        [ "$jobs" -lt 1 ] && jobs=1
+        [ "$jobs" -gt "$(nproc)" ] && jobs=$(nproc)
+        make -j"$jobs" >> /tmp/gr-satellites-build.log 2>&1
+        make install >> /tmp/gr-satellites-build.log 2>&1
+        ldconfig
+        cp install_manifest.txt /usr/local/share/raspberry-downlink/gr-satellites.files
+        echo "{{ gr_satellites_commit }}" > /usr/local/share/raspberry-downlink/gr-satellites.commit
+        rm -rf /tmp/gr-satellites-src
+
+    - name: gr-satellites runs
+      command: gr_satellites --version
+      changed_when: false

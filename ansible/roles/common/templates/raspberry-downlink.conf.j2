@@ -68,6 +68,7 @@ ISS_VOICE={{ 'true' if iss_voice|default(false) else 'false' }}
 ISS_VOICE_FREQ={{ '%.3f'|format(iss_voice_frequency|default(145.8)|float) }}
 ISS_REPEATER_FREQ={{ '%.3f'|format(iss_repeater_frequency|default(437.8)|float) }}
 HAM_SATS={{ ham_sats|default('')|string|quote }}
+HAM_DIGITAL={{ 'true' if ham_digital|default(false) else 'false' }}
 SDR_2M={{ sdr_2m|default('iss')|string|quote }}
 ISS_SDR_DEVICE={{ iss_sdr_device|default('')|string|quote }}
 ISS_BIAS_TEE={{ 'true' if iss_bias_tee|default(false) else 'false' }}
