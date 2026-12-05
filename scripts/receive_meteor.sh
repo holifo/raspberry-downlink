@@ -370,6 +370,7 @@ fi
 if [ -n "$FLIP" ]; then
   log "Rotating the northbound pass's images 180 degrees" "INFO"
   for i in MSU-MR\ \(Filled\)/*_corrected.png; do
+    [ -e "$i" ] || continue   # every image dropped (e.g. a daylight-only night pass)
     $CONVERT "$i" $FLIP "$i" >> $DOWNLINK_LOG 2>&1 &
     throttle
   done

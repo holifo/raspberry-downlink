@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v2.12.1 (2026-12-05)
+
+### Fixed
+
+- A night pass whose images were all dropped (METEOR-M2 3 now sends only daylight channels 1, 2, 3)
+  logged two `convert: unable to open image` errors when the northbound rotation found nothing to
+  turn. It now skips quietly.
+- `scripts/ham_sat.sh status` shows the status, the same as `scripts/ham_sat.sh` with nothing after it.
+
 ## Raspberry-Downlink v2.12.0 (2026-12-05)
 
 ### Added

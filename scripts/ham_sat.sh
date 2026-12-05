@@ -3,7 +3,7 @@
 # Other amateur satellites (besides the ISS) in one command: which are recorded, and when.
 # They record like the ISS: 70 cm on the ISS's RTL-SDR, 2 m on the one sdr_2m names (docs/ham_sats.md).
 #
-#   scripts/ham_sat.sh                          what is recorded now and next
+#   scripts/ham_sat.sh [status]                 what is recorded now and next
 #   scripts/ham_sat.sh list                     every satellite this knows, with its frequencies
 #   scripts/ham_sat.sh NAME                     record every pass of NAME (APRS ones: their APRS)
 #   scripts/ham_sat.sh NAME FROM TO             an event: NAME's passes from FROM to TO (SSTV)
@@ -59,7 +59,7 @@ known() {
 }
 
 case "${1:-}" in
-  "")
+  ""|status|--status)
     status ;;
   list)
     python3 "$TOOL" catalogue ;;
