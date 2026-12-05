@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
+PAGES="/passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -511,6 +511,10 @@ db.execute("INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sa
            "has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) "
            "VALUES (?,?,0,0,0,0,40,1,0,0,0,0,86)", (dk, 'METEOR-dark-%d' % dk))
 spectro_thumb('METEOR-dark-%d' % dk)
+db.execute("UPDATE decoded_passes SET channels = '123' WHERE file_path = ?", ('METEOR-dark-%d' % dk,))
+# the channels each sample Meteor pass sent (v2.11.0): M2-3 1, 2, 3 now, M2-4 1, 2, 4
+db.execute("UPDATE decoded_passes SET channels = '123' WHERE file_path LIKE 'METEOR-M2-3-sample%'")
+db.execute("UPDATE decoded_passes SET channels = '124' WHERE file_path LIKE 'METEOR-M2-4-sample%'")
 if os.environ.get('TEST_HISTORY', '1') == '1':
     for day in range(7, 30):
         for k in range(rnd.randint(3, 6)):

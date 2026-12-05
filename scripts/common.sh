@@ -386,6 +386,18 @@ rain_images() {
   return 0
 }
 
+# channels_in DIR…: the MSU-MR channels a decode received, as digits ("123"), from the raw
+# MSU-MR-N.png SatDump writes per channel (read before they are deleted)
+channels_in() {
+  local n d out=""
+  for n in 1 2 3 4 5 6; do
+    for d in "$@"; do
+      [ -f "$d/MSU-MR-$n.png" ] && { out+=$n; break; }
+    done
+  done
+  printf '%s' "$out"
+}
+
 # channel_products DIR [FLIP]: setting channel_products; image_processors/channel_products.py makes
 # the relative daytime images from the channels the pass sent (natural colour enhanced, snow and ice,
 # cloud phase, vegetation; channel 3 needed, which M2-3 sends since 04/12/2026). The script skips

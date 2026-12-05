@@ -25,6 +25,7 @@ MIGRATIONS=(
   "10_add_pass_quality.sql           decoded_passes  quality"
   "11_add_fail_reason.sql            predict_passes  fail_reason"
   "12_add_decoded.sql                decoded_passes  decoded"
+  "13_add_channels.sql               decoded_passes  channels"
 )
 
 applied=0

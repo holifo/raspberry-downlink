@@ -326,9 +326,7 @@ print(v("quality"), v("snr_peak"), v("snr_avg"), v("locked_s"))' "$SPECTRO_STATS
 fi
 
 # the channels the pass sent (SatDump writes a raw MSU-MR-N.png per channel received)
-channels_sent=$(for n in 1 2 3 4 5 6; do
-  [ -f "MSU-MR (Filled)/MSU-MR-$n.png" ] || [ -f "MSU-MR/MSU-MR-$n.png" ] && printf '%s' "$n"
-done)
+channels_sent=$(channels_in "MSU-MR (Filled)" "MSU-MR")
 [ -n "$channels_sent" ] && log "Channels sent: $(echo "$channels_sent" | sed 's/./&,/g; s/,$//')" "INFO"
 # keep the product (raw channels, line times, orbit) for the daily map, before it is deleted
 save_daily_product . "$FILENAME_BASE" "$EPOCH_START"
@@ -587,6 +585,9 @@ else
     log "Pass kept on the site with its spectrogram (no images)" "INFO"
   fi
 fi
+
+# the channels the pass sent, for its page (either row above)
+[ -n "$channels_sent" ] && $SQLITE3 $DB_FILE "UPDATE decoded_passes SET channels = '$channels_sent' WHERE pass_start = $EPOCH_START;" >> $DOWNLINK_LOG 2>&1
 
 rm -f "${SPECTRO_DATA}" "${SPECTRO_STATS}"
 

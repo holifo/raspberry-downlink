@@ -37,6 +37,9 @@
     {% if info.daylight_pass is defined %}
       <span><i class="fas fa-{{ info.daylight_pass == 1 ? 'sun' : 'moon' }} dn"></i> {{ info.daylight_pass == 1 ? lang['day']|default('day') : lang['night']|default('night') }}</span>
     {% endif %}
+    {% if info.channel_list is defined and info.channel_list %}
+      <span class="ch-list" title="{{ lang['channels_hint']|default('MSU-MR channels this pass sent: 1 0.6 µm, 2 0.9 µm, 3 1.7 µm (daylight); 4 3.8 µm, 5 10.8 µm, 6 12 µm (day and night)') }}">{{ lang['channels']|default('Channels') }} {% for c in info.channel_list %}<span class="ch-n{{ c <= 3 ? ' ch-vis' : ' ch-ir' }}">{{ c }}</span>{% endfor %}</span>
+    {% endif %}
     <span>{{ lang['gain'] }} {{ capture.gain == '0' ? lang['auto']|default('auto') : (capture.gain == '' ? '?' : capture.gain) }}</span>
     {% if info.quality is defined and info.quality is not null %}
       <span title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ lang['quality']|default('Quality') }}

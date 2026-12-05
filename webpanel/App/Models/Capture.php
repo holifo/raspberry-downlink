@@ -227,6 +227,9 @@ class Capture extends \Lib\Model {
                                              decoded_passes.snr_peak,
                                              decoded_passes.snr_avg,
                                              decoded_passes.locked_s,
+                                             decoded_passes.channels,
+                                             decoded_passes.file_path,
+                                             decoded_passes.sat_type,
                                              IFNULL(decoded_passes.decoded, 1) AS decoded,
                                              predict_passes.fail_reason,
                                              predict_passes.sat_name,
@@ -240,6 +243,17 @@ class Capture extends \Lib\Model {
     $query->bindValue(1, $id);
     $result = $query->execute();
     $this->info = $result->fetchArray() ?: [];
+    # the MSU-MR channels the pass sent (v2.11.0); older Meteor passes: from the grey channel
+    # images still there (those with a picture)
+    $ch = (string)($this->info['channels'] ?? '');
+    if ($ch === '' && isset($this->info['file_path']) && intval($this->info['sat_type'] ?? 0) < 3) {
+      foreach (glob(Config::IMAGE_PATH . '/' . $this->info['file_path'] . '-MSU-MR_Channel_[1-6]_corrected.jpg') ?: [] as $f) {
+        if (preg_match('/_Channel_([1-6])_corrected\.jpg$/', $f, $m)) $ch .= $m[1];
+      }
+      $ch = implode('', array_unique(str_split($ch)));
+      if ($ch !== '') { $c = str_split($ch); sort($c); $ch = implode('', $c); }
+    }
+    $this->info['channel_list'] = $ch === '' ? [] : str_split($ch);
   }
 
   # the decoded frames (.cadu) kept for this capture, if any: name, size in MB

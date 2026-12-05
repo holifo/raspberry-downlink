@@ -129,3 +129,5 @@ html[data-theme="dark"] .t-fail { color: #ff8b7e; }
 html[data-theme="dark"] .t-fail.t-dark, html[data-theme="dark"] .st-dark { color: #9fb0d0; }
 html[data-theme="dark"] .health-warn { background: #3a1714; border-color: #6e2a23; color: #ffd6d0; }
 html[data-theme="dark"] .health-warn .fa-exclamation-triangle { color: #ff7b6e; }
+html[data-theme="dark"] .ch-list .ch-vis { background: #4a3a12; color: #f7d27a; }
+html[data-theme="dark"] .ch-list .ch-ir { background: #4a1f18; color: #ff9f8a; }

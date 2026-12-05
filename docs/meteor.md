@@ -41,8 +41,21 @@ METEOR-M2 3 sends 1, 2, 3 (since 04/12/2026) and METEOR-M2 4 sends 1, 2, 4. The 
 says "Channels sent: …". A night pass with only daylight channels shows a moon and "Night pass: the
 satellite sends only daylight channels" instead of a failure.
 
-With channel 3 (`channel_products`, on by default) `scripts/image_processors/channel_products.py`
-adds four daytime images, all scaled to the pass itself (the METEORs send no calibration):
+**Every image the channels allow is made by itself.** SatDump makes each of its composites whose
+channels the pass sent, and images from a channel that is black (a daylight channel at night) are
+deleted (`drop_dark_images`). Then `scripts/image_processors/channel_products.py`
+(`channel_products`, on by default) looks at which channels were sent and which carry a picture,
+and makes every one of its own images those channels allow. The log says what it found, e.g.
+"channels sent 1,2,4, with a picture 1,2,4; made: day cloud phase (3.7 um)", and which images
+weren't possible and why. A capture's page shows the channels in its head (Channels 1 2 3).
+
+| Image | Channels | When |
+|---|---|---|
+| Natural Colour, enhanced; Snow and ice; Cloud phase; Vegetation (NDVI) | 1, 2, 3 | daytime |
+| Day cloud phase (3.7 µm) | 1, 4 | daytime |
+| Coldest cloud tops (`rain_images`) | 4 | night |
+
+All are scaled to the pass itself (the METEORs send no calibration):
 
 - **Natural Colour, enhanced**: channels 3, 2, 1 each stretched to the pass, sharper and more
   colourful than SatDump's AVHRR 3a21. Snow, ice and ice clouds cyan, water clouds white, vegetation
@@ -51,6 +64,9 @@ adds four daytime images, all scaled to the pass itself (the METEORs send no cal
   ice clouds) marked cyan.
 - **Cloud phase**: bright clouds by what they are made of: ice tops violet and blue, water clouds
   yellow and orange.
+- **Day cloud phase (3.7 µm)**: for passes with channels 1 and 4 (METEOR-M2 4): ice cloud tops
+  pink to magenta, water clouds, desert and warm land yellow to green, sea blue. At 3.7 µm warm
+  ground and water clouds are bright (heat plus reflected sunlight), cold ice tops dark.
 - **Vegetation (NDVI)**: greenness of the land from channels 1 and 2, cloud and water masked with
   channel 3. With channels 1 and 2 alone it isn't made: on a METEOR-M2 4 pass they came out so
   alike that the Sahara scored greener than the Sahel.

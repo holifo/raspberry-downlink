@@ -106,15 +106,10 @@ def natural(c1, c2, c3, valid):
     return rgb * 255
 
 
-def main(d, flip=False):
-    c1, c2, c3 = load(d, 1), load(d, 2), load(d, 3)
-    if c1 is None or c2 is None:
-        print('Channel products: no daylight channels 1 and 2 in this pass, none made')
-        return 0
-    valid = (c1 > 0) & (c2 > 0) & ((c3 > 0) if c3 is not None else True)
-    made = []
-
-    if c3 is not None:
+def daylight_123(d, c1, c2, c3, flip, made):
+    """Channels 1, 2 and 3 in daylight: natural colour, snow and ice, cloud phase, vegetation."""
+    valid = (c1 > 0) & (c2 > 0) & (c3 > 0)
+    if True:
         # natural colour (EUMETSAT's 1.6/0.8/0.6 recipe)
         nat = natural(c1, c2, c3, valid)
         save(nat, os.path.join(d, 'msu_mr_rgb_Natural_Colour_Enhanced_corrected.png'),
@@ -162,10 +157,6 @@ def main(d, flip=False):
     # NDVI: only with channel 3 there too. On M2-4's 1-2-4 pass of 22/11/2026 the uncalibrated
     # channels 1 and 2 came out so alike that the Sahara scored greener than the Sahel; the 1-2-3
     # passes (M2-3 since 04/12/2026) separate land, cloud and water well.
-    if c3 is None:
-        print('Channel products: ' + (', '.join(made) or 'nothing') +
-              ' (vegetation needs channel 3: channels 1 and 2 alone are too alike uncalibrated)')
-        return 0
     # balance the channels on the brightest clouds (white in both), then the ratio on land
     top1 = np.percentile(c1[valid], 99)
     sel = valid & (c1 >= top1)
@@ -199,7 +190,52 @@ def main(d, flip=False):
          'Vegetation (NDVI, channels 2 and 1)', 'relative to this pass\'s land, not calibrated', flip)
     made.append('vegetation (land %.0f %%)' % (100.0 * land.sum() / max(valid.sum(), 1)))
 
-    print('Channel products: ' + ', '.join(made))
+
+
+def day_phase_37(d, c1, c4, flip, made):
+    """Channels 1 and 4 in daylight (METEOR-M2 4 sends 1, 2, 4): red = visible, green = 3.7 um
+    (heat plus reflected sunlight: warm ground and water clouds bright), blue = its inverse (cold
+    ice cloud tops bright). Ice tops come out pink to magenta, water clouds, desert and warm land
+    yellow to green, sea and cool land blue. A colour picture, not a classification."""
+    valid = (c1 > 0) & (c4 > 0)
+    n1, t = stretch(c1, valid), stretch(c4, valid)
+    rgb = np.dstack([n1, t, 1 - t]) ** (1 / 1.2)
+    rgb[~valid] = 0
+    save(rgb * 255, os.path.join(d, 'msu_mr_rgb_Day_Cloud_Phase_37_corrected.png'),
+         [((235, 70, 235), 'ice cloud tops: cirrus, storm anvils'),
+          ((230, 235, 70), 'water clouds, desert, warm land'),
+          ((60, 90, 230), 'sea, cool land'), ((240, 240, 240), 'thick cloud with both')],
+         'Day cloud phase (3.7 um, channels 1 and 4)', 'stretched to this pass, not calibrated', flip)
+    made.append('day cloud phase (3.7 um)')
+
+
+# what each image needs: (name for the log, channels with signal, function)
+PRODUCTS = [
+    ('natural colour, snow and ice, cloud phase, vegetation', (1, 2, 3), 'd123'),
+    ('day cloud phase (3.7 um)', (1, 4), 'd14'),
+]
+
+
+def main(d, flip=False):
+    """Find which channels the pass sent and which carry a picture, then make every image those
+    channels allow. Channels 1-3 carry a picture only in daylight; 4-6 day and night."""
+    sent = [n for n in range(1, 7)
+            if os.path.isfile(os.path.join(d, 'msu_mr_MSU-MR_Channel_%d_corrected.png' % n))]
+    ch = {n: load(d, n) for n in sent}
+    lit = [n for n in sent if ch[n] is not None]
+    made, missing = [], []
+    for name, need, fn in PRODUCTS:
+        if not set(need) <= set(lit):
+            missing.append('%s (needs %s)' % (name, ', '.join(str(n) for n in need if n not in lit)))
+            continue
+        if fn == 'd123':
+            daylight_123(d, ch[1], ch[2], ch[3], flip, made)
+        elif fn == 'd14':
+            day_phase_37(d, ch[1], ch[4], flip, made)
+    print('Channel products: channels sent %s, with a picture %s; made: %s' %
+          (','.join(map(str, sent)) or 'none', ','.join(map(str, lit)) or 'none', ', '.join(made) or 'nothing'))
+    if missing:
+        print('Channel products: not possible this pass: ' + '; '.join(missing))
     return 0
 
 

@@ -133,6 +133,7 @@ process() {
   fi
 
   # keep the product for the daily map, then the same clean-up and naming as a live pass
+  local chans; chans=$(channels_in "$dir" "$work/MSU-MR")
   save_daily_product "$work" "$base" "$epoch_start"
   drop_dark_images "$dir"
   local flip=false
@@ -205,9 +206,9 @@ process() {
   IFS='|' read -r q sp sa ls <<< "$q_vals"
   $SQLITE3 "$DB_FILE" "DELETE FROM decoded_passes WHERE $(fp_match "$base");
     INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, has_spectrogram,
-                                has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s)
+                                has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s, channels)
     VALUES ($epoch_start, '$rel', $daylight, 0, $n, $spectro, $az_el, $direction, $GAIN,
-            ${q:-NULL}, ${sp:-NULL}, ${sa:-NULL}, ${ls:-NULL});
+            ${q:-NULL}, ${sp:-NULL}, ${sa:-NULL}, ${ls:-NULL}, $([ -n "$chans" ] && echo "'$chans'" || echo NULL));
     UPDATE predict_passes SET is_active = 0, fail_reason = NULL, fail_detail = NULL WHERE pass_start = $epoch_start;" >> "$DOWNLINK_LOG" 2>&1 \
     || { fail "$base: the database update failed"; return 1; }
   local id; id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE file_path = '$rel' LIMIT 1;")

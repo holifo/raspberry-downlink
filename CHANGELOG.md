@@ -1,5 +1,18 @@
 # Changelog
 
+## Raspberry-Downlink v2.11.0 (2026-12-05)
+
+### Added
+
+- **Every image the channels allow, by itself.** Each Meteor pass now checks which channels it
+  sent and which carry a picture, and makes every extra image those channels allow; the log says
+  what was made and what wasn't possible and why
+  (e.g. "channels sent 1,2,4, with a picture 1,2,4; made: day cloud phase (3.7 um)").
+- **Day cloud phase (3.7 µm)** for passes with channels 1 and 4 (METEOR-M2 4): ice cloud tops pink
+  to magenta, water clouds, desert and warm land yellow to green, sea blue.
+- **The channels a pass sent** on its page (Channels 1 2 3; daylight channels amber, infrared
+  red), stored with the pass. Older passes show the channels whose images are still there.
+
 ## Raspberry-Downlink v2.10.0 (2026-12-05)
 
 ### Added
