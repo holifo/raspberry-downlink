@@ -458,7 +458,7 @@ return array(
   "daymap_msa" => "MSA: Kanal 1 (0,6 µm) für die Wolken, über SatDumps Farbbild der Erde gelegt, so wirken Land und Meer natürlich und Wolken weiß. Dasselbe Aussehen wie die Nachtkarte.",
   "nightmap_mcir" => "MCIR: Kanal 4 (3,8 µm) für die Wolken, über SatDumps Farbbild der Erde gelegt. Es sieht Wolken ohne Sonnenlicht und sieht aus wie die Tageskarte.",
   "map_blend_desc" => "Jeder Überflug wird mit SatDumps eigener Geometrie (Bahn und Zeilenzeiten des Satelliten) auf eine Karte um die Station projiziert. Wo sich Überflüge überlappen, werden sie nahtlos überblendet: Der Überflug, der eine Stelle näher an der Mitte seines Streifens (weniger verzerrt) sah, zählt am meisten. Grenzen, Küsten, Hauptstädte und die Station werden einmal darüber gezeichnet. Die Karten werden nach jedem Überflug des Tages neu gezeichnet.",
-  "lg_capmap" => "Der Überflug auf dem Gebiet um die Station, Norden oben, mit den Grenzen und den Hauptstädten in Grün. Tagsüber MSA, nachts MCIR",
+  "lg_capmap" => "Der ganze Überflug auf einer Lambert-Kegelkarte mit rotem Gradnetz, weißen Küstenlinien, orangen Grenzen, Hauptstädten in Gelb und der Station als rotem Kreuz (capitals_map_style classic: Norden oben, Hauptstädte in Grün). MSA am Tag, MCIR in der Nacht",
   "fail_receiver" => "Empfängerproblem: SatDump hat zu früh aufgehört",
   "fail_no_samples" => "Empfängerproblem: keine Daten vom SDR (aus- und wieder einstecken oder neu starten)",
   "fail_no_signal" => "Kein Signal empfangen",

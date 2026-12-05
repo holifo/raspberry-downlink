@@ -344,7 +344,7 @@ return array(
   "daymap_msa" => "MSA: channel 1 (0.6 µm) for the clouds, laid over SatDump's colour picture of the Earth, so land and sea look natural and clouds white. The same look as the night map.",
   "nightmap_mcir" => "MCIR: channel 4 (3.8 µm) for the clouds, laid over SatDump's colour picture of the Earth. It sees clouds without sunlight and looks like the day map.",
   "map_blend_desc" => "Each pass is projected with SatDump's own geometry (the satellite's orbit and line times) onto one map around the station. Where passes overlap they are blended with no seams: the pass that saw a spot nearer the middle of its swath (less stretched) counts most. Borders, coastlines, capitals and the station are drawn once on top. The maps are redrawn after every pass of the day.",
-  "lg_capmap" => "The pass on the area around the station, north up, with the borders and the capital cities in green. MSA by day, MCIR at night",
+  "lg_capmap" => "The whole pass on a Lambert conic map with a red latitude/longitude grid, white coastlines, orange borders, capitals in yellow and the station as a red cross (capitals_map_style classic: north up, capitals in green). MSA by day, MCIR at night",
   "fail_receiver" => "Receiver problem: SatDump stopped early",
   "fail_no_samples" => "Receiver problem: no samples from the SDR (unplug and replug it, or reboot)",
   "fail_no_signal" => "No signal heard",

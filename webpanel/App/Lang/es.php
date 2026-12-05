@@ -458,7 +458,7 @@ return array(
   "daymap_msa" => "MSA: el canal 1 (0,6 µm) para las nubes, sobre la imagen en color de la Tierra de SatDump: tierra y mar naturales, nubes blancas. El mismo aspecto que el mapa nocturno.",
   "nightmap_mcir" => "MCIR: el canal 4 (3,8 µm) para las nubes, sobre la imagen en color de la Tierra de SatDump. Ve las nubes sin luz solar y se parece al mapa diurno.",
   "map_blend_desc" => "Cada paso se proyecta con la geometría de SatDump (órbita y horas de las líneas del satélite) sobre un mapa alrededor de la estación. Donde los pasos se solapan se funden sin costuras: cuenta más el paso que vio un punto más cerca del centro de su franja (menos estirado). Fronteras, costas, capitales y la estación se dibujan una vez encima. Los mapas se rehacen tras cada paso del día.",
-  "lg_capmap" => "El paso sobre la zona alrededor de la estación, norte arriba, con las fronteras y las capitales en verde. MSA de día, MCIR de noche",
+  "lg_capmap" => "El pase completo en un mapa cónico de Lambert con cuadrícula de latitud/longitud roja, costas blancas, fronteras naranjas, capitales en amarillo y la estación como una cruz roja (capitals_map_style classic: norte arriba, capitales en verde). MSA de día, MCIR de noche",
   "fail_receiver" => "Problema del receptor: SatDump se detuvo antes de tiempo",
   "fail_no_samples" => "Problema del receptor: el SDR no envía datos (desconéctalo y vuelve a conectarlo, o reinicia)",
   "fail_no_signal" => "No se recibió señal",

@@ -9,7 +9,9 @@
   coastlines, orange borders, capitals in yellow and the station as a red cross. The daily maps
   are cut to the day's passes. Every time-lapse frame covers the same area (`animation_area`) at
   about 1 km a pixel, so the frames still line up. `equal_earth` and `equirectangular` keep the
-  older look. The Daily map page's "About these maps" describes the new projection.
+  older look. The Daily map page's "About these maps" describes the new projection, and the image
+  legend's "Capitals map" line now describes the GIS look (it still said north up with green
+  capitals).
 
 ### Added
 
