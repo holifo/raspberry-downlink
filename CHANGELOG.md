@@ -1,5 +1,19 @@
 # Changelog
 
+## Raspberry-Downlink v2.8.2 (2026-12-05)
+
+### Fixed
+
+- **Good Meteor passes were saved as "no images" since v2.8.0.** After the pictures moved into
+  their folders, `receive_meteor.sh` still looked for them in the images folder itself. Each such
+  pass got the red "decoded too briefly" note, its spectrogram as the card picture, and no Discord
+  post or daily map. The images themselves were all made and shown. The check now looks in the
+  pass's own folder.
+- **The install repairs those captures** (step 5, `scripts/tools/repair_meteor_rows.py`). Meteor
+  captures marked "no images" that do have images get their image count, card picture and status
+  back, and the failure note is cleared. Passes that really made no images are left alone. When
+  any are repaired, the daily maps are redrawn for the days whose data is still kept (2 days).
+
 ## Raspberry-Downlink v2.8.1 (2026-12-04)
 
 ### Changed

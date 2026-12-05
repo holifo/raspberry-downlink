@@ -235,6 +235,16 @@ if sorted=$(python3 "$DOWNLINK_HOME/scripts/tools/sort_files.py" "$IMAGE_OUTPUT"
 else
   echo "  WARN: sorting the files failed: $sorted"
 fi
+# v2.8.1 and v2.8.0 saved good Meteor passes as "no images" (they looked in the old flat folder):
+# put their rows right, and redraw the daily maps in step 7 when any were
+REPAIRED=0
+if repaired=$(python3 "$DOWNLINK_HOME/scripts/tools/repair_meteor_rows.py" "$IMAGE_OUTPUT" "$DB_FILE" \
+                "$DOWNLINK_HOME/config/.settings.merged.yml" 2>&1); then
+  ok "Meteor captures: $repaired"
+  if [[ "$repaired" != 0\ * ]]; then REPAIRED=1; fi
+else
+  echo "  WARN: checking the Meteor captures failed: $repaired"
+fi
 
 step "Updating the web panel"
 # mirror webpanel/ into the web root; keep the generated Config.php, the composer
@@ -283,6 +293,7 @@ fi
 # v2.1.0: the amateur satellites' daily maps, drawn for the days that already have captures
 # (in the background; later days are drawn after each pass)
 ( setsid nohup nice -n 19 ./scripts/amateur_day.sh --all >/dev/null 2>&1 </dev/null & )
+if [ "${REPAIRED:-0}" -eq 1 ]; then ( setsid nohup nice -n 19 ./scripts/daily_map.sh --all >/dev/null 2>&1 </dev/null & ); fi
 # the About page's update status (git fetch only; daily from cron too)
 ./scripts/update_check.sh >/dev/null 2>&1 || true
 

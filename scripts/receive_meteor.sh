@@ -456,7 +456,8 @@ polar_graphs() {
   fi
 }
 
-if [ -n "$(find /srv/images -maxdepth 1 -type f -name "$(basename "$IMAGE_FILE_BASE")*.jpg" -print -quit)" ]; then
+# the pass's own folder (v2.8.0); the polar graphs aren't drawn yet, the spectrogram is a .png
+if [ -n "$(find "$(dirname "$IMAGE_FILE_BASE")" -maxdepth 1 -type f -name "${FILENAME_BASE}-*.jpg" ! -name "*-spectrogram*" -print -quit)" ]; then
 
   meteor_suffixes=(
       '-MSA_corrected.jpg'
