@@ -144,7 +144,8 @@ class DailyController extends \Lib\Controller {
       'lon' => $lon($b[0]) . '–' . $lon($b[2]),
       'lat' => $lat($b[3]) . '–' . $lat($b[1]),
       'size' => isset($info['size']) ? $info['size'][0] . ' × ' . $info['size'][1] : null,
-      'km' => round($deg * 111.32, 1),
+      # gis (v2.9.0): gis_map.py draws 2.5 km a pixel whatever the source grid
+      'km' => ($info['projection'] ?? '') === 'gis' ? 2.5 : round($deg * 111.32, 1),
       'proj' => $info['projection'] ?? 'equirectangular',
     );
   }

@@ -12,6 +12,8 @@ Usage:
            outside the swath), covering the box W N E S (degrees, the outer edges of the pixels)
   OUT      .png or .jpg
   --text   optional: a line of red text at the bottom left (repeat for more lines)
+  --extent swath (default): the swath's extent plus a margin; box: the whole of W N E S, so
+           every picture of one area comes out the same size (the time-lapse frames)
 
 The map is the swath's extent plus a margin, projected with pyproj, sampled bilinearly from IN in
 strips of rows; the overlays come from SatDump's Natural Earth files and are drawn at twice the
@@ -46,6 +48,7 @@ def parse_args():
   p.add_argument('--bounds', nargs=4, type=float, required=True, metavar=('W', 'N', 'E', 'S'))
   p.add_argument('--qth', nargs=2, type=float, metavar=('LAT', 'LON'))
   p.add_argument('--text', action='append', default=[])
+  p.add_argument('--extent', choices=('swath', 'box'), default='swath')
   p.add_argument('--km-per-px', type=float, default=2.5)
   p.add_argument('--max-px', type=int, default=3000)
   p.add_argument('--quality', type=int, default=90)
@@ -88,19 +91,25 @@ def main():
   rx, ry = (east - west) / w, (north - south) / h
   mask = src[:, :, 3] > 0
   cover = mask.mean()
-  if cover < 0.03:
+  if cover < 0.03 and a.extent == 'swath':
     print('GIS map: the pass covers %.1f %% of the area, nothing drawn' % (cover * 100))
     return 0
 
-  # the swath's outline points (every 8th row's first and last pixel) in lon/lat
-  rows = np.nonzero(mask.any(axis=1))[0][::8]
-  pl, pt = [], []
-  for r in rows:
-    c = np.nonzero(mask[r])[0]
-    for col in (c[0], c[-1]):
-      pl.append(west + (col + 0.5) * rx)
-      pt.append(north - (r + 0.5) * ry)
-  pl, pt = np.array(pl), np.array(pt)
+  if a.extent == 'box':
+    # the whole area: its edges, densely, so the projected outline is the box's
+    t = np.linspace(0, 1, 60)
+    pl = np.r_[west + (east - west) * t, np.full(60, east), east - (east - west) * t, np.full(60, west)]
+    pt = np.r_[np.full(60, north), north - (north - south) * t, np.full(60, south), south + (north - south) * t]
+  else:
+    # the swath's outline points (every 8th row's first and last pixel) in lon/lat
+    rows = np.nonzero(mask.any(axis=1))[0][::8]
+    pl, pt = [], []
+    for r in rows:
+      c = np.nonzero(mask[r])[0]
+      for col in (c[0], c[-1]):
+        pl.append(west + (col + 0.5) * rx)
+        pt.append(north - (r + 0.5) * ry)
+    pl, pt = np.array(pl), np.array(pt)
   lat_s, lat_n = pt.min(), pt.max()
   lon_c, lat_c = (pl.min() + pl.max()) / 2, (lat_s + lat_n) / 2
   if lat_s > 5 or lat_n < -5:
@@ -114,8 +123,9 @@ def main():
 
   # output extent: the projected swath plus a margin
   xs, ys = fwd.transform(pl, pt)
-  mx = (xs.max() - xs.min()) * 0.06
-  my = (ys.max() - ys.min()) * 0.06
+  margin = 0.06 if a.extent == 'swath' else 0.0
+  mx = (xs.max() - xs.min()) * margin
+  my = (ys.max() - ys.min()) * margin
   x0, x1, y0, y1 = xs.min() - mx, xs.max() + mx, ys.min() - my, ys.max() + my
   px = a.km_per_px * 1000
   px = max(px, (x1 - x0) / a.max_px, (y1 - y0) / a.max_px)

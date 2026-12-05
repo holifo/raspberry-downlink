@@ -1,7 +1,9 @@
 #!/bin/bash
 #
 # Purpose: Build the daily maps: every pass of one (local) day projected onto one map of the
-#          region around the station. Daytime passes make one map (AVHRR 221 false colour),
+#          region around the station (map_projection gis: a Lambert conic map of the passes'
+#          extent with a grid, coastlines, borders, capitals and the station, like the capitals
+#          map; equal_earth / equirectangular: the whole region, SatDump's overlays). Daytime passes make one map (AVHRR 221 false colour),
 #          night-time passes another (3.9 µm infrared). The newest pass is drawn on top. Each
 #          pass is projected in its own process, one per core, so a day takes about as long as
 #          its slowest pass.
@@ -86,6 +88,8 @@ make_map() {
   [ "${MAP_CAPITALS:-true}" = "true" ] && capitals=(--draw_cities_overlay --cities_type 0 --cities_scale_rank 3 --cities_size 30)
   local target=(-target --type equirec --offset_x "$lon0" --offset_y "$lat0"
                 --scalar_x 0.025 --scalar_y -0.025 --width $width --height $height)
+  local gis=false
+  [ "${MAP_PROJECTION:-gis}" = "gis" ] && gis=true
   log "Daily map: projecting $# $kind pass(es) of $day ($comp), $PARALLEL_JOBS at a time" "INFO"
   for prod in "$@"; do
     k=$((k + 1)); layers+=("$work/$k.png")
@@ -93,10 +97,12 @@ make_map() {
       --file "$work/$k.png" > "$work/$k.log" 2>&1 &
     throttle
   done
-  # the borders: the newest pass once more, with them
-  $SATDUMP project -layer --type product --file "$1" --composite "$comp" "${target[@]}" \
-    --draw_map_overlay --draw_qth_overlay "${capitals[@]}" --file "$work/overlay.png" > "$work/overlay.log" 2>&1 &
-  throttle
+  # the borders: the newest pass once more, with them (gis: gis_map.py draws its own)
+  if ! $gis; then
+    $SATDUMP project -layer --type product --file "$1" --composite "$comp" "${target[@]}" \
+      --draw_map_overlay --draw_qth_overlay "${capitals[@]}" --file "$work/overlay.png" > "$work/overlay.log" 2>&1 &
+    throttle
+  fi
   wait
   cat "$work"/*.log >> "$DOWNLINK_LOG" 2>/dev/null
   for (( k = ${#layers[@]} - 1; k >= 0; k-- )); do [ -s "${layers[k]}" ] && stack+=("${layers[k]}"); done
@@ -105,10 +111,28 @@ make_map() {
     rm -rf "$work"
     return 1
   fi
-  local line
+  local line ov=("$work/overlay.png" "$work/1.png")
+  $gis && ov=(- -)
   while IFS= read -r line; do [ -n "$line" ] && log "$line" "INFO"; done < <(
     python3 "$DOWNLINK_HOME/scripts/image_processors/blend_layers.py" "$work/blend.png" \
-      "$work/overlay.png" "$work/1.png" "${stack[@]}" 2>&1)
+      "${ov[@]}" "${stack[@]}" 2>&1)
+  # gis (v2.9.0): the blend (alpha = the passes' swaths) on a Lambert conic map of the passes'
+  # extent with the grid, coastlines, borders, capitals and the station, like the capitals map
+  if $gis && [ -s "$work/blend.png" ]; then
+    while IFS= read -r line; do [ -n "$line" ] && log "Daily map: $line" "INFO"; done < <(
+      python3 "$DOWNLINK_HOME/scripts/image_processors/gis_map.py" "$work/blend.png" "$work/gis.png" \
+        --bounds "$lon0" "$lat0" "$lon1" "$lat1" --qth "$LAT" "$LON" 2>&1)
+    if [ -s "$work/gis.png" ]; then
+      $CONVERT "$work/gis.png" -quality 88 "$jpg" >> "$DOWNLINK_LOG" 2>&1 &&
+        map_size=$($CONVERT "$jpg" -format '%wx%h' info:) &&
+        $CONVERT "$jpg" -resize 700x "$out/thumb/$day-$kind.jpg" >> "$DOWNLINK_LOG" 2>&1
+      rm -rf "$work"
+      log "Daily map: saved $jpg (${#stack[@]} of $# passes, GIS look)" "INFO"
+      return 0
+    fi
+    log "Daily map: the GIS map failed, keeping the plain one" "WARN"
+    $CONVERT -background '#0b1220' "$work/blend.png" -flatten "$work/blend.png" >> "$DOWNLINK_LOG" 2>&1
+  fi
   if [ ! -s "$work/blend.png" ]; then
     # blending failed: stack them as before (newest on top)
     log "Daily map: blending failed, stacking the passes instead" "WARN"
@@ -143,7 +167,7 @@ if [ $made = 1 ]; then
     "${map_size%x*}" "${map_size#*x}" "$(date +%s)" > "$out/$day.json"
   printf '"composites":{"day":{"name":"MSA","channels":[1],"wavelengths":"0.6 µm over a map"},"blend":true,' >> "$out/$day.json"
   printf '"night":{"name":"MCIR","channels":[4],"wavelengths":"3.8 µm over a map"}},' >> "$out/$day.json"
-  printf '"projection":"%s","decoder":"%s"}\n' "${MAP_PROJECTION:-equal_earth}" "$($SATDUMP version 2>/dev/null | grep -om1 'SatDump v[0-9.]*' || echo SatDump)" >> "$out/$day.json"
+  printf '"projection":"%s","decoder":"%s"}\n' "${MAP_PROJECTION:-gis}" "$($SATDUMP version 2>/dev/null | grep -om1 'SatDump v[0-9.]*' || echo SatDump)" >> "$out/$day.json"
 fi
 
 # the products are only needed while their day can still change

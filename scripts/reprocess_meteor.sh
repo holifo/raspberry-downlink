@@ -265,6 +265,8 @@ for f in "${SELECTED[@]}"; do
   fi
   process "$f" && ok_count=$((ok_count + 1))
 done
+# reprocess_all.sh redraws every day itself afterwards (RD1_NO_DAILY)
+[ -n "${RD1_NO_DAILY:-}" ] && DAILY_EPOCHS=()
 for day in "${!DAILY_EPOCHS[@]}"; do
   daily_map_later "${DAILY_EPOCHS[$day]}"
   echo "The daily map for $(date -d "$day" '+%d/%m') is being redrawn in the background"

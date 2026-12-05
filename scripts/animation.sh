@@ -69,7 +69,9 @@ need_channel=${ANIMATION_CHANNEL:-4}
 scale=0.01
 width=$(awk -v a="$west" -v b="$east" -v s="$scale" 'BEGIN { w = int((b - a) / s); print w - w % 2 }')
 height=$(awk -v a="$south" -v b="$north" -v s="$scale" 'BEGIN { h = int((b - a) / s); print h - h % 2 }')
-area_key="$west $east $south $north ${MAP_PROJECTION:-equal_earth} ${ANIMATION_COMPOSITE:-msa-mcir}"
+area_key="$west $east $south $north ${MAP_PROJECTION:-gis} ${ANIMATION_COMPOSITE:-msa-mcir}"
+gis=false
+[ "${MAP_PROJECTION:-gis}" = "gis" ] && gis=true
 
 # frames made for another area are no use
 if [ "$(cat "$frames/.area" 2>/dev/null)" != "$area_key" ] || $redo; then
@@ -79,6 +81,8 @@ fi
 
 capitals=()
 [ "${MAP_CAPITALS:-true}" = "true" ] && capitals=(--draw_cities_overlay --cities_type 0 --cities_scale_rank 3 --cities_size 20)
+overlays=(--draw_map_overlay --draw_qth_overlay "${capitals[@]}")
+$gis && overlays=()      # gis_map.py draws them
 
 # project_one BASE: the pass onto the area, labelled with its time and satellite. A pass that
 # covers less than a fifth of the area gets a .skip marker instead of a frame.
@@ -86,20 +90,20 @@ project_one() {
   local base=$1 dir="$products/$1" work cover label sat when composite daylight
   composite=${ANIMATION_COMPOSITE:-MCIR}
   if [ -z "${ANIMATION_COMPOSITE:-}" ]; then
-    daylight=$($SQLITE3 "$DB_FILE" "SELECT daylight_pass FROM decoded_passes WHERE file_path = '$base' ORDER BY id DESC LIMIT 1;" 2>/dev/null)
+    daylight=$($SQLITE3 "$DB_FILE" "SELECT daylight_pass FROM decoded_passes WHERE file_path = '$base' OR file_path LIKE '%/$base' ORDER BY id DESC LIMIT 1;" 2>/dev/null)
     [ "$daylight" = "1" ] && [ -f "$dir/MSU-MR-1.png" ] && composite=MSA
   fi
   work=$(mktemp -d "$DOWNLINK_HOME/tmp/anim-$base.XXXXXX")
   $SATDUMP project -layer --type product --file "$dir/product.cbor" --composite "$composite" \
     -target --type equirec --offset_x "$west" --offset_y "$north" \
             --scalar_x "$scale" --scalar_y "-$scale" --width "$width" --height "$height" \
-            --draw_map_overlay --draw_qth_overlay "${capitals[@]}" --file "$work/f.png" > "$work/log" 2>&1
+            "${overlays[@]}" --file "$work/f.png" > "$work/log" 2>&1
   if [ ! -s "$work/f.png" ]; then
     log "Time-lapse: SatDump made no frame for $base" "WARN"
     touch "$frames/$base.skip"; rm -rf "$work"; return
   fi
   # Equal Earth (map_projection), before the labels so they stay straight
-  reproject "$work/f.png" "$work/f.png" "$west" "$north" "$east" "$south" --keep-alpha >/dev/null
+  $gis || reproject "$work/f.png" "$work/f.png" "$west" "$north" "$east" "$south" --keep-alpha >/dev/null
   # how much of the area the pass covers (its opaque part)
   cover=$($CONVERT "$work/f.png" -alpha extract -format '%[fx:mean]' info: 2>/dev/null || echo 1)
   if awk -v c="$cover" 'BEGIN { exit !(c < 0.2) }'; then
@@ -110,6 +114,13 @@ project_one() {
   sat=${BASH_REMATCH[1]/-M2-/-M2 }
   when=$(date -d "${BASH_REMATCH[2]:0:4}-${BASH_REMATCH[2]:4:2}-${BASH_REMATCH[2]:6:2} ${BASH_REMATCH[3]:0:2}:${BASH_REMATCH[3]:2:2}:${BASH_REMATCH[3]:4:2} UTC" '+%d/%m/%Y %H:%M')
   label="$when  ·  $sat"
+  # gis (v2.9.0): the whole area on a Lambert conic map with the grid, coastlines, borders,
+  # capitals and the station; every frame the same size (--extent box), ~1 km a pixel
+  if $gis; then
+    python3 "$DOWNLINK_HOME/scripts/image_processors/gis_map.py" "$work/f.png" "$work/g.png" \
+      --bounds "$west" "$north" "$east" "$south" --qth "$LAT" "$LON" --extent box --km-per-px 1 \
+      >> "$DOWNLINK_LOG" 2>&1 && [ -s "$work/g.png" ] && mv -f "$work/g.png" "$work/f.png"
+  fi
   $CONVERT -background '#0b1220' "$work/f.png" -flatten \
     -gravity SouthWest -fill white -undercolor '#0b1220cc' -pointsize 26 -annotate +12+12 " $label " \
     -gravity NorthEast -fill '#9fb3c8' -undercolor '#0b1220cc' -pointsize 18 -annotate +12+12 " ${STATION_TITLE:-Raspberry-Downlink} · $composite " \
@@ -173,7 +184,7 @@ $CONVERT "$frames/${list[-1]}.jpg" -resize '640x640>' -quality 85 "$out/$day.jpg
 {
   size=$($CONVERT "$frames/${list[-1]}.jpg" -format '%w %h' info: 2>/dev/null || echo "$width $height")
   printf '{"date":"%s","bounds":[%s,%s,%s,%s],"size":[%s,%s],"made":%s,"projection":"%s","composite":"%s","passes":[' \
-    "$day" "$west" "$north" "$east" "$south" ${size% *} ${size#* } "$(date +%s)" "${MAP_PROJECTION:-equal_earth}" \
+    "$day" "$west" "$north" "$east" "$south" ${size% *} ${size#* } "$(date +%s)" "${MAP_PROJECTION:-gis}" \
     "${ANIMATION_COMPOSITE:-MSA / MCIR}"
   first=1
   for base in "${list[@]}"; do [ $first = 1 ] || printf ','; printf '"%s"' "$base"; first=0; done

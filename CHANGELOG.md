@@ -1,5 +1,28 @@
 # Changelog
 
+## Raspberry-Downlink v2.9.0 (2026-12-05)
+
+### Changed
+
+- **Daily maps and time-lapses in the GIS look** (`map_projection: gis`, the new default). They
+  look like the capitals map: a Lambert conic map with a red latitude/longitude grid, white
+  coastlines, orange borders, capitals in yellow and the station as a red cross. The daily maps
+  are cut to the day's passes. Every time-lapse frame covers the same area (`animation_area`) at
+  about 1 km a pixel, so the frames still line up. `equal_earth` and `equirectangular` keep the
+  older look. The Daily map page's "About these maps" describes the new projection.
+
+### Added
+
+- **`scripts/reprocess_all.sh`** redoes everything the station still has data for, with the
+  current settings: every kept recording is decoded again and its capture replaced, then the
+  daily maps, the time-lapses (every frame projected again) and the amateur daily maps are
+  redrawn. It asks once (`-y` doesn't) and waits for passes, so it can be left running.
+
+### Fixed
+
+- **Time-lapse frames of a day pass** were drawn with the night composite since v2.8.0, because
+  the day/night lookup still used the old flat file names.
+
 ## Raspberry-Downlink v2.8.2 (2026-12-05)
 
 ### Fixed

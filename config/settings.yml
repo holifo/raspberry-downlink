@@ -317,9 +317,11 @@ enable_animation: true
 animation_area: "19 30 34 42"
 
 # map_projection - the projection of the daily maps and the time-lapse:
+#   gis - a Lambert conic map with a lat/lon grid, white coastlines, orange borders, capitals in
+#         yellow and the station as a red cross, like the capitals map (capitals_map_style: gis)
 #   equal_earth - every area keeps its true size (SatDump's map is re-projected with pyproj)
 #   equirectangular - a plain latitude/longitude grid, as SatDump makes it (stretched east-west)
-map_projection: equal_earth
+map_projection: gis
 
 # operating system configurations
 #   disable_wifi_power_mgmt - if running wireless internet and you want to

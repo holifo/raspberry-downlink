@@ -172,17 +172,22 @@ in view.
 
 Every pass of a day is projected onto one map of the region around the station. Where passes
 overlap they are blended with no visible seams: the pass that saw a spot nearer the middle of its
-swath (where the picture is least stretched) counts most, fading into the next pass. Borders,
-coastlines, capitals (in green) and the station are drawn once on top. There are two maps a day,
-in the same style, so they look alike:
+swath (where the picture is least stretched) counts most, fading into the next pass. With
+`map_projection: gis` (the default since v2.9.0) the map is cut to the day's passes and drawn
+like the capitals map: a Lambert conic map with a red latitude/longitude grid, white coastlines,
+orange borders, capitals in yellow and the station as a red cross. The time-lapse frames get the
+same look over `animation_area`. `equal_earth` and `equirectangular` keep the older look
+(SatDump's borders and green capitals over the whole region). There are two maps a day, in the
+same style, so they look alike:
 
 | Map | Composite | Channels | What you see |
 |---|---|---|---|
 | **Day** | MSA | 1 (0.6 µm) over SatDump's colour map of the Earth | Natural-coloured land and sea, white clouds |
 | **Night** | MCIR | 4 (3.8 µm) over SatDump's colour map of the Earth | The same look, clouds seen without sunlight |
 
-Days drawn before v1.39.0 keep their old look (AVHRR 221 by day, 3.9 µm IR at night) until they
-are redrawn: `scripts/daily_map.sh --all` redraws every day whose passes are still kept (2 days).
+Days drawn before keep their old look until they are redrawn: `scripts/daily_map.sh --all`
+redraws every day whose passes are still kept (2 days). To redo everything the station still has
+data for in one go, use `./scripts/reprocess_all.sh` (see [Commands](#commands)).
 
 **Capitals map** (setting `capitals_map`): every pass with a map also gets a picture of the whole
 pass, MSA by day and MCIR at night. The look is set by `capitals_map_style`:
@@ -332,6 +337,7 @@ Run them on the Pi as your normal user (not with `sudo`).
 | Re-process recording number 2 | `./scripts/reprocess_meteor.sh 2` |
 | Re-process all of them | `./scripts/reprocess_meteor.sh -y all` |
 | Re-process the ones not on the site | `./scripts/reprocess_meteor.sh -a` |
+| Redo everything still kept: recordings, daily maps, time-lapses, amateur maps | `./scripts/reprocess_all.sh` |
 | Redraw a day's maps | `./scripts/daily_map.sh 2026-11-13` |
 | Redraw every day that can be | `./scripts/daily_map.sh --all` |
 | Make the time-lapse now | `./scripts/animation.sh` for today, `./scripts/animation.sh 2026-11-14` for one day, `--all` for every day it can (add `--redo` after changing the area) |
@@ -400,7 +406,7 @@ install ntpsec; `ntp_server` is then not used.
 | `map_capitals` | true | Capital cities' names on the map images and the daily map |
 | `enable_animation` | true | A time-lapse of each day (00:00–24:00) with that day's maps on the Daily map page |
 | `animation_area` | "19 30 34 42" | Time-lapse area: west east south north (degrees) |
-| `map_projection` | equal_earth | Daily maps and time-lapse: `equal_earth` (true areas) or `equirectangular` |
+| `map_projection` | gis | Daily maps and time-lapse: `gis` (Lambert conic, grid, coasts, borders, capitals), `equal_earth` (true areas) or `equirectangular` |
 | `storage` | sd | What the Pi runs from, asked by the install. `sd`: each pass is decoded on a RAM disk to spare the SD card. `ssd`: no RAM disk |
 | `delete_older_than_n` | 30 | Captures older than this many days are deleted |
 | `flip_meteor_image` | true | Turn northbound passes the right way up |

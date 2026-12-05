@@ -13,6 +13,8 @@
 # OVERLAY is one pass projected again WITH the borders, coastlines, station and capitals, and
 # OVERLAY_BASE the same pass without them: the pixels that differ are the lines, which are drawn
 # once on top of the blend. Outside every swath the map is the station's dark blue (#0b1220).
+# With OVERLAY "-" (map_projection gis, v2.9.0) no lines are drawn and OUT keeps an alpha channel
+# (opaque where any pass is), for gis_map.py, which draws its own.
 #
 # Memory: the sums are kept per channel in float32, so a 2800 x 2000 map needs about 100 MB
 # whatever the number of passes.
@@ -68,6 +70,13 @@ def main(out, overlay, overlay_base, layers):
     for c in range(3):
         rgb[..., c] = np.where(covered, acc[..., c] / np.maximum(accw, 1e-12), BG[c])
     del acc
+
+    if overlay == '-':
+        a = (covered * 255).astype(np.uint8)
+        Image.fromarray(np.dstack([np.clip(rgb + 0.5, 0, 255).astype(np.uint8), a]), 'RGBA').save(out)
+        print('Daily map blend: %d passes blended, %.0f %% of the map covered'
+              % (len(layers), 100.0 * covered.mean()))
+        return 0
 
     # the lines (borders, coastlines, station, capitals), once, on top
     try:
