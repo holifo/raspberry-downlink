@@ -64,6 +64,7 @@
 .st-done:hover { color: #23955a; }
 .st-fail { color: #d9534f; }
 .st-fail:hover { color: #b52b27; }
+.st-dark { color: #7b8aa8; }
 .st-conflict { color: #e0892b; }
 .st-skip { color: var(--pl-faint); }
 .st-live.missed { color: #d9534f; opacity: 0.7; }
@@ -176,6 +177,7 @@
 /* why a pass gave nothing (v1.40.0) and the station warning after several such passes */
 .t-fail { font-size: 0.74rem; color: #c0392b; opacity: 0.85; }
 .t-fail .fa-times { font-size: 0.68rem; }
+.t-fail.t-dark { color: #6b7a96; }
 .health-warn { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 10px 14px;
   border: 1px solid #e8b4ae; border-radius: 10px; background: #fdecea; color: #7a1f16; }
 .health-warn .fa-exclamation-triangle { margin-top: 3px; color: #c0392b; }

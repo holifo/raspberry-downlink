@@ -47,6 +47,7 @@ class Pass extends \Lib\Model {
                                      LEFT JOIN decoded_passes ON predict_passes.pass_start = decoded_passes.pass_start
                                      WHERE predict_passes.sat_name LIKE 'METEOR%'
                                        AND predict_passes.pass_end < $cutoff
+                                       AND IFNULL(predict_passes.fail_reason, '') != 'daylight_only'
                                        AND (predict_passes.is_active = 1 OR decoded_passes.id IS NOT NULL)
                                      ORDER BY predict_passes.pass_start DESC
                                      LIMIT " . intval($count) . ";");

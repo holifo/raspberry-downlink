@@ -1,5 +1,35 @@
 # Changelog
 
+## Raspberry-Downlink v2.10.0 (2026-12-05)
+
+### Added
+
+- **Channel images** (`channel_products`, on by default; [Meteor](docs/meteor.md)). METEOR-M2 3 now
+  sends channels 1, 2 and 3 (since 04/12/2026), and channel 3 (1.7 µm) tells ice from water. Every
+  daytime pass with it gets four more images, each scaled to the pass itself (not calibrated):
+  - **Natural Colour, enhanced**: channels 3, 2, 1 sharper and more colourful than AVHRR 3a21; the
+    card picture of a daytime pass when there is one.
+  - **Snow and ice**: snow, sea ice and ice clouds marked cyan.
+  - **Cloud phase**: ice tops (cirrus, storm anvils) violet and blue, water clouds yellow and orange.
+  - **Vegetation (NDVI)**: greenness of the land, brown to deep green, clouds and sea masked.
+  The image legend explains them in all 9 languages.
+- **"Channels sent"** in each Meteor pass's log.
+
+### Changed
+
+- **A night pass that sends only daylight channels** (1 to 3) no longer counts as a failure. The
+  Passes page shows a moon and "Night pass: the satellite sends only daylight channels", the
+  capture page says the pass was decoded but is black at night, and these passes don't set off the
+  "station not receiving" warning. Before, such a pass said "Decoded too briefly for a picture".
+
+### Fixed
+
+- **METEOR-M2 3's daytime passes are back in the time-lapse.** A frame needed channel 4; a day
+  pass now gets an MSA frame from channel 1, and a night pass without channel 4 is left out.
+- **The Passes page shows why a pass failed in words** ("No signal heard", …). Since v1.40.0 it
+  showed the internal code (`no_signal`) because the texts were defined where the pass rows
+  couldn't see them.
+
 ## Raspberry-Downlink v2.9.1 (2026-12-05)
 
 ### Changed

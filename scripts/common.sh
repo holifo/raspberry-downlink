@@ -386,6 +386,20 @@ rain_images() {
   return 0
 }
 
+# channel_products DIR [FLIP]: setting channel_products; image_processors/channel_products.py makes
+# the relative daytime images from the channels the pass sent (natural colour enhanced, snow and ice,
+# cloud phase, vegetation; channel 3 needed, which M2-3 sends since 04/12/2026). The script skips
+# dark channels itself, so a dusk pass flagged night still gets them. Never fails the pass.
+channel_products() {
+  [ "${CHANNEL_PRODUCTS:-true}" == "true" ] || return 0
+  local line
+  while IFS= read -r line; do
+    [ -n "$line" ] && log "$line" "INFO"
+  done < <(python3 "$DOWNLINK_HOME/scripts/image_processors/channel_products.py" "$1" \
+             $([ "${2:-false}" == "true" ] && echo --flip) 2>&1)
+  return 0
+}
+
 # capitals_map DIR DAYLIGHT EPOCH: the whole pass with the borders, the station and the capitals'
 # names, MSA by day and MCIR at night, as DIR/msu_mr_Capitals_map_projected.png, which the
 # label/thumbnail loop then picks up like the others. capitals_map_style gis (default): projected

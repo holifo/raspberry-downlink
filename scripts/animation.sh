@@ -92,6 +92,10 @@ project_one() {
   if [ -z "${ANIMATION_COMPOSITE:-}" ]; then
     daylight=$($SQLITE3 "$DB_FILE" "SELECT daylight_pass FROM decoded_passes WHERE file_path = '$base' OR file_path LIKE '%/$base' ORDER BY id DESC LIMIT 1;" 2>/dev/null)
     [ "$daylight" = "1" ] && [ -f "$dir/MSU-MR-1.png" ] && composite=MSA
+    # MCIR needs channel 4: a night pass with only the daylight channels has nothing to show
+    if [ "$composite" = "MCIR" ] && [ ! -f "$dir/MSU-MR-4.png" ]; then
+      touch "$frames/$base.skip"; return
+    fi
   fi
   work=$(mktemp -d "$DOWNLINK_HOME/tmp/anim-$base.XXXXXX")
   $SATDUMP project -layer --type product --file "$dir/product.cbor" --composite "$composite" \
@@ -134,7 +138,9 @@ bases=()
 for base in $( { ls -1 "$products" 2>/dev/null; ls -1 "$frames" 2>/dev/null | sed -E 's/\.(jpg|skip)$//'; } |
                grep '^METEOR-M2-' | sort -u | sort -t- -k4,5); do
   [ "$(pass_day "$base")" = "$day" ] || continue
-  if [ -f "$products/$base/product.cbor" ] && [ -f "$products/$base/MSU-MR-$need_channel.png" ]; then
+  # channel 4 (MCIR), or channel 1 for a daytime MSA frame (M2-3 sends 1, 2, 3 since 04/12/2026)
+  if [ -f "$products/$base/product.cbor" ] && { [ -f "$products/$base/MSU-MR-$need_channel.png" ] ||
+       { [ -z "${ANIMATION_CHANNEL:-}" ] && [ -f "$products/$base/MSU-MR-1.png" ]; }; }; then
     bases+=("$base")
   elif [ -f "$frames/$base.jpg" ]; then
     bases+=("$base")

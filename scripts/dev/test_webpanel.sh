@@ -502,6 +502,15 @@ for ps, q in ((start, 3), (start + 5400, 12)):
                "has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) "
                "VALUES (?,?,1,0,0,0,40,1,0,0,0,0,?)", (ps, 'METEOR-failed-%d' % ps, q))
     spectro_thumb('METEOR-failed-%d' % ps)
+# a night pass that sent only daylight channels (v2.10.0): decoded but black, shown with a moon
+dk = start - 2700
+db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, pass_start_azimuth, '
+           "direction, azimuth_at_max, fail_reason, fail_detail) VALUES (?,?,?,?,1,?,?,?,'daylight_only','11.2|540|900')",
+           ('METEOR-M2 3', dk, dk + 780, 38, 200, 'Northbound', 260))
+db.execute("INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, gain, "
+           "has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) "
+           "VALUES (?,?,0,0,0,0,40,1,0,0,0,0,86)", (dk, 'METEOR-dark-%d' % dk))
+spectro_thumb('METEOR-dark-%d' % dk)
 if os.environ.get('TEST_HISTORY', '1') == '1':
     for day in range(7, 30):
         for k in range(rnd.randint(3, 6)):

@@ -44,6 +44,9 @@ if command -v satdump >/dev/null; then
     "$IMG/out" >"$IMG/satdump.log" 2>&1
   # SatDump's exit code isn't reliable: look for its output instead
   [ -f "$IMG/out/MSU-MR/msu_mr_rgb_AVHRR_221_False_Color_corrected.png" ] || echo "  (SatDump made no images - using the made-up ones)"
+  # the channel images (natural colour enhanced, snow and ice, cloud phase, vegetation): the test
+  # CADU sends channels 1, 2, 3 like M2-3 now
+  python3 "$REPO/scripts/image_processors/channel_products.py" "$IMG/out/MSU-MR" | sed 's/^/  /'
 fi
 
 # ---- GIS maps from the test CADU (capitals map, daily maps, a time-lapse frame) --------
@@ -135,6 +138,13 @@ for name, f in src.items():
     im = Image.open(os.path.join(real, f)).convert('RGB')
     w, h = im.size
     pics[name] = im.crop((0, int(h * 0.06), w, int(h * 0.80)))
+for name in ('Natural_Colour_Enhanced_corrected', 'Snow_and_Ice_corrected', 'Cloud_Phase_corrected',
+             'Vegetation_NDVI_corrected'):
+    f = os.path.join(real, 'msu_mr_rgb_%s.png' % name)
+    if os.path.isfile(f):
+        im = Image.open(f).convert('RGB')
+        w, h = im.size
+        pics[name] = im.crop((0, 0, w, int(h * 0.80)))     # the legend is at the top
 ch = Image.open(os.path.join(real, 'MSU-MR-2.png')).convert('RGB')
 w, h = ch.size
 pics['MSU-MR_channel_2'] = ch.crop((0, int(h * 0.06), w, int(h * 0.80)))

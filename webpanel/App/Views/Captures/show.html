@@ -69,10 +69,16 @@
   'no_signal': lang['fail_no_signal']|default('No signal heard'),
   'no_lock': lang['fail_no_lock']|default('Signal too weak to decode'),
   'too_short': lang['fail_too_short']|default('Decoded too briefly for a picture'),
+  'daylight_only': lang['fail_daylight_only']|default('Night pass: the satellite sends only daylight channels'),
   'no_images': lang['fail_no_images']|default('No images made'),
 } %}
+{% if info.fail_reason == 'daylight_only' %}
+<p class="sstv-note"><i class="fas fa-moon"></i> <strong>{{ fail_text['daylight_only'] }}.</strong>
+  {{ lang['meteor_daylight_only']|default('The pass was received and decoded, but the satellite is sending only its daylight channels (1 to 3), which are black at night, so there is no picture. The spectrogram shows the signal.') }}</p>
+{% else %}
 <p class="sstv-note fail-note"><i class="fas fa-stream"></i> <strong>{{ info.fail_reason ? fail_text[info.fail_reason]|default(info.fail_reason) : lang['fail_no_images']|default('No images made') }}.</strong>
   {{ lang['meteor_nothing']|default('This pass gave no images. The spectrogram shows what the receiver heard, and the sky track where the satellite was.') }}</p>
+{% endif %}
 {% endif %}
 {% if capture.sat_type >= 3 and capture.img_count == 0 and not capture.voices %}
 <p class="sstv-note"><i class="fas fa-stream"></i> {% if info.sat_name|default('ISS') == 'ISS' %}{{ lang['iss_nothing']|default('Nothing was decoded in this pass. The spectrogram shows the whole band the ISS\'s receiver heard.') }}{% else %}{{ lang['ham_nothing']|default('Nothing was decoded in this pass. The spectrogram shows the whole band the receiver heard around {sat}\'s frequency.')|replace({'{sat}': info.sat_name}) }}{% endif %}</p>

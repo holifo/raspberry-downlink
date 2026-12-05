@@ -325,12 +325,19 @@ print(v("quality"), v("snr_peak"), v("snr_avg"), v("locked_s"))' "$SPECTRO_STATS
   log "Signal: quality ${q_quality} %, peak SNR ${q_snr_peak} dB, decoder locked ${q_locked} s" "INFO"
 fi
 
+# the channels the pass sent (SatDump writes a raw MSU-MR-N.png per channel received)
+channels_sent=$(for n in 1 2 3 4 5 6; do
+  [ -f "MSU-MR (Filled)/MSU-MR-$n.png" ] || [ -f "MSU-MR/MSU-MR-$n.png" ] && printf '%s' "$n"
+done)
+[ -n "$channels_sent" ] && log "Channels sent: $(echo "$channels_sent" | sed 's/./&,/g; s/,$//')" "INFO"
 # keep the product (raw channels, line times, orbit) for the daily map, before it is deleted
 save_daily_product . "$FILENAME_BASE" "$EPOCH_START"
 # night passes: no images from the channels that need sunlight (before the raw channels go)
 drop_dark_images "MSU-MR (Filled)"
 # coldest cloud tops at night; the 3.7 um rain composite only at night
 rain_images "MSU-MR (Filled)" "$daylight" "$([ -n "$FLIP" ] && echo true || echo false)"
+# snow and ice, cloud phase, vegetation and a sharper natural colour from the channels sent
+channel_products "MSU-MR (Filled)" "$([ -n "$FLIP" ] && echo true || echo false)"
 # the pass on the station's area with the capitals in green
 capitals_map "MSU-MR (Filled)" "$daylight" "$EPOCH_START"
 find "MSU-MR (Filled)/" -type f ! -name "*projected*" ! -name "*corrected*" -delete
@@ -560,6 +567,12 @@ else
     log "The SDR sent no samples during the pass (flat spectrum, no frames). Unplug and replug it, or reboot; check that no kernel DVB driver holds it (lsmod | grep rtl28)" "WARN"
   fi
   reason=$(pass_fail_reason "$q_snr_peak" "$q_locked" "$satdump_ran" "$CAPTURE_TIME" "$recorded")
+  # a night pass that decoded fine but whose satellite sends only sunlight channels (1-3; M2-3 since
+  # 04/12/2026): nothing to see in the dark, not a reception problem
+  if [ "$daylight" == "0" ] && [ -n "$channels_sent" ] && [[ "$channels_sent" != *[456]* ]]; then
+    reason=daylight_only
+    log "Night pass: the satellite sent only daylight channels ($channels_sent), which are dark at night" "INFO"
+  fi
   log "No images found ($reason: peak SNR ${q_snr_peak} dB, decoder locked ${q_locked} s, SatDump ran ${satdump_ran} s)" "INFO"
   $SQLITE3 $DB_FILE "UPDATE predict_passes SET fail_reason = '$reason', \
                        fail_detail = '${q_snr_peak}|${q_locked}|${satdump_ran}' \

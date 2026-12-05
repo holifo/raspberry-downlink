@@ -24,3 +24,36 @@ a time, so the composites a pass can make depend on what it sends.
    ```bash
    satdump meteor_m2-x_lrpt cadu <file>.cadu <output folder>
    ```
+
+## Channels and the images they give
+
+| Channel | Wavelength | What it sees |
+|---|---|---|
+| 1 | 0.6 µm (red) | sunlight on clouds and land |
+| 2 | 0.9 µm (near infrared) | sunlight; vegetation is bright here |
+| 3 | 1.7 µm | sunlight; ice and snow are dark here, water clouds bright |
+| 4 | 3.8 µm | heat and sunlight; works at night |
+| 5 | 10.8 µm | heat: cloud-top temperature |
+| 6 | 12 µm | heat |
+
+Channels 1 to 3 need sunlight; a night pass that sends only those is black. In December 2026
+METEOR-M2 3 sends 1, 2, 3 (since 04/12/2026) and METEOR-M2 4 sends 1, 2, 4. The log of each pass
+says "Channels sent: …". A night pass with only daylight channels shows a moon and "Night pass: the
+satellite sends only daylight channels" instead of a failure.
+
+With channel 3 (`channel_products`, on by default) `scripts/image_processors/channel_products.py`
+adds four daytime images, all scaled to the pass itself (the METEORs send no calibration):
+
+- **Natural Colour, enhanced**: channels 3, 2, 1 each stretched to the pass, sharper and more
+  colourful than SatDump's AVHRR 3a21. Snow, ice and ice clouds cyan, water clouds white, vegetation
+  green, desert tan. It is the card picture of a daytime pass when it exists.
+- **Snow and ice**: the same picture with the bright surfaces that are dark at 1.7 µm (snow, sea ice,
+  ice clouds) marked cyan.
+- **Cloud phase**: bright clouds by what they are made of: ice tops violet and blue, water clouds
+  yellow and orange.
+- **Vegetation (NDVI)**: greenness of the land from channels 1 and 2, cloud and water masked with
+  channel 3. With channels 1 and 2 alone it isn't made: on a METEOR-M2 4 pass they came out so
+  alike that the Sahara scored greener than the Sahel.
+
+The daily maps and time-lapse use MSA by day (channel 1, so both satellites) and MCIR at night
+(channel 4, so METEOR-M2 4 only while M2-3 sends 1, 2, 3).

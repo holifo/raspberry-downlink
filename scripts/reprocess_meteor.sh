@@ -138,6 +138,7 @@ process() {
   local flip=false
   [ "$PASS_DIRECTION" == "Northbound" ] && [ "$FLIP_METEOR_IMG" == "true" ] && flip=true
   rain_images "$dir" "$daylight" "$flip"
+  channel_products "$dir" "$flip"
   capitals_map "$dir" "$daylight" "$epoch_start"
   find "$dir" -type f -name "*.png" ! -name "*projected*" ! -name "*corrected*" -delete
   local f
