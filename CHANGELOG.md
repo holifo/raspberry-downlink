@@ -1,5 +1,13 @@
 # Changelog
 
+## Raspberry-Downlink v2.12.2 (2026-12-05)
+
+### Fixed
+
+- The Satellites tab's details box stayed on "Loading map…" (both halves) since v2.12.0: the new
+  pictures-as-data downlink text read a list that the page hands over as an object, and the script
+  stopped there.
+
 ## Raspberry-Downlink v2.12.1 (2026-12-05)
 
 ### Fixed
