@@ -72,6 +72,41 @@ class Capture extends \Lib\Model {
     return intval($this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";"));
   }
 
+  # Home tab (v2.15.0): the newest decoded capture of a half, with its satellite and elevation
+  public function latest($cat) {
+    $row = $this->db_conn->querySingle("SELECT decoded_passes.id, decoded_passes.pass_start, decoded_passes.file_path,
+                                               decoded_passes.sat_type, decoded_passes.img_count, decoded_passes.daylight_pass,
+                                               predict_passes.sat_name, predict_passes.max_elev
+                                        FROM decoded_passes LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
+                                        WHERE " . self::categoryWhere($cat) . " AND IFNULL(decoded_passes.decoded, 1) = 1
+                                        ORDER BY decoded_passes.pass_start DESC LIMIT 1", true);
+    if (!$row) return null;
+    if (empty($row['sat_name'])) $row['sat_name'] = preg_replace('/-\d{8}-\d{6}$/', '', basename($row['file_path']));
+    return $row;
+  }
+
+  # the Meteor passes' average signal quality over the last $days days (null with none)
+  public function averageQuality($days) {
+    $since = time() - intval($days) * 86400;
+    $row = $this->db_conn->querySingle("SELECT AVG(quality) AS q, COUNT(quality) AS n FROM decoded_passes
+                                        WHERE sat_type < 3 AND quality IS NOT NULL AND pass_start > $since", true);
+    return ($row && $row['n'] > 0) ? array('q' => (int) round($row['q']), 'n' => (int) $row['n']) : null;
+  }
+
+  # the channels each Meteor sent in its newest pass that had any (decoded_passes.channels, v2.11.0)
+  public function meteorChannels() {
+    $out = array();
+    $q = $this->db_conn->query("SELECT predict_passes.sat_name, decoded_passes.channels FROM decoded_passes
+                                JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
+                                WHERE decoded_passes.sat_type < 3 AND IFNULL(decoded_passes.channels, '') != ''
+                                ORDER BY decoded_passes.pass_start DESC LIMIT 40;");
+    while ($q && ($row = $q->fetchArray(SQLITE3_ASSOC))) {
+      if (!isset($out[$row['sat_name']])) $out[$row['sat_name']] = preg_replace('/\D/', '', (string) $row['channels']);
+    }
+    ksort($out);
+    return $out;
+  }
+
   # every capture of one category since $days days ago, oldest first, for the page's overview
   # (KPIs and the pass chart): pass_start, sat_name, sat_type, img_count, decoded, quality,
   # max_elev, daylight_pass

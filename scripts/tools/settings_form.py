@@ -150,6 +150,7 @@ FORM = [
     ('delete_older_than_n', '', 'Delete captures older than', 'Days (0 = keep).'),
     ('delete_oldest_n', '', 'Delete the oldest N captures', 'On each clean-up run (0 = none).'),
     ('update_check', '', 'Update check', 'Look for a newer Raspberry-Downlink on GitHub once a day (it never updates by itself).'),
+    ('space_weather', '', 'Space weather', 'Fetch the planetary K index from NOAA SWPC (services.swpc.noaa.gov) once an hour for the Home tab.'),
     ('maintenance_reboot', '', 'Reboot now and then', 'never, daily, weekly or monthly: once the Pi has been up that long, it reboots in a gap between passes (20 minutes with no pass, capture or install).'),
     ('maintenance_hour', '', 'Reboot from (hour)', 'Local hour from which that reboot may happen; it waits up to six hours for a gap.'),
     ('log_level', '', 'Log level', 'How much the scripts write to the Live log.'),

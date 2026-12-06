@@ -32,6 +32,9 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
   capture), and earlier captures on request; off until you give it a webhook
   ([how](docs/discord.md)).
 - Web panel in nine languages (English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية), light or dark:
+  - **Home:** the station at a glance: status, the next passes with a countdown, the best pass of
+    the day, the newest pictures and daily maps, today's results, sun and moon, notes (failing passes,
+    updates, SSTV events) and, if you switch it on, the space weather (NOAA SWPC's Kp index).
   - **Passes:** next-pass countdown, passes grouped by day, and a live decode panel while a pass
     is recorded (spectrum and waterfall, SNR, Viterbi and frame-sync locks, BER, and a live picture
     of what has been decoded so far).

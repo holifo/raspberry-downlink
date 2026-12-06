@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{#
+  Home tab (v2.15.0, HomeController): the station at a glance for both halves of the site.
+  home.js fills in the station status (from /log/stats) and the countdowns; the rest is drawn here.
+#}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/home.css') }}">
+{% endblock %}
+
+{% block body %}
+{% set sat_colours = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'} %}
+{% set tf = 'H:i' %}
+{% set df = constant('Config\\Config::PASSES_DATE_FORMAT') %}
+{% set now_s = 'now'|date('U') %}
+{% set today = now_s|date('Y-m-d') %}
+
+<div class="page-head">
+  <h1 class="page-title">{{ constant('Config\\Config::STATION_TITLE') }}</h1>
+  <div class="page-meta">{{ lang['home_sub']|default('The station at a glance') }}</div>
+</div>
+
+<div class="hm" id="home"
+     data-t-checking="{{ lang['home_checking']|default('Checking the station…')|e('html_attr') }}"
+     data-t-ok="{{ lang['home_ok']|default('Station OK')|e('html_attr') }}"
+     data-t-rec="{{ lang['home_rec']|default('Recording now')|e('html_attr') }}"
+     data-t-sdr-missing="{{ lang['home_sdr_missing']|default('Receiver not found')|e('html_attr') }}"
+     data-t-hot="{{ lang['home_hot']|default('Running hot')|e('html_attr') }}"
+     data-t-disk-full="{{ lang['home_disk_full']|default('Disk almost full')|e('html_attr') }}"
+     data-t-sdrs="{{ lang['home_sdrs']|default('{n} SDRs connected')|e('html_attr') }}"
+     data-t-sdr-one="{{ lang['home_sdr_one']|default('SDR connected')|e('html_attr') }}"
+     data-t-disk="{{ lang['home_disk']|default('disk {p} %')|e('html_attr') }}"
+     data-t-up="{{ lang['home_up']|default('up {d}')|e('html_attr') }}"
+     data-t-offline="{{ lang['home_offline']|default('Could not read the station status')|e('html_attr') }}"
+     data-t-now="{{ lang['home_now']|default('now')|e('html_attr') }}"
+     data-t-in="{{ lang['home_in']|default('in {t}')|e('html_attr') }}"
+     data-t-left="{{ lang['home_left']|default('{t} left')|e('html_attr') }}">
+
+  {# warnings and news: failing passes, an update, SSTV events, daylight-only channels #}
+  {% if notes %}
+  <div class="hm-notes">
+    {% for n in notes %}
+      {% set text = lang[n.key]|default(n.key) %}
+      {% set text = text|replace({'{n}': n.n|default(''), '{v}': n.version|default(''), '{sat}': n.sat|default(''),
+                                  '{ch}': n.channels|default(''), '{name}': n.name|default(''),
+                                  '{from}': n.from is defined ? n.from|date('d/m') : '', '{to}': n.to is defined ? n.to|date('d/m') : ''}) %}
+      <div class="hm-note is-{{ n.kind }}">
+        <i class="fas {{ n.kind == 'danger' ? 'fa-exclamation-triangle' : (n.kind == 'event' ? 'fa-calendar-check' : 'fa-info-circle') }}" aria-hidden="true"></i>
+        <span>{{ text }}{% if n.freq is defined and n.freq %} · {{ n.freq }} MHz {{ n.mode }}{% endif %}</span>
+        {% if n.link is defined %}<a href="{{ n.link }}">{{ lang['home_more']|default('More') }} &rsaquo;</a>{% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="hm-grid">
+    <div class="hm-col">
+
+      {# station status (home.js) #}
+      <section class="hm-card hm-status is-checking" id="hm-status">
+        <i class="fas fa-satellite-dish hm-status-ic" aria-hidden="true"></i>
+        <div class="hm-status-txt">
+          <strong id="hm-status-title">{{ lang['home_checking']|default('Checking the station…') }}</strong>
+          <span id="hm-status-line"></span>
+        </div>
+        <a class="hm-pill" id="hm-status-pill" href="/log">{{ lang['live_log']|default('Live log') }}</a>
+      </section>
+
+      {# next pass and the ones after it #}
+      <section class="hm-card">
+        <div class="hm-card-head">
+          <h2>{{ lang['home_next']|default('Next pass') }}</h2>
+          <a href="/passes">{{ lang['home_all_passes']|default('All passes') }} &rsaquo;</a>
+        </div>
+        {% if upcoming %}
+          {% set p = upcoming[0] %}
+          {% set col = sat_colours[p.sat_name]|default('ham') %}
+          <a class="hm-next" href="/satellite?cat={{ p.sat_name starts with 'METEOR' ? 'weather' : 'amateur' }}#pass={{ p.sat_name|url_encode }}|{{ p.pass_start }}|{{ p.pass_end }}"
+             data-start="{{ p.pass_start }}" data-end="{{ p.pass_end }}">
+            <span class="hm-count" id="hm-count">{{ p.pass_start|date(tf) }}</span>
+            <span class="hm-next-sat"><span class="hm-dot c-{{ col }}"></span>{{ p.sat_name }}
+              {% if p.plan and p.plan.down is defined and p.plan.down %}<span class="hm-mode">{{ p.plan.down[0].mode|default('') }}</span>{% endif %}</span>
+            <span class="hm-next-meta">{{ p.pass_start|date(tf) }}–{{ p.pass_end|date(tf) }} · {{ p.max_elev }}°{% if p.direction %} · {{ p.direction }}{% endif %}</span>
+            <span class="hm-bar"><span id="hm-bar"></span></span>
+          </a>
+          {% if upcoming|length > 1 %}
+          <ul class="hm-list">
+            {% for p in upcoming|slice(1) %}
+              {% set col = sat_colours[p.sat_name]|default('ham') %}
+              <li>
+                <a href="/satellite?cat={{ p.sat_name starts with 'METEOR' ? 'weather' : 'amateur' }}#pass={{ p.sat_name|url_encode }}|{{ p.pass_start }}|{{ p.pass_end }}">
+                  <span class="hm-dot c-{{ col }}"></span><span class="hm-name">{{ p.sat_name|replace({'METEOR-': ''}) }}</span>
+                  <span class="hm-dim">{% if p.pass_start|date('Y-m-d') != today %}{{ p.pass_start|weekday }} {% endif %}{{ p.pass_start|date(tf) }} · {{ p.max_elev }}°</span>
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        {% else %}
+          <p class="hm-empty">{{ lang['home_none']|default('No passes scheduled. The Live log shows why.') }}</p>
+        {% endif %}
+      </section>
+
+      {# the highest pass of the next 24 hours #}
+      {% if best %}
+      {% set col = sat_colours[best.sat_name]|default('ham') %}
+      <section class="hm-card hm-best">
+        <div class="hm-card-head"><h2><i class="fas fa-star" aria-hidden="true"></i> {{ lang['home_best']|default('Best pass in the next 24 h') }}</h2></div>
+        <a href="/satellite?cat={{ best.sat_name starts with 'METEOR' ? 'weather' : 'amateur' }}#pass={{ best.sat_name|url_encode }}|{{ best.pass_start }}|{{ best.pass_end }}">
+          <span class="hm-dot c-{{ col }}"></span><strong>{{ best.sat_name }}</strong>
+          <span class="hm-dim">{% if best.pass_start|date('Y-m-d') != today %}{{ best.pass_start|weekday }} {% endif %}{{ best.pass_start|date(tf) }} · {{ best.max_elev }}°{% if best.direction %} · {{ best.direction }}{% endif %}</span>
+          <span class="hm-elev"><span class="elev-bar"><span style="width: {{ (best.max_elev / 90 * 100)|round }}%"></span></span></span>
+        </a>
+      </section>
+      {% endif %}
+
+      {# today and the signal over a week #}
+      <section class="hm-card hm-stats">
+        <div class="hm-kpi">
+          <span class="hm-kpi-l">{{ lang['home_today']|default('Today') }} · {{ lang['cat_weather']|default('Weather') }}</span>
+          <span class="hm-kpi-v">{{ done_today.weather.ok }} / {{ done_today.weather.done }}</span>
+          <span class="hm-kpi-s">{{ lang['home_decoded']|default('passes decoded') }}</span>
+        </div>
+        {% if amateur_on %}
+        <div class="hm-kpi">
+          <span class="hm-kpi-l">{{ lang['home_today']|default('Today') }} · {{ lang['cat_amateur']|default('Amateur') }}</span>
+          <span class="hm-kpi-v">{{ done_today.amateur.ok }} / {{ done_today.amateur.done }}</span>
+          <span class="hm-kpi-s">{{ lang['home_decoded']|default('passes decoded') }}</span>
+        </div>
+        {% endif %}
+        <div class="hm-kpi">
+          <span class="hm-kpi-l">{{ lang['home_quality']|default('Signal quality, 7 days') }}</span>
+          <span class="hm-kpi-v">{{ quality ? quality.q ~ ' %' : '–' }}</span>
+          <span class="hm-kpi-s">{{ quality ? lang['home_quality_n']|default('{n} Meteor passes')|replace({'{n}': quality.n}) : lang['home_no_data']|default('no data yet') }}</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="hm-col">
+      {# newest pictures and today's daily maps #}
+      <section class="hm-card">
+        <div class="hm-card-head">
+          <h2>{{ lang['home_latest']|default('Latest pictures') }}</h2>
+          <a href="/captures">{{ lang['captures'] }} &rsaquo;</a>
+        </div>
+        <div class="hm-pics">
+          {% for k in ['weather', 'amateur'] %}
+            {% set c = latest[k] %}
+            {% if c %}
+              <a class="hm-pic" href="/captures/listImages?pass_id={{ c.id }}">
+                <img src="{{ constant('Config\\Config::THUMB_PATH') ~ '/' ~ c.file_path ~ '-website-thumbnail.jpg' }}" alt="{{ c.sat_name }}" loading="lazy">
+                <span class="hm-pic-cap"><span class="hm-dot c-{{ sat_colours[c.sat_name]|default('ham') }}"></span>{{ c.sat_name|replace({'METEOR-': ''}) }} · {{ c.pass_start|date(c.pass_start|date('Y-m-d') == today ? tf : 'd/m ' ~ tf) }}</span>
+              </a>
+            {% elseif k == 'weather' or amateur_on %}
+              <div class="hm-pic is-none"><span>{{ k == 'weather' ? lang['cat_weather']|default('Weather') : lang['cat_amateur']|default('Amateur') }}: {{ lang['home_no_capture']|default('no captures yet') }}</span></div>
+            {% endif %}
+          {% endfor %}
+          {% for k, m in maps %}
+            <a class="hm-pic" href="/daily?cat={{ k }}">
+              <img src="{{ m.thumb }}" alt="{{ lang['daily_map']|default('Daily map') }}" loading="lazy">
+              <span class="hm-pic-cap"><i class="fas fa-globe-europe" aria-hidden="true"></i>{{ lang['daily_map']|default('Daily map') }} · {{ k == 'weather' ? lang['cat_weather']|default('Weather') : lang['cat_amateur']|default('Amateur') }}{% if m.date != today %} · {{ m.date|date('d/m') }}{% endif %}</span>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+
+      {# sun and moon at the station #}
+      <section class="hm-card hm-sky">
+        <div class="hm-card-head"><h2>{{ lang['home_sky']|default('Sun and moon') }}</h2></div>
+        <div class="hm-sky-grid">
+          <div><i class="fas fa-sun dn" aria-hidden="true"></i>
+            <span class="hm-kpi-l">{{ lang['home_sunrise']|default('Sunrise') }} / {{ lang['home_sunset']|default('Sunset') }}</span>
+            <strong>{{ sky.sunrise ? sky.sunrise|date(tf) : '–' }} / {{ sky.sunset ? sky.sunset|date(tf) : '–' }}</strong>
+            <span class="hm-dim">{{ lang['home_twilight']|default('Twilight') }} {{ sky.dawn ? sky.dawn|date(tf) : '–' }} / {{ sky.dusk ? sky.dusk|date(tf) : '–' }}</span>
+          </div>
+          <div><span class="hm-moon" style="--lit: {{ sky.moon_illum }}%" data-wax="{{ sky.moon_waxing ? 1 : 0 }}" aria-hidden="true"></span>
+            <span class="hm-kpi-l">{{ lang['home_moon']|default('Moon') }}</span>
+            <strong>{{ lang['home_moon_' ~ sky.moon_phase]|default(sky.moon_phase|replace({'_': ' '})|capitalize) }}</strong>
+            <span class="hm-dim">{{ lang['home_moon_lit']|default('{p} % lit')|replace({'{p}': sky.moon_illum}) }} ·
+              {% if sky.next_full < sky.next_new %}{{ lang['home_full']|default('full moon') }} {{ sky.next_full|date('d/m') }}{% else %}{{ lang['home_new']|default('new moon') }} {{ sky.next_new|date('d/m') }}{% endif %}</span>
+          </div>
+        </div>
+      </section>
+
+      {# NOAA SWPC's planetary K index (scripts/space_weather.sh) #}
+      {% if space %}
+      <section class="hm-card hm-space">
+        <div class="hm-card-head"><h2>{{ lang['home_space']|default('Space weather') }}</h2>
+          <a href="https://www.swpc.noaa.gov/products/planetary-k-index" target="_blank" rel="noopener">NOAA SWPC &rsaquo;</a></div>
+        {% if space.none is defined %}
+          <p class="hm-empty">{{ lang['home_kp_none']|default('No data yet: it is fetched once an hour.') }}</p>
+        {% else %}
+          <div class="hm-sky-grid">
+            <div class="kp-{{ space.level[0] }}">
+              <span class="hm-kpi-l">{{ lang['home_kp']|default('Kp index now') }}</span>
+              <strong class="hm-kp">{{ space.kp }}</strong>
+              <span class="hm-kp-tag">{{ lang['home_kp_' ~ space.level[0]]|default(space.level[0]|capitalize) }}{% if space.level[1] %} {{ space.level[1] }}{% endif %}</span>
+            </div>
+            <div>
+              {% if space.max24 is not null %}<span class="hm-kpi-l">{{ lang['home_kp_max24']|default('Highest in the last 24 h') }}</span><strong>{{ space.max24 }}</strong>{% endif %}
+              {% if space.forecast is not null %}<span class="hm-kpi-l">{{ lang['home_kp_fc']|default('Forecast, next 24 h') }}</span>
+                <strong>{{ space.forecast }}{% if space.forecast_level and space.forecast_level[0] != 'quiet' %} · {{ lang['home_kp_' ~ space.forecast_level[0]]|default(space.forecast_level[0]) }}{% if space.forecast_level[1] %} {{ space.forecast_level[1] }}{% endif %}{% endif %}</strong>{% endif %}
+            </div>
+          </div>
+          <p class="hm-note-s">{{ lang['home_kp_note']|default('A geomagnetic storm can make signals fade for a while; Meteor at 137 MHz is rarely affected, 70 cm a little more.') }}
+            {% if space.stale %}<br>{{ lang['home_kp_stale']|default('Last fetched {t}')|replace({'{t}': space.made|date('d/m ' ~ tf)}) }}{% endif %}</p>
+        {% endif %}
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block js_includes %}
+  <script src="{{ asset('/assets/js/home.js') }}"></script>
+{% endblock %}

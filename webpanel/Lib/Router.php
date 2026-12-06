@@ -32,7 +32,7 @@ class Router {
 
     # the controller, action, and any parameters
     $url = explode('/', $url);
-    $this->controller = (isset($url[0]) and $url[0] != '') ? $url[0] : 'passes';
+    $this->controller = (isset($url[0]) and $url[0] != '') ? $url[0] : 'home';
     $this->action = (isset($url[1]) and $url[1] != '') ? $url[1] : 'index';
     $this->params = $query_params;
   }

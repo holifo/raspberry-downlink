@@ -62,6 +62,44 @@ class Pass extends \Lib\Model {
     return $out;
   }
 
+  # Home tab (v2.15.0): the next $n scheduled passes that haven't ended, with their plan
+  public function upcoming($n) {
+    $now = time();
+    $q = $this->db_conn->query("SELECT sat_name, pass_start, pass_end, max_elev, direction, pass_start_azimuth, plan
+                                FROM predict_passes WHERE is_active = 1 AND pass_end > $now
+                                ORDER BY pass_start ASC LIMIT " . intval($n) . ";");
+    $out = [];
+    while ($q && ($row = $q->fetchArray(SQLITE3_ASSOC))) {
+      $plan = isset($row['plan']) ? json_decode((string) $row['plan'], true) : null;
+      $row['plan'] = (is_array($plan) && $plan) ? $plan : null;
+      $out[] = $row;
+    }
+    return $out;
+  }
+
+  # the highest scheduled pass starting within $seconds (null when none)
+  public function bestWithin($seconds) {
+    $now = time(); $until = $now + intval($seconds);
+    $row = $this->db_conn->querySingle("SELECT sat_name, pass_start, pass_end, max_elev, direction, pass_start_azimuth
+                                        FROM predict_passes WHERE is_active = 1 AND pass_end > $now AND pass_start < $until
+                                        ORDER BY max_elev DESC, pass_start ASC LIMIT 1", true);
+    return $row ?: null;
+  }
+
+  # passes that ended since $since (and at least 20 minutes ago, so they are processed), each with
+  # its capture id, whether it decoded and its failure
+  public function finishedSince($since) {
+    $cut = time() - 20 * 60;
+    $q = $this->db_conn->query("SELECT predict_passes.sat_name, predict_passes.fail_reason, decoded_passes.id,
+                                       IFNULL(decoded_passes.decoded, 1) AS decoded
+                                FROM predict_passes LEFT JOIN decoded_passes ON predict_passes.pass_start = decoded_passes.pass_start
+                                WHERE predict_passes.pass_start >= " . intval($since) . " AND predict_passes.pass_end < $cut
+                                  AND (predict_passes.is_active = 1 OR decoded_passes.id IS NOT NULL);");
+    $out = [];
+    while ($q && ($row = $q->fetchArray(SQLITE3_ASSOC))) { $out[] = $row; }
+    return $out;
+  }
+
   # get a list of active/remaining passes
   # the ISS on its own RTL-SDR records alongside the Meteors (schedule.sh writes iss-sdr.json):
   # an ISS pass during a Meteor pass is then no conflict (Passes and Admin > Passes)

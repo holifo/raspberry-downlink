@@ -240,6 +240,10 @@ live_preview: true
 # when an update is available
 update_check: true
 
+# space weather on the Home tab: NOAA SWPC's planetary K index, fetched once an hour from
+# services.swpc.noaa.gov (scripts/space_weather.sh); false = nothing is fetched and the card is hidden
+space_weather: false
+
 # a reboot now and then, in a gap between passes (scripts/maintenance.sh, run by cron every 15
 # minutes): maintenance_reboot 'never', 'daily', 'weekly' or 'monthly' (once the Pi has been up
 # that long); maintenance_hour is the local hour from which it may happen (it waits up to six hours

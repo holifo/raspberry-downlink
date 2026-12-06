@@ -1,5 +1,31 @@
 # Changelog
 
+## Raspberry-Downlink v2.15.0 (2026-12-06)
+
+### Added
+
+- **Home tab**, the new start page (`/` and `/home`, first in the menu): the station at a glance,
+  for weather and amateur satellites together.
+  - **Station status:** receivers, temperature, disk and uptime, amber or red when a receiver is
+    missing, the Pi runs hot or the disk is almost full, and "Recording now" with a link to the
+    live view during a pass.
+  - **Next pass** with a countdown (a progress bar while it records) and the five passes after it;
+    each opens its track on the Satellites tab.
+  - **Best pass in the next 24 hours**, the highest one.
+  - **Latest pictures:** the newest weather and amateur capture and today's daily maps.
+  - **Today:** passes decoded per half, and the Meteors' signal quality over 7 days.
+  - **Sun and moon** at the station: sunrise, sunset, twilight, the moon's phase, how much of it is
+    lit and the next full or new moon (worked out on the Pi).
+  - **Notes:** the last 3 Meteor passes failed, an update is available or pulled but not
+    installed, an ARISS or amateur-satellite SSTV event in the next 30 days, a Meteor sending
+    daylight channels only.
+  - **Space weather** (new setting `space_weather`): NOAA SWPC's planetary K index now, its
+    highest in the last 24 hours and the forecast for the next 24, fetched once an hour by
+    `scripts/space_weather.sh` from services.swpc.noaa.gov. It reads both the old and the 2026 file
+    layout. **Off by default:** turn it on in Admin > Settings (Housekeeping) if you want the Pi to
+    fetch it.
+- The top menu keeps its seven items on one line on every screen size.
+
 ## Raspberry-Downlink v2.14.1 (2026-12-06)
 
 ### Fixed
