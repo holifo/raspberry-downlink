@@ -211,7 +211,12 @@ def setup(only=None):
             if kind == 'choice':
                 options = props[key]['enum']
                 print('   %s: %s' % (question, ', '.join(options)))
-            raw = ask('   %s [%s]: ' % (question, shown(key, kind, now)))
+            if kind == 'secret':                # a token: not shown on the screen (nor in a pasted log)
+                sys.stdout.flush()
+                raw = getpass.getpass('   %s [%s]: ' % (question, shown(key, kind, now)), stream=sys.stdout)
+            else:
+                raw = ask('   %s [%s]: ' % (question, shown(key, kind, now)))
+            raw = ''.join(c for c in raw if c.isprintable()).strip()
             if raw == '':
                 value = now
                 break

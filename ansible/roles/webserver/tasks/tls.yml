@@ -68,7 +68,9 @@
     user: root
     state: absent
 
+# lego keeps its certificates folder root-only (0700)
 - name: Certificate there?
+  become: yes
   stat:
     path: "{{ tls_cert }}"
   register: tls_cert_file

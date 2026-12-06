@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v2.17.1 (2026-12-06)
+
+### Fixed
+
+- **HTTPS done for you:** the install stopped at "Certificate there?" with "Permission denied":
+  lego keeps its certificate folder readable by root only, and the check didn't run as root.
+- **DuckDNS token question:** the token is no longer shown on the screen while you type or paste
+  it (like the password), and stray control characters from a paste are dropped.
+
 ## Raspberry-Downlink v2.17.0 (2026-12-06)
 
 ### Security
