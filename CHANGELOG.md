@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v2.17.2 (2026-12-06)
+
+### Fixed
+
+- **Pictures didn't load** after v2.17.0: the pages link each picture by its path on disk
+  (`/srv/images/…`), which the old nginx rule happened to serve because it matched `/images/`
+  anywhere in an address. The tightened rule only matched addresses starting with `/images/`;
+  `/srv/images/` and `/srv/videos/` are now served too, still as prefixes only.
+
 ## Raspberry-Downlink v2.17.1 (2026-12-06)
 
 ### Fixed

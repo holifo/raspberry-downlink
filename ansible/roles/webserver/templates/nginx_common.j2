@@ -15,11 +15,22 @@
     deny all;
   }
 
+  # the pages link pictures by their path on disk (Config::IMAGE_PATH, /srv/images/…) as well as by
+  # /images/…; the old "~ /images/(.*)" rule served both, these prefixes do it without matching
+  # /images/ anywhere else in an address
   location ^~ /images/ {
     alias /srv/images/;
   }
 
+  location ^~ /srv/images/ {
+    alias /srv/images/;
+  }
+
   location ^~ /videos/ {
+    alias /srv/videos/;
+  }
+
+  location ^~ /srv/videos/ {
     alias /srv/videos/;
   }
 
