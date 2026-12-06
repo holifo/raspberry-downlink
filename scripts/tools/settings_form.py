@@ -160,6 +160,7 @@ FORM = [
     ('backup_dir', '', 'Backup folder', 'A mounted USB stick or network share for a nightly backup (empty = none).'),
     ('backup_keep', '', 'Backups kept', 'The newest N backups stay.'),
     ('backup_images_days', '', 'Pictures in a backup', 'Days of pictures in each backup (0 = database and settings only).'),
+    ('live_log_public', '', 'Live log for everyone', 'Let anyone read the Live log page (/log). Off: only after signing in to Admin; the Home tab\'s station status stays public.'),
     ('page_analytics', '', 'Page analytics', 'Count the public pages\' views for Admin > Analytics, in the station\'s own database: no addresses kept, nothing sent anywhere.'),
     ('space_weather', '', 'Space weather', 'Fetch the planetary K index from NOAA SWPC (services.swpc.noaa.gov) once an hour for the Home tab.'),
     ('maintenance_reboot', '', 'Reboot now and then', 'never, daily, weekly or monthly: once the Pi has been up that long, it reboots in a gap between passes (20 minutes with no pass, capture or install).'),

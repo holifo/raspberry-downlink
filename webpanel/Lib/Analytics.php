@@ -36,6 +36,7 @@ class Analytics {
       if (!in_array($action, self::PAGES[$controller] ?? [], true)) { return; }
       $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
       if ($ua === '' || preg_match(self::BOTS, $ua)) { return; }
+      if (Security::signedIn()) { return; }                 # the owner's own views (v2.20.0)
       $purpose = strtolower(($_SERVER['HTTP_SEC_PURPOSE'] ?? '') . ($_SERVER['HTTP_PURPOSE'] ?? '') . ($_SERVER['HTTP_X_MOZ'] ?? ''));
       if (strpos($purpose, 'prefetch') !== false) { return; }
 

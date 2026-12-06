@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+  {% set datetime_format = constant('Config\\Config::DATETIME_FORMAT') %}
+  {# Admin > Security (v2.20.0): AdminController::securityAction, Lib\Security #}
+  {% if result %}
+    <div class="alert {{ result == 'unban' ? 'alert-success' : 'alert-danger' }} alert-dismissible fade show" role="alert">
+      {{ result == 'unban' ? lang['sec_r_unban']|default('The ban has been lifted.') : lang['sec_r_fail']|default('That did not work.') }}
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+  {% endif %}
+
+  <p class="set-intro">{{ (lang['sec_intro']|default('{max} wrong sign-ins from one address within {min} minutes ban that address. Each new ban lasts longer: {steps}. An address banned from the internet gets nothing from the site; one from your home network can still read the pages and is never banned longer than the first step.'))|replace({'{max}': max, '{min}': window, '{steps}': steps|join(' → ')}) }}</p>
+
+  <section class="set-sec rx-sec">
+    <div class="rx-kpis">
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_active']|default('Banned now') }}</span><b>{{ bans|filter(b => b.until > now)|length }}</b></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_fails_day']|default('Wrong sign-ins, 24 h') }}</span><b>{{ fails_day }}</b></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_you']|default('Your address') }}</span><b class="sec-ip">{{ me }}</b><small>{{ me_lan ? lang['an_home_net']|default('Home network') : lang['an_internet']|default('From the internet') }}</small></div>
+      <div class="rx-kpi"><span class="rx-k">HTTPS</span><b>{{ hsts ? '✓' : '✗' }}</b><small>{{ hsts ? lang['sec_hsts_on']|default('HSTS sent: browsers keep to HTTPS') : lang['sec_hsts_off']|default('This page came over plain HTTP') }}</small></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['live_log']|default('Live log') }}</span><b>{{ log_public ? lang['sec_public']|default('Public') : lang['sec_signed']|default('Admin only') }}</b><small>live_log_public</small></div>
+    </div>
+  </section>
+
+  {% if not ready %}
+    <div class="alert alert-warning">{{ lang['sec_no_table']|default('The sign-in protection tables aren\'t there yet: run the install (./install_and_upgrade.sh) to add them.') }}</div>
+  {% else %}
+  <div class="an-grid">
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['sec_bans']|default('Banned addresses') }}</h2>
+      {% if bans %}
+      <table class="rx-table an-table sec-table">
+        <thead><tr><th>{{ lang['sec_addr']|default('Address') }}</th><th>{{ lang['sec_until']|default('Until') }}</th><th>{{ lang['sec_strikes']|default('Bans') }}</th><th></th></tr></thead>
+        <tbody>
+        {% for b in bans %}
+          <tr class="{{ b.until > now ? 'is-on' : 'is-off' }}">
+            <td class="an-name"><span class="an-flag" aria-hidden="true">{{ b.flag }}</span> {{ b.ip }} <small>{{ b.country == 'LAN' ? lang['an_home_net']|default('Home network') : b.country }}</small></td>
+            <td>{{ b.until > now ? b.until|date(datetime_format) : lang['sec_ended']|default('ended') }}</td>
+            <td>{{ b.strikes }}</td>
+            <td>{% if b.until > now %}
+              <form method="post" action="/admin/security" class="sec-unban">
+                <input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+                <input type="hidden" name="act" value="unban">
+                <input type="hidden" name="ip" value="{{ b.ip }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm">{{ lang['sec_unban']|default('Lift') }}</button>
+              </form>
+            {% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="rx-note">{{ lang['sec_no_bans']|default('No address has been banned.') }}</p>{% endif %}
+    </section>
+
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['sec_fails']|default('Wrong sign-ins') }}</h2>
+      {% if fails %}
+      <table class="rx-table an-table sec-table">
+        <thead><tr><th>{{ lang['sec_time']|default('Time') }}</th><th>{{ lang['sec_addr']|default('Address') }}</th><th>{{ lang['login_user']|default('User name') }}</th></tr></thead>
+        <tbody>
+        {% for f in fails %}
+          <tr><td>{{ f.ts|date(datetime_format) }}</td>
+              <td class="an-name"><span class="an-flag" aria-hidden="true">{{ f.flag }}</span> {{ f.ip }}</td>
+              <td class="an-name">{{ f.user }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="rx-note">{{ lang['sec_no_fails']|default('No wrong sign-ins in the last 30 days.') }}</p>{% endif %}
+      <p class="rx-note">{{ lang['sec_kept']|default('Kept 30 days. The addresses here are the only ones the web panel stores.') }}</p>
+    </section>
+  </div>
+  {% endif %}
+{% endblock %}

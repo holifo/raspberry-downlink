@@ -1,6 +1,7 @@
 <?php
 
-# The Live log (public, no login):
+# The Live log (since v2.20.0 behind the Admin sign-in unless live_log_public; /log/stats stays
+# public for the Home tab's station status):
 #
 #   /log                 - dashboard with system status and the live output.log console
 #                          (Views/Log/index.html)
@@ -14,6 +15,19 @@ use Lib\View;
 use Config\Config;
 
 class LogController extends \Lib\Controller {
+  protected function before() {
+    if ($this->action === 'stats' || \Lib\Security::logOpen()) { return; }
+    header('Cache-Control: no-store');
+    if ($this->action === 'tail') {
+      http_response_code(401);
+      header('Content-Type: application/json');
+      echo json_encode(['error' => 'Sign in to Admin to read the log']);
+      return false;
+    }
+    header('Location: /admin/login?next=' . rawurlencode('/log'));
+    return false;
+  }
+
   public function indexAction($args) {
     View::renderTemplate('Log/index.html', array_merge($args, array('page' => 'log')));
   }

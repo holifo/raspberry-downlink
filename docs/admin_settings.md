@@ -62,7 +62,20 @@ browser out of Admin.
 Since v2.19.0 the admin pages have their own sign-in page (`/admin/login`) instead of the browser's
 password box. Tick "Keep me signed in" to stay signed in on that device for 30 days; otherwise
 the sign-in lasts 12 hours or until the browser closes. **Sign out** is at the right end of the
-admin tabs. After 10 wrong tries from one address, that address waits 15 minutes.
+admin tabs.
+
+## Wrong sign-ins and bans
+
+10 wrong sign-ins from one address within 15 minutes ban that address, and each new ban (within
+30 days of the last) lasts longer: 15 minutes, 6 hours, 7 days, then 30 days. An address banned from
+the internet gets a plain "Blocked" page for the whole site. An address on your home network is
+only kept from signing in, and never for longer than 15 minutes, so a typo at home can't lock you
+out for days. **Admin > Security** lists the wrong sign-ins (time, address, country, the user name
+tried; kept 30 days) and the bans, with a **Lift** button. Over SSH, a ban can be lifted with
+
+```bash
+sqlite3 ~/raspberry-downlink/db/panel.db "UPDATE bans SET until = 0 WHERE ip = '1.2.3.4';"
+```
 
 ## How it runs
 

@@ -73,7 +73,7 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     capitals in yellow and the station as a red cross (`map_projection`, `capitals_map_style`). Days fold open and shut. In the Amateur half: one map per day with
     the ground tracks of the ISS and other amateur satellite passes and the APRS stations heard,
     next to the day's SSTV pictures.
-  - **Live log** (`/log`): system dashboard (CPU, temperature, memory, SDR, disk) and the station log.
+  - **Live log** (`/log`): system dashboard (CPU, temperature, memory, SDR, disk) and the station log, after signing in to Admin (or for everyone with `live_log_public`).
   - **Admin** (at `/admin/passes`, password protected): delete passes and captures, switch Meteor and
     the ISS on or off, and **Settings**: every station setting on one page, grouped, with the rarely
     used ones folded ([how it works](docs/admin_settings.md)), and **Band scan**: look at one of five
@@ -83,7 +83,7 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     (PPM) to set, the gain that decodes best, a horizon map of where across the sky the signal is
     lost, and a self-test of each RTL-SDR, and **Analytics**: who looks at the public pages, per day
     and hour, which pages, which countries (on a world map), from where and on what, counted on the Pi
-    itself with no addresses kept. The admin pages have their own sign-in page and a Sign out button. The login is rate-limited and every admin form is
+    itself with no addresses kept. The admin pages have their own sign-in page and a Sign out button, and **Security** lists wrong sign-ins and banned addresses: repeated wrong sign-ins ban an address for longer each time (15 min, 6 h, 7 days, 30 days). Every page is sent with security headers (HSTS over HTTPS, a Content-Security-Policy). The login is rate-limited and every admin form is
     protected against forged requests; still, use it over HTTPS.
   - Live UTC and local clocks, and the station's version in the footer.
 

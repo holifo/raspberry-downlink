@@ -15,6 +15,7 @@ ini_set('display_startup_errors', $show);
 ini_set('log_errors', '1');
 
 Lib\Security::headers();
+Lib\Security::blockSite();     # addresses banned for wrong sign-ins (v2.20.0)
 
 include(__DIR__ . '/../Lib/Router.php');
 

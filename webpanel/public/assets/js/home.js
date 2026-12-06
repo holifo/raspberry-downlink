@@ -44,7 +44,7 @@
   var title = document.getElementById('hm-status-title');
   var line = document.getElementById('hm-status-line');
   var pill = document.getElementById('hm-status-pill');
-  var pillText = pill.textContent;
+  var pillText = pill.textContent, pillHref = pill.getAttribute('href');
   function days(sec) {
     var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600);
     return d ? d + ' d ' + h + ' h' : h + ' h';
@@ -74,7 +74,7 @@
     title.textContent = head;
     line.textContent = bits.join(' · ');
     if (state === 'rec') { pill.textContent = t('rec'); pill.href = '/passes'; }
-    else { pill.textContent = pillText; pill.href = '/log'; }
+    else { pill.textContent = pillText; pill.href = pillHref; }
   }
   function poll() {
     if (document.hidden) { return; }

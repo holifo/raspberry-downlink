@@ -43,6 +43,8 @@ class Config {
   const SPACE_WEATHER = {{ 'true' if space_weather|default(false) else 'false' }};
   # Admin > Analytics: count public page views in the database (Lib\Analytics)
   const PAGE_ANALYTICS = {{ 'true' if page_analytics|default(false) else 'false' }};
+  # the Live log without signing in to Admin (Lib\Security::logOpen)
+  const LIVE_LOG_PUBLIC = {{ 'true' if live_log_public|default(false) else 'false' }};
   const ISS_SSTV = {{ 'true' if iss_sstv|default(false) else 'false' }};
   # APRS (iss_aprs_frequency) between SSTV events (iss_aprs): live stations on the map, per-pass pages
   const ISS_APRS = {{ 'true' if iss_aprs|default(true) else 'false' }};

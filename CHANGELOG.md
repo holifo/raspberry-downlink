@@ -1,5 +1,26 @@
 # Changelog
 
+## Raspberry-Downlink v2.20.0 (2026-12-06)
+
+### Added
+
+- **Repeat offenders are banned.** 10 wrong admin sign-ins from one address within 15 minutes
+  ban it, and each new ban lasts longer: 15 minutes, 6 hours, 7 days, then 30 days. An address
+  banned from the internet gets nothing from the site; one on the home network is only kept from
+  signing in, for 15 minutes at most. **Admin > Security** lists the wrong sign-ins (kept 30 days)
+  and the bans, with a button to lift one.
+- **Security headers** on every page: HSTS over HTTPS (browsers then always use HTTPS for the
+  station's name), a Content-Security-Policy (only the site's own files and the CDNs it uses may
+  load scripts and styles; no plug-ins, no framing by other sites, forms post only to the site),
+  and a Permissions-Policy (no camera, microphone or location).
+
+### Changed
+
+- **The Live log needs the Admin sign-in.** It leaves the top menu until you sign in, and the
+  Home tab's status button opens Passes instead. The station status on the Home tab stays public.
+  Setting `live_log_public` (off) opens it to everyone again.
+- Page analytics no longer count your own views while you're signed in to Admin.
+
 ## Raspberry-Downlink v2.19.1 (2026-12-06)
 
 ### Fixed

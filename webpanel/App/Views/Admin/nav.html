@@ -5,6 +5,7 @@
   <a class="{% if admin_action == 'scan' %}active{% endif %}" {% if admin_action == 'scan' %}aria-current="page"{% endif %} href="/admin/scan">{{ lang['scan_tab']|default('Band scan') }}</a>
   <a class="{% if admin_action == 'reception' %}active{% endif %}" {% if admin_action == 'reception' %}aria-current="page"{% endif %} href="/admin/reception">{{ lang['rx_tab']|default('Reception') }}</a>
   <a class="{% if admin_action == 'analytics' %}active{% endif %}" {% if admin_action == 'analytics' %}aria-current="page"{% endif %} href="/admin/analytics">{{ lang['an_tab']|default('Analytics') }}</a>
+  <a class="{% if admin_action == 'security' %}active{% endif %}" {% if admin_action == 'security' %}aria-current="page"{% endif %} href="/admin/security">{{ lang['sec_tab']|default('Security') }}</a>
   <a class="{% if admin_action == 'log' %}active{% endif %}" {% if admin_action == 'log' %}aria-current="page"{% endif %} href="/log">{{ lang['live_log']|default('Live log') }}</a>
   {% if constant('Config\\Config::LOCK_ADMIN') == 'true' %}
   <form class="subnav-out" method="post" action="/admin/logout">

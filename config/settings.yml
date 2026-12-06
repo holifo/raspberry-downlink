@@ -253,6 +253,9 @@ space_weather: false
 # database. No address is stored and nothing leaves the Pi; visitors are counted once a day.
 page_analytics: true
 
+# the Live log page (/log): false = only after signing in to Admin (v2.20.0), true = anyone can read it
+live_log_public: false
+
 # a nightly backup (scripts/backup.sh, 02:47): the database, the settings and the last
 # backup_images_days days of pictures, as one .tar.gz in backup_dir (a USB stick or network share
 # mounted on the Pi; empty = no backups), keeping the newest backup_keep. Restore with

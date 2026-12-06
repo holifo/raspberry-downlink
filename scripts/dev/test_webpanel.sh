@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /log"
+PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -598,6 +598,13 @@ if os.environ.get('TEST_RECEPTION', '1') == '1':
          'expected': 24000000, 'noise_dbfs': -35.0, 'clip_pct': 1.2, 'level_dbfs': -6.1, 'peaks': [[436.8, 38.0], [435.6, 18.5]],
          'centre_mhz': 436.5, 'result': 'warn', 'notes': ['clipping', 'strong_signal']}]},
         open(os.path.join(srv, 'images', 'live', 'selftest.json'), 'w'))
+# Admin > Security (v2.20.0): wrong sign-ins and bans, TEST_SECURITY=0 leaves them out
+if os.environ.get('TEST_SECURITY', '1') == '1':
+    for i, (ip, user) in enumerate([('203.0.113.7', 'admin'), ('203.0.113.7', 'root'), ('198.51.100.20', 'admin'),
+                                    ('192.168.1.23', 'admni'), ('8.8.8.8', 'test')]):
+        db.execute('INSERT INTO login_fails (ts, ip, user, counted) VALUES (?,?,?,0)', (now - i * 900, ip, user))
+    db.execute('INSERT INTO bans (ip, until, strikes, last, reason) VALUES (?,?,?,?,?)', ('203.0.113.7', now + 21600, 2, now - 600, '10 wrong sign-ins'))
+    db.execute('INSERT INTO bans (ip, until, strikes, last, reason) VALUES (?,?,?,?,?)', ('198.51.100.20', now - 3600, 1, now - 86400, '10 wrong sign-ins'))
 # Admin > Analytics (v2.18.0): a month of page views, TEST_ANALYTICS=0 leaves them out
 if os.environ.get('TEST_ANALYTICS', '1') == '1':
     import random, time as _t

@@ -30,6 +30,7 @@ MIGRATIONS=(
   "15_add_freq_offset.sql            decoded_passes  freq_offset"
   "16_add_page_views.sql             page_views      visitor"
   "17_add_page_country.sql           page_views      country"
+  "18_add_bans.sql                   bans            strikes"
 )
 
 applied=0

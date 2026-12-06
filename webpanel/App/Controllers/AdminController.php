@@ -45,7 +45,7 @@ class AdminController extends \Lib\Controller {
         header('Location: ' . $next);
         return;
       } else {
-        \Lib\Security::loginFailed();
+        \Lib\Security::loginFailed($_POST['user'] ?? '');
         $error = \Lib\Security::blockedFor() > 0 ? 'wait' : 'wrong';
         http_response_code(401);
       }
@@ -316,6 +316,43 @@ class AdminController extends \Lib\Controller {
                                      'result' => (isset($args['r']) && in_array($args['r'], self::RECEPTION_RESULTS, true)) ? $args['r'] : null,
                                      'admin_action' => 'reception'));
     View::renderTemplate('Admin/reception.html', $args);
+  }
+
+  # Admin > Security (v2.20.0): wrong sign-ins and banned addresses (Lib\Security); POST
+  # act=unban ip=… lifts a ban, then back to /admin/security?r=unban|fail
+  public function securityAction($args) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      $ip = (string)($_POST['ip'] ?? '');
+      $ok = $this->postOk() && ($_POST['act'] ?? '') === 'unban' && filter_var($ip, FILTER_VALIDATE_IP)
+            && \Lib\Security::unban($ip);
+      header('Location: /admin/security?r=' . ($ok ? 'unban' : 'fail'));
+      return;
+    }
+    $rows = function ($sql) {
+      $out = [];
+      $q = @$this->db_conn->query($sql);
+      while ($q && ($r = $q->fetchArray(SQLITE3_ASSOC))) {
+        $r['country'] = \Lib\Security::isLan($r['ip']) ? 'LAN' : \Lib\Analytics::country($r['ip']);
+        $r['flag'] = ($r['country'] && $r['country'] !== 'LAN') ? \App\Models\Analytics::flag($r['country']) : '';
+        $out[] = $r;
+      }
+      return $q === false ? null : $out;
+    };
+    require_once '../App/Models/Analytics.php';
+    $now = time();
+    $bans = $rows('SELECT ip, until, strikes, last, reason FROM bans ORDER BY (until > ' . $now . ') DESC, last DESC LIMIT 100');
+    $fails = $rows('SELECT ts, ip, user FROM login_fails ORDER BY ts DESC LIMIT 60');
+    $day = (int)@$this->db_conn->querySingle('SELECT COUNT(*) FROM login_fails WHERE ts > ' . ($now - 86400));
+    $me = \Lib\Security::ip();
+    $args = array_merge($args, array(
+      'ready' => $bans !== null, 'bans' => $bans ?: [], 'fails' => $fails ?: [], 'fails_day' => $day,
+      'now' => $now, 'me' => $me, 'me_lan' => \Lib\Security::isLan($me),
+      'steps' => array_map(function ($s) { return $s >= 86400 ? round($s / 86400) . ' d' : ($s >= 3600 ? round($s / 3600) . ' h' : round($s / 60) . ' min'); }, \Lib\Security::BAN_STEPS),
+      'max' => \Lib\Security::LOGIN_MAX, 'window' => (int)(\Lib\Security::LOGIN_WINDOW / 60),
+      'hsts' => \Lib\Security::https(), 'log_public' => defined('Config\\Config::LIVE_LOG_PUBLIC') && Config::LIVE_LOG_PUBLIC,
+      'result' => in_array($args['r'] ?? '', ['unban', 'fail'], true) ? $args['r'] : null,
+      'admin_action' => 'security'));
+    View::renderTemplate('Admin/security.html', $args);
   }
 
   # Admin > Analytics (v2.18.0): the public page views Lib\Analytics records (App\Models\Analytics).

@@ -5,9 +5,8 @@ namespace Lib;
 use Config\Config;
 
 # The admin pages' protection (v2.17.0):
-# - the login check compares in constant time and slows down guessing: after LOGIN_MAX wrong
-#   logins from one address within LOGIN_WINDOW seconds, that address gets 429 until the
-#   window has passed (counted in a small file per address in the system's temp folder);
+# - the login check compares in constant time and slows down guessing (and since v2.20.0
+#   repeat offenders are banned, see BAN_STEPS);
 # - every form that changes something carries a token (rd1_csrf) made from the admin login
 #   and the day, so a page on another site can't make the browser post it, even with the
 #   login cached (the Origin/Referer check stays as a second test);
@@ -47,41 +46,124 @@ class Security {
         && hash_equals((string)Config::ADMIN_PASS, $pass);
   }
 
-  private static function failFile() {
-    $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-    return rtrim(sys_get_temp_dir(), '/') . '/rd1-login-' . md5($ip) . '.json';
+  # Repeat offenders (v2.20.0, fail2ban-style): wrong sign-ins are kept in the database
+  # (login_fails: time, address, user name tried; 30 days). LOGIN_MAX of them from one address
+  # within LOGIN_WINDOW is a strike, and the address is banned (bans: until, strikes) for
+  # BAN_STEPS[strikes - 1]: 15 min, 6 h, 7 days, then 30 days each time; strikes older than
+  # STRIKE_DAYS are forgotten. A ban from the internet blocks the whole site (index.php, 403);
+  # one from the home network (a typo on the owner's phone) only blocks signing in and never
+  # grows past the first step. Admin > Security lists both and can lift a ban.
+  const BAN_STEPS = [900, 21600, 604800, 2592000];
+  const STRIKE_DAYS = 30;
+
+  private static $db = null;
+
+  private static function db() {
+    if (self::$db === null) {
+      try {
+        self::$db = new \SQLite3(Config::DB_FILE);
+        self::$db->busyTimeout(1500);
+        if (!@self::$db->querySingle("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'bans'")) {
+          self::$db = false;                              # before migration 18
+        }
+      } catch (\Throwable $e) {
+        self::$db = false;
+      }
+    }
+    return self::$db;
   }
 
-  private static function fails() {
-    $f = self::failFile();
-    $list = is_readable($f) ? json_decode((string)@file_get_contents($f), true) : null;
-    $now = time();
-    return array_values(array_filter(is_array($list) ? $list : [], function ($t) use ($now) {
-      return is_int($t) && $t > $now - self::LOGIN_WINDOW;
-    }));
+  public static function ip() {
+    return (string)($_SERVER['REMOTE_ADDR'] ?? '');
+  }
+
+  public static function isLan($ip) {
+    return $ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false;
   }
 
   # seconds until this address may try again (0 = now)
-  public static function blockedFor() {
-    $list = self::fails();
-    if (count($list) < self::LOGIN_MAX) { return 0; }
-    return max(1, min($list) + self::LOGIN_WINDOW - time());
+  public static function blockedFor($ip = null) {
+    $db = self::db();
+    if (!$db) { return 0; }
+    $st = $db->prepare('SELECT until FROM bans WHERE ip = :ip');
+    $st->bindValue(':ip', $ip ?? self::ip());
+    $r = $st->execute()->fetchArray(SQLITE3_NUM);
+    return $r ? max(0, (int)$r[0] - time()) : 0;
   }
 
-  public static function loginFailed() {
-    $list = self::fails();
-    $list[] = time();
-    @file_put_contents(self::failFile(), json_encode(array_slice($list, -50)), LOCK_EX);
-    error_log('Admin login failed from ' . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+  # index.php: an address banned from the internet gets nothing from the site
+  public static function blockSite() {
+    $ip = self::ip();
+    if (self::isLan($ip)) { return; }
+    $wait = self::blockedFor($ip);
+    if ($wait > 0) {
+      http_response_code(403);
+      header('Retry-After: ' . $wait);
+      header('Content-Type: text/plain; charset=utf-8');
+      header('Cache-Control: no-store');
+      echo "Blocked after too many wrong sign-ins. Try again later.\n";
+      exit;
+    }
+  }
+
+  public static function loginFailed($user = '') {
+    $ip = self::ip();
+    error_log('Admin login failed from ' . $ip);
     usleep(700000);
+    $db = self::db();
+    if (!$db) { return; }
+    $now = time();
+    $st = $db->prepare('INSERT INTO login_fails (ts, ip, user) VALUES (:ts, :ip, :u)');
+    $st->bindValue(':ts', $now, SQLITE3_INTEGER);
+    $st->bindValue(':ip', $ip);
+    $st->bindValue(':u', mb_substr(is_string($user) ? $user : '', 0, 40));
+    $st->execute();
+    $st = $db->prepare('SELECT COUNT(*) FROM login_fails WHERE ip = :ip AND ts > :t AND counted = 0');
+    $st->bindValue(':ip', $ip);
+    $st->bindValue(':t', $now - self::LOGIN_WINDOW, SQLITE3_INTEGER);
+    if ((int)$st->execute()->fetchArray(SQLITE3_NUM)[0] < self::LOGIN_MAX) { return; }
+    # a strike: these tries are used up, the address is banned
+    $st = $db->prepare('UPDATE login_fails SET counted = 1 WHERE ip = :ip');
+    $st->bindValue(':ip', $ip);
+    $st->execute();
+    $st = $db->prepare('SELECT strikes, last FROM bans WHERE ip = :ip');
+    $st->bindValue(':ip', $ip);
+    $r = $st->execute()->fetchArray(SQLITE3_ASSOC);
+    $strikes = ($r && (int)$r['last'] > $now - self::STRIKE_DAYS * 86400) ? (int)$r['strikes'] + 1 : 1;
+    if (self::isLan($ip)) { $strikes = 1; }
+    $len = self::BAN_STEPS[min($strikes, count(self::BAN_STEPS)) - 1];
+    $st = $db->prepare('INSERT OR REPLACE INTO bans (ip, until, strikes, last, reason) VALUES (:ip, :u, :s, :l, :r)');
+    $st->bindValue(':ip', $ip);
+    $st->bindValue(':u', $now + $len, SQLITE3_INTEGER);
+    $st->bindValue(':s', $strikes, SQLITE3_INTEGER);
+    $st->bindValue(':l', $now, SQLITE3_INTEGER);
+    $st->bindValue(':r', self::LOGIN_MAX . ' wrong sign-ins');
+    $st->execute();
+    error_log('Admin login: ' . $ip . ' banned for ' . round($len / 60) . ' min (strike ' . $strikes . ')');
+    if (mt_rand(1, 20) === 1) {
+      $db->exec('DELETE FROM login_fails WHERE ts < ' . ($now - self::STRIKE_DAYS * 86400));
+      $db->exec('DELETE FROM bans WHERE until < ' . $now . ' AND last < ' . ($now - self::STRIKE_DAYS * 86400));
+    }
   }
 
   public static function loginOk() {
-    $f = self::failFile();
-    if (is_file($f)) { @unlink($f); }
+    $db = self::db();
+    if (!$db) { return; }
+    $st = $db->prepare('UPDATE login_fails SET counted = 1 WHERE ip = :ip');
+    $st->bindValue(':ip', self::ip());
+    $st->execute();
   }
 
-  private static function https() {
+  # Admin > Security: lift a ban (strikes are kept, so a new one still grows)
+  public static function unban($ip) {
+    $db = self::db();
+    if (!$db) { return false; }
+    $st = $db->prepare('UPDATE bans SET until = 0 WHERE ip = :ip');
+    $st->bindValue(':ip', $ip);
+    return (bool)$st->execute();
+  }
+
+  public static function https() {
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
         || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
   }
@@ -109,18 +191,42 @@ class Security {
                                  'httponly' => true, 'samesite' => 'Lax']);
   }
 
-  # where to go after signing in: an admin page of this site only
+  # where to go after signing in: an admin page of this site (or the Live log) only
   public static function next($n) {
+    if ($n === '/log') { return $n; }
     return (is_string($n) && preg_match('#^/admin/[A-Za-z0-9_/?=&%.-]*$#', $n) && strpos($n, '/admin/log') !== 0
             && strpos($n, '/admin/login') !== 0) ? $n : '/admin/passes';
   }
 
+  # the Live log without signing in (setting live_log_public, v2.20.0)
+  public static function logOpen() {
+    return Config::LOCK_ADMIN != 'true' || (defined('Config\\Config::LIVE_LOG_PUBLIC') && Config::LIVE_LOG_PUBLIC)
+        || self::signedIn();
+  }
+
+  # Content-Security-Policy (v2.20.0): the site's own files plus the CDNs base.html and the map
+  # use; inline scripts and styles are still allowed (the views have many), everything else
+  # (other sites' scripts, plugins, being framed elsewhere, forms posting away) is not
+  const CSP = "default-src 'self'; "
+            . "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://code.jquery.com; "
+            . "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://use.fontawesome.com; "
+            . "font-src 'self' data: https://use.fontawesome.com https://cdn.jsdelivr.net; "
+            . "img-src 'self' data: blob:; media-src 'self' blob:; "
+            . "connect-src 'self' https://celestrak.org https://cdn.jsdelivr.net; "
+            . "worker-src 'self'; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; "
+            . "object-src 'none'; base-uri 'self'; form-action 'self'";
+
   # sent with every page
   public static function headers() {
     if (headers_sent()) { return; }
+    header_remove('X-Powered-By');
     header('X-Content-Type-Options: nosniff');
     header('X-Frame-Options: SAMEORIGIN');
     header('Referrer-Policy: same-origin');
+    header('Content-Security-Policy: ' . self::CSP);
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    # HSTS (v2.20.0): once seen over HTTPS, browsers use HTTPS for this name for a year
+    if (self::https()) { header('Strict-Transport-Security: max-age=31536000'); }
   }
 }
 
