@@ -1,5 +1,13 @@
 # Changelog
 
+## Raspberry-Downlink v2.20.1 (2026-12-06)
+
+### Changed
+
+- **The Live log is only in the Admin panel.** It is no longer in the top menu, even when you
+  are signed in; open it from the Admin tabs (Admin > Live log), which now show above it. The
+  Home tab's status button opens it only for the admin, Passes for everyone else.
+
 ## Raspberry-Downlink v2.20.0 (2026-12-06)
 
 ### Added

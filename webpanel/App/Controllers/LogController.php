@@ -29,7 +29,7 @@ class LogController extends \Lib\Controller {
   }
 
   public function indexAction($args) {
-    View::renderTemplate('Log/index.html', array_merge($args, array('page' => 'log')));
+    View::renderTemplate('Log/index.html', array_merge($args, array('page' => 'log', 'log_admin' => \Lib\Security::isAdmin())));
   }
 
   # new log text since byte offset ?offset=N (or the last 64 KB on first call

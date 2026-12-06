@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {#
-  Live log (/log, public): live system dashboard plus the station log.
+  Live log (/log; Admin sign-in unless live_log_public, opened from the Admin tabs): live system dashboard plus the station log.
 
   Data comes from LogController:
     /log/stats           - CPU, temperature, memory, disk, load, uptime, SDR, schedule (every 3 s)
@@ -98,9 +98,11 @@
   .sl-console:fullscreen .sl-log, .sl-console.fs-on .sl-log { flex: 1; height: auto !important; min-height: 0; }
   .sl-fs { margin-left: auto; }
 </style>
+{% if log_admin %}<link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">{% endif %}
 {% endblock %}
 
 {% block body %}
+  {% if log_admin %}{% include('Admin/nav.html') with {'admin_action': 'log'} %}{% endif %}
 
   <div class="sl-head">
     <div>

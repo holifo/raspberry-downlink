@@ -178,6 +178,11 @@ class Security {
     return (int)$m[1] > time() && hash_equals(self::sign($m[1], $m[2]), $m[3]);
   }
 
+  # may use the Admin pages: the lock is off, or signed in
+  public static function isAdmin() {
+    return Config::LOCK_ADMIN != 'true' || self::signedIn();
+  }
+
   public static function signIn($remember) {
     $exp = time() + ($remember ? self::REMEMBER_DAYS * 86400 : self::SESSION_HOURS * 3600);
     $nonce = bin2hex(random_bytes(16));

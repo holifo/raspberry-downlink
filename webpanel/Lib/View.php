@@ -29,7 +29,7 @@ class View {
       $twig->addGlobal('downlink_repo', 'https://github.com/holifo/raspberry-downlink');
       # the half of the site shown (Lib\Cat): weather (the Meteors) or amateur (ISS and others)
       $twig->addGlobal('csrf_token', Security::token());
-      $twig->addGlobal('log_open', Security::logOpen());     # the Live log menu item (v2.20.0)
+      $twig->addGlobal('log_admin', Security::isAdmin());   # Home's status pill links to the Live log only for the admin (v2.20.1)
       $twig->addGlobal('cat', Cat::current());
       $twig->addGlobal('cat_on', Cat::amateurOn());
       $twig->addFunction(new \Twig\TwigFunction('cat_url', function ($c) { return Cat::url($c); }));
