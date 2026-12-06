@@ -8,6 +8,7 @@ return array(
   "captures" => "Aufnahmen",
   "capture" => "Aufnahme",
   "completed_pass" => "Verarbeitung abgeschlossen",
+  "open_capture" => "Diese Aufnahme öffnen",
   "confirm" => "Bestätigen",
   "conflicting_pass" => "Überschneidet sich mit dem vorigen Überflug",
   "elev" => "Elevation",

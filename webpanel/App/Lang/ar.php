@@ -8,6 +8,7 @@ return array(
   "captures" => "الالتقاطات",
   "capture" => "التقاط",
   "completed_pass" => "اكتملت المعالجة",
+  "open_capture" => "افتح هذا الالتقاط",
   "confirm" => "تأكيد",
   "conflicting_pass" => "يتعارض مع المرور السابق",
   "elev" => "الارتفاع",

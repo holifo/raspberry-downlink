@@ -193,7 +193,12 @@
   // ---- show a pass on the map: the Satellites tab draws its track --------------------------
   var mapUrl = list.dataset.map;
   function open(r) {
-    // the Satellites tab shows every satellite the station records, the other amateur ones too
+    // a finished pass with a capture opens that capture; the rest open the Satellites tab,
+    // which shows every satellite the station records, the other amateur ones too
+    if (r.captured && r.end <= Date.now()) {
+      window.location.href = r.el.dataset.capture;
+      return;
+    }
     window.location.href = mapUrl + '#pass=' + encodeURIComponent(r.sat) + '|' + r.start / 1000 + '|' + r.end / 1000;
   }
   if (mapUrl) {

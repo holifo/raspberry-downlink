@@ -8,6 +8,7 @@ return array(
   "captures" => "कैप्चर",
   "capture" => "कैप्चर",
   "completed_pass" => "प्रोसेसिंग पूरी हुई",
+  "open_capture" => "यह कैप्चर खोलें",
   "confirm" => "पुष्टि करें",
   "conflicting_pass" => "पिछले पास से टकराव",
   "elev" => "ऊँचाई",

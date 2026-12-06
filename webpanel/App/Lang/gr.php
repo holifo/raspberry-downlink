@@ -8,6 +8,7 @@ return array(
   "captures" => "Λήψεις",
   "capture" => "Λήψη",
   "completed_pass" => "Η επεξεργασία ολοκληρώθηκε",
+  "open_capture" => "Άνοιγμα αυτής της λήψης",
   "confirm" => "Επιβεβαίωση",
   "conflicting_pass" => "Συμπίπτει με το προηγούμενο πέρασμα",
   "elev" => "Ύψος",

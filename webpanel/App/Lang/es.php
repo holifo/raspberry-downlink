@@ -8,6 +8,7 @@ return array(
   "captures" => "Capturas",
   "capture" => "Captura",
   "completed_pass" => "Procesamiento terminado",
+  "open_capture" => "Abrir esta captura",
   "confirm" => "Confirmar",
   "conflicting_pass" => "Coincide con el paso anterior",
   "elev" => "Elevación",

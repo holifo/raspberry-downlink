@@ -1,5 +1,13 @@
 # Changelog
 
+## Raspberry-Downlink v2.17.3 (2026-12-06)
+
+### Changed
+
+- **Passes page:** tapping a finished pass that was captured opens its capture page (pictures,
+  spectrogram, recording). Upcoming passes, and past ones without a capture, still open the
+  Satellites tab with the pass's track drawn. The row's tooltip says which.
+
 ## Raspberry-Downlink v2.17.2 (2026-12-06)
 
 ### Fixed

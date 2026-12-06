@@ -6,6 +6,7 @@ return array(
   "cancel" => "Cancel",
   "captures" => "Captures",
   "completed_pass" => "Processing finished",
+  "open_capture" => "Open this capture",
   "confirm" => "Confirm",
   "conflicting_pass" => "Conflict with previous pass",
   "elev" => "Elevation",

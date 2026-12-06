@@ -266,7 +266,7 @@
              data-sat="{{ p.sat_name }}" data-start="{{ p.pass_start }}" data-end="{{ p.pass_end }}"
              data-elev="{{ p.max_elev }}" data-dir="{{ p.direction }}"
              {% if p.id %}data-capture="/captures/listImages?pass_id={{ p.id }}"{% endif %}
-             tabindex="0" role="button" title="{{ lang['show_on_map']|default('Show this pass on the map') }}">
+             tabindex="0" role="button" title="{{ p.id ? lang['open_capture']|default('Open this capture') : lang['show_on_map']|default('Show this pass on the map') }}">
           <span class="c-status">
             {% if p.id and why %}
               {# a pass that gave no images keeps its spectrogram page (v1.57.0) #}

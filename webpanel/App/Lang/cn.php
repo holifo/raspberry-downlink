@@ -8,6 +8,7 @@ return array(
   "captures" => "接收记录",
   "capture" => "接收",
   "completed_pass" => "处理完成",
+  "open_capture" => "打开此接收记录",
   "confirm" => "确认",
   "conflicting_pass" => "与上一次过境冲突",
   "elev" => "仰角",
