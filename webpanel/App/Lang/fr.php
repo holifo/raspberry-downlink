@@ -933,5 +933,5 @@ return array(
   "pp_st_missed" => "Non enregistré",
   "pp_open" => "Ouvrir la capture",
   "pp_no_plan" => "Les fréquences et le récepteur s'affichent après la prochaine programmation.",
+  "fail_delete_capture" => "Impossible de supprimer la capture : voir le journal en direct",
 );
-?>

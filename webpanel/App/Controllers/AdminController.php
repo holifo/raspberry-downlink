@@ -292,80 +292,63 @@ class AdminController extends \Lib\Controller {
     View::renderTemplate('Admin/passes.html', $args);
   }
 
+  # Admin > Captures: every capture, or one half (?show=weather|amateur), with delete buttons
   public function capturesAction($args) {
+    $this->capturesPage($args);
+  }
+
+  # the list page, after a delete too ($status_msg)
+  private function capturesPage($args, $status_msg = null) {
     $capture = $this->loadModel('Capture');
-    $total_pages = $capture->totalPages(Config::ADMIN_CAPTURES_PER_PAGE);
+    $show = $args['show'] ?? 'all';
+    if (!in_array($show, ['all', 'weather', 'amateur'], true)) $show = 'all';
+    $total_pages = $capture->totalPages(Config::ADMIN_CAPTURES_PER_PAGE, $show);
 
     # pagination - and check for sanity
     $page_number = 1;
-    if (array_key_exists('page_no', $args) and $args['page_no'] > 0) $page_number = $args['page_no'];
+    if (array_key_exists('page_no', $args) and $args['page_no'] > 0) $page_number = intval($args['page_no']);
     if ($page_number > $total_pages) $page_number = $total_pages;
 
-    $capture->getList($page_number, Config::ADMIN_CAPTURES_PER_PAGE);
+    $capture->getList($page_number, Config::ADMIN_CAPTURES_PER_PAGE, $show);
+    $counts = [];
+    foreach (['all', 'weather', 'amateur'] as $c) { $counts[$c] = $capture->countOf($c); }
     $args = array_merge($args, array('capture' => $capture,
                                      'cur_page' => $page_number,
                                      'page_count' => $total_pages,
+                                     'show' => $show,
+                                     'show_counts' => $counts,
                                      'admin_action' => 'captures'));
+    if ($status_msg !== null) $args['status_msg'] = $status_msg;
 
     View::renderTemplate('Admin/captures.html', $args);
   }
 
-  # TODO: This is not very DRY between this and the above function - do
-  #       something about this in the future
+  # deletes captures with scripts/delete_captures.sh as the station user (v2.14.0): the
+  # per-satellite folders (v2.8.0) and the recordings belong to that user, and the ISS's and
+  # amateur satellites' files (SSTV, APRS, voice, data pictures, .wav, .kss) go with the rest.
+  # Returns the number deleted, or -1 when the script couldn't run.
+  private function deleteCaptures($ids) {
+    $ids = array_values(array_unique(array_filter(array_map('intval', $ids), function ($i) { return $i > 0; })));
+    if (!$ids) return 0;
+    list($json, $code) = $this->stationRun('delete_captures.sh', '--web', implode("\n", $ids) . "\n");
+    if ($code !== 0 || !is_array($json) || empty($json['ok'])) return -1;
+    return intval($json['deleted'] ?? 0);
+  }
+
+  private function deleteStatus($n, $one) {
+    $lang = \Lib\Lang::strings();
+    if ($n < 0) return $lang['fail_delete_capture'] ?? 'Could not delete the capture: see the Live log';
+    if ($n === 0) return $lang['fail_delete_missing_id'] ?? 'Not found';
+    return $one ? 'Success' : 'SuccessBulk';
+  }
+
   public function deleteCaptureAction($args) {
     $lang = \Lib\Lang::strings();
-    $capture = $this->loadModel('Capture');
-    $pass = $this->loadModel('Pass');
-
-    # attempt to delete the user-specified capture
-    $status_msg = 'Fail';
-    if (array_key_exists('id', $args) and $args['id'] > 0) {
-      $capture_id = $args['id'];
-      $capture->getEnhancements($capture_id);
-      $capture->getImagePath($capture_id);
-
-      # delete images from disk
-      foreach ($capture->enhancements as $enhancement) {
-        $img = Config::IMAGE_PATH . '/' . $capture->image_path . $enhancement;
-        $thumb = Config::THUMB_PATH . '/' . $capture->image_path . $enhancement;
-
-        try {
-          if (file_exists($img)) { unlink($img); }
-        } catch (exception $e) {
-          error_log("Could not delete file: " . $img . " - " . $e);
-        }
-
-        try {
-          if (file_exists($thumb)) { unlink($thumb); }
-        } catch (exception $e) {
-          error_log("Could not delete file: " . $thumb . " - " . $e);
-        }
-      }
-
-      # remove capture and pass records from database
-      $capture->getStartEpoch($capture_id);
-      $capture->deleteById($capture_id);
-      $pass->deleteByPassStart($capture->start_epoch);
-      $status_msg = 'Success';
-    } else {
-      $status_msg = $lang['fail_delete_missing_id'];
+    $status_msg = $lang['fail_delete_missing_id'];
+    if (array_key_exists('id', $args) and intval($args['id']) > 0) {
+      $status_msg = $this->deleteStatus($this->deleteCaptures([$args['id']]), true);
     }
-
-    $total_pages = $capture->totalPages(Config::ADMIN_CAPTURES_PER_PAGE);
-
-    # pagination - and check for sanity
-    $page_number = 1;
-    if (array_key_exists('page_no', $args) and $args['page_no'] > 0) $page_number = $args['page_no'];
-    if ($page_number > $total_pages) $page_number = $total_pages;
-
-    $capture->getList($page_number, Config::ADMIN_CAPTURES_PER_PAGE);
-    $args = array_merge($args, array('capture' => $capture,
-                                     'cur_page' => $page_number,
-                                     'page_count' => $total_pages,
-                                     'status_msg' => $status_msg,
-                                     'admin_action' => 'captures'));
-
-    View::renderTemplate('Admin/captures.html', $args);
+    $this->capturesPage($args, $status_msg);
   }
 
   # bulk deletion support ("Delete selected" button)
@@ -392,35 +375,6 @@ class AdminController extends \Lib\Controller {
     } catch (exception $e) {
       error_log("Could not delete pass from database for pass ID: " . $pass_start_id . " - " . $e);
     }
-  }
-
-  # shared single-capture deletion (images + thumbnails + database records)
-  private function deleteOneCapture($capture, $pass, $capture_id) {
-    $capture->getEnhancements($capture_id);
-    $capture->getImagePath($capture_id);
-
-    # delete images from disk
-    foreach ($capture->enhancements as $enhancement) {
-      $img = Config::IMAGE_PATH . '/' . $capture->image_path . $enhancement;
-      $thumb = Config::THUMB_PATH . '/' . $capture->image_path . $enhancement;
-
-      try {
-        if (file_exists($img)) { unlink($img); }
-      } catch (exception $e) {
-        error_log("Could not delete file: " . $img . " - " . $e);
-      }
-
-      try {
-        if (file_exists($thumb)) { unlink($thumb); }
-      } catch (exception $e) {
-        error_log("Could not delete file: " . $thumb . " - " . $e);
-      }
-    }
-
-    # remove capture and pass records from database
-    $capture->getStartEpoch($capture_id);
-    $capture->deleteById($capture_id);
-    $pass->deleteByPassStart($capture->start_epoch);
   }
 
   # deletes every pass whose pass_start id was POSTed via pass_start_ids[]
@@ -455,44 +409,16 @@ class AdminController extends \Lib\Controller {
   # (checkbox selection in the admin captures view)
   public function deleteSelectedCapturesAction($args) {
     $lang = \Lib\Lang::strings();
-    $capture = $this->loadModel('Capture');
-    $pass = $this->loadModel('Pass');
-
-    $status_msg = array_key_exists('fail_delete_none_selected', $lang)
-                  ? $lang['fail_delete_none_selected'] : 'No items selected';
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
+    $status_msg = $lang['fail_delete_none_selected'] ?? 'No items selected';
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->sameSite() &&
         isset($_POST['capture_ids']) && is_array($_POST['capture_ids'])) {
-      $deleted = 0;
-      foreach ($_POST['capture_ids'] as $capture_id) {
-        # only accept sane numeric identifiers
-        if (is_numeric($capture_id) && $capture_id > 0) {
-          $this->deleteOneCapture($capture, $pass, intval($capture_id));
-          $deleted += 1;
-        }
-      }
-      if ($deleted > 0) $status_msg = 'SuccessBulk';
+      $status_msg = $this->deleteStatus($this->deleteCaptures($_POST['capture_ids']), false);
     }
 
-    # preserve the page the user was on (submitted as a hidden form field)
-    if (isset($_POST['page_no']) && is_numeric($_POST['page_no'])) {
-      $args['page_no'] = intval($_POST['page_no']);
-    }
-
-    $total_pages = $capture->totalPages(Config::ADMIN_CAPTURES_PER_PAGE);
-
-    # pagination - and check for sanity
-    $page_number = 1;
-    if (array_key_exists('page_no', $args) and $args['page_no'] > 0) $page_number = $args['page_no'];
-    if ($page_number > $total_pages) $page_number = $total_pages;
-
-    $capture->getList($page_number, Config::ADMIN_CAPTURES_PER_PAGE);
-    $args = array_merge($args, array('capture' => $capture,
-                                     'cur_page' => $page_number,
-                                     'page_count' => $total_pages,
-                                     'status_msg' => $status_msg,
-                                     'admin_action' => 'captures'));
-
-    View::renderTemplate('Admin/captures.html', $args);
+    # keep the page and the filter the admin was on (hidden form fields)
+    if (isset($_POST['page_no']) && is_numeric($_POST['page_no'])) $args['page_no'] = intval($_POST['page_no']);
+    if (isset($_POST['show']) && is_string($_POST['show'])) $args['show'] = $_POST['show'];
+    $this->capturesPage($args, $status_msg);
   }
 
   # the Live log moved to /log (LogController); old bookmarks land there

@@ -1,5 +1,24 @@
 # Changelog
 
+## Raspberry-Downlink v2.14.0 (2026-12-06)
+
+### Added
+
+- **Admin > Captures lists every capture**, with All / Weather / Amateur filters and their counts.
+  Before, only the Meteor captures were listed, so ISS and other amateur satellite captures could
+  not be deleted from the web panel. SSTV and APRS captures carry a small label.
+
+### Changed
+
+- **Deleting a capture removes all of its files:** pictures and thumbnails in the satellite's
+  folders, the recording (Meteor `.cadu`, the ISS's and amateur satellites' `.wav`, the repeater
+  `.wav`, `.kss`/`.ssdv` data), the kept Meteor product and time-lapse frame, then the folders left
+  empty. The new `scripts/delete_captures.sh` does it as the station user (a new command in the
+  web panel's sudo rule; the install adds it), because those folders aren't the web server's. The
+  day's daily map is redrawn afterwards. From SSH: `scripts/delete_captures.sh ID…`.
+- Bulk delete now checks that the form came from the web panel itself, like the other admin forms,
+  and the page keeps the filter and page you were on.
+
 ## Raspberry-Downlink v2.13.1 (2026-12-06)
 
 ### Changed

@@ -16,7 +16,9 @@ class Capture extends \Lib\Model {
   const CATEGORIES = array('weather' => 'decoded_passes.sat_type < 3',
                            'amateur' => 'decoded_passes.sat_type >= 3');
 
+  # 'all' is for Admin > Captures only (v2.14.0)
   public static function categoryWhere($cat) {
+    if ($cat === 'all') return '1';
     return self::CATEGORIES[$cat] ?? self::CATEGORIES['weather'];
   }
 
@@ -63,6 +65,11 @@ class Capture extends \Lib\Model {
   public function totalPages($images_per_page, $cat = 'weather') {
     $n = $this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";");
     return max(1, ceil($n / $images_per_page));
+  }
+
+  # how many captures one category has (Admin > Captures' filter)
+  public function countOf($cat) {
+    return intval($this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";"));
   }
 
   # every capture of one category since $days days ago, oldest first, for the page's overview

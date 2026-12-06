@@ -933,5 +933,5 @@ return array(
   "pp_st_missed" => "未录制",
   "pp_open" => "打开该接收",
   "pp_no_plan" => "下次排程后会显示频率和接收机。",
+  "fail_delete_capture" => "无法删除该接收记录：请查看实时日志",
 );
-?>

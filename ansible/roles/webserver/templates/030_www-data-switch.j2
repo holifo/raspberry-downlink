@@ -1,7 +1,8 @@
-# The web panel's Meteor and ISS switches (Admin > Passes), its settings page (Admin > Settings)
-# and its band scan (Admin > Band scan): www-data may run only these ten commands, as the station user. The scripts and the settings
+# The web panel's Meteor and ISS switches (Admin > Passes), its settings page (Admin > Settings),
+# its band scan (Admin > Band scan) and its capture deletion (Admin > Captures): www-data may run only these eleven commands, as the station user. The scripts and the settings
 # belong to that user, not to www-data.
 Cmnd_Alias RD1_SWITCH = {{ downlink_home }}/scripts/switch.sh --web meteor on, {{ downlink_home }}/scripts/switch.sh --web meteor off, {{ downlink_home }}/scripts/switch.sh --web iss on, {{ downlink_home }}/scripts/switch.sh --web iss off
 Cmnd_Alias RD1_SETTINGS = {{ downlink_home }}/scripts/settings_web.sh show, {{ downlink_home }}/scripts/settings_web.sh apply
 Cmnd_Alias RD1_SCAN = {{ downlink_home }}/scripts/band_scan.sh status, {{ downlink_home }}/scripts/band_scan.sh start, {{ downlink_home }}/scripts/band_scan.sh stop, {{ downlink_home }}/scripts/band_scan.sh delete
-www-data ALL=({{ target_user }}) NOPASSWD: RD1_SWITCH, RD1_SETTINGS, RD1_SCAN
+Cmnd_Alias RD1_DELETE = {{ downlink_home }}/scripts/delete_captures.sh --web
+www-data ALL=({{ target_user }}) NOPASSWD: RD1_SWITCH, RD1_SETTINGS, RD1_SCAN, RD1_DELETE

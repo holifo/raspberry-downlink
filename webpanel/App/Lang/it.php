@@ -933,5 +933,5 @@ return array(
   "pp_st_missed" => "Non registrato",
   "pp_open" => "Apri la cattura",
   "pp_no_plan" => "Frequenze e ricevitore compaiono dopo la prossima programmazione.",
+  "fail_delete_capture" => "Impossibile eliminare l'acquisizione: vedi il log in diretta",
 );
-?>

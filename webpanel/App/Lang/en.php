@@ -749,5 +749,5 @@ return array(
   "pp_st_missed" => "Not recorded",
   "pp_open" => "Open the capture",
   "pp_no_plan" => "Frequencies and receiver appear after the next scheduling.",
+  "fail_delete_capture" => "Could not delete the capture: see the Live log",
 );
-?>

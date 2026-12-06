@@ -933,5 +933,5 @@ return array(
   "pp_st_missed" => "No grabado",
   "pp_open" => "Abrir la captura",
   "pp_no_plan" => "Las frecuencias y el receptor aparecen tras la próxima programación.",
+  "fail_delete_capture" => "No se pudo borrar la captura: mira el registro en vivo",
 );
-?>

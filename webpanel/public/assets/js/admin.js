@@ -29,7 +29,7 @@ $('#confirmDeleteCapture').on('show.bs.modal', function (event) {
   modal.find('.modal-body p#contents span#satellite-name').html(satellite_name);
   modal.find('.modal-body p#contents span#pass-start').html(pass_start);
   modal.find('.modal-body p#contents span#capture-elevation').html(elevation);
-  modal.find('.modal-footer a#confirmDeletion').attr('href', '/admin/deleteCapture?id=' + capture_id);
+  modal.find('.modal-footer a#confirmDeletion').attr('href', '/admin/deleteCapture?id=' + capture_id + ($('#admin-capture-list').attr('data-ret') || ''));
 });
 
 // bulk selection handling for the "Delete selected" button:

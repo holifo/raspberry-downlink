@@ -933,5 +933,5 @@ return array(
   "pp_st_missed" => "Nicht aufgezeichnet",
   "pp_open" => "Aufnahme öffnen",
   "pp_no_plan" => "Frequenzen und Empfänger erscheinen nach der nächsten Planung.",
+  "fail_delete_capture" => "Aufnahme konnte nicht gelöscht werden: siehe Live-Log",
 );
-?>

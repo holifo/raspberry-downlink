@@ -146,3 +146,9 @@
 .scan-peaks th { color: var(--pl-dim); font-weight: 600; border-bottom: 1px solid var(--pl-line); }
 .scan-del { text-align: right; margin: 0; }
 @media (max-width: 640px) { .cap-grid.scan-grid { grid-template-columns: 1fr; } }
+
+/* Admin > Captures: All / Weather / Amateur (v2.14.0) */
+.admin-show { margin: 0 0 8px; }
+.admin-show a.cap-f { color: inherit; text-decoration: none; }
+.admin-show .cf-n { color: var(--pl-dim); font-weight: 400; margin-inline-start: 2px; }
+.admin-row .a-kind { font-size: .72rem; color: var(--pl-dim); border: 1px solid var(--pl-line); border-radius: 4px; padding: 0 4px; margin-inline-start: 4px; }
