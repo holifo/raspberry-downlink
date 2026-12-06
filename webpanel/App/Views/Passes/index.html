@@ -296,6 +296,9 @@
                 {% elseif sd.type|default('') %}
                   <span class="tp-s"><i class="fas fa-microchip" aria-hidden="true"></i> {{ sd.type }}</span>
                 {% endif %}
+                {% if p.plan.gain is defined and p.plan.gain != '' %}
+                  <span class="tp-g" title="{{ lang['pp_gain']|default('Gain') }}{% if p.plan.bias|default(false) %} · {{ lang['pp_bias']|default('Bias tee') }} {{ lang['pp_on']|default('on') }}{% endif %}"><i class="fas fa-sliders-h" aria-hidden="true"></i> {{ lang['pp_gain']|default('Gain') }} {{ p.plan.gain }} dB{% if p.plan.bias|default(false) %} · {{ lang['pp_bias']|default('Bias tee') }}{% endif %}</span>
+                {% endif %}
               </span>
             {% endif %}
             {% if why %}<span class="t-fail{% if dark_only %} t-dark{% endif %}"><i class="fas {{ dark_only ? 'fa-moon' : 'fa-times' }}"></i> {{ why }}</span>{% endif %}

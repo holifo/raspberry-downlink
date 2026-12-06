@@ -1,5 +1,15 @@
 # Changelog
 
+## Raspberry-Downlink v2.13.1 (2026-12-06)
+
+### Changed
+
+- **Passes page:** each pass's line also shows the gain (and "Bias tee" when it is on). On phones
+  the line keeps to the frequency, receiver and gain, so it no longer runs into the elevation bar;
+  the mode is in the pass details.
+- **Satellites tab:** long values in the satellite details (the downlink list) wrap instead of
+  making the box scroll sideways.
+
 ## Raspberry-Downlink v2.13.0 (2026-12-06)
 
 ### Added

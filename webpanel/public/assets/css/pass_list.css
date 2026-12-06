@@ -183,6 +183,10 @@
 .t-plan i { font-size: 0.66rem; opacity: .75; }
 .t-plan .tp-m { opacity: .85; }
 .t-plan .tp-s.shared i { color: #d08a1e; opacity: 1; }
+.c-time { min-width: 0; }
+.t-plan > span { min-width: 0; overflow-wrap: anywhere; }
+/* phones: the frequency, receiver and gain only; the mode is in the pass details */
+@media (max-width: 575.98px) { .t-plan .tp-m { display: none; } }
 .health-warn { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 10px 14px;
   border: 1px solid #e8b4ae; border-radius: 10px; background: #fdecea; color: #7a1f16; }
 .health-warn .fa-exclamation-triangle { margin-top: 3px; color: #c0392b; }
