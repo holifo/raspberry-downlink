@@ -31,6 +31,11 @@ n=0
 while IFS= read -r -d '' f; do n=$((n + 1)); python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$f" 2>/dev/null || fail "json $f"; done \
   < <(git ls-files -z '*.json')
 echo "json: $n files"
+# every schema update must be in update_database.sh's list, or a station never gets it (migration
+# 15 was missing in v2.17.0–v2.17.3: test_webpanel.sh applies them all, the Pi only the listed ones)
+for f in db_migrations/[0-9]*.sql; do
+  grep -q "\"$(basename "$f") " db_migrations/update_database.sh || fail "$(basename "$f") is not in db_migrations/update_database.sh"
+done
 python3 -I scripts/tools/validate_yaml.py config/settings.yml config/settings_schema.json >/dev/null || fail "config/settings.yml against the schema"
 [ $bad -eq 0 ] && echo "All syntax checks passed"
 exit $bad

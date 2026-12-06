@@ -235,8 +235,9 @@ if sorted=$(python3 "$DOWNLINK_HOME/scripts/tools/sort_files.py" "$IMAGE_OUTPUT"
 else
   echo "  WARN: sorting the files failed: $sorted"
 fi
-# v2.8.1 and v2.8.0 saved good Meteor passes as "no images" (they looked in the old flat folder):
-# put their rows right, and redraw the daily maps in step 7 when any were
+# v2.8.1 and v2.8.0 saved good Meteor passes as "no images" (they looked in the old flat folder),
+# and v2.17.0–v2.17.3 saved none at all (migration 15 wasn't applied): put their rows right, and
+# redraw the daily maps in step 7 when any were
 REPAIRED=0
 if repaired=$(python3 "$DOWNLINK_HOME/scripts/tools/repair_meteor_rows.py" "$IMAGE_OUTPUT" "$DB_FILE" \
                 "$DOWNLINK_HOME/config/.settings.merged.yml" 2>&1); then

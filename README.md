@@ -81,7 +81,8 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     spectrum with the strongest signals, shown only behind the login ([how](docs/band_scan.md)), and
     **Reception**: what the station's own passes say about its receiver, the frequency correction
     (PPM) to set, the gain that decodes best, a horizon map of where across the sky the signal is
-    lost, and a self-test of each RTL-SDR. The login is rate-limited and every admin form is
+    lost, and a self-test of each RTL-SDR, and **Analytics**: who looks at the public pages, per day
+    and hour, which pages, from where and on what, counted on the Pi itself with no addresses kept. The login is rate-limited and every admin form is
     protected against forged requests; still, use it over HTTPS.
   - Live UTC and local clocks, and the station's version in the footer.
 

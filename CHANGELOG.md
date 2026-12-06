@@ -1,5 +1,27 @@
 # Changelog
 
+## Raspberry-Downlink v2.18.0 (2026-12-06)
+
+### Fixed
+
+- **Meteor captures since v2.17.0 were missing from the site.** v2.17.0 added three database
+  columns, but the update script didn't apply that change on stations, so every Meteor pass from
+  then on made its pictures and then failed to save its row: the Captures page didn't list it and
+  the pass stayed scheduled. The install now adds the columns and, in step 5, gives those passes
+  their rows back from the pictures on disk (and redraws the daily maps). A syntax check now fails
+  when a database change isn't in the update script's list.
+
+### Added
+
+- **Admin > Analytics** (`/admin/analytics`): who looks at the web panel. Views and visitors per
+  day (7, 30, 90 or 180 days), the time of day, the most viewed pages and captures, where visitors
+  came from, the share from the internet and from home, devices, browsers and languages. Counted
+  in the station's own database: no address is stored and nothing is sent anywhere; a visitor is
+  counted once a day and can't be followed from day to day; the admin pages, bots and link previews
+  are left out; views older than 180 days go by themselves, and the page can delete them all.
+  Setting `page_analytics` (on; Admin > Settings, Housekeeping).
+- The docs say how to change the admin password.
+
 ## Raspberry-Downlink v2.17.3 (2026-12-06)
 
 ### Changed

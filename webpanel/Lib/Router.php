@@ -52,6 +52,9 @@ class Router {
       # merge controller name as page identifier
       $args = array_merge($this->params, array('page' => $this->controller->name));
 
+      # a public page view for Admin > Analytics (Lib\Analytics; JSON endpoints and admin left out)
+      Analytics::record($this->controller->name, $this->action, $this->params);
+
       # call controller action with parameters
       $this->controller->{$this->action}($args);
     } else {

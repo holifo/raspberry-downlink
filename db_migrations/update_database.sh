@@ -27,6 +27,8 @@ MIGRATIONS=(
   "12_add_decoded.sql                decoded_passes  decoded"
   "13_add_channels.sql               decoded_passes  channels"
   "14_add_plan.sql                   predict_passes  plan"
+  "15_add_freq_offset.sql            decoded_passes  freq_offset"
+  "16_add_page_views.sql             page_views      visitor"
 )
 
 applied=0

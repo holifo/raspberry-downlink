@@ -47,6 +47,16 @@ name and `lock_admin_page` are shown but can't be changed here: a mistake there 
 or open the admin pages to everyone. Change them over SSH: the install's setup questions ask for
 them, or edit `config/settings.local.yml` and run the install.
 
+To change the admin password:
+
+```bash
+cd ~/raspberry-downlink && ./install_and_upgrade.sh
+```
+
+Answer **n** to "Keep these settings?", press Enter at every question to keep its answer, and type
+the new password (8 characters or more; it isn't shown) at "Admin password". The browser then asks
+for the login again.
+
 ## How it runs
 
 The web server (www-data) may run exactly two commands as the station user, through the sudo rule

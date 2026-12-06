@@ -287,6 +287,23 @@ class AdminController extends \Lib\Controller {
     View::renderTemplate('Admin/reception.html', $args);
   }
 
+  # Admin > Analytics (v2.18.0): the public page views Lib\Analytics records (App\Models\Analytics).
+  # ?days=7|30|90|180; POST act=reset deletes them all, then back to /admin/analytics?r=reset.
+  public function analyticsAction($args) {
+    $an = $this->loadModel('Analytics');
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      $r = ($this->postOk() && ($_POST['act'] ?? '') === 'reset' && $an->reset() !== false) ? 'reset' : 'fail';
+      header('Location: /admin/analytics?r=' . $r);
+      return;
+    }
+    $days = (int)($args['days'] ?? 30);
+    $args = array_merge($args, array('an' => $an->ready() ? $an->summary($days) : null,
+                                     'an_on' => \Lib\Analytics::enabled(),
+                                     'result' => in_array($args['r'] ?? '', ['reset', 'fail'], true) ? $args['r'] : null,
+                                     'admin_action' => 'analytics'));
+    View::renderTemplate('Admin/analytics.html', $args);
+  }
+
   # a band scan's picture: f = <id>.jpg, <id>-thumb.jpg, <id>-spectrum.png or the running scan's
   # <id>-live.jpg (admin login only)
   public function scanfileAction($args) {

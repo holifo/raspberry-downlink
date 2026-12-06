@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+  {% set date_format = constant('Config\\Config::PASSES_DATE_FORMAT') %}
+  {% set datetime_format = constant('Config\\Config::DATETIME_FORMAT') %}
+  {# Admin > Analytics (v2.18.0): public page views from Lib\Analytics (App\Models\Analytics) #}
+  {% if result %}
+    <div class="alert {{ result == 'reset' ? 'alert-success' : 'alert-danger' }} alert-dismissible fade show" role="alert">
+      {{ result == 'reset' ? lang['an_r_reset']|default('The page views have been deleted.') : lang['an_r_fail']|default('The page views could not be deleted.') }}
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+  {% endif %}
+  <p class="set-intro">{{ lang['an_intro']|default('Who looks at the web panel: views of its public pages (not the admin pages), counted in the station\'s own database. No address is stored and nothing is sent anywhere; a visitor is counted once a day and can\'t be followed from day to day. Bots and link previews are left out.') }}</p>
+  {% if not an_on %}
+    <div class="alert alert-info">{{ lang['an_off']|default('Page analytics is off: turn on "Page analytics" in Admin > Settings (Housekeeping) to count new views.') }}</div>
+  {% endif %}
+
+  {% if an is null %}
+    <div class="alert alert-warning">{{ lang['an_no_table']|default('The page-view table isn\'t there yet: run the install (./install_and_upgrade.sh) to add it.') }}</div>
+  {% else %}
+  {% set page_names = {'/': lang['nav_home']|default('Home'), '/passes': lang['passes']|default('Passes'), '/captures': lang['captures']|default('Captures'),
+                       '/daily': lang['daily_map']|default('Daily map'), '/satellite': lang['nav_satellites']|default('Satellites'),
+                       '/log': lang['live_log']|default('Live log'), '/about': lang['nav_about']|default('About')} %}
+  <nav class="admin-show an-range" aria-label="{{ lang['an_range']|default('Period') }}">
+    {% for d in an.ranges %}
+      <a class="cap-f{% if d == an.days %} is-on{% endif %}" href="/admin/analytics?days={{ d }}">{{ (lang['an_days']|default('{n} days'))|replace({'{n}': d}) }}</a>
+    {% endfor %}
+  </nav>
+
+  <section class="set-sec rx-sec an-sec">
+    <div class="rx-kpis">
+      <div class="rx-kpi"><span class="rx-k">{{ lang['an_today']|default('Today') }}</span><b>{{ an.today_views }}</b><small>{{ lang['an_views']|default('views') }} · {{ an.today_visitors }} {{ lang['an_visitors_s']|default('visitors') }}</small></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['an_week']|default('Last 7 days') }}</span><b>{{ an.week_views }}</b><small>{{ lang['an_views']|default('views') }} · {{ an.week_visitors }} {{ lang['an_visitors_s']|default('visitors') }}</small></div>
+      <div class="rx-kpi is-main"><span class="rx-k">{{ (lang['an_days']|default('{n} days'))|replace({'{n}': an.days}) }}</span><b>{{ an.views }}</b><small>{{ lang['an_views']|default('views') }} · {{ an.visitors }} {{ lang['an_visitors_s']|default('visitors') }}</small></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['an_per_day']|default('Views a day') }}</span><b>{{ an.per_day }}</b></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['an_internet']|default('From the internet') }}</span><b>{{ an.views ? (an.internet * 100 / an.views)|round : 0 }}</b><small>% · {{ an.lan }} {{ lang['an_lan']|default('from home') }}</small></div>
+    </div>
+
+    <h2>{{ lang['an_per_day_title']|default('Views and visitors per day') }}</h2>
+    {% set n = an.series|length %}
+    {% set w = 1000 / n %}
+    <div class="rx-plotwrap">
+      <span class="rx-y rx-y-top">{{ an.max }}</span><span class="rx-y rx-y-bot">0</span>
+      <svg class="an-plot" viewBox="0 0 1000 140" preserveAspectRatio="none" role="img" aria-label="{{ lang['an_per_day_title']|default('Views and visitors per day') }}">
+        <line class="rx-mid" x1="0" y1="70" x2="1000" y2="70"></line>
+        {% for s in an.series %}
+          {% set h = s.views * 132 / an.max %}
+          {% set hv = s.visitors * 132 / an.max %}
+          <g><title>{{ s.ts|date(date_format) }}: {{ s.views }} {{ lang['an_views']|default('views') }}, {{ s.visitors }} {{ lang['an_visitors_s']|default('visitors') }}</title>
+            <rect class="an-bar" x="{{ loop.index0 * w + w * 0.12 }}" y="{{ 136 - h }}" width="{{ w * 0.76 }}" height="{{ h }}"></rect>
+            <rect class="an-vis" x="{{ loop.index0 * w + w * 0.3 }}" y="{{ 136 - hv }}" width="{{ w * 0.4 }}" height="{{ hv }}"></rect>
+          </g>
+        {% endfor %}
+      </svg>
+      <div class="rx-axis an-axis"><span>{{ (an.series|first).ts|date(date_format) }}</span><span>{{ (an.series|last).ts|date(date_format) }}</span></div>
+    </div>
+    <p class="rx-note"><span class="an-key an-bar"></span> {{ lang['an_views_cap']|default('Views') }} <span class="an-key an-vis"></span> {{ lang['an_visitors_cap']|default('Visitors') }}</p>
+
+    <h2>{{ lang['an_hours']|default('Time of day') }} <small>{{ constant('Config\\Config::TIMEZONE') }}</small></h2>
+    <svg class="an-plot an-hours" viewBox="0 0 960 90" preserveAspectRatio="none" role="img" aria-label="{{ lang['an_hours']|default('Time of day') }}">
+      {% for h, v in an.hours %}
+        {% set bh = v * 84 / an.hours_max %}
+        <rect class="an-bar" x="{{ h * 40 + 5 }}" y="{{ 88 - bh }}" width="30" height="{{ bh }}"><title>{{ '%02d'|format(h) }}:00 · {{ v }}</title></rect>
+      {% endfor %}
+    </svg>
+    <div class="rx-axis an-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
+  </section>
+
+  <div class="an-grid">
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['an_pages']|default('Pages') }}</h2>
+      {% if an.pages %}
+      <table class="rx-table an-table">
+        <thead><tr><th>{{ lang['an_page']|default('Page') }}</th><th>{{ lang['an_views_cap']|default('Views') }}</th><th>{{ lang['an_visitors_cap']|default('Visitors') }}</th></tr></thead>
+        <tbody>
+        {% for p in an.pages %}
+          <tr><td class="an-name">
+            {% if p.capture is defined %}
+              <a href="/captures/listImages?pass_id={{ p.capture }}">{{ lang['an_capture']|default('Capture') }}{% if p.sat is defined %} · {{ p.sat }} {{ p.start|date(datetime_format) }}{% else %} #{{ p.capture }}{% endif %}</a>
+            {% else %}
+              <a href="{{ p.k }}">{{ page_names[p.k]|default(p.k) }}</a>
+            {% endif %}
+          </td><td>{{ p.v }}</td><td>{{ p.u }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="rx-note">{{ lang['an_none']|default('No views in this period yet.') }}</p>{% endif %}
+    </section>
+
+    <section class="set-sec rx-sec">
+      <h2>{{ lang['an_from']|default('Where they came from') }}</h2>
+      <table class="rx-table an-table">
+        <tbody>
+          <tr><td class="an-name">{{ lang['an_direct']|default('Typed, bookmarked or the phone app') }}</td><td>{{ an.direct }}</td></tr>
+          {% for r in an.referrers %}<tr><td class="an-name">{{ r.k }}</td><td>{{ r.v }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+      {% set dev_names = {'desktop': lang['an_desktop']|default('Computer'), 'phone': lang['an_phone']|default('Phone'), 'tablet': lang['an_tablet']|default('Tablet')} %}
+      {% for title, list in {(lang['an_devices']|default('Devices')): an.devices, (lang['an_browsers']|default('Browsers')): an.browsers, (lang['an_langs']|default('Languages')): an.langs} %}
+        <h2>{{ title }}</h2>
+        <div class="an-bars">
+          {% for r in list %}
+            {% set pct = an.views ? r.v * 100 / an.views : 0 %}
+            <div class="an-row"><span class="an-name">{{ dev_names[r.k]|default(r.k ?: '–') }}</span><span class="an-track"><span style="width: {{ pct|round(1) }}%"></span></span><span class="an-pct">{{ pct|round }} %</span></div>
+          {% endfor %}
+        </div>
+      {% endfor %}
+    </section>
+  </div>
+
+  <section class="set-sec rx-sec">
+    <h2>{{ lang['an_reset_title']|default('Delete the page views') }}</h2>
+    <p class="rx-note">{{ (lang['an_kept']|default('{n} views kept; the oldest from {date}. Views older than 180 days are deleted by themselves.'))|replace({'{n}': an.total, '{date}': an.first ? an.first|date(date_format) : '–'}) }}</p>
+    <form method="post" action="/admin/analytics" onsubmit="return confirm(this.dataset.ask)" data-ask="{{ lang['an_reset_ask']|default('Delete every page view counted so far?') }}">
+      <input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="act" value="reset">
+      <button type="submit" class="btn btn-outline-danger btn-sm">{{ lang['an_reset']|default('Delete all') }}</button>
+    </form>
+  </section>
+  {% endif %}
+{% endblock %}

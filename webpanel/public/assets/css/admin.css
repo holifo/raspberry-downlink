@@ -211,3 +211,22 @@
 @media (max-width: 575.98px) {
   .rx-st th:nth-child(5), .rx-st td:nth-child(5) { display: none; }
 }
+
+/* Admin > Analytics (v2.18.0) */
+.an-range { margin: 4px 0 10px; }
+.an-plot { width: 100%; height: 140px; display: block; }
+.an-plot.an-hours { height: 90px; margin-top: 4px; }
+.an-bar { fill: var(--m24); background: var(--m24); }
+.an-vis { fill: var(--m23); background: var(--m23); }
+.an-axis { display: flex; justify-content: space-between; }
+.an-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; margin: 0 2px 0 8px; }
+.an-key:first-child { margin-left: 0; }
+.an-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.an-grid .set-sec { margin: 0; }
+.an-table td:not(.an-name), .an-table th:not(:first-child) { text-align: right; white-space: nowrap; width: 1%; }
+.an-name { overflow-wrap: anywhere; }
+.an-bars { margin: 4px 0 8px; }
+.an-row { display: grid; grid-template-columns: minmax(70px, 30%) 1fr 3.2em; gap: 8px; align-items: center; font-size: 0.86rem; padding: 2px 0; }
+.an-track { height: 8px; border-radius: 4px; background: var(--pl-line); overflow: hidden; }
+.an-track span { display: block; height: 100%; background: var(--m24); border-radius: 4px; }
+.an-pct { text-align: right; color: var(--pl-dim); }

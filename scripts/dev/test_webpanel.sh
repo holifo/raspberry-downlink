@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /admin/reception /log"
+PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -597,6 +597,26 @@ if os.environ.get('TEST_RECEPTION', '1') == '1':
          'expected': 24000000, 'noise_dbfs': -35.0, 'clip_pct': 1.2, 'level_dbfs': -6.1, 'peaks': [[436.8, 38.0], [435.6, 18.5]],
          'centre_mhz': 436.5, 'result': 'warn', 'notes': ['clipping', 'strong_signal']}]},
         open(os.path.join(srv, 'images', 'live', 'selftest.json'), 'w'))
+# Admin > Analytics (v2.18.0): a month of page views, TEST_ANALYTICS=0 leaves them out
+if os.environ.get('TEST_ANALYTICS', '1') == '1':
+    import random, time as _t
+    rnd = random.Random(11)
+    paths = ['/', '/', '/', '/passes', '/passes', '/captures', '/captures', '/daily', '/satellite', '/about', '/log',
+             '/captures/listImages?pass_id=1', '/captures/listImages?pass_id=2']
+    refs = [None] * 8 + ['google.com', 'reddit.com', 'github.com', 'discord.com']
+    for d in range(30, -1, -1):
+        day = _t.strftime('%Y-%m-%d', _t.localtime(now - d * 86400))
+        for vi in range(rnd.randint(2, 6 + (30 - d) // 4)):
+            vis = '%016x' % rnd.getrandbits(64)
+            dev = rnd.choice(['desktop', 'phone', 'phone', 'tablet'])
+            br = rnd.choice(['Chrome', 'Chrome', 'Safari', 'Firefox', 'Edge'])
+            lang = rnd.choice(['en', 'en', 'gr', 'de', 'fr'])
+            lan = 1 if vi == 0 else 0
+            hour = rnd.choice([7, 8, 9, 12, 13, 18, 19, 20, 21, 22])
+            for _ in range(rnd.randint(1, 5)):
+                db.execute('INSERT INTO page_views (ts, day, hour, path, cat, visitor, device, browser, lang, referrer, lan) '
+                           'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+                           (now - d * 86400, day, hour, rnd.choice(paths), None, vis, dev, br, lang, rnd.choice(refs), lan))
 # Home tab alerts and backup (scripts/alerts.sh, scripts/backup.sh): TEST_ALERTS=1
 if os.environ.get('TEST_ALERTS') == '1':
     json.dump({'made': now - 60, 'alerts': [{'key': 'hot', 'since': now - 900, 'text': 'The Pi is hot: 81 °C (it slows down from 80 °C).'}]},
