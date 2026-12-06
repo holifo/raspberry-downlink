@@ -33,6 +33,94 @@
     if (p) { pick(p.sat); }
     if (clearBtn) { clearBtn.hidden = !p; }
     send(p);
+    passBox(p);
+  }
+
+  // ---- the selected pass: what it records (pass_plan.py via RD1_PASSES, v2.13.0) ----------
+  var PASSES = window.RD1_PASSES || {};
+  var PT = window.RD1_PASS_TEXT || {};
+  var FAIL = window.RD1_FAIL_TEXT || {};
+  var passEl = document.getElementById('si-pass');
+  function pesc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function prow(k, v, cls) { return '<dt>' + pesc(k) + '</dt><dd' + (cls ? ' class="' + cls + '"' : '') + '>' + v + '</dd>'; }
+  function fill(t, o) { return String(t).replace(/\{(\w+)\}/g, function (m, k) { return o[k] != null ? o[k] : m; }); }
+  function dayLabel(ms) {
+    var d = new Date(ms), f = function (x) {
+      try { return x.toLocaleDateString('en-CA', { timeZone: TZ }); } catch (e) { return x.toISOString().slice(0, 10); }
+    };
+    var today = f(new Date()), tom = f(new Date(Date.now() + 86400000)), mine = f(d);
+    if (mine === today) { return PT.today || (window.RD1_SAT_TEXT || {}).today || 'Today'; }
+    if (mine === tom) { return (window.RD1_SAT_TEXT || {}).tomorrow || 'Tomorrow'; }
+    try { return d.toLocaleDateString(document.documentElement.lang || 'en', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'numeric' }); }
+    catch (e) { return mine; }
+  }
+  function compass16(az) {
+    var p = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    return p[Math.round(((+az % 360) + 360) % 360 / 22.5) % 16];
+  }
+  function passBox(sel) {
+    if (!passEl) { return; }
+    var p = sel ? PASSES[String(Math.round(sel.aos / 1000))] : null;
+    if (!p) { passEl.hidden = true; passEl.innerHTML = ''; return; }
+    var now = Date.now(), aos = p.start * 1000, los = p.end * 1000, h = '';
+    var colour = /^METEOR-M2 3/.test(p.sat) ? 'm23' : (/^METEOR-M2 4/.test(p.sat) ? 'm24' : (p.sat === 'ISS' ? 'iss' : 'ham'));
+    h += '<div class="pp-head sat-' + colour + '"><span class="sat-dot"></span><b>' + pesc(p.sat) + '</b> · ' +
+         pesc(PT.title || 'Pass details') + '<button type="button" class="pp-close" aria-label="' + pesc(PT.close || 'Clear track') + '">&times;</button></div>';
+    h += '<dl>';
+    h += prow(PT.when || 'When', pesc(dayLabel(aos) + ' ' + hhmm(aos) + ' – ' + hhmm(los)));
+    h += prow(PT.dur || 'Duration', Math.round((p.end - p.start) / 60) + ' ' + pesc(PT.unit_min || 'min') +
+              ' · ' + pesc(PT.max_el || 'Max elevation') + ' ' + p.max_elev + '°');
+    var dir = p.dir === 'Northbound' ? PT.north : (p.dir === 'Southbound' ? PT.south : '');
+    if (p.az !== null && p.az !== '' && p.az !== undefined) {
+      h += prow(PT.rise || 'Rises in the', pesc(compass16(p.az) + ' (' + Math.round(+p.az) + '°)' + (dir ? ' · ' + dir : '')));
+    }
+    // status
+    var st;
+    if (now >= aos && now <= los && p.active) { st = '<span class="pp-live">' + pesc(PT.st_now || 'Recording now') + '</span>'; }
+    else if (p.id && !p.fail) { st = pesc(PT.st_done || 'Captured') + (p.quality != null ? ' · ' + pesc(PT.quality || 'Quality') + ' ' + p.quality + ' %' : '') +
+                                     ' · <a href="/captures/listImages?pass_id=' + p.id + '">' + pesc(PT.open || 'Open the capture') + ' &rsaquo;</a>'; }
+    else if (p.fail) { st = '<span class="pp-fail">' + pesc(FAIL[p.fail] || p.fail) + '</span>' +
+                            (p.id ? ' · <a href="/captures/listImages?pass_id=' + p.id + '">' + pesc(PT.open || 'Open the capture') + ' &rsaquo;</a>' : ''); }
+    else if (!p.active) { st = pesc(PT.st_skip || 'Not scheduled'); }
+    else if (los < now) { st = pesc(PT.st_missed || 'Not recorded'); }
+    else { st = pesc(PT.st_sched || 'Scheduled'); }
+    h += prow(PT.status || 'Status', st);
+    var plan = p.plan;
+    if (plan && plan.down) {
+      var downs = Array.isArray(plan.down) ? plan.down : Object.keys(plan.down).map(function (k) { return plan.down[k]; });
+      var lines = downs.map(function (d) {
+        var use = d.use === 'main' ? (PT.main || 'recorded') : (d.use === 'other' ? (PT.other || 'on the other RTL-SDR') : (PT.extra || 'also decoded'));
+        var off = d.off === 'wide' ? PT.off_wide : (d.off === 'grsat' ? PT.off_grsat : '');
+        return '<div class="pp-down' + (d.use === 'main' ? ' main' : '') + (off ? ' off' : '') + '"><b>' + (+d.mhz).toFixed(3) + ' MHz</b> ' +
+               pesc(d.mode || '') + '<span class="pp-note">' + pesc(use) + (d.dec ? ' · ' + pesc(PT.decoder || 'Decoder') + ': ' + pesc(d.dec) : '') +
+               (off ? ' · ' + pesc(off) : '') + '</span></div>';
+      });
+      h += prow(PT.down || 'Frequencies', lines.join(''));
+      var sd = plan.sdr || {}, sdrTxt = '';
+      if (sd.type === 'rtlsdr' && sd.index != null) {
+        sdrTxt = 'RTL-SDR #' + sd.index + (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
+                 (sd.serial ? ' · ' + pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '');
+        if (!/^METEOR/.test(p.sat)) { sdrTxt += '<span class="pp-note">' + pesc(sd.shared ? PT.shared : PT.own) + '</span>'; }
+      } else if (sd.type === 'rtltcp') { sdrTxt = 'rtl_tcp ' + pesc(sd.addr || ''); }
+      else if (sd.type) { sdrTxt = pesc(sd.type); }
+      if (sdrTxt) { h += prow(PT.sdr || 'Receiver', sdrTxt); }
+      var g = [];
+      if (plan.gain !== undefined && plan.gain !== '') { g.push(pesc(plan.gain) + ' dB'); }
+      if (plan.bias !== undefined) { g.push(pesc(PT.bias || 'Bias tee') + ' ' + pesc(plan.bias ? PT.yes || 'on' : PT.no || 'off')); }
+      if (g.length) { h += prow(PT.gain || 'Gain', g.join(' · ')); }
+      var rec = plan.rec === 'satdump' ? fill(PT.rec_satdump || 'SatDump live, {rate} MS/s', { rate: plan.rate }) :
+                (plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }) :
+                (plan.rec === 'rtl_fm' ? PT.rec_fm || 'FM audio (rtl_fm)' : ''));
+      if (rec) { h += prow(PT.rec || 'Recording', pesc(rec)); }
+      if (plan.doppler) { h += prow(PT.doppler || 'Doppler', pesc(fill(PT.doppler_v || 'up to about ±{khz} kHz', { khz: plan.doppler }))); }
+    } else {
+      h += prow('', '<span class="pp-note">' + pesc(PT.no_plan || '') + '</span>');
+    }
+    h += '</dl>';
+    passEl.innerHTML = h;
+    passEl.hidden = false;
+    var x = passEl.querySelector('.pp-close');
+    if (x) { x.addEventListener('click', function () { show(null, null); }); }
   }
 
   items.forEach(function (b) {
@@ -57,6 +145,7 @@
     items.forEach(function (b) { b.classList.toggle('selected', b === match); });
     if (clearBtn) { clearBtn.hidden = false; }
     if (match) { match.scrollIntoView({ block: 'nearest' }); }
+    passBox(want);
   }
   // (re)send the chosen pass whenever the map frame (re)loads
   frame.addEventListener('load', function () { if (selected) { send(selected); } });

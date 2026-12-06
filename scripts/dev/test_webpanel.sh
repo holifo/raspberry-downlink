@@ -531,6 +531,24 @@ if os.environ.get('TEST_HISTORY', '1') == '1':
     # yesterday: a few amateur passes with nothing decoded, kept with their spectrogram
     for k, sat in enumerate(('UMKA-1', 'SAKHACUBE', 'NO-44', 'MONITOR-3')):
         history_pass(sat, now - 86400 - 30000 + k * 3000, 20 + 9 * k, False, None, 4 if sat == 'NO-44' else 3, 0)
+# what each pass records (pass_plan.py, v2.13.0), from a small station conf and two fake
+# RTL-SDRs like the owner's: Meteors on #0, the amateur satellites on #1 (2 m ones on #0, shared)
+plan_conf = os.path.join(work, 'plan.conf')
+open(plan_conf, 'w').write('RECEIVER_TYPE=rtlsdr\nMETEOR_M2_3_GAIN=49.6\nMETEOR_M2_4_GAIN=49.6\n'
+    'ISS_SSTV_GAIN=40\nISS_APRS=true\nISS_APRS_FREQ=437.825\nISS_SSTV_FREQ=437.55\n'
+    "ISS_SSTV_DATES=''\nISS_VOICE=true\nISS_VOICE_FREQ=145.8\nISS_REPEATER_FREQ=437.8\n"
+    "HAM_SATS='MONITOR-4 NO-44 UMKA-1'\n")
+penv = dict(os.environ, RD1_CONF=plan_conf, RD1_FAKE_RTLSDR='Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002')
+for sat_name, ps in db.execute('SELECT sat_name, pass_start FROM predict_passes').fetchall():
+    if sat_name == 'METEOR-M2 4' and ps % 2:
+        continue                     # some passes without a plan (scheduled before v2.13.0)
+    two = sat_name.startswith('METEOR') or sat_name == 'NO-44'
+    penv['PLAN_SHARED'] = 'true' if sat_name == 'NO-44' else 'false'
+    r = subprocess.run(['python3', os.path.join(repo, 'scripts/tools/pass_plan.py'), sat_name, str(ps),
+                        '0' if two else '1', 'true', 'false'], capture_output=True, text=True, env=penv)
+    if r.stdout.strip() not in ('', '{}'):
+        db.execute('UPDATE predict_passes SET plan = ? WHERE pass_start = ?', (r.stdout.strip(), ps))
+
 # last, so the ids above stay as they were: a HADES-SA pass with an SSDV picture sent as data (digital_decode.py, v2.12.0)
 hades_ps = now - 86400 - 5011
 db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '

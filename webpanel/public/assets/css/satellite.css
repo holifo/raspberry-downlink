@@ -102,3 +102,21 @@ div#meteor-map iframe { border: 0; width: 100%; height: 100%; display: block; }
 .si-tab.sat-iss.active { border-bottom-color: var(--iss); }
 .sat-pass.sat-iss.selected { box-shadow: inset 3px 0 0 var(--iss); }
 .sat-pass.sat-ham.selected { box-shadow: inset 3px 0 0 var(--ham); }
+
+/* the selected pass: what it records (v2.13.0, satellite.js passBox) */
+.si-pass { padding: 10px 12px 12px; border-bottom: 1px solid var(--pl-line); font-size: 0.86rem; }
+.si-pass .pp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.si-pass .pp-close { margin-inline-start: auto; border: 0; background: none; color: var(--pl-dim);
+  font-size: 1.25rem; line-height: 1; padding: 0 4px; cursor: pointer; }
+.si-pass .pp-close:hover { color: inherit; }
+.sat-info .si-pass dl { grid-template-columns: auto minmax(0, 1fr); }
+.sat-info .si-pass dd { white-space: normal; }
+.si-pass .pp-down { margin-bottom: 4px; }
+.si-pass .pp-down.main b { color: #2fa866; }
+.si-pass .pp-down.off { opacity: .55; }
+.si-pass .pp-note { display: block; font-size: 0.78rem; color: var(--pl-dim); }
+.si-pass .pp-fail { color: #c0392b; }
+.si-pass .pp-live { color: var(--rec, #e0342b); font-weight: 600; }
+html[data-theme="dark"] .si-pass .pp-down.main b { color: #5fd38a; }
+html[data-theme="dark"] .si-pass .pp-fail { color: #ff8b7e; }
+.sat-info .si-pass dd { text-align: start; }

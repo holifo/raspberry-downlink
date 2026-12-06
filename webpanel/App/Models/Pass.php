@@ -19,6 +19,7 @@ class Pass extends \Lib\Model {
                                            predict_passes.direction,
                                            predict_passes.fail_reason,
                                            predict_passes.fail_detail,
+                                           predict_passes.plan,
                                            decoded_passes.id,
                                            decoded_passes.quality
                                     FROM predict_passes
@@ -30,6 +31,9 @@ class Pass extends \Lib\Model {
     $passes = [];
     $i = 0;
     while ($row = $query->fetchArray()) {
+      # what the pass records (scripts/tools/pass_plan.py, v2.13.0); null when scheduled before
+      $plan = isset($row['plan']) ? json_decode((string) $row['plan'], true) : null;
+      $row['plan'] = (is_array($plan) && $plan) ? $plan : null;
       $passes[$i] = $row;
       $i++;
     }

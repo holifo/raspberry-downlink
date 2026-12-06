@@ -178,6 +178,11 @@
 .t-fail { font-size: 0.74rem; color: #c0392b; opacity: 0.85; }
 .t-fail .fa-times { font-size: 0.68rem; }
 .t-fail.t-dark { color: #6b7a96; }
+/* what the pass records (v2.13.0): frequency + mode, RTL-SDR */
+.t-plan { display: flex; flex-wrap: wrap; gap: 0 .6em; font-size: 0.74rem; color: var(--pl-faint); line-height: 1.35; }
+.t-plan i { font-size: 0.66rem; opacity: .75; }
+.t-plan .tp-m { opacity: .85; }
+.t-plan .tp-s.shared i { color: #d08a1e; opacity: 1; }
 .health-warn { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 10px 14px;
   border: 1px solid #e8b4ae; border-radius: 10px; background: #fdecea; color: #7a1f16; }
 .health-warn .fa-exclamation-triangle { margin-top: 3px; color: #c0392b; }

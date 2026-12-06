@@ -94,7 +94,15 @@ version, linked to the project on GitHub, and says "vX available" when an update
 
 **Passes page**
 
-- **Tap a pass** to open it on the Satellites tab with its track drawn.
+- **Each pass** shows, under its times, the frequency and mode it records (e.g. 137.900 LRPT,
+  437.825 APRS) and the RTL-SDR it uses (#index and model; an amber chip means it shares the
+  Meteors' dongle, so a Meteor pass comes first).
+- **Tap a pass** to open it on the Satellites tab with its track drawn and a **Pass details** box:
+  when, how high, where it rises, its status (with a link to the capture once made), every
+  frequency it records or also decodes from the same recording (and which decoder), the receiver
+  (index, model, serial, own or shared), gain and bias tee, how it is recorded (SatDump live or the
+  whole-band recording) and the largest Doppler shift to expect. Passes scheduled before v2.13.0
+  get these details at the next scheduling (the update reschedules once).
 - **Live decode** (while a pass is recorded, under the next-pass card), updated every second
   from SatDump: the spectrum (±160 kHz, the LRPT band shaded, green once locked) with a scrolling
   waterfall; the SNR and its peak; the **Viterbi** and **frame sync** lights (green = the decoder

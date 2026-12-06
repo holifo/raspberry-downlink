@@ -1,5 +1,20 @@
 # Changelog
 
+## Raspberry-Downlink v2.13.0 (2026-12-06)
+
+### Added
+
+- **What each pass records, on the Passes page:** under its times every pass shows its frequency and
+  mode (137.900 LRPT, 437.825 APRS, 436.080 SSTV Robot 36, …) and the RTL-SDR it uses (index and
+  model; amber when it shares the Meteors' dongle).
+- **Pass details on the Satellites tab:** tapping a pass (there or on the Passes page) opens a box
+  beside the map with its times, maximum elevation, where it rises, its status and a link to the
+  capture, every frequency it records or decodes from the same recording with the decoder, the
+  receiver (model and serial, own or shared), gain and bias tee, the recording (SatDump live or the
+  whole-band rtl_sdr recording) and the largest Doppler shift to expect.
+- The scheduler stores this for each pass (`scripts/tools/pass_plan.py`, database column
+  `predict_passes.plan`); the update reschedules once so the passes already scheduled get it.
+
 ## Raspberry-Downlink v2.12.2 (2026-12-05)
 
 ### Fixed

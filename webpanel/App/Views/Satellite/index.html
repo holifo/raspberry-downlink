@@ -33,6 +33,8 @@
 
   {# the selected satellite's details, filled in by satellite.js from the map's 'rd1-sat-state' messages #}
   <section class="sat-info" id="sat-info" aria-live="off">
+    {# the pass picked in the list or linked from the Passes page: what it records (v2.13.0) #}
+    <div class="si-pass" id="si-pass" hidden></div>
     <div class="si-tabs" role="tablist">
       {% if cat != 'amateur' %}
       <button type="button" class="si-tab sat-m23" data-sat="METEOR-M2 3" role="tab"><span class="sat-dot"></span>M2 3</button>
@@ -108,6 +110,53 @@
     window.RD1_ISS_FREQ = '{{ constant('Config\\Config::ISS_SSTV_FREQ') }}';
     window.RD1_ISS_APRS = {{ constant('Config\\Config::ISS_APRS') ? 'true' : 'false' }};
     window.RD1_ISS_APRS_FREQ = '{{ constant('Config\\Config::ISS_APRS_FREQ') }}';
+    window.RD1_PASSES = {{ (pass_info ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
+    window.RD1_FAIL_TEXT = {
+      {% for k in ['receiver', 'no_samples', 'no_signal', 'no_lock', 'too_short', 'daylight_only', 'no_images', 'sdr_busy', 'no_sdr'] %}
+      {{ k|json_encode|raw }}: {{ (lang['fail_' ~ k]|default(k))|json_encode|raw }}{% if not loop.last %},{% endif %}
+      {% endfor %}
+    };
+    window.RD1_PASS_TEXT = {
+      title: {{ (lang['pp_title']|default('Pass details'))|json_encode|raw }},
+      when: {{ (lang['pp_when']|default('When'))|json_encode|raw }},
+      dur: {{ (lang['pp_dur']|default('Duration'))|json_encode|raw }},
+      max_el: {{ (lang['si_max_el']|default('Max elevation'))|json_encode|raw }},
+      rise: {{ (lang['pp_rise']|default('Rises in the'))|json_encode|raw }},
+      north: {{ (lang['northbound']|default('Northbound'))|json_encode|raw }},
+      south: {{ (lang['southbound']|default('Southbound'))|json_encode|raw }},
+      down: {{ (lang['pp_down']|default('Frequencies'))|json_encode|raw }},
+      main: {{ (lang['pp_main']|default('recorded'))|json_encode|raw }},
+      extra: {{ (lang['pp_extra']|default('also decoded from the same recording'))|json_encode|raw }},
+      other: {{ (lang['pp_other']|default('on the other RTL-SDR when it is free'))|json_encode|raw }},
+      off_wide: {{ (lang['pp_off_wide']|default('left out: needs the whole-band recording (rtl_sdr and scipy)'))|json_encode|raw }},
+      off_grsat: {{ (lang['pp_off_grsat']|default('left out: needs gr-satellites (setting ham_digital)'))|json_encode|raw }},
+      decoder: {{ (lang['pp_decoder']|default('Decoder'))|json_encode|raw }},
+      sdr: {{ (lang['pp_sdr']|default('Receiver'))|json_encode|raw }},
+      serial: {{ (lang['serial']|default('serial'))|json_encode|raw }},
+      shared: {{ (lang['pp_shared']|default('shared with the Meteors (Meteor passes come first)'))|json_encode|raw }},
+      own: {{ (lang['pp_own']|default('its own, alongside the Meteors'))|json_encode|raw }},
+      gain: {{ (lang['pp_gain']|default('Gain'))|json_encode|raw }},
+      bias: {{ (lang['pp_bias']|default('Bias tee'))|json_encode|raw }},
+      yes: {{ (lang['pp_on']|default('on'))|json_encode|raw }},
+      no: {{ (lang['pp_off']|default('off'))|json_encode|raw }},
+      rec: {{ (lang['pp_rec']|default('Recording'))|json_encode|raw }},
+      rec_satdump: {{ (lang['pp_rec_satdump']|default('SatDump live, {rate} MS/s'))|json_encode|raw }},
+      rec_wide: {{ (lang['pp_rec_wide']|default('whole band, {rate} MS/s (rtl_sdr)'))|json_encode|raw }},
+      rec_fm: {{ (lang['pp_rec_fm']|default('FM audio (rtl_fm)'))|json_encode|raw }},
+      doppler: {{ (lang['pp_doppler']|default('Doppler'))|json_encode|raw }},
+      doppler_v: {{ (lang['pp_doppler_v']|default('up to about ±{khz} kHz'))|json_encode|raw }},
+      status: {{ (lang['pp_status']|default('Status'))|json_encode|raw }},
+      st_sched: {{ (lang['pp_st_sched']|default('Scheduled'))|json_encode|raw }},
+      st_skip: {{ (lang['skipped_pass']|default('Not scheduled'))|json_encode|raw }},
+      st_now: {{ (lang['recording_now']|default('Recording now'))|json_encode|raw }},
+      st_done: {{ (lang['pp_st_done']|default('Captured'))|json_encode|raw }},
+      st_missed: {{ (lang['pp_st_missed']|default('Not recorded'))|json_encode|raw }},
+      quality: {{ (lang['quality']|default('Quality'))|json_encode|raw }},
+      open: {{ (lang['pp_open']|default('Open the capture'))|json_encode|raw }},
+      no_plan: {{ (lang['pp_no_plan']|default('Frequencies and receiver appear after the next scheduling.'))|json_encode|raw }},
+      close: {{ (lang['clear_track']|default('Clear track'))|json_encode|raw }},
+      unit_min: {{ (lang['unit_min']|default('min'))|json_encode|raw }}
+    };
     window.RD1_SAT_TEXT = {
       in_range: {{ (lang['in_range']|default('In range'))|json_encode|raw }},
       below: {{ (lang['si_below']|default('Below the horizon'))|json_encode|raw }},

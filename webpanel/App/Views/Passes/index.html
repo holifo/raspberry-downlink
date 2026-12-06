@@ -285,6 +285,19 @@
           <span class="c-time">
             <span class="t-main">{{ p.pass_start|date('H:i') }}<span class="t-end">&ndash;{{ p.pass_end|date('H:i') }}</span></span>
             <span class="t-dur">{{ mins }} {{ lang['unit_min']|default('min') }}{% if p.id and not why and p.quality is not null %} · <span class="q-val q-{{ p.quality >= 70 ? 'good' : (p.quality >= 40 ? 'fair' : 'poor') }}" title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ p.quality }} %</span>{% endif %}</span>
+            {% if p.plan %}
+              {# what the pass records (pass_plan.py, v2.13.0): main frequency and mode, then the RTL-SDR #}
+              {% set pm = p.plan.down|default([])|filter(d => d.use == 'main')|first %}
+              {% set sd = p.plan.sdr|default({}) %}
+              <span class="t-plan">
+                {% if pm %}<span class="tp-f" title="{{ pm.dec }}"><i class="fas fa-broadcast-tower" aria-hidden="true"></i> {{ '%.3f'|format(pm.mhz) }} <span class="tp-m">{{ pm.mode }}</span></span>{% endif %}
+                {% if sd.type|default('') == 'rtlsdr' and sd.index is defined %}
+                  <span class="tp-s{% if sd.shared|default(false) %} shared{% endif %}" title="RTL-SDR #{{ sd.index }}{% if sd.serial|default('') %} · {{ lang['serial']|default('serial') }} {{ sd.serial }}{% endif %}{% if sd.shared|default(false) %} · {{ lang['pp_shared']|default('shared with the Meteors (Meteor passes come first)') }}{% endif %}"><i class="fas fa-microchip" aria-hidden="true"></i> #{{ sd.index }}{% if sd.model|default('') %} {{ sd.model|replace({'RTL2838UHIDIR': 'RTL2838'}) }}{% endif %}</span>
+                {% elseif sd.type|default('') %}
+                  <span class="tp-s"><i class="fas fa-microchip" aria-hidden="true"></i> {{ sd.type }}</span>
+                {% endif %}
+              </span>
+            {% endif %}
             {% if why %}<span class="t-fail{% if dark_only %} t-dark{% endif %}"><i class="fas {{ dark_only ? 'fa-moon' : 'fa-times' }}"></i> {{ why }}</span>{% endif %}
           </span>
           <span class="c-elev">

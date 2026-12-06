@@ -242,7 +242,7 @@ fi
 # that added satellites, ham_sats, sdr_2m, the switches), schedule everything again. Without this
 # a station whose days were already scheduled kept the old list until those days had passed.
 SCHED_SIG_FILE="${DOWNLINK_HOME}/tmp/schedule.sig"
-sched_sig="v1|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
+sched_sig="v2|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
 if [ "${wipe_existing}" != "1" ] && [ "$(cat "$SCHED_SIG_FILE" 2>/dev/null)" != "$sched_sig" ]; then
   log "The satellites to record changed since the last schedule - scheduling every pass again" "INFO"
   wipe_existing=1
@@ -286,6 +286,16 @@ else
   fi
 fi
 
+on_meteor=""         # satellites whose passes record on the Meteors' dongle (sdr_2m: meteor, 2 m)
+meteor_sdr_ok=false
+read -r meteor_idx m_mode <<< "$(SDR_2M=meteor iss_sdr_for 145.8)"
+[ "$m_mode" == "shared" ] && meteor_sdr_ok=true
+# for each pass's plan (pass_plan.py, called by schedule_captures.sh): the RTL-SDR it records on,
+# whether it shares the Meteors' one, and what the amateur recordings can do here
+export PLAN_WIDE=false PLAN_GRSAT=false PLAN_SDR="${meteor_idx:--}" PLAN_SHARED=false
+command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null && PLAN_WIDE=true
+command -v gr_satellites >/dev/null && PLAN_GRSAT=true
+
 # create schedules to call respective receive scripts
 log "Scheduling new capture jobs..." "INFO"
 if [ "$METEOR_M2_3_SCHEDULE" == "true" ]; then
@@ -297,14 +307,12 @@ if [ "$METEOR_M2_4_SCHEDULE" == "true" ]; then
   $DOWNLINK_HOME/scripts/schedule_captures.sh "METEOR-M2 4" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $DOWNLINK_LOG 2>&1
 fi
 iss_own_sdr=false
-on_meteor=""         # satellites whose passes record on the Meteors' dongle (sdr_2m: meteor, 2 m)
-meteor_sdr_ok=false
-read -r _ m_mode <<< "$(SDR_2M=meteor iss_sdr_for 145.8)"
-[ "$m_mode" == "shared" ] && meteor_sdr_ok=true
 # sat_sdr NAME LABEL: says where NAME records; false when it has no RTL-SDR to record on
 sat_sdr() {
+  PLAN_SDR=$iss_idx; PLAN_SHARED=$([ "$iss_mode" == "dedicated" ] && echo false || echo true)
   if on_meteor_sdr "$1"; then
     [ "$meteor_sdr_ok" == "true" ] || { log "$2 is set to record on the Meteors' RTL-SDR (sdr_2m: meteor) and it isn't connected - not scheduled" "WARN"; return 1; }
+    PLAN_SDR=$meteor_idx; PLAN_SHARED=true
     on_meteor="$on_meteor,$1"
     log "Scheduling $2 captures on the Meteors' RTL-SDR and antenna (2 m; Meteor passes come first)..." "INFO"
   elif [ "$iss_mode" == "none" ]; then

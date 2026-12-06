@@ -35,8 +35,20 @@ class SatelliteController extends \Lib\Controller {
     $coming = array_values(array_filter($pass->list, function ($p) use ($now, $weather) {
       return $p['pass_end'] >= $now && \Lib\Cat::isWeather($p['sat_name']) === $weather;
     }));
+    # every pass of the half shown (today on) for the pass box beside the map: what it records
+    # (pass_plan.py), its times and result; the Passes page links here with #pass=…
+    $info = array();
+    foreach ($pass->list as $p) {
+      if (\Lib\Cat::isWeather($p['sat_name']) !== $weather) { continue; }
+      $info[(string) $p['pass_start']] = array(
+        'sat' => $p['sat_name'], 'start' => (int) $p['pass_start'], 'end' => (int) $p['pass_end'],
+        'max_elev' => (int) $p['max_elev'], 'dir' => $p['direction'], 'az' => $p['pass_start_azimuth'],
+        'active' => (bool) $p['is_active'], 'id' => $p['id'] ? (int) $p['id'] : null,
+        'fail' => $p['fail_reason'], 'quality' => $p['quality'], 'plan' => $p['plan']);
+    }
     View::renderTemplate('Satellite/index.html', array_merge($args, array(
-      'page' => 'satellite', 'passes' => array_slice($coming, 0, 12), 'ham' => self::hamSats())));
+      'page' => 'satellite', 'passes' => array_slice($coming, 0, 12), 'ham' => self::hamSats(),
+      'pass_info' => $info)));
   }
 
   # The other amateur satellites the station records (ham_sats): name => {norad, sstv, sstv_mode,
