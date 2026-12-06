@@ -100,6 +100,19 @@ iss_sdr() {
 # iss_sdr_for MHZ: the RTL-SDR for a recording on MHZ (receive_iss.sh), like iss_sdr. With
 # sdr_2m: meteor a 2 m frequency (under 300 MHz) goes to the Meteors' RTL-SDR and antenna,
 # shared with them (Meteor passes come first); everything else to the ISS's dongle.
+# sat_gain NAME MHZ: the RTL-SDR gain for an amateur satellite's recording (v2.16.0): its own
+# SAT_GAINS entry, else its band's (2m below 300 MHz, else 70cm), else ISS_SSTV_GAIN; 0-50 dB
+sat_gain() {
+  local name=${1^^} band=70CM g="" e k v
+  is_2m "$2" && band=2M
+  for e in ${SAT_GAINS:-}; do
+    k=${e%%=*}; v=${e#*=}; k=${k^^}
+    [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
+    [ "$k" == "$name" ] && { g=$v; break; }
+    [ "$k" == "$band" ] && g=$v
+  done
+  awk -v g="${g:-${ISS_SSTV_GAIN:-40}}" 'BEGIN { if (g < 0) g = 0; if (g > 50) g = 50; print g + 0 }'
+}
 is_2m() { awk -v f="$1" 'BEGIN { exit !(f > 0 && f < 300) }'; }
 iss_sdr_for() {
   if [ "${SDR_2M:-iss}" == "meteor" ] && [ "${RECEIVER_TYPE:-rtlsdr}" == "rtlsdr" ] && is_2m "$1"; then

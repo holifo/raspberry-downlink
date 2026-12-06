@@ -31,6 +31,7 @@ EPOCH_START=$2
 CAPTURE_TIME=$3
 MAIN_SDR=$4
 FREQ="${ISS_VOICE_FREQ}"
+GAIN_DB=$(sat_gain ISS-VOICE "$FREQ")     # sat_gains: ISS-VOICE=, else the band's (2m), else iss_sstv_gain
 PASS_REL=$(pass_rel "$FILENAME_BASE")
 IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${PASS_REL}"
 IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${PASS_REL}"
@@ -124,7 +125,7 @@ json.dump(info, open(out + '.tmp', 'w'))
 os.replace(out + '.tmp', out)
 PY
   log "Recording ISS voice ${FREQ} MHz on RTL-SDR #${SDR_INDEX} for ${CAPTURE_TIME} s (whole band, live on the Passes page)" "INFO"
-  timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$ISS_SSTV_GAIN" \
+  timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$GAIN_DB" \
     -n $((2381400 * CAPTURE_TIME)) $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG" |
     python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$LIVE_SPEC" > "$RAW" 2>> "$DOWNLINK_LOG"
   drop_live
@@ -140,7 +141,7 @@ PY
   fi
 else
   log "Recording ISS voice ${FREQ} MHz FM on RTL-SDR #${SDR_INDEX} for ${CAPTURE_TIME} s" "INFO"
-  timeout "$CAPTURE_TIME" $RTL_FM -f "${FREQ}M" -M fm -s $SPAN -r $RATE -g "$ISS_SSTV_GAIN" -E dc \
+  timeout "$CAPTURE_TIME" $RTL_FM -f "${FREQ}M" -M fm -s $SPAN -r $RATE -g "$GAIN_DB" -E dc \
     $dev_args $ppm_args $bias_args - > "$RAW" 2>> "$DOWNLINK_LOG"
 fi
 size=$(stat -c %s "$RAW" 2>/dev/null || echo 0)

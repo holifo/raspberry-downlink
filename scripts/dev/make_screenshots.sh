@@ -195,6 +195,11 @@ const [base, out, exe, METEOR_ID] = process.argv.slice(2);
     if (opts.lang) { await ctx.addCookies([{ name: 'rd1-lang', value: opts.lang, url: base }]); }
     await ctx.addInitScript(t => { try { localStorage.setItem('rd1-theme', t); } catch (e) {} }, opts.theme || 'dark');
     const p = await ctx.newPage();
+    if (opts.stats) {   // a healthy station for the Home tab (the dev machine has no SDR on USB)
+      await p.route('**/log/stats', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({
+        sdrs: [{ name: 'RTL-SDR Blog V4', serial: '00000001', present: true }, { name: 'Realtek RTL2838', serial: '00000002', present: true }],
+        temp: 49.5, disk_used: 41e9, disk_total: 117e9, uptime: 3 * 86400 + 5 * 3600, capturing: false }) }));
+    }
     await p.goto(base + opts.url);
     await p.waitForTimeout(opts.wait || 2500);
     if (opts.before) { await opts.before(p); }
@@ -203,6 +208,8 @@ const [base, out, exe, METEOR_ID] = process.argv.slice(2);
     await ctx.close();
   }
   const map = async p => { await p.evaluate(() => document.querySelector('.pass-list').scrollIntoView()); };
+  await page({ name: 'home', url: '/', viewport: { width: 1280, height: 1000 }, stats: true });
+  await page({ name: 'home-phone', url: '/', viewport: { width: 390, height: 844 }, scale: 2, mobile: true, stats: true });
   await page({ name: 'passes-dark', url: '/passes' });
   await page({ name: 'passes-light', url: '/passes', theme: 'light' });
   await page({ name: 'passes-days', url: '/passes', before: async p => { await p.evaluate(() => window.scrollTo(0, document.querySelector('.pass-list').getBoundingClientRect().top + window.scrollY - 80)); await p.waitForTimeout(300); } });

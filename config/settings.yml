@@ -141,6 +141,11 @@ iss_sstv_dates: ""
 iss_sstv_min_elevation: 20
 iss_sstv_frequency: 437.550
 iss_sstv_gain: 40
+
+# gain per amateur satellite or band (v2.16.0), overriding iss_sstv_gain: space-separated NAME=dB
+# entries, where NAME is a satellite (ISS, UMKA-1, SO-50, …) or a band (2m, 70cm); a satellite's
+# own entry wins over its band's. Empty = iss_sstv_gain for all. Example: "2m=36 70cm=44 SO-50=40"
+sat_gains: ""
 iss_aprs: true
 iss_aprs_frequency: 437.825
 # ISS voice (docs/iss_sstv.md "Voice"): also record the ISS's FM voice downlink on every ISS pass,

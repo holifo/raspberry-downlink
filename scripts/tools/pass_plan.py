@@ -106,6 +106,27 @@ def sdr_info(c, index, meteor):
     return out
 
 
+def sat_gain(c, name, mhz):
+    """Like common.sh's sat_gain: the satellite's SAT_GAINS entry, else its band's (2m below
+    300 MHz, else 70cm), else ISS_SSTV_GAIN; 0-50 dB."""
+    band = '2M' if 0 < (mhz or 0) < 300 else '70CM'
+    g = None
+    for e in (c.get('SAT_GAINS') or '').split():
+        k, _, v = e.partition('=')
+        try:
+            v = float(v)
+        except ValueError:
+            continue
+        if k.upper() == name.upper():
+            g = v
+            break
+        if k.upper() == band:
+            g = v
+    if g is None:
+        g = num(c.get('ISS_SSTV_GAIN'), 40)
+    g = min(50.0, max(0.0, float(g)))
+    return int(g) if g == int(g) else g
+
 def main(argv):
     if len(argv) < 3:
         print(__doc__.strip().split('\n\n')[1], file=sys.stderr)
@@ -154,7 +175,8 @@ def main(argv):
                 down.append(entry(p['main'], 'main', wide, grsat))
             for d in p['extras']:
                 down.append(entry(d, 'extra', wide, grsat))
-        out.update({'gain': c.get('ISS_SSTV_GAIN', ''), 'bias': c.get('ISS_BIAS_TEE') == 'true',
+        main_mhz0 = next((d['mhz'] for d in down if d['use'] == 'main'), 0) or 0
+        out.update({'gain': sat_gain(c, name, main_mhz0), 'bias': c.get('ISS_BIAS_TEE') == 'true',
                     'rec': 'wide' if wide else 'rtl_fm', 'rate': 2.3814 if wide else 0.048})
         out['sdr'] = sdr_info(c, index, False)
         if os.environ.get('PLAN_SHARED') == 'true':

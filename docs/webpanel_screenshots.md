@@ -4,6 +4,16 @@ Sample screenshots of every view, with sample passes and real METEOR-M2 imagery 
 from the verification tool's test recording. They are made by `scripts/dev/make_screenshots.sh`
 (dev machine), so they can be refreshed after a change to the web panel.
 
+## Home
+
+The start page (v2.15.0): the station's status, the next pass with a countdown and the ones after it,
+the best pass of the day, the newest pictures and daily maps, today's results, sun and moon, notes,
+and the space weather when it is switched on.
+
+![Home](assets/screenshots/home.jpg)
+
+<img src="assets/screenshots/home-phone.jpg" alt="Home on a phone" width="390">
+
 ## Passes
 
 The station bar, the next-pass card (here while a pass is being recorded) and today's passes.

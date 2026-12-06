@@ -94,6 +94,24 @@ some are switched off for months. Events are announced on
 - They use the ISS's gain (`iss_sstv_gain`) and minimum elevation (`iss_sstv_min_elevation`, 20°).
 - They don't need the ISS switched on.
 
+### Gain per satellite or band
+
+All amateur recordings use `iss_sstv_gain` unless `sat_gains` says otherwise (v2.16.0, Admin >
+Settings, or `settings.local.yml`). It is a space-separated list of `NAME=dB` entries, where `NAME`
+is a satellite (`ISS`, `UMKA-1`, `SO-50`, …), a band (`2m` for anything below 300 MHz, `70cm` for
+the rest), or `ISS-VOICE` for the ISS's 2 m voice recording. A satellite's own entry wins over
+its band's, and values are kept between 0 and 50 dB:
+
+```yaml
+sat_gains: "2m=36 70cm=44 SO-50=40"
+```
+
+The gain used is in the log ("Recording … gain 44 dB"), on the Passes page's plan line and on the
+capture's page. A fixed gain is better than the RTL-SDR's automatic gain for satellites: the
+automatic gain follows the strongest signal in the band (FM broadcast, pagers), not the satellite.
+To find a good value, compare the peak SNR of a few passes at different gains, and run a Band
+scan (Admin) to see whether something strong nearby overloads the dongle.
+
 ## Choosing them: the `ham_sats` setting
 
 Names separated by spaces, each either plain or with an event's dates:

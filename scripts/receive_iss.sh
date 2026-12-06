@@ -97,6 +97,7 @@ REC_FREQ=$SSTV_FREQ
 # records alongside the Meteors; the Meteors' one (a station with one RTL-SDR, or a 2 m pass with
 # sdr_2m: meteor) is shared, and then Meteor passes come first
 read -r SDR_INDEX SDR_MODE <<< "$(iss_sdr_for "$REC_FREQ")"
+GAIN_DB=$(sat_gain "$SAT_NAME" "$REC_FREQ")     # sat_gains entry, its band's, else iss_sstv_gain
 if [ "$SDR_MODE" == "none" ]; then
   log "${LABEL} pass skipped: no RTL-SDR found (it records with rtl_fm)" "WARN"
   pass_skipped no_sdr
@@ -222,14 +223,14 @@ iss_audio() {
     local target center
     target=$(awk -v f="$mhz" 'BEGIN { printf "%.0f", f * 1e6 }')
     center=$((target - 264600))                          # the ISS frequency 264.6 kHz above centre
-    timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$ISS_SSTV_GAIN" \
+    timeout $((CAPTURE_TIME + 10)) rtl_sdr -s 2381400 -f "$center" -g "$GAIN_DB" \
       -n $((2381400 * CAPTURE_TIME)) $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG" |
       python3 "$IMAGE_PROC_DIR/iq_fm.py" "$SPEC_NPZ" "$center" "$target" "$ISS_LIVE" $REP_ARGS $EXTRA_ARGS 2>> "$DOWNLINK_LOG"
   else
     # rtl_fm prints "Tuned to" a frequency 252 kHz higher: it tunes the dongle to one side (a
     # quarter of its 1.008 MS/s) to keep the DC spike off the signal, and still listens on $mhz
     log "rtl_fm listens on ${mhz} MHz (its \"Tuned to\" line shows $(awk -v f="$mhz" 'BEGIN { printf "%.3f", f + 0.252 }') MHz: the dongle is tuned 252 kHz to the side, away from its DC spike)" "INFO" > /dev/null   # stdout is the audio
-    timeout "$CAPTURE_TIME" $RTL_FM -f "${mhz}M" -M fm -s 48000 -r "$rate" -g "$ISS_SSTV_GAIN" -E dc \
+    timeout "$CAPTURE_TIME" $RTL_FM -f "${mhz}M" -M fm -s 48000 -r "$rate" -g "$GAIN_DB" -E dc \
       $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG"
   fi
 }
@@ -481,7 +482,7 @@ if [ "$mode" == "aprs" ]; then
   [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
   # sat_type 4 = APRS (the ISS or another amateur satellite); img_count = stations heard
   $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 4, $stations, $(( stations > 0 )), $has_spectrogram, 0, 0, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
+                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 4, $stations, $(( stations > 0 )), $has_spectrogram, 0, 0, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
   pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
   $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
   log "${LABEL} APRS pass added to the site (${stations} station(s)$([ "$VOICE" -eq 1 ] && echo ", with voice"))" "INFO"
@@ -496,7 +497,7 @@ fi
 # SSDV or file transfers), v2.12.0: record, then the same after-pass steps as its other downlinks
 if [ "$mode" == "voice" ] || [ "$mode" == "digital" ]; then
   what=$([ "$mode" == voice ] && echo "FM repeater" || echo "data")
-  log "Recording ${LABEL} ${REC_FREQ} MHz (${what}) for ${CAPTURE_TIME} s (max elevation ${SAT_MAX_ELEVATION}°)" "INFO"
+  log "Recording ${LABEL} ${REC_FREQ} MHz (${what}) for ${CAPTURE_TIME} s (max elevation ${SAT_MAX_ELEVATION}°, gain ${GAIN_DB} dB)" "INFO"
   if [ "$WIDE" != "true" ] && [ "$mode" == "digital" ]; then
     log "${LABEL} pass skipped: its data downlink needs the whole-band recording (rtl_sdr and python3-scipy)" "WARN"
     pass_skipped no_sdr
@@ -541,7 +542,7 @@ if [ "$mode" == "voice" ] || [ "$mode" == "digital" ]; then
   [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
   # sat_type 3: pictures (here from data) or voice, like an SSTV pass
   $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $DIGI, $(( DIGI > 0 || VOICE > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
+                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $DIGI, $(( DIGI > 0 || VOICE > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
   pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
   $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
   log "${LABEL} pass added to the site: ${DIGI} picture(s) from data$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
@@ -623,7 +624,7 @@ daylight=0
 
 # sat_type 3 = SSTV, of the ISS or another amateur satellite (0 = Meteor)
 $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                     VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $((n + DIGI)), $(( n + DIGI > 0 )), $has_spectrogram, 0, $polar_direction, $ISS_SSTV_GAIN);" >> "$DOWNLINK_LOG" 2>&1
+                     VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $((n + DIGI)), $(( n + DIGI > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
 $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
 log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$DIGI" -gt 0 ] && echo ", ${DIGI} from data")$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"

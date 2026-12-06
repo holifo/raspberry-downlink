@@ -104,8 +104,9 @@ pictures. Between Meteor passes the station records the ISS's passes and decodes
   [other amateur satellites](docs/ham_sats.md).
 
 <p align="center">
-  <img src="docs/assets/screenshots/passes-dark.jpg" alt="Passes page" width="49%">
-  <img src="docs/assets/screenshots/capture.jpg" alt="A capture" width="49%">
+  <img src="docs/assets/screenshots/home.jpg" alt="Home page" width="32%">
+  <img src="docs/assets/screenshots/passes-dark.jpg" alt="Passes page" width="32%">
+  <img src="docs/assets/screenshots/capture.jpg" alt="A capture" width="32%">
 </p>
 
 More in [the screenshots](docs/webpanel_screenshots.md).

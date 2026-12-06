@@ -1,5 +1,17 @@
 # Changelog
 
+## Raspberry-Downlink v2.16.0 (2026-12-06)
+
+### Added
+
+- **Gain per amateur satellite or band:** new setting `sat_gains` (Admin > Settings, next to the
+  ISS gain), a space-separated list of `NAME=dB`, where `NAME` is a satellite (`ISS`, `UMKA-1`,
+  `SO-50`, …), a band (`2m`, `70cm`) or `ISS-VOICE` for the ISS's 2 m voice recording; a
+  satellite's own entry wins over its band's. Empty (the default) keeps `iss_sstv_gain` for all,
+  as before. The gain used goes in the log line "Recording …", on the capture and in the pass plan
+  on the Passes page and the Satellites tab ([how](docs/ham_sats.md#gain-per-satellite-or-band)).
+- **Screenshots of the Home tab** in the README and [the screenshots page](docs/webpanel_screenshots.md).
+
 ## Raspberry-Downlink v2.15.0 (2026-12-06)
 
 ### Added
