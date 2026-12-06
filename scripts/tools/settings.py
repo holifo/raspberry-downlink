@@ -238,6 +238,10 @@ def setup(only=None):
                     value = int(raw)
                     if not 1 <= value <= 65534:
                         raise ValueError('between 1 and 65534')
+                    # v2.19.1: the plain web port can't be the HTTPS one (nginx then won't start)
+                    if key == 'web_port' and (view.get('tls_auto') or view.get('enable_tls')) \
+                            and value == int(view.get('web_tls_port') or 443):
+                        raise ValueError('not %d: that is the HTTPS port (web_tls_port); 80 is usual' % value)
                 elif kind in ('bool', 'licence'):
                     if raw.lower() not in ('y', 'yes', 'n', 'no'):
                         raise ValueError('yes or no')

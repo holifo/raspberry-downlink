@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v2.19.1 (2026-12-06)
+
+### Fixed
+
+- The install no longer lets the web panel's plain port be the same as the HTTPS port: with both on
+  443, nginx refused to start ("no ssl_certificate is defined … in sites-enabled/default") and the
+  web panel went offline. The setup question now refuses that answer, and the install stops before
+  touching nginx, saying which port to change.
+
 ## Raspberry-Downlink v2.19.0 (2026-12-06)
 
 ### Added

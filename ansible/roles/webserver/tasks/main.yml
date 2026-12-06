@@ -83,6 +83,13 @@
 
 - import_tasks: tls.yml
 
+# v2.19.1: both sites on one port makes nginx refuse to start ("no ssl_certificate … in default")
+- name: Web ports differ
+  assert:
+    that: not (enable_non_tls | bool and tls_serve | bool) or (web_port | int) != (web_tls_port | int)
+    fail_msg: "web_port and web_tls_port are both {{ web_port }}: run the install again, answer n to 'Keep these settings?' and give the web panel port 80 (HTTPS stays on {{ web_tls_port }})"
+    quiet: yes
+
 # nginx sites: plain HTTP (default) and/or TLS (default-tls), as enable_non_tls / tls_serve say
 - name: nginx sites
   become: yes
