@@ -47,7 +47,7 @@
   {# bulk selection form: the row checkboxes submit to /admin/deleteSelectedCaptures;
      page_no keeps the admin on the same page after deleting #}
   <form method="post" action="/admin/deleteSelectedCaptures"
-        onsubmit="return confirm('{{ lang['admin_bulk_delete_confirm']|default('Are you sure you want to delete all selected items? This action is irreversible!')|e('js') }}');">
+        onsubmit="return confirm('{{ lang['admin_bulk_delete_confirm']|default('Are you sure you want to delete all selected items? This action is irreversible!')|e('js') }}');"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="page_no" value="{{ cur_page }}">
     <input type="hidden" name="show" value="{{ show }}">
     <div class="admin-toolbar">
@@ -104,7 +104,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ lang['cancel'] }}</button>
-          <a href="" id="confirmDeletion" type="button" class="btn btn-danger">{{ lang['confirm'] }}</a>
+          <form method="post" action="/admin/deleteCapture" id="confirmDeletionForm" class="d-inline"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value=""><input type="hidden" name="page_no" value="{{ cur_page }}"><input type="hidden" name="show" value="{{ show }}"><button type="submit" class="btn btn-danger">{{ lang['confirm'] }}</button></form>
         </div>
       </div>
     </div>

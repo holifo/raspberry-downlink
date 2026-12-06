@@ -50,6 +50,7 @@ class HomeController extends \Lib\Controller {
       $notes[] = array('kind' => 'info', 'key' => $upd['status'] == 'update' ? 'home_n_update' : 'home_n_install',
                        'version' => $upd['latest'] ?? ($upd['repo'] ?? ''), 'link' => '/about#station');
     }
+    foreach ($this->alerts($now) as $a) { $notes[] = $a; }
     foreach ($this->events($now) as $e) { $notes[] = $e; }
     foreach ($cap->meteorChannels() as $sat => $ch) {
       if ($ch !== '' && !preg_match('/[456]/', $ch)) {
@@ -153,6 +154,32 @@ class HomeController extends \Lib\Controller {
 
   # space weather (scripts/space_weather.sh, hourly, setting space_weather): NOAA SWPC's planetary
   # K index now, its highest in the last 24 h and in the next 24 h's forecast
+  # station problems found by scripts/alerts.sh (every 10 minutes; live/alerts.json, v2.17.0) and
+  # the nightly backup's result (live/backup.json); 'passes' is already home_n_failing
+  const ALERT_KEYS = ['sdr', 'disk', 'hot', 'power', 'orbits', 'cert'];
+  private function alerts($now) {
+    $out = array();
+    $live = Config::IMAGE_PATH . '/live/';
+    $a = @json_decode((string) @file_get_contents($live . 'alerts.json'), true);
+    if (is_array($a) && ($a['made'] ?? 0) > $now - 3600) {
+      foreach ($a['alerts'] ?? array() as $al) {
+        if (in_array($al['key'] ?? '', self::ALERT_KEYS, true)) {
+          $out[] = array('kind' => 'danger', 'key' => 'home_a_' . $al['key'], 'detail' => (string) ($al['text'] ?? ''),
+                         'link' => '/log');
+        }
+      }
+    }
+    $b = @json_decode((string) @file_get_contents($live . 'backup.json'), true);
+    if (is_array($b)) {
+      if (empty($b['ok'])) {
+        $out[] = array('kind' => 'danger', 'key' => 'home_a_backup', 'detail' => (string) ($b['text'] ?? ''), 'link' => '/log');
+      } elseif (($b['made'] ?? 0) < $now - 2 * 86400) {
+        $out[] = array('kind' => 'info', 'key' => 'home_a_backup_old', 'detail' => (string) ($b['file'] ?? ''));
+      }
+    }
+    return $out;
+  }
+
   private function space($now) {
     if (defined('Config\\Config::SPACE_WEATHER') && !Config::SPACE_WEATHER) return null;
     $j = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/space.json'), true);
@@ -173,6 +200,54 @@ class HomeController extends \Lib\Controller {
       'made' => (int) ($j['made'] ?? 0),
       'stale' => ($now - (int) ($j['made'] ?? 0)) > 6 * 3600,
     );
+  }
+
+  # the phone app's manifest (v2.17.0): /home/manifest, linked from every page
+  public function manifestAction($args) {
+    header('Content-Type: application/manifest+json');
+    header('Cache-Control: max-age=86400');
+    echo json_encode(array(
+      'name' => 'Raspberry-Downlink · ' . Config::STATION_TITLE,
+      'short_name' => 'Downlink',
+      'description' => 'Weather and amateur satellite ground station',
+      'start_url' => '/home?app=1',
+      'scope' => '/',
+      'display' => 'standalone',
+      'background_color' => '#0b1220',
+      'theme_color' => '#0b1220',
+      'icons' => array(
+        array('src' => '/assets/web_img/icon-192.png', 'sizes' => '192x192', 'type' => 'image/png'),
+        array('src' => '/assets/web_img/icon-512.png', 'sizes' => '512x512', 'type' => 'image/png'),
+        array('src' => '/assets/web_img/icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'),
+      ),
+    ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+  }
+
+  # what the notifications need (assets/js/notify.js polls it every 5 minutes): the passes of the
+  # next 3 hours and the newest capture of each half
+  public function upcomingAction($args) {
+    header('Content-Type: application/json');
+    header('Cache-Control: no-store');
+    $now = time();
+    $q = $this->db_conn->query("SELECT sat_name, pass_start, pass_end, max_elev FROM predict_passes
+                                WHERE is_active = 1 AND pass_start > $now AND pass_start < " . ($now + 3 * 3600) . "
+                                ORDER BY pass_start LIMIT 20;");
+    $passes = array();
+    while ($q && ($r = $q->fetchArray(SQLITE3_ASSOC))) {
+      $passes[] = array('sat' => $r['sat_name'], 'start' => (int) $r['pass_start'], 'end' => (int) $r['pass_end'],
+                        'el' => (int) round($r['max_elev']), 'cat' => \Lib\Cat::isWeather($r['sat_name']) ? 'weather' : 'amateur');
+    }
+    $cap = $this->loadModel('Capture');
+    $latest = array();
+    foreach (array('weather', 'amateur') as $c) {
+      $l = $cap->latest($c);
+      if ($l) {
+        $latest[$c] = array('id' => (int) $l['id'], 'sat' => $l['sat_name'], 'start' => (int) $l['pass_start'],
+                            'count' => (int) $l['img_count'],
+                            'thumb' => '/images/thumb/' . $l['file_path'] . '-website-thumbnail.jpg');
+      }
+    }
+    echo json_encode(array('now' => $now, 'passes' => $passes, 'latest' => $latest), JSON_UNESCAPED_SLASHES);
   }
 }
 

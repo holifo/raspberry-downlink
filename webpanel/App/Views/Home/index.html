@@ -45,7 +45,7 @@
       {% set text = text|replace({'{n}': n.n|default(''), '{v}': n.version|default(''), '{sat}': n.sat|default(''),
                                   '{ch}': n.channels|default(''), '{name}': n.name|default(''),
                                   '{from}': n.from is defined ? n.from|date('d/m') : '', '{to}': n.to is defined ? n.to|date('d/m') : ''}) %}
-      <div class="hm-note is-{{ n.kind }}">
+      <div class="hm-note is-{{ n.kind }}"{% if n.detail is defined and n.detail %} title="{{ n.detail }}"{% endif %}>
         <i class="fas {{ n.kind == 'danger' ? 'fa-exclamation-triangle' : (n.kind == 'event' ? 'fa-calendar-check' : 'fa-info-circle') }}" aria-hidden="true"></i>
         <span>{{ text }}{% if n.freq is defined and n.freq %} · {{ n.freq }} MHz {{ n.mode }}{% endif %}</span>
         {% if n.link is defined %}<a href="{{ n.link }}">{{ lang['home_more']|default('More') }} &rsaquo;</a>{% endif %}
@@ -208,6 +208,31 @@
         {% endif %}
       </section>
       {% endif %}
+
+      {# the phone app (v2.17.0, assets/js/notify.js fills it in) #}
+      <section class="hm-card hm-app" id="pwa-card">
+        <div class="hm-card-head"><h2>{{ lang['pwa_title']|default('Phone app') }}</h2></div>
+        <p class="hm-note-s">{{ lang['pwa_intro']|default('Put the panel on your home screen: it opens full-screen like an app, starts quickly and shows the last pages when the station can\'t be reached.') }}</p>
+        <p><button type="button" class="btn btn-sm btn-primary" id="pwa-install" hidden><i class="fas fa-download" aria-hidden="true"></i> {{ lang['pwa_install']|default('Install the app') }}</button>
+          <span class="hm-dim" id="pwa-installed" hidden><i class="fas fa-check" aria-hidden="true"></i> {{ lang['pwa_installed']|default('Running as the app') }}</span></p>
+        <p class="hm-note-s" id="pwa-ios" hidden>{{ lang['pwa_ios']|default('On an iPhone or iPad: tap Share, then "Add to Home Screen".') }}</p>
+        <p class="hm-note-s" id="pwa-insecure" hidden><i class="fas fa-lock-open" aria-hidden="true"></i> {{ lang['pwa_https']|default('Installing and notifications need HTTPS (Admin > Settings, "HTTPS done for you"); over plain HTTP the page can still be added to the home screen as a link.') }}</p>
+        <div class="hm-notify" id="pwa-notify" hidden>
+          <label class="hm-switch"><input type="checkbox" id="nt-on"> <b>{{ lang['nt_on']|default('Notifications') }}</b></label>
+          <div class="hm-nt-opts">
+            <label>{{ lang['nt_lead']|default('Before a pass') }}
+              <select id="nt-lead" class="custom-select custom-select-sm">
+                {% for m in [5, 10, 15, 30] %}<option value="{{ m }}">{{ m }} min</option>{% endfor %}
+              </select></label>
+            <label><input type="checkbox" id="nt-weather"> {{ lang['cat_weather']|default('Weather') }}</label>
+            {% if amateur_on %}<label><input type="checkbox" id="nt-amateur"> {{ lang['cat_amateur']|default('Amateur') }}</label>
+            {% else %}<input type="checkbox" id="nt-amateur" hidden>{% endif %}
+            <label><input type="checkbox" id="nt-pictures"> {{ lang['nt_pictures']|default('New pictures') }}</label>
+          </div>
+          <p class="hm-note-s" id="nt-denied" hidden>{{ lang['nt_denied']|default('Notifications are blocked for this site: allow them in the browser\'s site settings.') }}</p>
+          <p class="hm-note-s">{{ lang['nt_note']|default('They come while the panel is open, in a tab or as the app (also in the background, as long as the phone keeps it). A closed app stays quiet: waking it would need a push server outside the station.') }}</p>
+        </div>
+      </section>
     </div>
   </div>
 </div>

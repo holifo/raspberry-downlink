@@ -1,0 +1,36 @@
+#!/bin/bash
+#
+# Syntax checks for the whole repo (v2.17.0; GitHub Actions runs it, .github/workflows/checks.yml):
+# bash -n on every shell script, php -l on the web panel, py_compile on the Python, node --check on
+# the site's JavaScript, every JSON file parsed, and the settings against their schema.
+#
+#   scripts/dev/check_syntax.sh      prints the failures; exit 1 if there are any
+
+cd "$(dirname "$0")/../.." || exit 1
+bad=0
+fail() { echo "FAIL $1"; bad=1; }
+n=0
+while IFS= read -r -d '' f; do n=$((n + 1)); bash -n "$f" 2>/dev/null || fail "bash -n $f"; done \
+  < <(git ls-files -z '*.sh' ansible/roles/webserver/files/rd1-tls)
+echo "shell: $n files"
+n=0
+while IFS= read -r -d '' f; do n=$((n + 1)); php -l "$f" >/dev/null 2>&1 || fail "php -l $f"; done \
+  < <(git ls-files -z 'webpanel/*.php')
+echo "php: $n files"
+n=0
+while IFS= read -r -d '' f; do n=$((n + 1)); python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f" 2>/dev/null || fail "python $f"; done \
+  < <(git ls-files -z '*.py')
+echo "python: $n files"
+if command -v node >/dev/null; then
+  n=0
+  while IFS= read -r -d '' f; do n=$((n + 1)); node --check "$f" 2>/dev/null || fail "node --check $f"; done \
+    < <(git ls-files -z 'webpanel/public/*.js')
+  echo "javascript: $n files"
+fi
+n=0
+while IFS= read -r -d '' f; do n=$((n + 1)); python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$f" 2>/dev/null || fail "json $f"; done \
+  < <(git ls-files -z '*.json')
+echo "json: $n files"
+python3 -I scripts/tools/validate_yaml.py config/settings.yml config/settings_schema.json >/dev/null || fail "config/settings.yml against the schema"
+[ $bad -eq 0 ] && echo "All syntax checks passed"
+exit $bad

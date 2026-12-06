@@ -49,6 +49,9 @@ QUESTIONS = [
     ('admin_password',          'Admin password',                                    'password'),
     ('discord_webhook',         'Discord webhook URL to post passes to (- = none)',  'secret_url'),
     ('discord_site_url',        'Web panel address for links in the Discord posts',  'url'),
+    ('tls_auto',                'HTTPS with a free Let\'s Encrypt certificate through DuckDNS (accepts Let\'s Encrypt\'s subscriber agreement)', 'bool'),
+    ('letsencrypt_email',       'E-mail address for Let\'s Encrypt',                 'email'),
+    ('duckdns_token',           'DuckDNS token (from duckdns.org, when signed in)',   'secret'),
 ]
 
 # receivers: setting -> (name in the menu, gain range or None (automatic gain), suggested gain,
@@ -68,7 +71,8 @@ SDRPLAY_LICENCE = ('SDRplay\'s API is closed source. The install downloads it fr
                    '     also kept in /usr/local/share/doc/sdrplay_api/ after the install).')
 
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
-NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'sdrplay_licence_accepted', 'iss_sstv')
+NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'sdrplay_licence_accepted', 'iss_sstv',
+                 'tls_auto', 'letsencrypt_email', 'duckdns_token')
 
 
 def load(path):
@@ -108,7 +112,7 @@ def current(data, key):
 
 
 def shown(key, kind, value):
-    if kind in ('password', 'secret_url'):
+    if kind in ('password', 'secret_url', 'secret'):
         return '(set)' if value else '(not set)'
     if kind in ('bool', 'licence'):
         return 'yes' if value else 'no'
@@ -124,6 +128,8 @@ def skip(key, data):
         return receiver != 'sdrplay'
     if key == 'rtltcp_address':
         return receiver != 'rtltcp'
+    if key in ('letsencrypt_email', 'duckdns_token'):
+        return not data.get('tls_auto')
     # iss_sstv is asked with every receiver: the ISS records with an RTL-SDR, which can be a second
     # dongle beside an Airspy, HackRF or SDRplay (iss_sdr_device)
     if key in ('meteor_m2_3_gain', 'meteor_m2_4_gain'):
@@ -209,7 +215,7 @@ def setup(only=None):
             if raw == '':
                 value = now
                 break
-            if raw == '-' and kind in ('url', 'secret_url'):
+            if raw == '-' and kind in ('url', 'secret_url', 'secret', 'email'):
                 value = ''
                 break
             try:
@@ -243,6 +249,10 @@ def setup(only=None):
                     if not re.match(props[key]['pattern'], raw):
                         raise ValueError('a webhook URL from Discord (https://discord.com/api/webhooks/...)'
                                          if kind == 'secret_url' else 'an address like http://example.org:8080')
+                    value = raw
+                elif kind in ('email', 'secret'):
+                    if not re.match(props[key]['pattern'], raw):
+                        raise ValueError('an e-mail address' if kind == 'email' else 'the token as DuckDNS shows it (36 characters)')
                     value = raw
                 elif kind == 'host':
                     if not re.match(props[key]['pattern'], raw):
@@ -364,7 +374,9 @@ if __name__ == '__main__':
         missing = [k for k in NEW_QUESTIONS if k not in local]
         if 'discord_webhook' not in missing and not merged().get('discord_webhook'):
             missing = [k for k in missing if k != 'discord_site_url']    # asked only with a webhook
-        missing = [k for k in missing if not skip(k, merged())]           # not for this receiver
+        # not for this receiver; the Let's Encrypt questions only follow a "yes" to tls_auto
+        missing = [k for k in missing if not skip(k, merged())
+                   or (k in ('letsencrypt_email', 'duckdns_token') and 'tls_auto' in missing)]
         if missing:
             print('   A new question since this station was set up:' if len(missing) == 1
                   else '   New questions since this station was set up:')

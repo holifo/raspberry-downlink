@@ -249,6 +249,23 @@ update_check: true
 # services.swpc.noaa.gov (scripts/space_weather.sh); false = nothing is fetched and the card is hidden
 space_weather: false
 
+# a nightly backup (scripts/backup.sh, 02:47): the database, the settings and the last
+# backup_images_days days of pictures, as one .tar.gz in backup_dir (a USB stick or network share
+# mounted on the Pi; empty = no backups), keeping the newest backup_keep. Restore with
+# scripts/restore.sh FILE (docs/backups.md).
+backup_dir: ""
+backup_keep: 7
+backup_images_days: 2
+
+# Discord alerts (scripts/alerts.sh, every 10 minutes): with a discord_webhook, a message when the
+# station needs a look: 3 failed passes in a row, a receiver missing, a full disk, a hot Pi, or
+# orbits older than two days. One message per problem, and one when it is fixed.
+discord_alerts: true
+
+# delete the oldest captures when the image disk is fuller than this many percent (0 = never),
+# on top of delete_older_than_n (scripts/prune_disk.sh, hourly)
+prune_disk_percent: 90
+
 # a reboot now and then, in a gap between passes (scripts/maintenance.sh, run by cron every 15
 # minutes): maintenance_reboot 'never', 'daily', 'weekly' or 'monthly' (once the Pi has been up
 # that long); maintenance_hour is the local hour from which it may happen (it waits up to six hours
@@ -305,6 +322,20 @@ enable_non_tls: true
 web_port: 80
 enable_tls: false
 web_tls_port: 443
+
+# HTTPS done for you (v2.17.0, docs/tls_webserver.md): with tls_auto the install gets a Let's Encrypt
+# certificate for web_server_name, which must be a DuckDNS name (xxx.duckdns.org), through DuckDNS's
+# DNS check (no port has to be opened for it), renews it by itself and serves HTTPS on web_tls_port.
+# Turning it on accepts Let's Encrypt's subscriber agreement (https://letsencrypt.org/repository/).
+#   letsencrypt_email - your e-mail address, for your Let's Encrypt account
+#   duckdns_token     - your DuckDNS token: the setup questions ask for it and keep it in
+#                       config/settings.local.yml, never here
+#   tls_public_port   - the HTTPS port as seen from the internet when your router forwards another
+#                       one to web_tls_port (0 = the same); plain-HTTP admin pages redirect there
+tls_auto: false
+letsencrypt_email: ""
+duckdns_token: ""
+tls_public_port: 0
 lock_admin_page: true
 admin_username: 'admin'
 admin_password: ''

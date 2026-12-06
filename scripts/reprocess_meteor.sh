@@ -201,14 +201,14 @@ process() {
 
   # database: replace this recording's row (keeping the live pass's signal numbers, which only
   # the recording could measure), mark the scheduled pass as captured
-  local q_vals q sp sa ls
-  q_vals=$($SQLITE3 "$DB_FILE" "SELECT quality, snr_peak, snr_avg, locked_s FROM decoded_passes WHERE $(fp_match "$base") ORDER BY id DESC LIMIT 1;" 2>/dev/null)
-  IFS='|' read -r q sp sa ls <<< "$q_vals"
+  local q_vals q sp sa ls fo pp sk
+  q_vals=$($SQLITE3 "$DB_FILE" "SELECT quality, snr_peak, snr_avg, locked_s, freq_offset, ppm, sky FROM decoded_passes WHERE $(fp_match "$base") ORDER BY id DESC LIMIT 1;" 2>/dev/null)
+  IFS='|' read -r q sp sa ls fo pp sk <<< "$q_vals"
   $SQLITE3 "$DB_FILE" "DELETE FROM decoded_passes WHERE $(fp_match "$base");
     INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, has_spectrogram,
-                                has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s, channels)
+                                has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s, freq_offset, ppm, sky, channels)
     VALUES ($epoch_start, '$rel', $daylight, 0, $n, $spectro, $az_el, $direction, $GAIN,
-            ${q:-NULL}, ${sp:-NULL}, ${sa:-NULL}, ${ls:-NULL}, $([ -n "$chans" ] && echo "'$chans'" || echo NULL));
+            ${q:-NULL}, ${sp:-NULL}, ${sa:-NULL}, ${ls:-NULL}, ${fo:-NULL}, ${pp:-NULL}, $([[ "$sk" =~ ^[][0-9,-]+$ ]] && echo "'$sk'" || echo NULL), $([ -n "$chans" ] && echo "'$chans'" || echo NULL));
     UPDATE predict_passes SET is_active = 0, fail_reason = NULL, fail_detail = NULL WHERE pass_start = $epoch_start;" >> "$DOWNLINK_LOG" 2>&1 \
     || { fail "$base: the database update failed"; return 1; }
   local id; id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE file_path = '$rel' LIMIT 1;")

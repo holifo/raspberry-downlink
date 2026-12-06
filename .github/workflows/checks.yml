@@ -1,0 +1,37 @@
+# Raspberry-Downlink: checks on every push and pull request (v2.17.0). The syntax of every script,
+# the settings against their schema, then the web panel test: every page served with sample data
+# must answer 200 with no PHP or Twig error, in light and dark mode, at desktop and phone width.
+# The screenshots are kept as an artifact when the test fails.
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    # the private repo is exported to the public one: run there only
+    if: github.repository == 'holifo/raspberry-downlink'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q php-cli php-sqlite3 php-mbstring php-intl composer sqlite3 imagemagick \
+            python3-yaml python3-jinja2 python3-numpy python3-matplotlib python3-ephem python3-pil
+      - name: Syntax
+        run: scripts/dev/check_syntax.sh
+      - name: Web panel
+        run: scripts/dev/test_webpanel.sh -o webpanel-test-output
+      - name: Screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webpanel-test-output
+          path: webpanel-test-output
+          retention-days: 7

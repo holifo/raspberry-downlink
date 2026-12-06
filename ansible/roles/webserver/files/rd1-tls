@@ -1,0 +1,51 @@
+#!/bin/bash
+# Raspberry-Downlink: the web panel's Let's Encrypt certificate through DuckDNS (setting tls_auto).
+#   rd1-tls run     get a certificate (the install runs it when there is none)
+#   rd1-tls renew   renew it when it has under 30 days left, then reload nginx (root cron, daily)
+#   rd1-tls status  the certificate's name and end date
+# Settings in /etc/rd1-tls/rd1-tls.conf (DOMAIN, EMAIL) and the token in /etc/rd1-tls/duckdns.token
+# (mode 600), both written by the install. Uses Debian's lego package and DuckDNS's DNS check, so
+# no port has to be open for it. Logs to syslog (tag rd1-tls) and the station's log.
+set -u
+DIR=/etc/rd1-tls
+LOG=/var/log/raspberry-downlink/output.log
+log() {
+  logger -t rd1-tls -- "$1"
+  [ -w "$LOG" ] && echo "$(date '+%d-%m-%Y %H:%M') $2 : HTTPS certificate: $1" >> "$LOG"
+}
+[ "$(id -u)" -eq 0 ] || { echo "Run as root." >&2; exit 1; }
+# shellcheck disable=SC1091
+. "$DIR/rd1-tls.conf" || exit 1
+CRT="$DIR/certificates/$DOMAIN.crt"
+case "${1:-status}" in
+  status)
+    if [ -f "$CRT" ]; then
+      echo "$DOMAIN: $(openssl x509 -in "$CRT" -noout -enddate | sed 's/notAfter=/valid until /')"
+    else
+      echo "$DOMAIN: no certificate yet"
+    fi
+    exit 0 ;;
+  run|renew) ;;
+  *) echo "Usage: rd1-tls run|renew|status" >&2; exit 2 ;;
+esac
+DUCKDNS_TOKEN=$(cat "$DIR/duckdns.token" 2>/dev/null)
+[ -n "$DUCKDNS_TOKEN" ] || { log "no DuckDNS token (setting duckdns_token)" ERROR; exit 1; }
+export DUCKDNS_TOKEN DUCKDNS_PROPAGATION_TIMEOUT=300 DUCKDNS_POLLING_INTERVAL=10
+ARGS=(--path "$DIR" --email "$EMAIL" --accept-tos --dns duckdns
+      --dns.resolvers 1.1.1.1:53 --dns.resolvers 8.8.8.8:53 --domains "$DOMAIN")
+if [ "$1" = run ]; then
+  out=$(lego "${ARGS[@]}" run 2>&1); code=$?
+else
+  [ -f "$CRT" ] || { out=$(lego "${ARGS[@]}" run 2>&1); code=$?; }
+  [ -f "$CRT" ] && [ -z "${code:-}" ] && { out=$(lego "${ARGS[@]}" renew --days 30 2>&1); code=$?; }
+fi
+if [ "$code" -ne 0 ]; then
+  log "lego failed ($code): $(echo "$out" | grep -v '^\s*$' | tail -n 2 | tr '\n' ' ')" ERROR
+  exit 1
+fi
+if echo "$out" | grep -q "Server responded with a certificate"; then
+  chmod 644 "$CRT"
+  log "new certificate for $DOMAIN, $(openssl x509 -in "$CRT" -noout -enddate | sed 's/notAfter=/valid until /')" INFO
+  systemctl reload nginx 2>/dev/null || true
+fi
+exit 0

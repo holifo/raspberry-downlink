@@ -29,12 +29,18 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
   elevation/azimuth graph for every pass, and keeps the decoded frames (`.cadu`) of the last 5
   passes for offline re-processing.
 - Can post each pass to a Discord channel (message, best images, sky track, link to the
-  capture), and earlier captures on request; off until you give it a webhook
+  capture), earlier captures on request, and alerts when the station needs a look (failing passes,
+  a missing receiver, a full disk, heat, under-voltage, old orbits); off until you give it a webhook
   ([how](docs/discord.md)).
+- Looks after itself: a nightly backup to a USB stick or share with a one-command restore
+  ([how](docs/backups.md)), the oldest captures deleted when the disk fills up, and HTTPS with a
+  free Let's Encrypt certificate through DuckDNS, renewed by itself ([how](docs/tls_webserver.md)).
 - Web panel in nine languages (English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية), light or dark:
   - **Home:** the station at a glance: status, the next passes with a countdown, the best pass of
     the day, the newest pictures and daily maps, today's results, sun and moon, notes (failing passes,
-    updates, SSTV events) and, if you switch it on, the space weather (NOAA SWPC's Kp index).
+    updates, SSTV events, station alerts) and, if you switch it on, the space weather (NOAA SWPC's
+    Kp index). From there, install the panel **as a phone app** (home-screen icon, full screen,
+    works offline with the last pages) with notifications before a pass and for new pictures (HTTPS).
   - **Passes:** next-pass countdown, passes grouped by day, and a live decode panel while a pass
     is recorded (spectrum and waterfall, SNR, Viterbi and frame-sync locks, BER, and a live picture
     of what has been decoded so far).
@@ -72,8 +78,11 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     the ISS on or off, and **Settings**: every station setting on one page, grouped, with the rarely
     used ones folded ([how it works](docs/admin_settings.md)), and **Band scan**: look at one of five
     bands (Meteor, 2 m, 70 cm, VHF overview, FM broadcast) or a range you set, for up to an hour, as a waterfall and a
-    spectrum with the strongest signals, shown only behind the login ([how](docs/band_scan.md)).
-    Not security-reviewed: preferably over HTTPS only.
+    spectrum with the strongest signals, shown only behind the login ([how](docs/band_scan.md)), and
+    **Reception**: what the station's own passes say about its receiver, the frequency correction
+    (PPM) to set, the gain that decodes best, a horizon map of where across the sky the signal is
+    lost, and a self-test of each RTL-SDR. The login is rate-limited and every admin form is
+    protected against forged requests; still, use it over HTTPS.
   - Live UTC and local clocks, and the station's version in the footer.
 
 ### Extra: ISS SSTV pictures and APRS
@@ -211,7 +220,7 @@ cd ~/raspberry-downlink && ./scripts/reprocess_all.sh
 - **Web panel and images:** [Admin settings](docs/admin_settings.md), [band scan](docs/band_scan.md),
   [the image label](docs/annotation.md), [TLS for the web panel](docs/tls_webserver.md),
   [posting to Discord](docs/discord.md)
-- **Upkeep:** [pruning](docs/pruning.md), [database backups](docs/db_backups.md)
+- **Upkeep:** [backups](docs/backups.md), [pruning](docs/pruning.md), [HTTPS](docs/tls_webserver.md)
 
 ## Licence
 

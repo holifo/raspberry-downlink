@@ -1,0 +1,83 @@
+# HTTPS done for you (setting tls_auto, v2.17.0): a Let's Encrypt certificate for web_server_name
+# through DuckDNS's DNS check with Debian's lego, renewed daily by root's cron (files/rd1-tls).
+# tls_serve says whether the HTTPS site is served: enable_tls with a certificate made by hand, or
+# tls_auto once its certificate is there (until then the station stays on plain HTTP).
+- name: Let's Encrypt certificate (tls_auto)
+  when: tls_auto | default(false) | bool
+  become: yes
+  block:
+    - name: Settings needed for HTTPS
+      assert:
+        that:
+          - web_server_name is match('^[a-z0-9-]+\.duckdns\.org$')
+          - duckdns_token | default('') | length == 36
+          - letsencrypt_email | default('') | length > 0
+        fail_msg: "tls_auto needs web_server_name = your xxx.duckdns.org name, duckdns_token and letsencrypt_email (run ./install_and_upgrade.sh and answer the questions)"
+    - name: lego (Let's Encrypt client)
+      apt:
+        name: lego
+        state: present
+    - name: Certificate folder
+      file:
+        path: "{{ tls_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: 0755
+    - name: Certificate settings
+      copy:
+        dest: "{{ tls_dir }}/rd1-tls.conf"
+        content: "DOMAIN={{ web_server_name | quote }}\nEMAIL={{ letsencrypt_email | quote }}\n"
+        owner: root
+        group: root
+        mode: 0644
+    - name: DuckDNS token
+      copy:
+        dest: "{{ tls_dir }}/duckdns.token"
+        content: "{{ duckdns_token }}"
+        owner: root
+        group: root
+        mode: 0600
+      no_log: true
+    - name: Certificate helper
+      copy:
+        src: rd1-tls
+        dest: /usr/local/sbin/rd1-tls
+        owner: root
+        group: root
+        mode: 0755
+    - name: Certificate (the first time)
+      command: /usr/local/sbin/rd1-tls renew
+      args:
+        creates: "{{ tls_dir }}/certificates/{{ web_server_name }}.crt"
+      register: tls_first
+      failed_when: false
+    - name: Certificate renewal (daily)
+      cron:
+        name: "rd1 HTTPS certificate"
+        user: root
+        minute: "41"
+        hour: "3"
+        job: "/usr/local/sbin/rd1-tls renew"
+
+- name: No certificate renewal without tls_auto
+  when: not (tls_auto | default(false) | bool)
+  become: yes
+  cron:
+    name: "rd1 HTTPS certificate"
+    user: root
+    state: absent
+
+- name: Certificate there?
+  stat:
+    path: "{{ tls_cert }}"
+  register: tls_cert_file
+
+- name: HTTPS on or off
+  set_fact:
+    tls_serve: "{{ (tls_auto | default(false) | bool or enable_tls | bool) and tls_cert_file.stat.exists }}"
+
+- name: HTTPS waits for its certificate
+  when: (tls_auto | default(false) | bool or enable_tls | bool) and not tls_cert_file.stat.exists
+  debug:
+    msg: "No certificate at {{ tls_cert }} yet: the web panel stays on plain HTTP (see the Live log, then rerun the install)."

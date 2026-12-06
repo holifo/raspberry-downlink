@@ -13,6 +13,9 @@
     - { name: space weather for the Home tab hourly, minute: "23", job: "{{ downlink_home }}/scripts/space_weather.sh >/dev/null 2>&1" }
     - { name: Correct /run/user/uid perms after reboot, special_time: reboot, job: "{{ downlink_home }}/scripts/tools/scratch_perms.sh" }
     - { name: maintenance reboot between passes, minute: "*/15", job: "{{ downlink_home }}/scripts/maintenance.sh >/dev/null 2>&1" }
+    - { name: nightly backup, minute: "47", hour: "2", job: "{{ downlink_home }}/scripts/backup.sh >/dev/null 2>&1" }
+    - { name: station alerts, minute: "*/10", job: "{{ downlink_home }}/scripts/alerts.sh >/dev/null 2>&1" }
+    - { name: prune when the disk is full, minute: "7", job: "{{ downlink_home }}/scripts/prune_scripts/prune_disk.sh >/dev/null 2>&1" }
   loop_control:
     label: "{{ item.name }}"
 

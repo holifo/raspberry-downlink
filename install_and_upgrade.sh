@@ -325,6 +325,12 @@ secs=$(( $(date +%s) - START ))
 echo ""
 echo "${BOLD}${GREEN}✓ Install/upgrade complete${RESET} in $((secs / 60)) min $((secs % 60)) s"
 echo "   Web panel : http://$(hostname -I | awk '{print $1}'):${WEBPANEL_PORT}   (public name: ${WEB_SERVER_NAME})"
+# HTTPS (enable_tls / tls_auto): served when its site is enabled
+if [ -L /etc/nginx/sites-enabled/default-tls ]; then
+  echo "   HTTPS     : ${GREEN}on${RESET} https://${WEB_SERVER_NAME}:${WEBPANEL_TLS_PORT:-443} ${DIM}$( [ -x /usr/local/sbin/rd1-tls ] && sudo /usr/local/sbin/rd1-tls status 2>/dev/null | cut -d: -f2-)${RESET}"
+elif [ "${TLS_AUTO:-false}" == "true" ] || [ "${ENABLE_TLS:-false}" == "true" ]; then
+  echo "   HTTPS     : ${YELLOW}waiting for its certificate${RESET} - see /log, then run the install again"
+fi
 if [ -n "$next" ]; then echo "   Next pass : $next"
 else echo "   Next pass : ${YELLOW}none scheduled${RESET} - run ${BOLD}./scripts/schedule.sh -t${RESET} and see /log (it also retries at boot and at 00:01)"; fi
 if [ -n "$sdr" ]; then echo "   SDR       : ${GREEN}found${RESET} ${DIM}${sdr#*ID }${RESET}"

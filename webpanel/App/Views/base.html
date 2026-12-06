@@ -54,6 +54,12 @@
     <title>Raspberry-Downlink · {{ constant('Config\\Config::STATION_TITLE') }}</title>
 
     <link rel="shortcut icon" href="/assets/web_img/favicon.ico" type="image/x-icon"/>
+    {# the phone app (v2.17.0): manifest, icons, the bar colour; notify.js registers /sw.js #}
+    <link rel="manifest" href="/home/manifest">
+    <link rel="apple-touch-icon" href="/assets/web_img/apple-touch-icon.png">
+    <meta name="theme-color" content="#343a40">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Downlink">
   </head>
   <body>
     <header class="mb-3">
@@ -218,6 +224,7 @@
       })();
     </script>
     <script src="{{ asset('/assets/js/fullscreen.js') }}"></script>
+    <script src="{{ asset('/assets/js/notify.js') }}"></script>
     {% block js_includes %}
     {% endblock %}
   </body>

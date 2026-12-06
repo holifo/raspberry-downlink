@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" color="#e8eef7"><rect width="512" height="512" rx="96" fill="#0b1220"/><g transform="translate(256 250) scale(6.2)">
+    <!-- orbit, back half, with the ISS (violet) -->
+    <ellipse rx="34" ry="12.5" transform="rotate(-18)" fill="none" stroke="#4fd1c5" stroke-width="2.4"
+             stroke-dasharray="3 4" opacity="0.55"/>
+    <circle cx="26" cy="-15" r="2.8" fill="#a78bfa"/>
+    <!-- solar wings with their cells -->
+    <g fill="#f2b33d">
+      <rect x="-31" y="-7" width="20" height="12" rx="1.5"/>
+      <rect x="11" y="-7" width="20" height="12" rx="1.5"/>
+    </g>
+    <g stroke="#0b111b" stroke-width="1" opacity="0.55">
+      <path d="M-24.3 -7v12M-17.6 -7v12M-31 -1h20M17.7 -7v12M24.4 -7v12M11 -1h20"/>
+    </g>
+    <path d="M-11 -1h4M7 -1h4" stroke="currentColor" stroke-width="2"/>
+    <!-- body and its top dish -->
+    <rect x="-7" y="-16" width="14" height="27" rx="3" fill="currentColor"/>
+    <rect x="-4.5" y="-12" width="9" height="3" rx="1" fill="#4fd1c5"/>
+    <path d="M-5 -16a5 3.2 0 0 1 10 0" fill="none" stroke="currentColor" stroke-width="2"/>
+    <!-- helix antenna and the downlink -->
+    <path d="M0 11v3.5M-2.6 14.5h5.2M-2.6 17h5.2M-2.6 19.5h5.2" stroke="currentColor" stroke-width="1.8"
+          stroke-linecap="round"/>
+    <g fill="none" stroke-width="2" stroke-linecap="round">
+      <path d="M-6 25a9 6 0 0 0 12 0" stroke="#f2b33d" opacity="0.95"/>
+      <path d="M-11 29.5a15 8 0 0 0 22 0" stroke="#f472b6" opacity="0.75"/>
+    </g>
+    <!-- orbit, front half, with the second satellite -->
+    <path d="M-34 0A34 12.5 0 0 0 34 0" transform="rotate(-18)" fill="none"
+          stroke="#4fd1c5" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="-22.3" cy="15.7" r="3.6" fill="#4fd1c5" stroke="#0b111b" stroke-width="1.2"/>
+  </g></svg>

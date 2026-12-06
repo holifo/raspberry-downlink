@@ -12,7 +12,7 @@ $('#confirmDeletePass').on('show.bs.modal', function (event) {
   modal.find('.modal-body p#contents span#satellite-name').html(satellite_name);
   modal.find('.modal-body p#contents span#pass-start').html(pass_start);
   modal.find('.modal-body p#contents span#pass-end').html(pass_end);
-  modal.find('.modal-footer a#confirmDeletion').attr('href', '/admin/deletePass?pass_start_id=' + pass_start_id);
+  modal.find('#confirmDeletionForm input[name=pass_start_id]').val(pass_start_id);
 });
 
 $('#confirmDeleteCapture').on('show.bs.modal', function (event) {
@@ -29,7 +29,7 @@ $('#confirmDeleteCapture').on('show.bs.modal', function (event) {
   modal.find('.modal-body p#contents span#satellite-name').html(satellite_name);
   modal.find('.modal-body p#contents span#pass-start').html(pass_start);
   modal.find('.modal-body p#contents span#capture-elevation').html(elevation);
-  modal.find('.modal-footer a#confirmDeletion').attr('href', '/admin/deleteCapture?id=' + capture_id + ($('#admin-capture-list').attr('data-ret') || ''));
+  modal.find('#confirmDeletionForm input[name=id]').val(capture_id);
 });
 
 // bulk selection handling for the "Delete selected" button:

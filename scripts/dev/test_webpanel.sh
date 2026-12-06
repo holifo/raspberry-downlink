@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /log"
+PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /admin/reception /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -572,6 +572,37 @@ if have_im:
                     '-pointsize', '22', '-annotate', '+0+12', 'SO-127 SSDV', img], check=False)
     for suffix in ('-DIGI_1.jpg', '-website-thumbnail.jpg'):
         subprocess.run(['convert', img, '-resize', '300x', os.path.join(srv, 'images/thumb', 'HADES-SA-sample' + suffix)], check=False)
+# Admin > Reception (v2.17.0): a frequency error, gains and a track across the sky for the Meteor
+# passes (a dongle about 2.5 ppm fast, worse to the south-west), TEST_RECEPTION=0 leaves them out
+if os.environ.get('TEST_RECEPTION', '1') == '1':
+    import math, random
+    rnd = random.Random(7)
+    rows = db.execute('SELECT id, pass_start FROM decoded_passes WHERE sat_type < 3 ORDER BY pass_start').fetchall()
+    for k, (cid, ps) in enumerate(rows):
+        az0 = rnd.choice([10, 35, 160, 200, 230, 340]); top = rnd.randint(18, 85)
+        sky = []
+        for m in range(0, 80):
+            f = m / 79.0
+            el = int(top * math.sin(math.pi * f)); az = int(az0 + 170 * f) % 360
+            south_west = 190 <= az <= 260
+            lock = 0 if el < (25 if south_west else 9) else min(100, 40 + 2 * el)
+            sky.append([az, el, lock, max(0, int(el / 6 + rnd.uniform(-1, 1)))])
+        db.execute('UPDATE decoded_passes SET freq_offset = ?, ppm = 0, gain = ?, sky = ? WHERE id = ?',
+                   (int(345 + rnd.gauss(0, 40)), [40, 44, 48][k % 3], json.dumps(sky, separators=(',', ':')), cid))
+    json.dump({'running': False, 'pid': 1, 'started': now - 300, 'made': now - 280, 'devices': [
+        {'index': 0, 'serial': '00000001', 'name': 'RTL2838UHIDIR', 'role': 'meteor', 'gain': '30', 'samples': 24000000,
+         'expected': 24000000, 'noise_dbfs': -42.1, 'clip_pct': 0.0, 'level_dbfs': -28.4, 'peaks': [[137.1, 14.2]],
+         'centre_mhz': 137.5, 'result': 'ok', 'notes': []},
+        {'index': 1, 'serial': '00000002', 'name': 'Blog V4', 'role': 'iss', 'gain': '40', 'samples': 23990000,
+         'expected': 24000000, 'noise_dbfs': -35.0, 'clip_pct': 1.2, 'level_dbfs': -6.1, 'peaks': [[436.8, 38.0], [435.6, 18.5]],
+         'centre_mhz': 436.5, 'result': 'warn', 'notes': ['clipping', 'strong_signal']}]},
+        open(os.path.join(srv, 'images', 'live', 'selftest.json'), 'w'))
+# Home tab alerts and backup (scripts/alerts.sh, scripts/backup.sh): TEST_ALERTS=1
+if os.environ.get('TEST_ALERTS') == '1':
+    json.dump({'made': now - 60, 'alerts': [{'key': 'hot', 'since': now - 900, 'text': 'The Pi is hot: 81 °C (it slows down from 80 °C).'}]},
+              open(os.path.join(srv, 'images', 'live', 'alerts.json'), 'w'))
+    json.dump({'made': now - 3 * 3600, 'ok': False, 'text': '/media/usb is not there (is the USB stick or share mounted?)',
+               'file': '', 'size': 0, 'dir': '/media/usb'}, open(os.path.join(srv, 'images', 'live', 'backup.json'), 'w'))
 db.commit()
 
 # band scans (Admin > Band scan): two finished scans drawn from made-up rtl_power sweeps

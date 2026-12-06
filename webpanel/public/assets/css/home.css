@@ -122,3 +122,12 @@ html[data-theme="dark"] .hm .hm-status.is-rec a.hm-pill { color: #fff; }
   .hm-next { grid-template-columns: minmax(0, 1fr); }
   .hm-count { grid-row: auto; }
 }
+
+/* the phone app card (v2.17.0) */
+.hm-app p { margin: 0 0 8px; }
+.hm-notify { border-top: 1px solid var(--pl-line); padding-top: 8px; margin-top: 4px; }
+.hm-switch { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; cursor: pointer; }
+.hm-switch input { width: 18px; height: 18px; }
+.hm-nt-opts { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin-bottom: 6px; font-size: 0.9rem; }
+.hm-nt-opts label { display: flex; align-items: center; gap: 6px; margin: 0; }
+.hm-nt-opts select { width: auto; }

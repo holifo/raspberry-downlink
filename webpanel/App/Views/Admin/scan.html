@@ -49,7 +49,7 @@
           <img alt="{{ lang['scan_live']|default('Live waterfall') }}" data-src="/admin/scanfile?f={{ run.id }}-live.jpg">
         </a>
         <p class="set-help" id="scan-live-wait">{{ lang['scan_live_wait']|default('The live waterfall appears after the first sweeps and is redrawn every 15 seconds or so.') }}</p>
-        <form method="post" action="/admin/scan">
+        <form method="post" action="/admin/scan"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
           <input type="hidden" name="act" value="stop">
           <button type="submit" class="btn btn-sm btn-outline-danger">{{ lang['scan_stop']|default('Stop the scan') }}</button>
         </form>
@@ -61,7 +61,7 @@
       {% if scan.devices is empty %}
         <p class="set-help">{{ lang['scan_no_sdr']|default('No RTL-SDR is connected.') }}</p>
       {% else %}
-      <form method="post" action="/admin/scan" class="scan-form">
+      <form method="post" action="/admin/scan" class="scan-form"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
         <input type="hidden" name="act" value="start">
         <fieldset class="scan-presets"{% if run %} disabled{% endif %}>
           <legend class="sr-only">{{ lang['scan_band']|default('Band') }}</legend>
@@ -154,7 +154,7 @@
             <p class="set-help">{{ lang['scan_quiet']|default('No signal stood 6 dB above the noise.') }}</p>
           {% endif %}
         {% endif %}
-        <form method="post" action="/admin/scan" class="scan-del">
+        <form method="post" action="/admin/scan" class="scan-del"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
           <input type="hidden" name="act" value="delete"><input type="hidden" name="id" value="{{ s.id }}">
           <button type="submit" class="btn btn-sm btn-link text-danger">{{ lang['scan_delete']|default('Delete') }}</button>
         </form>

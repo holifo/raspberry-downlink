@@ -60,7 +60,7 @@
   {% endif %}
   <div class="switches">
   {% for s in switches %}
-    <form class="st-switch{% if s.on %} is-on{% endif %} sw-{{ s.what }}" method="post" action="/admin/switch">
+    <form class="st-switch{% if s.on %} is-on{% endif %} sw-{{ s.what }}" method="post" action="/admin/switch"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
       <span class="sat-dot {{ s.dot }}" aria-hidden="true"></span>
       <div class="sw-text">
         <strong>{{ s.title }}</strong>
@@ -87,7 +87,7 @@
 
   {# bulk selection form: the row checkboxes submit to /admin/deleteSelectedPasses #}
   <form method="post" action="/admin/deleteSelectedPasses"
-        onsubmit="return confirm('{{ lang['admin_bulk_delete_confirm']|default('Are you sure you want to delete all selected items? This action is irreversible!')|e('js') }}');">
+        onsubmit="return confirm('{{ lang['admin_bulk_delete_confirm']|default('Are you sure you want to delete all selected items? This action is irreversible!')|e('js') }}');"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
     <div class="admin-toolbar">
       <label class="select-all"><input type="checkbox" id="bulk-select-all"> {{ lang['select_all']|default('Select all') }}</label>
       <button type="submit" id="bulk-delete-btn" class="btn btn-sm btn-outline-danger" disabled>
@@ -154,7 +154,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ lang['cancel'] }}</button>
-          <a href="" id="confirmDeletion" type="button" class="btn btn-danger">{{ lang['confirm'] }}</a>
+          <form method="post" action="/admin/deletePass" id="confirmDeletionForm" class="d-inline"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}"><input type="hidden" name="pass_start_id" value=""><button type="submit" class="btn btn-danger">{{ lang['confirm'] }}</button></form>
         </div>
       </div>
     </div>

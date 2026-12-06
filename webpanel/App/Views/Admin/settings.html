@@ -92,7 +92,7 @@
       <input type="search" id="set-find" class="form-control form-control-sm" placeholder="{{ lang['set_find']|default('Find a setting') }}" aria-label="{{ lang['set_find']|default('Find a setting') }}">
     </div>
 
-    <form method="post" action="/admin/settings" id="set-form" autocomplete="off">
+    <form method="post" action="/admin/settings" id="set-form" autocomplete="off"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
       {% import _self as f %}
 
       {% for sec in sections %}

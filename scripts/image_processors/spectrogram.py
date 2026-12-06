@@ -240,12 +240,13 @@ def render(data_file, out_file, sat_name, tle_file, lat, lon, min_elev):
   n = len(fft)
   while n > 1 and np.array_equal(fft[n - 1], fft[n - 2]):
     n -= 1
-  t, fft, snr, dlock, vlock = t[:n], fft[:n], snr[:n], dlock[:n], vlock[:n]
+  pll = d['freq'] if 'freq' in d.files else np.full(len(t), np.nan)
+  t, fft, snr, dlock, vlock, pll = t[:n], fft[:n], snr[:n], dlock[:n], vlock[:n], pll[:n]
   # the first spectra after SatDump starts are not settled yet (far too strong): drop them
   med = np.median(fft, axis=1)
   good = med < np.median(med) + 6
   first = int(np.argmax(good)) if good.any() else 0
-  t, fft, snr, dlock, vlock = t[first:], fft[first:], snr[first:], dlock[first:], vlock[first:]
+  t, fft, snr, dlock, vlock, pll = t[first:], fft[first:], snr[first:], dlock[first:], vlock[first:], pll[first:]
   fs = float(d['samplerate'])
   fmhz = float(d['frequency_mhz']) if 'frequency_mhz' in d.files else 137.1
   nbin = fft.shape[1]
@@ -318,7 +319,9 @@ def render(data_file, out_file, sat_name, tle_file, lat, lon, min_elev):
   bx.set_xlim(local[0], local[-1])
   bx.xaxis.set_major_formatter(mdates.DateFormatter('%H:%M', tz=tz))
   el = elevation(tle_file, sat_name, lat, lon, t)
-  write_stats(data_file, t, snr, dlock, el, min_elev)
+  write_stats(data_file, t, snr, dlock, el, min_elev,
+              freq_offset(tle_file, sat_name, lat, lon, t, pll, dlock, fmhz),
+              sky_track(tle_file, sat_name, lat, lon, t, snr, dlock))
   if el is not None:
     ex = bx.twinx()
     ex.plot(local, el, color='#9fd3ff', linewidth=1, linestyle=(0, (2, 2)), alpha=0.8)
@@ -509,7 +512,50 @@ def channel_waterfall(d, tle_file, sat_name, lat, lon, target, out_file, label, 
                  label + '  ·  ' + sat_name + ' channel', colour, marks=[(0, '')], xscale=2)
 
 
-def write_stats(data_file, t, snr, dlock, el, min_elev):
+def freq_offset(tle_file, sat_name, lat, lon, t, pll, dlock, fmhz):
+  '''The receiver's own frequency error on this pass (v2.17.0, the PPM advisor): SatDump's carrier
+  loop (psk_demod "freq", Hz from the tuned frequency) while the decoder was locked, less the
+  Doppler shift expected from the TLE; the median of what is left, in Hz (None when unknown).'''
+  try:
+    locked = (np.asarray(dlock) > 0) & np.isfinite(pll)
+    if locked.sum() < 20:
+      return None
+    dop = doppler(tle_file, sat_name, lat, lon, np.asarray(t)[locked], fmhz * 1e6)
+    if dop is None:
+      return None
+    return float(np.median(np.asarray(pll)[locked] - dop))
+  except Exception:
+    return None
+
+
+def sky_track(tle_file, sat_name, lat, lon, t, snr, dlock, step=10):
+  '''Where the satellite was and how the decoder did there (v2.17.0, the horizon map): one point
+  per step seconds, [azimuth, elevation, % of the time locked, peak SNR], whole numbers.'''
+  try:
+    import ephem
+    lines = [l.strip() for l in open(tle_file) if l.strip()]
+    i = lines.index(sat_name)
+    sat = ephem.readtle(lines[i], lines[i + 1], lines[i + 2])
+    gs = ephem.Observer()
+    gs.lat, gs.lon, gs.elevation = str(lat), str(lon), 0
+    t = np.asarray(t, dtype=float)
+    lock = np.asarray(dlock) > 0
+    snr = np.nan_to_num(np.asarray(snr, dtype=float))
+    out = []
+    for a in np.arange(t[0], t[-1], step):
+      w = (t >= a) & (t < a + step)
+      if not w.any():
+        continue
+      gs.date = ephem.Date(datetime.datetime.fromtimestamp(a + step / 2, datetime.timezone.utc).replace(tzinfo=None))
+      sat.compute(gs)
+      out.append([int(round(np.degrees(float(sat.az)))) % 360, int(round(np.degrees(float(sat.alt)))),
+                  int(round(100 * lock[w].mean())), int(round(float(snr[w].max())))])
+    return out or None
+  except Exception:
+    return None
+
+
+def write_stats(data_file, t, snr, dlock, el, min_elev, offset_hz=None, sky=None):
   """The pass's numbers for the web panel, next to the data file (<data>.json): seconds recorded,
   seconds the decoder was locked, peak SNR, mean SNR while locked, and the quality: the share of
   the time the satellite was above the minimum elevation that the decoder was locked (0-100).
@@ -533,6 +579,10 @@ def write_stats(data_file, t, snr, dlock, el, min_elev):
       stats['quality'] = int(round(100.0 * (locked & up).sum() / up.sum())) if up.any() else None
     if stats.get('quality') is None:
       stats['quality'] = int(round(100.0 * locked.mean()))
+    if offset_hz is not None:
+      stats['freq_offset'] = int(round(offset_hz))
+    if sky:
+      stats['sky'] = sky
     with open(data_file[:-4] + '.json' if data_file.endswith('.npz') else data_file + '.json', 'w') as f:
       json.dump(stats, f)
   except Exception as e:                                # the picture matters more

@@ -66,7 +66,25 @@ one every few seconds. A capture whose images were already deleted is skipped.
 | `discord_images` | 2 | How many images to post (0–9), picked in the order of the day or night thumbnail list, then the day or night image list |
 | `discord_sky_track` | true | Also post the sky-track graph |
 
-Change the last two in `config/settings.yml` and run the install.
+| `discord_alerts` | true | Also post station alerts (below) |
+
+Change the last three in `config/settings.yml` or Admin > Settings.
+
+## Alerts
+
+Since v2.17.0, `scripts/alerts.sh` checks the station every 10 minutes and, with a webhook and
+`discord_alerts: true`, posts when something needs a look:
+
+- the last 3 Meteor passes made no images
+- an RTL-SDR the station uses is missing on USB
+- a disk is 95 % full
+- the Pi is at 80 °C or more, or under-voltage (a weak power supply, which also adds noise)
+- the orbits (TLEs) are over two days old, or missing
+- the HTTPS certificate (`tls_auto`) runs out within ten days
+
+Each problem is posted once, again every 24 hours while it lasts, and once more when it is fixed
+("Fixed: …"). The same problems show on the Home tab whether Discord is set or not;
+`scripts/alerts.sh status` lists them.
 
 ## Details
 

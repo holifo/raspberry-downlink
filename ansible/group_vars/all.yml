@@ -61,8 +61,8 @@ sdrplay_api_sha256: "3a97ca764263bbe76fb0f2220e6408942357e8864c19e1408a6d6987af3
 # log output file
 log_file: "/var/log/raspberry-downlink/output.log"
 
-# TLS self-signed certs
-tls_cert: /etc/letsencrypt/live/{{ web_server_name }}/fullchain.pem
-tls_cert_key: /etc/letsencrypt/live/{{ web_server_name }}/privkey.pem
-tls_trusted_certificate: /etc/letsencrypt/live/{{ web_server_name }}/chain.pem
+# TLS certificate: tls_auto's (lego, in tls_dir) or one made by hand with certbot
+tls_dir: /etc/rd1-tls
+tls_cert: "{{ (tls_dir ~ '/certificates/' ~ web_server_name ~ '.crt') if tls_auto | default(false) else ('/etc/letsencrypt/live/' ~ web_server_name ~ '/fullchain.pem') }}"
+tls_cert_key: "{{ (tls_dir ~ '/certificates/' ~ web_server_name ~ '.key') if tls_auto | default(false) else ('/etc/letsencrypt/live/' ~ web_server_name ~ '/privkey.pem') }}"
 ...

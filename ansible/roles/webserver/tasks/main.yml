@@ -60,14 +60,16 @@
   loop_control:
     label: "{{ item.path }}"
 
+# only as the station user (was "(ALL)", i.e. as root too, before v2.17.0)
 - name: www-data may remove scheduled passes (atrm)
   become: yes
   copy:
-    src: 020_www-data-atrm-nopasswd
+    content: "www-data ALL=({{ target_user }}) NOPASSWD: /usr/bin/atrm\n"
     dest: /etc/sudoers.d/020_www-data-atrm-nopasswd
     owner: root
     group: root
     mode: 0440
+    validate: visudo -cf %s
 
 - name: www-data may switch Meteor and the ISS on or off (switch.sh --web)
   become: yes
@@ -79,7 +81,9 @@
     mode: 0440
     validate: visudo -cf %s
 
-# nginx sites: plain HTTP (default) and/or TLS (default-tls), as enable_non_tls / enable_tls say
+- import_tasks: tls.yml
+
+# nginx sites: plain HTTP (default) and/or TLS (default-tls), as enable_non_tls / tls_serve say
 - name: nginx sites
   become: yes
   template:
@@ -90,7 +94,7 @@
     mode: 0644
   loop:
     - { site: default, src: "nginx_default.j2", enabled: "{{ enable_non_tls | bool }}" }
-    - { site: default-tls, src: "nginx_tls_default.j2", enabled: "{{ enable_tls | bool }}" }
+    - { site: default-tls, src: "nginx_tls_default.j2", enabled: "{{ tls_serve | bool }}" }
   loop_control:
     label: "{{ item.site }}"
   when: item.enabled | bool
@@ -104,7 +108,7 @@
     state: "{{ 'link' if item.enabled | bool else 'absent' }}"
   loop:
     - { site: default, enabled: "{{ enable_non_tls | bool }}" }
-    - { site: default-tls, enabled: "{{ enable_tls | bool }}" }
+    - { site: default-tls, enabled: "{{ tls_serve | bool }}" }
   loop_control:
     label: "{{ item.site }} {{ 'on' if item.enabled | bool else 'off' }}"
   notify: restart nginx

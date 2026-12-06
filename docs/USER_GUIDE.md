@@ -77,7 +77,7 @@ the composites those channels allow.
 
 | Page | Address | What it shows |
 |---|---|---|
-| **Home** | `/` or `/home` | The start page (v2.15.0): station status (receivers, temperature, disk; amber or red when something is wrong, red while recording with a link to the live view), the next pass with a countdown and the five after it, the best pass of the next 24 hours, the newest weather and amateur pictures and today's daily maps, today's passes decoded and the Meteors' 7-day signal quality, sunrise, sunset and the moon at the station, the space weather (NOAA SWPC's Kp index, with `space_weather: true`; fetched hourly), and notes: failing passes, an update, ARISS or amateur SSTV events in the next 30 days, a Meteor sending daylight channels only |
+| **Home** | `/` or `/home` | The start page (v2.15.0): station status (receivers, temperature, disk; amber or red when something is wrong, red while recording with a link to the live view), the next pass with a countdown and the five after it, the best pass of the next 24 hours, the newest weather and amateur pictures and today's daily maps, today's passes decoded and the Meteors' 7-day signal quality, sunrise, sunset and the moon at the station, the space weather (NOAA SWPC's Kp index, with `space_weather: true`; fetched hourly), and notes: failing passes, station alerts (a receiver missing, a full disk, a hot Pi, under-voltage, old orbits, the HTTPS certificate, a failed backup; v2.17.0), an update, ARISS or amateur SSTV events in the next 30 days, a Meteor sending daylight channels only. At the bottom, **Phone app**: install the panel on your phone's home screen and turn on notifications for passes and new pictures (needs HTTPS) |
 | **Passes** | `/passes` | Station bar (name, grid square, Recording / Waiting), next pass countdown, live decode panel while recording, passes grouped by day |
 | **Captures** | `/captures` | Two tabs: **Weather** (the Meteors) and **Amateur** (the ISS and the other amateur satellites). Each opens with the last 30 days: totals and a chart with one mark per pass (signal quality for the Meteors; pictures, stations and voice for the amateur ones; tap a mark to open the pass). Then the passes by day, with filters. Every recorded pass keeps its page: the ones that gave nothing sit folded under their day with their spectrogram and the reason. "About the images" explains the channels and every image type |
 | **One capture** | click a card | Pass details, every image (zoomable viewer), graphs, spectrogram, recording download |
@@ -85,7 +85,7 @@ the composites those channels allow.
 | **Satellites** | `/satellite` | Live map of both satellites, the selected one's details, the coming passes |
 | **Live log** | `/log` | CPU, temperature, memory, SDR (with two or more RTL-SDRs, each one with what it records), disks, next pass, and the station log live |
 | **About** | `/about` | The installed version and the daily update check (up to date, or "update available" with the command to run; the footer shows "vX available" too; `update_check: false` turns it off), credits, a photo of your station if you add one (`./scripts/station_photo.sh`); in tabs: Station (this), Meteor-M (satellites working now, every launch and plan, the LRPT signal, the instruments), ISS as an extra (orbit, amateur radio frequencies, the year's ARISS SSTV events) and Sources. `/about#meteor`, `#iss` and `#sources` open a tab directly |
-| **Admin** | `/admin/passes` (type it) | Delete passes and captures, switch Meteor / the ISS on or off, and **Settings** (`/admin/settings`): every station setting on one page ([how](admin_settings.md)), and **Band scan** (`/admin/scan`): a waterfall and spectrum of one of five bands or a range you set, for up to an hour, shown only there ([how](band_scan.md)); needs the admin password. Not security-reviewed: use it over HTTPS |
+| **Admin** | `/admin/passes` (type it) | Delete passes and captures, switch Meteor / the ISS on or off, and **Settings** (`/admin/settings`): every station setting on one page ([how](admin_settings.md)), and **Band scan** (`/admin/scan`): a waterfall and spectrum of one of five bands or a range you set, for up to an hour, shown only there ([how](band_scan.md)), and **Reception** (`/admin/reception`, v2.17.0): the frequency correction (PPM) to set, measured on every Meteor pass, the gain that decodes best per satellite, a horizon map of where across the sky the signal is lost, and a ten-second self-test of each RTL-SDR; needs the admin password. Use it over HTTPS ([HTTPS done for you](tls_webserver.md)) |
 
 **On every page:** the language menu (flag, top right: English, Deutsch, Français, Italiano,
 Español, Ελληνικά, 中文, हिन्दी, العربية), the moon / sun button for dark mode, and the UTC and local
@@ -279,6 +279,17 @@ the USP/Geoscan decoders need `ham_digital`, which installs GNU Radio), carry an
 them, `./scripts/ham_sat.sh NO-44` records every pass of one,
 `./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` an event's days, `--off NAME` stops one. More
 in [other amateur satellites](ham_sats.md).
+
+## Backups, alerts and a full disk
+
+- **Backups** (v2.17.0): set `backup_dir` to a mounted USB stick or share and the station backs up
+  its database, settings and recent pictures every night; `scripts/restore.sh FILE` puts one back
+  ([how](backups.md)).
+- **Alerts:** every 10 minutes `scripts/alerts.sh` looks for trouble (failing passes, a missing
+  receiver, a full disk, heat, under-voltage, old orbits, the HTTPS certificate). The Home tab shows
+  it; with a Discord webhook it is posted too ([how](discord.md#alerts)).
+- **Full disk:** with `prune_disk_percent` (default 90) the oldest captures are deleted hourly
+  whenever the image disk is fuller than that ([how](pruning.md)).
 
 ## Posting to Discord
 

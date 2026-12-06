@@ -314,15 +314,20 @@ CADU_FILE="$WORK_DIR/meteor_m2-x_lrpt${mode}.cadu"
 cadu_bytes=$(stat -c %s "$CADU_FILE" 2>/dev/null || echo 0)   # before the recording is moved away
 
 # the pass's signal numbers (written by spectrogram.py render): quality, peak / mean SNR, lock time
-q_quality=NULL; q_snr_peak=NULL; q_snr_avg=NULL; q_locked=NULL
+q_quality=NULL; q_snr_peak=NULL; q_snr_avg=NULL; q_locked=NULL; q_offset=NULL; q_sky=NULL
 SPECTRO_STATS="${SPECTRO_DATA%.npz}.json"
 if [ -s "$SPECTRO_STATS" ]; then
-  read -r q_quality q_snr_peak q_snr_avg q_locked < <(python3 -c '
+  read -r q_quality q_snr_peak q_snr_avg q_locked q_offset < <(python3 -c '
 import json, sys
 d = json.load(open(sys.argv[1]))
 v = lambda k: "NULL" if d.get(k) is None else str(d[k])
-print(v("quality"), v("snr_peak"), v("snr_avg"), v("locked_s"))' "$SPECTRO_STATS" 2>/dev/null || echo "NULL NULL NULL NULL")
-  log "Signal: quality ${q_quality} %, peak SNR ${q_snr_peak} dB, decoder locked ${q_locked} s" "INFO"
+print(v("quality"), v("snr_peak"), v("snr_avg"), v("locked_s"), v("freq_offset"))' "$SPECTRO_STATS" 2>/dev/null || echo "NULL NULL NULL NULL NULL")
+  q_sky=$(python3 -c '
+import json, sys, re
+s = json.load(open(sys.argv[1])).get("sky")
+t = json.dumps(s, separators=(",", ":")) if s else ""
+print("\x27" + t + "\x27" if re.fullmatch(r"[\[\]0-9,-]+", t) else "NULL")' "$SPECTRO_STATS" 2>/dev/null || echo NULL)
+  log "Signal: quality ${q_quality} %, peak SNR ${q_snr_peak} dB, decoder locked ${q_locked} s$([ "$q_offset" != NULL ] && echo ", frequency error ${q_offset} Hz after Doppler")" "INFO"
 fi
 
 # the channels the pass sent (SatDump writes a raw MSU-MR-N.png per channel received)
@@ -533,8 +538,8 @@ if [ -n "$(find "$(dirname "$IMAGE_FILE_BASE")" -maxdepth 1 -type f -name "${FIL
 
   # insert or replace in case there was already an insert due to the spectrogram creation
   img_count=$(find "$(dirname "$IMAGE_FILE_BASE")" -maxdepth 1 -type f -name "${FILENAME_BASE}-*.jpg" ! -name "*-polar-*" ! -name "*-spectrogram*" | wc -l)
-  $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
-                                      VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 0, $img_count, 1, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
+  $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s, freq_offset, ppm, sky) \
+                                      VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 0, $img_count, 1, $spectrogram, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked, $q_offset, ${FREQ_OFFSET:-0}, $q_sky);" >> $DOWNLINK_LOG 2>&1
 
   pass_id=$($SQLITE3 $DB_FILE "SELECT id FROM decoded_passes ORDER BY id DESC LIMIT 1;")
   $SQLITE3 $DB_FILE "UPDATE predict_passes \
@@ -581,8 +586,8 @@ else
   if [ -f "${IMAGE_FILE_BASE}-spectrogram.png" ]; then
     polar_graphs
     "${IMAGE_PROC_DIR}/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> $DOWNLINK_LOG 2>&1
-    $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s) \
-                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 0, 0, 0, 1, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked);" >> $DOWNLINK_LOG 2>&1
+    $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain, quality, snr_peak, snr_avg, locked_s, freq_offset, ppm, sky) \
+                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 0, 0, 0, 1, $polar_az_el, $polar_direction, $GAIN, $q_quality, $q_snr_peak, $q_snr_avg, $q_locked, $q_offset, ${FREQ_OFFSET:-0}, $q_sky);" >> $DOWNLINK_LOG 2>&1
     log "Pass kept on the site with its spectrogram (no images)" "INFO"
   fi
 fi

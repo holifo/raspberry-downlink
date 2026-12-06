@@ -1,5 +1,60 @@
 # Changelog
 
+## Raspberry-Downlink v2.17.0 (2026-12-06)
+
+### Security
+
+- **Admin pages:** the login is checked in constant time, and after 10 wrong logins within 15
+  minutes from one address that address gets "Too many wrong logins" for 15 minutes (each wrong
+  login is logged with its address). Every admin form now carries a token made from the admin
+  login and the date as well as the same-site check, so a page on another site can't make a
+  logged-in browser delete or change anything. Deleting one pass or capture is a form now, not a
+  link. Admin pages are never cached.
+- **Pages:** sent with `X-Frame-Options`, `X-Content-Type-Options` and `Referrer-Policy`; PHP errors
+  go to the log instead of the page (the test server still shows them).
+- **nginx:** no folder listings (`autoindex off`), no dot files, no server version; the leftover
+  `/upload` location (it listed `/srv/audio`) is gone; `/images/`, `/videos/` and `/recordings/` are
+  matched as prefixes only.
+- **sudo:** `www-data` may run `atrm` only as the station user (it was as any user, root included).
+
+### Added
+
+- **HTTPS done for you** (setting `tls_auto`): with a DuckDNS name the install gets a free Let's
+  Encrypt certificate through DuckDNS's DNS check (no port to open for it; Debian's `lego`),
+  renews it daily from root's cron and serves HTTPS. The setup questions ask once for the e-mail
+  address and the DuckDNS token (kept in `settings.local.yml` and `/etc/rd1-tls`, root only). With
+  HTTPS on, plain-HTTP admin pages redirect to HTTPS (`tls_public_port` when the router forwards
+  another port). The install summary shows the certificate's end date
+  ([how](docs/tls_webserver.md)).
+- **Nightly backups** (`backup_dir`, `backup_keep`, `backup_images_days`): the database, settings
+  and the last days' pictures as one file on a USB stick or share at 02:47;
+  `scripts/restore.sh FILE` puts one back ([how](docs/backups.md)). Replaces the old
+  `scripts/tools/db_backup.sh`.
+- **Station alerts** (`discord_alerts`): every 10 minutes `scripts/alerts.sh` checks for 3 failed
+  Meteor passes in a row, a missing RTL-SDR, a disk 95 % full, a Pi at 80 °C, under-voltage, orbits
+  over two days old and the HTTPS certificate; each problem is posted to Discord once, daily while
+  it lasts and when fixed, and shows on the Home tab ([how](docs/discord.md#alerts)).
+- **Pruning by free space** (`prune_disk_percent`, default 90): hourly, the oldest captures go
+  while the image disk is fuller than that; the last day is never touched ([how](docs/pruning.md)).
+- **Admin > Reception:** the frequency correction (PPM) to set, measured on every Meteor pass from
+  SatDump's carrier loop less the Doppler shift; the gain that decodes best per satellite (median
+  quality and SNR of passes above 25°, decoded share for the amateur ones); a horizon map of where
+  across the sky the Meteor decoder holds lock, with the lowest elevation that decodes per
+  direction; and a ten-second **self-test** of each RTL-SDR (samples arriving, level, clipping,
+  strong signals nearby). New database columns `freq_offset`, `ppm` and `sky` (migration 15),
+  filled from this version's passes on.
+- **Phone app:** the panel can be installed on a phone's home screen (icon, full screen, quick
+  start, the last pages offline) and, on the Home tab, notifications before a pass (5–30 min) and
+  for new pictures, while the panel is open in a tab or as the app. Needs HTTPS.
+- **Checks on GitHub:** every push to the public repo runs `scripts/dev/check_syntax.sh` (shell,
+  PHP, Python, JavaScript, JSON, the settings against their schema) and the web panel test.
+
+### Changed
+
+- Admin tabs scroll sideways on a phone instead of widening the page.
+- `docs/tls_webserver.md` rewritten; new `docs/backups.md`; alerts in `docs/discord.md`; disk-space
+  pruning in `docs/pruning.md`.
+
 ## Raspberry-Downlink v2.16.0 (2026-12-06)
 
 ### Added

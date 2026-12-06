@@ -1,74 +1,73 @@
-**NOTE**: Exposing the Raspberry-Downlink web panel to the public internet is *NOT* recommended. It has
-not been penetration or otherwise security tested for vulnerabilities and dangerous attack vectors. Exposing the
-webpanel to the public internet is done at your own risk and should be assumed to have no reasonable safeguards that
-can protect you from malicious actors. At a minimum, ensure your Raspberry Pi is residing on an isolated VLAN that
-has no access into your other networks (completely isolated) to help reduce the blast radius of a break-in, and follow
-the general guidance of providing reasonable security for your Pi instance (changing default `pi` user password, etc.).
-Again, even in doing these things, it should be assumed that you can and potentially will be hacked at some point due
-to the lack of security testing/analysis performed on this framework.
+# HTTPS for the web panel
 
-## TLS-Enabling Your Webpanel
+**Read this first.** The web panel has had no professional security review. Since v2.17.0 the admin
+pages have basic protections (see "What protects the admin pages" below), but exposing the panel to
+the internet is still at your own risk. Keep the Pi on its own network (VLAN or guest network) if
+you can, change its default passwords and use a strong admin password.
 
-This framework includes the ability to run your web server using TLS for encryption using certificates signed by the Let's Encrypt and `certbot` apt package.
-This minimal configuration enables the ability to do things such as
-password-protect the Admin endpoint of the webpanel when TLS is enabled in order to help prevent (but not eliminate)
-the possibility of password sniffing.
+Without HTTPS, the admin login travels in plain text every time you open an admin page. With HTTPS
+it is encrypted, the browser shows a padlock, and the panel can be installed as a phone app with
+notifications (Home tab).
 
-To install TLS certificate on your website, first make sure you have a public IP address and open ports 80 and 443 on your router. Forward external port 80 to the Pi running Raspberry-Downlink and port used by the non-TLS webserver (default is port 80).
-Then, open `settings.yml` file and set:
-```bash
-enable_non_tls: true
-enable_tls: false
-```
+## HTTPS done for you (DuckDNS)
 
-After that, run the `./install_and_upgrade.sh` script. Then, run this command while replacing `YOUR_DOMAIN_NAME` with the domain name pointing to your IP address of your website:
+With a free [DuckDNS](https://www.duckdns.org) name, the install gets a Let's Encrypt certificate,
+renews it by itself and serves HTTPS. It uses DuckDNS's DNS check, so **no port has to be opened for
+the certificate**: only the HTTPS port you want people to reach.
 
-```bash
-sudo certbot certonly --webroot -w /var/www/wx-new/public -d YOUR_DOMAIN_NAME
-```
+1. Sign in at duckdns.org, create your name (for example `mystation.duckdns.org`) and point it at
+   your home's public IP (most routers can keep it updated; DuckDNS lists ways). Copy your **token**
+   from the DuckDNS page.
+2. In `config/settings.yml` (or Admin > Settings, Web section), set `web_server_name` to your
+   DuckDNS name. Turning on `tls_auto` accepts Let's Encrypt's
+   [subscriber agreement](https://letsencrypt.org/repository/).
+3. Run the install:
 
-After that, open `settings.yml` file and set:
-```bash
-enable_tls: true
-```
-After that, close port 80 on your router and run the install script. TLS certificates will be updated automatically.
-That's it!
+   ```bash
+   cd ~/raspberry-downlink && ./install_and_upgrade.sh
+   ```
 
-***NOTE***: You can optionally set `enable_non_tls: false` as the TLS website will be running.
+   It asks once whether you want HTTPS this way, then for your e-mail address and the DuckDNS token.
+   The token is kept in `config/settings.local.yml` (not tracked by git) and in
+   `/etc/rd1-tls/duckdns.token` (readable by root only); it is never shown on the web panel.
+4. The install summary says `HTTPS : on https://mystation.duckdns.org:443` and the certificate's end
+   date. The first certificate takes a minute or two (DuckDNS has to publish a check record).
+5. On your router, forward an outside port to the Pi's HTTPS port (`web_tls_port`, 443). If the
+   outside port is another one (say 8443), set `tls_public_port: 8443` so the redirects use it.
 
-## Password Protecting Admin Page
+What changes:
 
-The Admin page in the webpanel allows for destructive activities such as deleting previous captures. In order to
-protect this page, you may elect to enable basic auth with a simple username/password scheme. The method used for
-this implementation is a VERY basic PHP code implementation that forces client authentication according to
-[this post](https://www.php.net/manual/en/features.http-auth.php).
+- nginx serves HTTPS on `web_tls_port` with the certificate in `/etc/rd1-tls/certificates/`.
+- Plain HTTP keeps working on `web_port` for the public pages (handy on your home network), but
+  **the admin pages redirect to HTTPS**, so the password is never sent in plain text.
+- Root's cron runs `/usr/local/sbin/rd1-tls renew` daily at 03:41. It renews when under 30 days are
+  left and reloads nginx. `sudo rd1-tls status` shows the end date. The Discord alerts and the Home
+  tab warn when the certificate is within ten days of running out.
 
-**WARNING**: Only enable this functionality if you are solely running a TLS-enabled web server. Enabling auth
-without having the web server TLS-enabled means that when credentials are entered in the browser, they are sent
-in clear text (non-encrypted), heightening the chances of being seen and stolen. Again (see all warnings above), while
-TLS-enabling your web server should still not be considered "sufficient" for exposing this framework on the public
-internet, you should definitely NOT enable auth on the Admin page *without* at least having TLS enabled.
+Until the first certificate is there, the station stays on plain HTTP and the install summary says
+`HTTPS : waiting for its certificate`; look in the Live log for the `HTTPS certificate:` line, fix the
+token or name, and run the install again.
 
-To enable protection of the admin page, update the following parameters in your `config/settings.yml` file (see the
-`config/settings.yml.sample` file for details on each of the parameters):
+To stop: set `tls_auto: false` and run the install. The renewal job is removed; the certificate
+files stay in `/etc/rd1-tls` (the uninstall removes them).
 
-```bash
-lock_admin_page: true
-admin_username: 'admin'
-admin_password: 'secretpass'
-```
+## Your own certificate
 
-Obviously update the `admin_username` and `admin_password` to be the credentials you wish to use in order to access
-the page. For the password, ensure you use a reasonably complex password that is hard to guess (and also hard to
-hack via brute-force, rainbow lists, or other means).
+If you made a certificate yourself (for example with certbot for another domain), put it at
+`/etc/letsencrypt/live/<web_server_name>/fullchain.pem` and `privkey.pem`, set `enable_tls: true`
+and run the install. The station serves HTTPS once the files are there; renewing them is up to you.
 
-Once you've updated the configs appropriately, re-run the `install_and_upgrade.sh` script, at which point a visit to
-your Admin page in the webpanel should prompt you for a username and password. Enter the credentials you specified
-in the above configs and you should be logged in.
+## What protects the admin pages
 
-As a note - the credentials establish a session for the user on first login. This session does not have an expiry
-unless the session details are removed from the browser or the server is restarted. Different browsers have different
-implementations of expiry and credential handling so there is no easy way to articulate each and every variant. If you
-are wondering whether your Admin page is still secured, you can open an "Incognito" window in a Chrome browser and
-attempt to access the page, which should prompt you for the username and password since incognito sessions do not
-use session variables.
+- **Login:** `lock_admin_page`, `admin_username`, `admin_password` (8 characters or more). The
+  check is in constant time; after **10 wrong logins within 15 minutes** from one address, that
+  address gets "Too many wrong logins" until 15 minutes have passed (the Live log shows each wrong
+  login with its address).
+- **Forged requests:** every admin form carries a token made from the admin login and the date, and
+  must come from the panel's own pages; a link or a form on another site can't make your browser
+  delete captures or change settings, even while you are logged in. Deleting one capture or pass is
+  a form, not a link.
+- **Pages:** other sites can't show the panel in a frame; no folder listings; no files starting
+  with a dot; error messages go to the PHP log instead of the page.
+- **Rights on the Pi:** the web server (`www-data`) may run only the commands listed in
+  `/etc/sudoers.d/030_www-data-switch` and `atrm`, and only as the station's user, never as root.

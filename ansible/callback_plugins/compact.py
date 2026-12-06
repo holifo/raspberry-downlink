@@ -31,6 +31,7 @@ PARTS = {
     'tools.yml': 'Scheduler and folders',
     'ramfs.yml': 'RAM disk',
     'main.yml': 'Web server',
+    'tls.yml': 'HTTPS certificate',
     'handlers': 'Restarting services',
 }
 WIDTH = 34

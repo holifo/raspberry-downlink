@@ -1,3 +1,14 @@
+## When the disk fills up (automatic)
+
+Since v2.17.0, `scripts/prune_scripts/prune_disk.sh` runs every hour (no cron job to add): when the
+disk with the pictures is fuller than `prune_disk_percent` (default 90; 0 = never), it deletes the
+oldest captures with all their files, ten at a time, until it is under the limit again. The last
+24 hours are never touched; if deleting everything older is still not enough, it removes old
+recordings too, and the Discord alert / Home tab warning for a full disk tells you. Each run is in
+the Live log; `prune_disk.sh status` shows how full the disk is.
+
+## By age or count (cron)
+
 There is an ability to "prune" images to maintain space on your Raspberry Pi. This can be done one of 2 ways, detailed below.
 In either case, to adjust the configurations for these, update the respective parameter in the `config/settings.yml`
 file and re-run the `install_and_upgrade.sh` script to propagate your settings *BEFORE* creating the cron jobs.

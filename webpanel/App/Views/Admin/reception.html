@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+  {% set sat_colours = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'} %}
+  {% set datetime_format = constant('Config\\Config::DATETIME_FORMAT') %}
+
+  {# Admin > Reception (v2.17.0): what the station's own passes say about its receiver
+     (App\Models\Reception) and a ten-second self-test of each RTL-SDR (scripts/selftest.sh). #}
+  {% if result %}
+    {% set msg = {
+         'started': lang['rx_r_started']|default('The self-test has started: about ten seconds per RTL-SDR. Reload the page for the result.'),
+         'running': lang['rx_r_running']|default('A self-test is already running.'),
+         'scan': lang['rx_r_scan']|default('A band scan is running: try again when it ends.'),
+         'no_device': lang['rx_r_no_device']|default('No RTL-SDR found to test.'),
+         'fail': lang['rx_r_fail']|default('The self-test could not be started. The Live log may say why.')} %}
+    <div class="alert {{ result == 'started' ? 'alert-success' : (result in ['running', 'scan'] ? 'alert-info' : 'alert-danger') }} alert-dismissible fade show" role="alert">
+      {{ msg[result] }}
+      <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+    </div>
+  {% endif %}
+  <p class="set-intro">{{ lang['rx_intro']|default('What the station\'s own passes say about its receiver: the frequency correction to set, the gain that decodes best, and where across the sky the signal is lost. The more passes, the surer the advice.') }}</p>
+
+  {# ---- frequency correction ------------------------------------------------------------- #}
+  <section class="set-sec rx-sec" id="ppm">
+    <h2>{{ lang['rx_ppm_title']|default('Frequency correction (PPM)') }}</h2>
+    {% if ppm.enough %}
+      {% set off = ppm.suggest - ppm.used %}
+      <div class="rx-kpis">
+        <div class="rx-kpi"><span class="rx-k">{{ lang['rx_ppm_set']|default('Set now') }}</span><b>{{ ppm.used|round(1) }}</b></div>
+        <div class="rx-kpi"><span class="rx-k">{{ lang['rx_ppm_error']|default('Error measured') }}</span><b>{{ ppm.error > 0 ? '+' : '' }}{{ ppm.error }}</b><small>ppm</small></div>
+        <div class="rx-kpi is-main"><span class="rx-k">{{ lang['rx_ppm_suggest']|default('Suggested') }}</span><b>{{ ppm.suggest }}</b></div>
+        <div class="rx-kpi"><span class="rx-k">{{ lang['rx_ppm_spread']|default('Spread') }}</span><b>±{{ ppm.spread }}</b><small>ppm</small></div>
+      </div>
+      <p class="rx-advice">
+        {% if off|abs < 2 %}
+          <i class="fas fa-check-circle rx-ok" aria-hidden="true"></i> {{ lang['rx_ppm_fine']|default('The correction is right (within 2 PPM of what the last passes measured).') }}
+        {% else %}
+          <i class="fas fa-wrench" aria-hidden="true"></i> {{ (lang['rx_ppm_change']|default('Set the frequency offset of both Meteors to {ppm} in Admin > Settings (Advanced, METEOR-M2 3 / 4 frequency offset).'))|replace({'{ppm}': ppm.suggest}) }}
+        {% endif %}
+      </p>
+      {# one dot per pass: the correction that would have been right, over time #}
+      {% set rows = ppm.rows %}
+      {% set lo = min(rows|column('ppm_right')|merge([ppm.suggest - 3])) %}
+      {% set hi = max(rows|column('ppm_right')|merge([ppm.suggest + 3])) %}
+      {% set span = hi - lo > 0 ? hi - lo : 1 %}
+      <div class="rx-plotwrap"><span class="rx-y rx-y-top">{{ hi|round(1) }}</span><span class="rx-y rx-y-bot">{{ lo|round(1) }}</span>
+      <svg class="rx-ppm-plot" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="{{ lang['rx_ppm_title']|default('Frequency correction (PPM)') }}">
+        <line x1="0" x2="600" y1="{{ 110 - (ppm.suggest - lo) / span * 100 }}" y2="{{ 110 - (ppm.suggest - lo) / span * 100 }}" class="rx-mid"/>
+        {% for r in rows %}
+          {% set x = rows|length > 1 ? 10 + loop.index0 / (rows|length - 1) * 580 : 300 %}
+          <circle cx="{{ x }}" cy="{{ 110 - (r.ppm_right - lo) / span * 100 }}" r="4" class="rx-dot {{ sat_colours[r.sat_name]|default('ham') }}"><title>{{ r.sat_name }} {{ r.pass_start|date(datetime_format) }}: {{ r.freq_offset }} Hz → {{ r.ppm_right }} ppm</title></circle>
+        {% endfor %}
+      </svg></div>
+      <div class="rx-axis">{{ lang['rx_ppm_axis']|default('The right PPM measured on each pass, oldest left; the dashed line is the suggestion.') }}</div>
+    {% else %}
+      <p class="rx-advice">{{ (lang['rx_ppm_wait']|default('Not enough passes yet: {n} of {min} Meteor passes with a decoder lock since this update. Each one measures it.'))|replace({'{n}': ppm.n, '{min}': 3}) }}</p>
+    {% endif %}
+    <p class="rx-note">{{ lang['rx_ppm_note']|default('SatDump\'s carrier loop measures how far off the signal is on every Meteor pass; less the Doppler shift expected from the orbit, the rest is the dongle\'s own error. The decoder follows a few kHz anyway: a right correction keeps the signal centred and the spectrogram\'s Doppler line true. RTL-SDR (and rtl_tcp) only.') }}</p>
+  </section>
+
+  {# ---- gain ------------------------------------------------------------------------------ #}
+  <section class="set-sec rx-sec" id="gain">
+    <h2>{{ lang['rx_gain_title']|default('Gain') }} <small>{{ (lang['rx_days']|default('last {d} days'))|replace({'{d}': gains.days}) }}</small></h2>
+    {% if gains.weather %}
+      {% for s in gains.weather %}
+        <h3 class="rx-sat"><span class="sat-dot {{ sat_colours[s.sat]|default('ham') }}" aria-hidden="true"></span>{{ s.sat }}</h3>
+        <table class="rx-table">
+          <thead><tr><th>{{ lang['rx_gain_db']|default('Gain (dB)') }}</th><th>{{ lang['rx_passes']|default('Passes') }}</th><th>{{ lang['quality']|default('Quality') }}</th><th>{{ lang['rx_snr']|default('SNR while locked') }}</th></tr></thead>
+          <tbody>
+          {% for g in s.gains %}
+            <tr class="{{ g.best is defined ? 'is-best' : '' }}{{ g.n < 3 ? ' is-few' : '' }}">
+              <td>{{ g.gain }}{% if g.best is defined %} <span class="best-tag">{{ lang['rx_best']|default('best') }}</span>{% endif %}</td>
+              <td>{{ g.n }}</td><td>{{ g.quality }} %</td><td>{{ g.snr is null ? '–' : g.snr ~ ' dB' }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+        {% if s.tried == 1 %}
+          {% set g = s.gains|first %}
+          <p class="rx-advice">{{ (lang['rx_gain_try']|default('Every pass used {g} dB, so there is nothing to compare with. To find the best gain, try {lo} dB and then {hi} dB for a few days each (Admin > Settings); this table then shows which decodes best.'))|replace({'{g}': g.gain, '{lo}': max(0, g.gain - 6), '{hi}': min(49.6, g.gain + 6)}) }}</p>
+        {% elseif s.best is not null %}
+          <p class="rx-advice">{{ (lang['rx_gain_best']|default('{g} dB has decoded best so far (median quality of passes above 25°).'))|replace({'{g}': s.best}) }}</p>
+        {% endif %}
+      {% endfor %}
+    {% else %}
+      <p class="rx-advice">{{ lang['rx_gain_wait']|default('No Meteor passes above 25° with a measured quality yet.') }}</p>
+    {% endif %}
+    {% if gains.amateur %}
+      <h3 class="rx-sat">{{ lang['cat_amateur']|default('Amateur satellites') }}</h3>
+      <table class="rx-table">
+        <thead><tr><th>{{ lang['rx_sat']|default('Satellite') }}</th><th>{{ lang['rx_gain_db']|default('Gain (dB)') }}</th><th>{{ lang['rx_passes']|default('Passes') }}</th><th>{{ lang['rx_decoded']|default('Something decoded') }}</th></tr></thead>
+        <tbody>
+        {% for s in gains.amateur %}{% for g in s.gains %}
+          <tr><td>{{ loop.first ? s.sat : '' }}</td><td>{{ g.gain }}</td><td>{{ g.n }}</td><td>{{ g.ok }} ({{ (100 * g.ok / g.n)|round }} %)</td></tr>
+        {% endfor %}{% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+    <p class="rx-note">{{ lang['rx_gain_note']|default('Weather: the median quality (share of the pass above the minimum elevation with the decoder locked) and SNR per gain, from passes above 25° only, so low passes don\'t hide the difference. A gain needs 3 passes to be called best. Fixed gain is right for the Meteors: automatic gain hunts on the signal\'s own level.') }}</p>
+  </section>
+
+  {# ---- horizon ----------------------------------------------------------------------------- #}
+  <section class="set-sec rx-sec" id="horizon">
+    <h2>{{ lang['rx_hz_title']|default('Horizon map') }} <small>{{ (lang['rx_hz_sub']|default('{n} Meteor passes, last {d} days'))|replace({'{n}': horizon.passes, '{d}': horizon.days}) }}</small></h2>
+    {% if horizon.passes %}
+      <div class="rx-hz">
+        {% set C = horizon.C %}
+        <svg class="rx-hz-map" viewBox="0 0 320 320" role="img" aria-label="{{ lang['rx_hz_title']|default('Horizon map') }}">
+          {% for c in horizon.cells %}
+            {% set b = c.lock is null ? 'none' : (c.lock // 20 > 4 ? 4 : c.lock // 20) %}
+            <path d="{{ c.d }}" class="rx-c rx-l{{ b }}"><title>{{ c.az }}–{{ c.az + 15 }}°, {{ c.el0 }}–{{ c.el1 }}°: {% if c.lock is null %}{{ lang['rx_hz_none']|default('no data') }}{% else %}{{ c.lock }} % {{ lang['rx_hz_locked']|default('locked') }}{% endif %} ({{ c.n }})</title></path>
+          {% endfor %}
+          {% for r in horizon.rings %}
+            <circle cx="{{ C }}" cy="{{ C }}" r="{{ r.r }}" class="rx-ring"/>
+            {% if r.el in [0, 30, 60] %}<text x="{{ C + 3 }}" y="{{ C - r.r + 10 }}" class="rx-rl">{{ r.el }}°</text>{% endif %}
+          {% endfor %}
+          <line x1="{{ C }}" y1="{{ C - horizon.R }}" x2="{{ C }}" y2="{{ C + horizon.R }}" class="rx-ring"/>
+          <line x1="{{ C - horizon.R }}" y1="{{ C }}" x2="{{ C + horizon.R }}" y2="{{ C }}" class="rx-ring"/>
+          <text x="{{ C }}" y="8" class="rx-cl">N</text><text x="{{ C }}" y="318" class="rx-cl">S</text>
+          <text x="314" y="{{ C + 4 }}" class="rx-cl">E</text><text x="6" y="{{ C + 4 }}" class="rx-cl">W</text>
+        </svg>
+        <div class="rx-hz-side">
+          <div class="rx-legend">
+            {% for b in 0..4 %}<span><i class="rx-l{{ b }}"></i>{{ b * 20 }}–{{ b * 20 + 20 }} %</span>{% endfor %}
+            <span><i class="rx-lnone"></i>{{ lang['rx_hz_none']|default('no data') }}</span>
+          </div>
+          <table class="rx-table rx-dirs">
+            <thead><tr><th>{{ lang['rx_hz_dir']|default('Towards') }}</th><th>{{ lang['rx_hz_low']|default('Decodes from') }}</th></tr></thead>
+            <tbody>
+            {% set names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] %}
+            {% for d in horizon.dirs %}
+              <tr><td>{{ names[d.k] }}</td><td>{% if d.low is not null %}{{ d.low }}°{% elseif d.seen %}<span class="rx-bad">{{ lang['rx_hz_never']|default('rarely') }}</span>{% else %}–{% endif %}</td></tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="rx-note">{{ lang['rx_hz_note']|default('Each sector is the share of the time the Meteor decoder was locked while the satellite was there (centre: overhead; edge: the horizon). A direction that stays red well above the horizon has something in the way, or a noise source: move the antenna or raise the minimum elevation. "Decodes from" is the lowest elevation band locked at least half the time.') }}</p>
+    {% else %}
+      <p class="rx-advice">{{ lang['rx_hz_wait']|default('No Meteor passes recorded since this update yet: each new pass adds its track.') }}</p>
+    {% endif %}
+  </section>
+
+  {# ---- self-test ------------------------------------------------------------------------- #}
+  <section class="set-sec rx-sec" id="selftest">
+    <h2>{{ lang['rx_st_title']|default('Receiver self-test') }}</h2>
+    <p class="rx-note">{{ lang['rx_st_intro']|default('Ten seconds from each RTL-SDR on its own band and gain: are all the samples arriving, how loud is the noise, is anything clipping, and what strong signals are near. Not while that dongle records or a pass of its is due within 3 minutes.') }}</p>
+    {% if receiver not in ['rtlsdr'] %}
+      <p class="rx-advice">{{ lang['rx_st_rtl_only']|default('The self-test works with RTL-SDRs; this station\'s Meteor receiver is another kind.') }}</p>
+    {% endif %}
+    {% set st = selftest %}
+    <form method="post" action="/admin/reception" class="rx-st-form"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="act" value="selftest">
+      <button type="submit" class="btn btn-sm btn-primary"{% if st and st.running %} disabled{% endif %}>
+        <i class="fas fa-stethoscope" aria-hidden="true"></i> {{ st and st.running ? lang['rx_st_running']|default('Testing…') : lang['rx_st_run']|default('Run the self-test') }}
+      </button>
+      {% if st and st.made is defined %}<span class="rx-when">{{ lang['rx_st_last']|default('Last test') }}: {{ st.made|date(datetime_format) }}</span>{% endif %}
+    </form>
+    {% if st and st.devices is defined and st.devices %}
+      {% set notes = {
+           'recording': lang['rx_n_recording']|default('skipped: recording'),
+           'pass': lang['rx_n_pass']|default('skipped: a pass is due'),
+           'no_samples': lang['rx_n_no_samples']|default('no samples: unplugged, busy or broken'),
+           'dropped': lang['rx_n_dropped']|default('samples dropped: USB or power'),
+           'clipping': lang['rx_n_clipping']|default('clipping: lower the gain'),
+           'low_level': lang['rx_n_low_level']|default('very quiet: the gain could go up'),
+           'strong_signal': lang['rx_n_strong']|default('a strong signal nearby')} %}
+      <table class="rx-table rx-st">
+        <thead><tr><th>RTL-SDR</th><th>{{ lang['rx_st_band']|default('Band') }}</th><th>{{ lang['rx_st_samples']|default('Samples') }}</th><th>{{ lang['rx_st_noise']|default('Level') }}</th><th>{{ lang['rx_st_clip']|default('Clipping') }}</th><th>{{ lang['rx_st_result']|default('Result') }}</th></tr></thead>
+        <tbody>
+        {% for d in st.devices %}
+          <tr class="rx-r-{{ d.result }}">
+            <td>#{{ d.index }} {{ d.name }}<br><small>{{ d.serial }} · {{ d.role == 'meteor+iss' ? (lang['sdr_role_meteor']|default('Meteor')) ~ ' + ' ~ (lang['sdr_role_iss']|default('ISS')) : lang['sdr_role_' ~ d.role]|default(d.role) }}</small></td>
+            <td>{{ d.centre_mhz is defined ? d.centre_mhz ~ ' MHz' : '–' }}<br><small>{{ d.gain }} dB</small></td>
+            <td>{% if d.samples is defined %}{{ (100 * d.samples / d.expected)|round }} %{% else %}–{% endif %}</td>
+            <td>{% if d.level_dbfs is defined %}{{ d.level_dbfs }} dBFS{% else %}–{% endif %}</td>
+            <td>{% if d.clip_pct is defined %}{{ d.clip_pct }} %{% else %}–{% endif %}</td>
+            <td><b class="rx-res">{{ {'ok': lang['rx_st_ok']|default('OK'), 'warn': lang['rx_st_warn']|default('Look'), 'bad': lang['rx_st_bad']|default('Problem'), 'skip': lang['rx_st_skip']|default('Skipped')}[d.result]|default(d.result) }}</b>
+              {% for n in d.notes|default([]) %}<br><small>{{ notes[n]|default(n) }}</small>{% endfor %}
+              {% if d.peaks is defined and d.peaks %}<br><small>{{ lang['rx_st_peaks']|default('Strongest') }}: {% for p in d.peaks|slice(0, 3) %}{{ p[0] }} MHz +{{ p[1]|round }} dB{% if not loop.last %}, {% endif %}{% endfor %}</small>{% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </section>
+{% endblock %}

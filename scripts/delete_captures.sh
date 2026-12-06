@@ -72,9 +72,9 @@ for id in $ids; do
 
   if [[ "$start" =~ ^[0-9]+$ ]]; then
     if [ "${sat_type:-0}" -ge 3 ] 2>/dev/null; then
-      [[ " $amateur_days " == *" $(date -d "@$start" +%F) "* ]] || { amateur_days="$amateur_days $(date -d "@$start" +%F)"; amateur_day_later "$start"; }
+      [[ " $amateur_days " == *" $(date -d "@$start" +%F) "* ]] || { amateur_days="$amateur_days $(date -d "@$start" +%F)"; [ -n "${RD1_NO_DAILY:-}" ] || amateur_day_later "$start"; }
     else
-      [[ " $meteor_days " == *" $(date -d "@$start" +%F) "* ]] || { meteor_days="$meteor_days $(date -d "@$start" +%F)"; daily_map_later "$start"; }
+      [[ " $meteor_days " == *" $(date -d "@$start" +%F) "* ]] || { meteor_days="$meteor_days $(date -d "@$start" +%F)"; [ -n "${RD1_NO_DAILY:-}" ] || daily_map_later "$start"; }
     fi
   fi
 done

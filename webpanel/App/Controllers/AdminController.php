@@ -13,15 +13,32 @@ class AdminController extends \Lib\Controller {
   const PUBLIC_ACTIONS = ['log'];
   protected function before() {
     if (in_array($this->action, self::PUBLIC_ACTIONS, true)) { return; }
+    header('Cache-Control: no-store');
     if (Config::LOCK_ADMIN == "true") {
-      if (!isset($_SERVER['PHP_AUTH_USER']) ||
-          ($_SERVER['PHP_AUTH_USER'] != Config::ADMIN_USER || $_SERVER['PHP_AUTH_PW'] != Config::ADMIN_PASS)) {
+      $wait = \Lib\Security::blockedFor();
+      if ($wait > 0) {
+        header('HTTP/1.0 429 Too Many Requests');
+        header('Retry-After: ' . $wait);
+        echo 'Too many wrong logins: try again in ' . ceil($wait / 60) . ' min';
+        exit;
+      }
+      $user = $_SERVER['PHP_AUTH_USER'] ?? null;
+      if (!\Lib\Security::credentialsOk($user, $_SERVER['PHP_AUTH_PW'] ?? null)) {
+        if ($user !== null) { \Lib\Security::loginFailed(); }   # a first visit sends no login
         header('WWW-Authenticate: Basic realm="Raspberry-Downlink"');
         header('HTTP/1.0 401 Unauthorized');
         echo 'Auth required';
         exit;
       }
+      \Lib\Security::loginOk();
     }
+  }
+
+  # a form post from this site's own admin page: POST, same Origin/Referer host and the
+  # rd1_csrf token (Lib\Security)
+  private function postOk() {
+    return $_SERVER['REQUEST_METHOD'] === 'POST' && $this->sameSite()
+        && \Lib\Security::tokenOk($_POST['rd1_csrf'] ?? '');
   }
 
   public function passesAction($args) {
@@ -50,7 +67,7 @@ class AdminController extends \Lib\Controller {
   public function switchAction($args) {
     $what = $_POST['what'] ?? '';
     $state = $_POST['state'] ?? '';
-    $same_site = $this->sameSite();
+    $same_site = $this->postOk();
     if (!in_array($what, ['meteor', 'iss'], true)) {
       header('Location: /admin/passes');
       return;
@@ -144,7 +161,7 @@ class AdminController extends \Lib\Controller {
           if (!$same) { $changes[$key] = $new; }
         }
       }
-      if (!$this->sameSite()) {
+      if (!$this->postOk()) {
         $result = 'fail';
       } elseif (!$changes) {
         header('Location: /admin/settings?r=none');
@@ -201,7 +218,7 @@ class AdminController extends \Lib\Controller {
       $act = $_POST['act'] ?? '';
       $r = 'fail';
       $extra = '';
-      if ($this->sameSite() && in_array($act, ['start', 'stop', 'delete'], true)) {
+      if ($this->postOk() && in_array($act, ['start', 'stop', 'delete'], true)) {
         $input = '';
         if ($act === 'start') {
           $req = ['preset' => (string)($_POST['preset'] ?? ''), 'minutes' => (int)($_POST['minutes'] ?? 0),
@@ -238,6 +255,38 @@ class AdminController extends \Lib\Controller {
     View::renderTemplate('Admin/scan.html', $args);
   }
 
+  # Admin > Reception (v2.17.0): the PPM, gain and horizon advisors (App\Models\Reception) and the
+  # receiver self-test (scripts/selftest.sh status|start as the station user, sudo rule
+  # 030_www-data-switch). POST act=selftest starts one, then back to /admin/reception?r=<result>.
+  const RECEPTION_RESULTS = ['started', 'running', 'scan', 'no_device', 'fail'];
+  public function receptionAction($args) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      $r = 'fail';
+      if ($this->postOk() && ($_POST['act'] ?? '') === 'selftest') {
+        list($res, $code) = $this->stationRun('selftest.sh', 'start');
+        if (is_array($res) && !empty($res['ok'])) {
+          $r = 'started';
+        } elseif (is_array($res) && in_array($res['error'] ?? '', self::RECEPTION_RESULTS, true)) {
+          $r = $res['error'];
+        } else {
+          error_log('selftest.sh start failed (' . $code . ')');
+        }
+      }
+      header('Location: /admin/reception?r=' . $r . '#selftest');
+      return;
+    }
+    $rec = $this->loadModel('Reception');
+    list($test, $code) = $this->stationRun('selftest.sh', 'status');
+    $args = array_merge($args, array('ppm' => $rec->ppm(),
+                                     'gains' => $rec->gains(),
+                                     'horizon' => $rec->horizon(),
+                                     'selftest' => is_array($test) ? $test : null,
+                                     'receiver' => Config::RECEIVER_TYPE,
+                                     'result' => (isset($args['r']) && in_array($args['r'], self::RECEPTION_RESULTS, true)) ? $args['r'] : null,
+                                     'admin_action' => 'reception'));
+    View::renderTemplate('Admin/reception.html', $args);
+  }
+
   # a band scan's picture: f = <id>.jpg, <id>-thumb.jpg, <id>-spectrum.png or the running scan's
   # <id>-live.jpg (admin login only)
   public function scanfileAction($args) {
@@ -262,8 +311,9 @@ class AdminController extends \Lib\Controller {
 
     # attempt to delete the user-specified pass
     $status_msg = 'Fail';
-    if (array_key_exists('pass_start_id', $args) and $args['pass_start_id'] > 0) {
-      $pass_start_id = $args['pass_start_id'];
+    $psid = $_POST['pass_start_id'] ?? '';
+    if ($this->postOk() && is_numeric($psid) && $psid > 0) {
+      $pass_start_id = intval($psid);
       $pass->getATJobId($pass_start_id);
 
       # attempt to remove the job ID
@@ -345,9 +395,11 @@ class AdminController extends \Lib\Controller {
   public function deleteCaptureAction($args) {
     $lang = \Lib\Lang::strings();
     $status_msg = $lang['fail_delete_missing_id'];
-    if (array_key_exists('id', $args) and intval($args['id']) > 0) {
-      $status_msg = $this->deleteStatus($this->deleteCaptures([$args['id']]), true);
+    if ($this->postOk() && intval($_POST['id'] ?? 0) > 0) {
+      $status_msg = $this->deleteStatus($this->deleteCaptures([$_POST['id']]), true);
     }
+    if (isset($_POST['page_no']) && is_numeric($_POST['page_no'])) $args['page_no'] = intval($_POST['page_no']);
+    if (isset($_POST['show']) && is_string($_POST['show'])) $args['show'] = $_POST['show'];
     $this->capturesPage($args, $status_msg);
   }
 
@@ -385,7 +437,7 @@ class AdminController extends \Lib\Controller {
 
     $status_msg = array_key_exists('fail_delete_none_selected', $lang)
                   ? $lang['fail_delete_none_selected'] : 'No items selected';
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' &&
+    if ($this->postOk() &&
         isset($_POST['pass_start_ids']) && is_array($_POST['pass_start_ids'])) {
       $deleted = 0;
       foreach ($_POST['pass_start_ids'] as $pass_start_id) {
@@ -410,7 +462,7 @@ class AdminController extends \Lib\Controller {
   public function deleteSelectedCapturesAction($args) {
     $lang = \Lib\Lang::strings();
     $status_msg = $lang['fail_delete_none_selected'] ?? 'No items selected';
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $this->sameSite() &&
+    if ($this->postOk() &&
         isset($_POST['capture_ids']) && is_array($_POST['capture_ids'])) {
       $status_msg = $this->deleteStatus($this->deleteCaptures($_POST['capture_ids']), false);
     }
