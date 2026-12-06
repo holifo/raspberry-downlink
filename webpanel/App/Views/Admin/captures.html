@@ -74,7 +74,7 @@
                   data-pass-start="{{ capture.pass_start|date(constant('Config\\Config::DATETIME_FORMAT')) }}"
                   data-target="#confirmDeleteCapture" title="{{ lang['delete']|default('Delete') }}"><i class="fa fa-trash"></i></button>
           <a class="a-thumb" href="/captures/listImages?pass_id={{ capture.id }}"><img src="{{ thumb }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></a>
-          <span class="a-sat"><span class="sat-dot"></span>{{ capture.sat_name|replace({'METEOR-': ''}) }}{% if capture.sat_type == 3 %} <span class="a-kind">SSTV</span>{% elseif capture.sat_type == 4 %} <span class="a-kind">APRS</span>{% endif %}</span>
+          <span class="a-sat" title="{{ capture.sat_name }}"><span class="sat-dot"></span><span class="a-name">{{ capture.sat_name|replace({'METEOR-': ''}) }}</span>{% if capture.sat_type == 3 %} <span class="a-kind">SSTV</span>{% elseif capture.sat_type == 4 %} <span class="a-kind">APRS</span>{% endif %}</span>
           <span class="a-time">{{ capture.pass_start|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }} <span class="t-end">{{ capture.pass_start|date('H:i') }}</span></span>
           <span class="c-elev"><span class="elev-bar{% if capture.max_elev < 30 %} low{% endif %}"><span style="width: {{ (capture.max_elev / 90 * 100)|round }}%"></span></span><span class="elev-val">{{ capture.max_elev }}&deg;</span></span>
         </div>

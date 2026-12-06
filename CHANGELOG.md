@@ -1,5 +1,13 @@
 # Changelog
 
+## Raspberry-Downlink v2.14.1 (2026-12-06)
+
+### Fixed
+
+- **Admin > Captures:** long satellite names (VIZARD-METEO, LOBACHEVSKY, GEOSCAN-2, …) and the
+  SSTV/APRS label ran into the date. The name column is wider, a name that still doesn't fit ends
+  with "…" (the full name shows on hover), and phones now show the satellite name too.
+
 ## Raspberry-Downlink v2.14.0 (2026-12-06)
 
 ### Added

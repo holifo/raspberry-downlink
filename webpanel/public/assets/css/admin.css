@@ -10,7 +10,7 @@
 .admin-row:hover { background: var(--pl-hover); }
 .admin-row.inactive { color: var(--pl-faint); }
 .admin-row.inactive .elev-bar span, .admin-row.inactive .sat-dot { opacity: 0.5; }
-.admin-row.capture { grid-template-columns: 16px 30px 52px 70px minmax(0, 1fr) minmax(0, 220px); }
+.admin-row.capture { grid-template-columns: 16px 30px 52px 190px minmax(0, 1fr) minmax(0, 220px); }
 .admin-row input[type="checkbox"] { margin: 0; }
 
 .btn-icon { border: 1px solid transparent; background: none; color: var(--pl-faint); border-radius: 6px;
@@ -27,8 +27,8 @@
 @media (max-width: 575.98px) {
   .admin-row { grid-template-columns: 16px 28px 50px 92px minmax(0, 1fr); gap: 9px; font-size: 0.9rem; }
   .admin-row .a-dir { display: none; }
-  .admin-row.capture { grid-template-columns: 16px 28px 44px minmax(0, 1fr) 70px; }
-  .admin-row.capture .a-sat { display: none; }
+  .admin-row.capture { grid-template-columns: 16px 28px 44px 92px minmax(0, 1fr) 46px; }
+  .admin-row.capture .a-kind { display: none; }
   .admin-row.capture .a-time { white-space: normal; line-height: 1.2; }
   .admin-row.capture .elev-bar { display: none; }
   .a-thumb img { width: 44px; height: 44px; }
@@ -152,3 +152,7 @@
 .admin-show a.cap-f { color: inherit; text-decoration: none; }
 .admin-show .cf-n { color: var(--pl-dim); font-weight: 400; margin-inline-start: 2px; }
 .admin-row .a-kind { font-size: .72rem; color: var(--pl-dim); border: 1px solid var(--pl-line); border-radius: 4px; padding: 0 4px; margin-inline-start: 4px; }
+.admin-row.capture .a-sat { display: flex; align-items: center; min-width: 0; }
+.admin-row.capture .a-sat .sat-dot { flex: none; }
+.admin-row.capture .a-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.admin-row.capture .a-kind { flex: none; }
