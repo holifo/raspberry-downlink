@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+{% endblock %}
+
+{% block body %}
+  {# /admin/login (v2.19.0): AdminController::loginAction, Lib\Security #}
+  <section class="set-sec login-box">
+    <h1><i class="fas fa-lock" aria-hidden="true"></i> {{ lang['login_title']|default('Sign in to Admin') }}</h1>
+    {% if error == 'wrong' %}
+      <div class="alert alert-danger" role="alert">{{ lang['login_wrong']|default('Wrong user name or password.') }}</div>
+    {% elseif error == 'wait' %}
+      <div class="alert alert-danger" role="alert">{{ (lang['login_wait']|default('Too many wrong tries: try again in {n} min.'))|replace({'{n}': max(1, wait_min)}) }}</div>
+    {% elseif error == 'expired' %}
+      <div class="alert alert-warning" role="alert">{{ lang['login_expired']|default('The page was open too long: please sign in again.') }}</div>
+    {% elseif out %}
+      <div class="alert alert-success" role="alert">{{ lang['login_out']|default('You have signed out.') }}</div>
+    {% endif %}
+    <form method="post" action="/admin/login" autocomplete="on">
+      <input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next }}">
+      <div class="form-group">
+        <label for="login-user">{{ lang['login_user']|default('User name') }}</label>
+        <input id="login-user" class="form-control" name="user" value="{{ user }}" autocomplete="username" autocapitalize="none" spellcheck="false" required {% if not user %}autofocus{% endif %}>
+      </div>
+      <div class="form-group">
+        <label for="login-pass">{{ lang['login_pass']|default('Password') }}</label>
+        <input id="login-pass" class="form-control" type="password" name="password" autocomplete="current-password" required {% if user %}autofocus{% endif %}>
+      </div>
+      <div class="form-check mb-3">
+        <input id="login-remember" class="form-check-input" type="checkbox" name="remember" value="1">
+        <label class="form-check-label" for="login-remember">{{ lang['login_remember']|default('Keep me signed in on this device for 30 days') }}</label>
+      </div>
+      <button type="submit" class="btn btn-primary" {% if error == 'wait' %}disabled{% endif %}>{{ lang['login_submit']|default('Sign in') }}</button>
+    </form>
+  </section>
+{% endblock %}

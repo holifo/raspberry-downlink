@@ -12,7 +12,14 @@ use Config\Config;
 #   and the day, so a page on another site can't make the browser post it, even with the
 #   login cached (the Origin/Referer check stays as a second test);
 # - pages get headers that stop other sites framing them and browsers guessing file types.
+# Since v2.19.0 the admin pages sign in with a form (/admin/login) instead of the browser's
+# password box, so they can sign out (/admin/logout): a signed cookie, rd1_admin, holds an expiry
+# and a random part with an HMAC made from the admin login, so changing the password signs every
+# browser out. HttpOnly, SameSite=Lax, Secure over HTTPS.
 class Security {
+  const COOKIE = 'rd1_admin';
+  const SESSION_HOURS = 12;          # without "keep me signed in"
+  const REMEMBER_DAYS = 30;
   const LOGIN_MAX = 10;
   const LOGIN_WINDOW = 900;
 
@@ -72,6 +79,40 @@ class Security {
   public static function loginOk() {
     $f = self::failFile();
     if (is_file($f)) { @unlink($f); }
+  }
+
+  private static function https() {
+    return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+  }
+
+  private static function sign($exp, $nonce) {
+    return hash_hmac('sha256', 'rd1-admin|' . $exp . '|' . $nonce, self::key());
+  }
+
+  public static function signedIn() {
+    $c = $_COOKIE[self::COOKIE] ?? '';
+    if (!is_string($c) || !preg_match('/^(\d{9,12})\.([0-9a-f]{32})\.([0-9a-f]{64})$/', $c, $m)) { return false; }
+    return (int)$m[1] > time() && hash_equals(self::sign($m[1], $m[2]), $m[3]);
+  }
+
+  public static function signIn($remember) {
+    $exp = time() + ($remember ? self::REMEMBER_DAYS * 86400 : self::SESSION_HOURS * 3600);
+    $nonce = bin2hex(random_bytes(16));
+    setcookie(self::COOKIE, $exp . '.' . $nonce . '.' . self::sign($exp, $nonce), [
+      'expires' => $remember ? $exp : 0, 'path' => '/', 'secure' => self::https(),
+      'httponly' => true, 'samesite' => 'Lax']);
+  }
+
+  public static function signOut() {
+    setcookie(self::COOKIE, '', ['expires' => time() - 3600, 'path' => '/', 'secure' => self::https(),
+                                 'httponly' => true, 'samesite' => 'Lax']);
+  }
+
+  # where to go after signing in: an admin page of this site only
+  public static function next($n) {
+    return (is_string($n) && preg_match('#^/admin/[A-Za-z0-9_/?=&%.-]*$#', $n) && strpos($n, '/admin/log') !== 0
+            && strpos($n, '/admin/login') !== 0) ? $n : '/admin/passes';
   }
 
   # sent with every page

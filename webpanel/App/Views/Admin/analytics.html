@@ -71,6 +71,36 @@
     <div class="rx-axis an-axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
   </section>
 
+  <section class="set-sec rx-sec">
+    <h2>{{ lang['an_countries']|default('Countries') }}</h2>
+    {% if not an.geo %}
+      <p class="rx-note">{{ lang['an_geo_missing']|default('The country list isn\'t on the Pi yet: it is downloaded once a month (scripts/geoip_update.sh). Views before that have no country.') }}</p>
+    {% endif %}
+    <div class="an-geo">
+      <div id="an-map" class="an-map" data-world="https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
+           data-label="{{ lang['an_countries']|default('Countries') }}"
+           data-tip="{{ lang['an_map_tip']|default('{n}: {v} views, {u} visitors') }}"></div>
+      <div class="an-bars an-cc">
+        {% if an.lan %}
+          {% set pct = an.views ? an.lan * 100 / an.views : 0 %}
+          <div class="an-row"><span class="an-name">🏠 {{ lang['an_home_net']|default('Home network') }}</span><span class="an-track"><span style="width: {{ pct|round(1) }}%"></span></span><span class="an-pct">{{ an.lan }}</span></div>
+        {% endif %}
+        {% for c in an.countries|slice(0, 15) %}
+          {% set pct = an.views ? c.v * 100 / an.views : 0 %}
+          <div class="an-row" title="{{ c.u }} {{ lang['an_visitors_s']|default('visitors') }}"><span class="an-name">{% if c.cc %}<span class="an-flag" aria-hidden="true">{{ c.flag }}</span> {{ c.name }}{% else %}{{ lang['an_unknown']|default('Unknown') }}{% endif %}</span><span class="an-track"><span style="width: {{ pct|round(1) }}%"></span></span><span class="an-pct">{{ c.v }}</span></div>
+        {% else %}
+          {% if not an.lan %}<p class="rx-note">{{ lang['an_none']|default('No views in this period yet.') }}</p>{% endif %}
+        {% endfor %}
+        {% if an.countries|length > 15 %}<p class="rx-note">{{ (lang['an_more_cc']|default('and {n} more'))|replace({'{n}': an.countries|length - 15}) }}</p>{% endif %}
+      </div>
+    </div>
+    <p class="rx-note an-credit">{{ lang['an_geo_credit']|default('Countries looked up on the Pi with') }} <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</p>
+  </section>
+  <script>window.RD1_AN_COUNTRIES = {{ an.map|json_encode|raw }};</script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="{{ asset('/assets/js/analytics.js') }}"></script>
+
   <div class="an-grid">
     <section class="set-sec rx-sec">
       <h2>{{ lang['an_pages']|default('Pages') }}</h2>

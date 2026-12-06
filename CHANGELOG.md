@@ -1,5 +1,21 @@
 # Changelog
 
+## Raspberry-Downlink v2.19.0 (2026-12-06)
+
+### Added
+
+- **Countries in Admin > Analytics**: a world map shaded by views and a list with flags, the
+  home network on its own line. The country is looked up on the Pi in DB-IP's free IP to
+  Country Lite list (CC BY 4.0), which `scripts/geoip_update.sh` downloads (about 20 MB) when the
+  install finds it missing and then on the 4th of each month; only the two-letter code is kept with
+  a view, and no visitor address is sent anywhere. Only with `page_analytics`; views from before the
+  update have no country.
+- **Sign out of Admin.** The admin pages now sign in on their own page (`/admin/login`) instead of
+  the browser's password box, which browsers can't forget until they close. **Sign out** is at the
+  right end of the admin tabs. "Keep me signed in" lasts 30 days on that device, otherwise 12 hours.
+  Changing the admin password signs every browser out. The wrong-password limit (10 tries in 15
+  minutes per address) stays.
+
 ## Raspberry-Downlink v2.18.0 (2026-12-06)
 
 ### Fixed

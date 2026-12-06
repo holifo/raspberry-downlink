@@ -133,6 +133,7 @@ cdn = {
   'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js': '/vendor/topojson-client/dist/topojson-client.min.js',
   'https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js': '/vendor/satellite.js/dist/satellite.min.js',
   'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json': '/vendor/world-atlas/countries-50m.json',
+  'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json': '/vendor/world-atlas/countries-110m.json',
 }
 for f in glob.glob(os.path.join(wp, 'App/Views/**/*.html'), recursive=True) + glob.glob(os.path.join(wp, 'App/Static/*.html')):
     s = open(f, encoding='utf-8').read(); o = s
@@ -612,11 +613,12 @@ if os.environ.get('TEST_ANALYTICS', '1') == '1':
             br = rnd.choice(['Chrome', 'Chrome', 'Safari', 'Firefox', 'Edge'])
             lang = rnd.choice(['en', 'en', 'gr', 'de', 'fr'])
             lan = 1 if vi == 0 else 0
+            cc = None if lan else rnd.choice(['GR', 'GR', 'GR', 'DE', 'US', 'GB', 'IT', 'FR', 'NL', 'CY', 'AE', 'AU', 'BR', None])
             hour = rnd.choice([7, 8, 9, 12, 13, 18, 19, 20, 21, 22])
             for _ in range(rnd.randint(1, 5)):
-                db.execute('INSERT INTO page_views (ts, day, hour, path, cat, visitor, device, browser, lang, referrer, lan) '
-                           'VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-                           (now - d * 86400, day, hour, rnd.choice(paths), None, vis, dev, br, lang, rnd.choice(refs), lan))
+                db.execute('INSERT INTO page_views (ts, day, hour, path, cat, visitor, device, browser, lang, referrer, lan, country) '
+                           'VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
+                           (now - d * 86400, day, hour, rnd.choice(paths), None, vis, dev, br, lang, rnd.choice(refs), lan, cc))
 # Home tab alerts and backup (scripts/alerts.sh, scripts/backup.sh): TEST_ALERTS=1
 if os.environ.get('TEST_ALERTS') == '1':
     json.dump({'made': now - 60, 'alerts': [{'key': 'hot', 'since': now - 900, 'text': 'The Pi is hot: 81 °C (it slows down from 80 °C).'}]},

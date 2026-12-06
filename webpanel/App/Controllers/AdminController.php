@@ -10,28 +10,59 @@ class AdminController extends \Lib\Controller {
   # NOTE: This is a CHEAP method of security and not recommended as
   #       "sufficient" to enable exposing things on the public internet.
   #       /admin/log only redirects to the public Live log at /log.
-  const PUBLIC_ACTIONS = ['log'];
+  const PUBLIC_ACTIONS = ['log', 'login'];
   protected function before() {
     if (in_array($this->action, self::PUBLIC_ACTIONS, true)) { return; }
     header('Cache-Control: no-store');
-    if (Config::LOCK_ADMIN == "true") {
-      $wait = \Lib\Security::blockedFor();
-      if ($wait > 0) {
-        header('HTTP/1.0 429 Too Many Requests');
-        header('Retry-After: ' . $wait);
-        echo 'Too many wrong logins: try again in ' . ceil($wait / 60) . ' min';
-        exit;
-      }
-      $user = $_SERVER['PHP_AUTH_USER'] ?? null;
-      if (!\Lib\Security::credentialsOk($user, $_SERVER['PHP_AUTH_PW'] ?? null)) {
-        if ($user !== null) { \Lib\Security::loginFailed(); }   # a first visit sends no login
-        header('WWW-Authenticate: Basic realm="Raspberry-Downlink"');
-        header('HTTP/1.0 401 Unauthorized');
-        echo 'Auth required';
-        exit;
-      }
-      \Lib\Security::loginOk();
+    if (Config::LOCK_ADMIN == "true" && !\Lib\Security::signedIn()) {
+      # not signed in (v2.19.0: a sign-in page instead of the browser's password box)
+      header('Location: /admin/login?next=' . rawurlencode(\Lib\Security::next($_SERVER['REQUEST_URI'] ?? '')));
+      exit;
     }
+  }
+
+  # /admin/login (v2.19.0): GET shows the form, POST checks it (token, same site, at most
+  # Security::LOGIN_MAX wrong tries per address in LOGIN_WINDOW) and sets the rd1_admin cookie
+  public function loginAction($args) {
+    header('Cache-Control: no-store');
+    $next = \Lib\Security::next($_POST['next'] ?? ($args['next'] ?? ''));
+    if (Config::LOCK_ADMIN != "true" || \Lib\Security::signedIn()) {
+      header('Location: ' . $next);
+      return;
+    }
+    $error = null;
+    $wait = \Lib\Security::blockedFor();
+    if ($wait > 0) {
+      http_response_code(429);
+      header('Retry-After: ' . $wait);
+      $error = 'wait';
+    } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      if (!$this->sameSite() || !\Lib\Security::tokenOk($_POST['rd1_csrf'] ?? '')) {
+        $error = 'expired';
+      } elseif (\Lib\Security::credentialsOk($_POST['user'] ?? null, $_POST['password'] ?? null)) {
+        \Lib\Security::loginOk();
+        \Lib\Security::signIn(!empty($_POST['remember']));
+        header('Location: ' . $next);
+        return;
+      } else {
+        \Lib\Security::loginFailed();
+        $error = \Lib\Security::blockedFor() > 0 ? 'wait' : 'wrong';
+        http_response_code(401);
+      }
+    }
+    View::renderTemplate('Admin/login.html', array_merge($args, array(
+      'next' => $next, 'error' => $error, 'out' => !empty($args['out']), 'wait_min' => (int)ceil(\Lib\Security::blockedFor() / 60),
+      'user' => is_string($_POST['user'] ?? null) ? substr($_POST['user'], 0, 100) : '')));
+  }
+
+  # /admin/logout (v2.19.0): POST with the token from the admin tabs' button
+  public function logoutAction($args) {
+    if ($this->postOk()) {
+      \Lib\Security::signOut();
+      header('Location: /admin/login?out=1');
+      return;
+    }
+    header('Location: /admin/passes');
   }
 
   # a form post from this site's own admin page: POST, same Origin/Referer host and the

@@ -68,6 +68,21 @@ class Analytics extends \Lib\Model {
     foreach ($this->rows('SELECT hour, COUNT(*) AS v FROM page_views WHERE day >= :from GROUP BY hour', $b) as $r) {
       if ($r['hour'] !== null && $r['hour'] >= 0 && $r['hour'] < 24) { $hours[(int)$r['hour']] = (int)$r['v']; }
     }
+    # countries (v2.19.0): the home network on its own line, then by views
+    $countries = [];
+    $locale = \Lib\Lang::locale();
+    foreach ($this->rows("SELECT country AS k, COUNT(*) AS v, COUNT(DISTINCT day || visitor) AS u FROM page_views
+                          WHERE day >= :from AND lan = 0 GROUP BY country ORDER BY v DESC", $b) as $r) {
+      $cc = (string)$r['k'];
+      $name = '';
+      if (preg_match('/^[A-Z]{2}$/', $cc)) {
+        $name = class_exists('Locale') ? (string)\Locale::getDisplayRegion('-' . $cc, $locale) : $cc;
+        if ($name === '' || $name === $cc) { $name = $cc; }
+      }
+      $countries[] = ['cc' => preg_match('/^[A-Z]{2}$/', $cc) ? $cc : '', 'name' => $name, 'v' => (int)$r['v'], 'u' => (int)$r['u'],
+                      'flag' => preg_match('/^[A-Z]{2}$/', $cc) ? self::flag($cc) : ''];
+    }
+
     $lan = $this->rows('SELECT lan, COUNT(*) AS v FROM page_views WHERE day >= :from GROUP BY lan', $b);
     $lanv = 0;
     foreach ($lan as $r) { if ((int)$r['lan'] === 1) { $lanv = (int)$r['v']; } }
@@ -94,10 +109,21 @@ class Analytics extends \Lib\Model {
       'hours' => $hours,
       'hours_max' => max(1, max($hours)),
       'lan' => $lanv,
+      'countries' => $countries,
+      'map' => (object)array_column(array_map(function ($c) { return [$c['cc'], ['v' => $c['v'], 'u' => $c['u'], 'n' => $c['name']]]; },
+                                              array_filter($countries, function ($c) { return $c['cc'] !== ''; })), 1, 0),
+      'geo' => is_readable(\Lib\Analytics::geoFile()),
       'internet' => $views - $lanv,
       'total' => (int)($this->db_conn->querySingle('SELECT COUNT(*) FROM page_views') ?: 0),
       'first' => $this->db_conn->querySingle('SELECT MIN(ts) FROM page_views'),
     ];
+  }
+
+  # the flag emoji of a country code (two regional indicator letters)
+  public static function flag($cc) {
+    $out = '';
+    foreach (str_split($cc) as $ch) { $out .= mb_chr(0x1F1E6 + ord($ch) - 65, 'UTF-8'); }
+    return $out;
   }
 
   public function reset() {

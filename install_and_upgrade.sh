@@ -298,6 +298,9 @@ if [ "${REPAIRED:-0}" -eq 1 ]; then ( setsid nohup nice -n 19 ./scripts/daily_ma
 # the About page's update status (git fetch only; daily from cron too)
 ./scripts/update_check.sh >/dev/null 2>&1 || true
 ./scripts/space_weather.sh >/dev/null 2>&1 || true      # Home tab's Kp index (space_weather)
+# Admin > Analytics' country table (page_analytics), 20 MB from db-ip.com, only when it's missing
+[ -s "$(dirname "$DB_FILE" 2>/dev/null)/geoip.sqlite" ] || [ ! -f "$HOME/.raspberry-downlink.conf" ] ||
+  ( setsid nohup nice -n 19 ./scripts/geoip_update.sh >/dev/null 2>&1 </dev/null & )
 
 # ---- summary ------------------------------------------------------------------------
 svc() { systemctl is-active --quiet "$1" && echo "${GREEN}$1${RESET}" || echo "${RED}$1 (stopped)${RESET}"; }

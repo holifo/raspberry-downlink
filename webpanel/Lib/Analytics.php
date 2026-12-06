@@ -10,6 +10,8 @@ use Config\Config;
 # address and browser with a salt that changes every day, so a person can be counted once per
 # day but not followed from one day to the next. Bots and link previews are left out.
 # Setting page_analytics (Config::PAGE_ANALYTICS); rows older than KEEP_DAYS are deleted.
+# v2.19.0: the visitor's country, looked up on the Pi in db/geoip.sqlite (DB-IP's free IP to
+# Country Lite list, scripts/geoip_update.sh); only the two-letter code is kept.
 class Analytics {
   const KEEP_DAYS = 180;
   # controller => actions that are pages people look at
@@ -60,8 +62,9 @@ class Analytics {
 
       $db = new \SQLite3(Config::DB_FILE);
       $db->busyTimeout(1500);
-      $st = @$db->prepare('INSERT INTO page_views (ts, day, hour, path, cat, visitor, device, browser, lang, referrer, lan)
-                          VALUES (:ts, :day, :hour, :path, :cat, :v, :dev, :br, :lang, :ref, :lan)');
+      $country = $lan ? null : self::country($ip);
+      $st = @$db->prepare('INSERT INTO page_views (ts, day, hour, path, cat, visitor, device, browser, lang, referrer, lan, country)
+                          VALUES (:ts, :day, :hour, :path, :cat, :v, :dev, :br, :lang, :ref, :lan, :cc)');
       if (!$st) { $db->close(); return; }   # the table isn't there yet (migration 16)
       $st->bindValue(':ts', time(), SQLITE3_INTEGER);
       $st->bindValue(':day', $day);
@@ -74,6 +77,7 @@ class Analytics {
       $st->bindValue(':lang', Lang::code());
       $st->bindValue(':ref', $ref);
       $st->bindValue(':lan', $lan, SQLITE3_INTEGER);
+      $st->bindValue(':cc', $country);
       @$st->execute();
       if (mt_rand(1, 200) === 1) {
         @$db->exec('DELETE FROM page_views WHERE ts < ' . (time() - self::KEEP_DAYS * 86400));
@@ -81,6 +85,37 @@ class Analytics {
       $db->close();
     } catch (\Throwable $e) {
       error_log('page analytics: ' . $e->getMessage());
+    }
+  }
+
+  public static function geoFile() {
+    return dirname(Config::DB_FILE) . '/geoip.sqlite';
+  }
+
+  # ISO country code of an address from db/geoip.sqlite (scripts/tools/geoip.py), or null
+  public static function country($ip) {
+    $f = self::geoFile();
+    $bin = @inet_pton($ip);
+    if ($bin === false || !is_readable($f)) { return null; }
+    if (strlen($bin) === 16 && substr($bin, 0, 12) === str_repeat("\0", 10) . "\xff\xff") { $bin = substr($bin, 12); }
+    try {
+      $g = new \SQLite3($f, SQLITE3_OPEN_READONLY);
+      if (strlen($bin) === 4) {
+        $n = unpack('N', $bin)[1];
+        $st = $g->prepare('SELECT e, cc FROM v4 WHERE s <= :k ORDER BY s DESC LIMIT 1');
+        $st->bindValue(':k', $n, SQLITE3_INTEGER);
+        $r = $st->execute()->fetchArray(SQLITE3_ASSOC);
+        $cc = ($r && $n <= $r['e']) ? $r['cc'] : null;
+      } else {
+        $st = $g->prepare('SELECT e, cc FROM v6 WHERE s <= :k ORDER BY s DESC LIMIT 1');
+        $st->bindValue(':k', $bin, SQLITE3_BLOB);
+        $r = $st->execute()->fetchArray(SQLITE3_ASSOC);
+        $cc = ($r && strcmp($bin, $r['e']) <= 0) ? $r['cc'] : null;
+      }
+      $g->close();
+      return ($cc && preg_match('/^[A-Z]{2}$/', $cc)) ? $cc : null;
+    } catch (\Throwable $e) {
+      return null;
     }
   }
 

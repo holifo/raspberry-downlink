@@ -54,8 +54,15 @@ cd ~/raspberry-downlink && ./install_and_upgrade.sh
 ```
 
 Answer **n** to "Keep these settings?", press Enter at every question to keep its answer, and type
-the new password (8 characters or more; it isn't shown) at "Admin password". The browser then asks
-for the login again.
+the new password (8 characters or more; it isn't shown) at "Admin password". Changing it signs every
+browser out of Admin.
+
+## Signing in and out
+
+Since v2.19.0 the admin pages have their own sign-in page (`/admin/login`) instead of the browser's
+password box. Tick "Keep me signed in" to stay signed in on that device for 30 days; otherwise
+the sign-in lasts 12 hours or until the browser closes. **Sign out** is at the right end of the
+admin tabs. After 10 wrong tries from one address, that address waits 15 minutes.
 
 ## How it runs
 

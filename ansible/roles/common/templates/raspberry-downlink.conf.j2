@@ -85,6 +85,7 @@ PRODUCE_SPECTROGRAM={{ produce_spectrogram|lower }}
 LIVE_PREVIEW={{ 'true' if live_preview|default(true) else 'false' }}
 UPDATE_CHECK={{ 'true' if update_check|default(true) else 'false' }}
 SPACE_WEATHER={{ 'true' if space_weather|default(false) else 'false' }}
+PAGE_ANALYTICS={{ 'true' if page_analytics|default(false) else 'false' }}
 BACKUP_DIR={{ backup_dir|default('')|quote }}
 BACKUP_KEEP={{ backup_keep|default(7)|int }}
 BACKUP_IMAGES_DAYS={{ backup_images_days|default(2)|int }}

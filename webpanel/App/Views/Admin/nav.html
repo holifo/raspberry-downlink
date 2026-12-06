@@ -6,4 +6,10 @@
   <a class="{% if admin_action == 'reception' %}active{% endif %}" {% if admin_action == 'reception' %}aria-current="page"{% endif %} href="/admin/reception">{{ lang['rx_tab']|default('Reception') }}</a>
   <a class="{% if admin_action == 'analytics' %}active{% endif %}" {% if admin_action == 'analytics' %}aria-current="page"{% endif %} href="/admin/analytics">{{ lang['an_tab']|default('Analytics') }}</a>
   <a class="{% if admin_action == 'log' %}active{% endif %}" {% if admin_action == 'log' %}aria-current="page"{% endif %} href="/log">{{ lang['live_log']|default('Live log') }}</a>
+  {% if constant('Config\\Config::LOCK_ADMIN') == 'true' %}
+  <form class="subnav-out" method="post" action="/admin/logout">
+    <input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+    <button type="submit" title="{{ lang['logout']|default('Sign out') }}"><i class="fas fa-sign-out-alt" aria-hidden="true"></i> <span>{{ lang['logout']|default('Sign out') }}</span></button>
+  </form>
+  {% endif %}
 </nav>

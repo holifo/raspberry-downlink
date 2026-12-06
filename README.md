@@ -82,7 +82,8 @@ pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
     **Reception**: what the station's own passes say about its receiver, the frequency correction
     (PPM) to set, the gain that decodes best, a horizon map of where across the sky the signal is
     lost, and a self-test of each RTL-SDR, and **Analytics**: who looks at the public pages, per day
-    and hour, which pages, from where and on what, counted on the Pi itself with no addresses kept. The login is rate-limited and every admin form is
+    and hour, which pages, which countries (on a world map), from where and on what, counted on the Pi
+    itself with no addresses kept. The admin pages have their own sign-in page and a Sign out button. The login is rate-limited and every admin form is
     protected against forged requests; still, use it over HTTPS.
   - Live UTC and local clocks, and the station's version in the footer.
 
@@ -260,6 +261,8 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 * **[SatsDecoder](https://github.com/baskiton/SatsDecoder)** by baskiton: puts together the USP and Geoscan cubesats' pictures.
 * **[AMSAT-EA](https://www.amsat-ea.org)**: HADES-SA's GENESIS format, which the station's own decoder follows.
 * **[flag-icons](https://github.com/lipis/flag-icons)** (MIT): the flags in the language menu.
+* **[IP Geolocation by DB-IP](https://db-ip.com)** (CC BY 4.0): the free IP to Country Lite list
+  that Admin > Analytics looks visitors' countries up in, on the Pi itself.
 * **[John Coppens, ON6JC](https://jcoppens.com/ant/qfh/calc.en.php)**: the QFH calculator whose formulas
   the Antennas tab uses (conductor-diameter correction table, loop factors, bending correction), with
   the results checked against **[KF8EEZ](https://kf8eez.github.io/qfh-antenna/)**'s port of it.

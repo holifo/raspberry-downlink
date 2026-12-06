@@ -230,3 +230,23 @@
 .an-track { height: 8px; border-radius: 4px; background: var(--pl-line); overflow: hidden; }
 .an-track span { display: block; height: 100%; background: var(--m24); border-radius: 4px; }
 .an-pct { text-align: right; color: var(--pl-dim); }
+
+/* sign in / out (v2.19.0) */
+.login-box { max-width: 420px; margin: 24px auto; }
+.login-box h1 { font-size: 1.35rem; margin-bottom: 14px; }
+.subnav-out { margin: 0 0 0 auto; display: flex; align-items: center; }
+.subnav-out button { background: none; border: 0; color: var(--pl-dim); font-weight: 600; padding: 6px 0 8px; white-space: nowrap; cursor: pointer; }
+.subnav-out button:hover { color: inherit; }
+@media (max-width: 575.98px) { .subnav-out span { display: none; } }
+/* analytics countries (v2.19.0) */
+.an-geo { display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr); gap: 14px; align-items: start; }
+@media (max-width: 767.98px) { .an-geo { grid-template-columns: 1fr; } }
+.an-map svg { width: 100%; height: auto; display: block; }
+.an-map-off { display: none; }
+.an-sphere { fill: var(--pl-bg2, rgba(127,127,127,.06)); stroke: var(--pl-line); }
+.an-land { fill: var(--pl-line); stroke: var(--pl-card, #fff); stroke-width: 0.4; }
+.an-land.has { fill: var(--m24); }
+.an-land:hover { stroke: currentColor; stroke-width: 1; }
+.an-flag { font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.an-credit { margin-top: 8px; }
+.an-cc .an-row { grid-template-columns: minmax(120px, 50%) 1fr 3em; }

@@ -5,6 +5,7 @@
     job: "{{ item.job }}"
     minute: "{{ item.minute | default(omit) }}"
     hour: "{{ item.hour | default(omit) }}"
+    day: "{{ item.day | default(omit) }}"
     special_time: "{{ item.special_time | default(omit) }}"
   loop:
     - { name: schedule passes daily, minute: "1", hour: "0", job: "{{ downlink_home }}/scripts/schedule.sh -t" }
@@ -15,6 +16,7 @@
     - { name: maintenance reboot between passes, minute: "*/15", job: "{{ downlink_home }}/scripts/maintenance.sh >/dev/null 2>&1" }
     - { name: nightly backup, minute: "47", hour: "2", job: "{{ downlink_home }}/scripts/backup.sh >/dev/null 2>&1" }
     - { name: station alerts, minute: "*/10", job: "{{ downlink_home }}/scripts/alerts.sh >/dev/null 2>&1" }
+    - { name: country table for the page analytics monthly, minute: "41", hour: "5", day: "4", job: "{{ downlink_home }}/scripts/geoip_update.sh >/dev/null 2>&1" }
     - { name: prune when the disk is full, minute: "7", job: "{{ downlink_home }}/scripts/prune_scripts/prune_disk.sh >/dev/null 2>&1" }
   loop_control:
     label: "{{ item.name }}"
