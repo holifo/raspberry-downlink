@@ -34,7 +34,7 @@ class HomeController extends \Lib\Controller {
     }
 
     $cap = $this->loadModel('Capture');
-    $latest = array('weather' => $cap->latest('weather'), 'amateur' => $cap->latest('amateur'));
+    $latest = array('weather' => $cap->latest('weather'), 'geo' => $cap->latest('geo'), 'amateur' => $cap->latest('amateur'));
     $quality = $cap->averageQuality(7);
 
     # station warnings: Meteor passes failing in a row, an update, upcoming SSTV events,
@@ -52,6 +52,12 @@ class HomeController extends \Lib\Controller {
     }
     foreach ($this->alerts($now) as $a) { $notes[] = $a; }
     foreach ($this->events($now) as $e) { $notes[] = $e; }
+    # the geostationary dish (receive_geo.sh): a problem, or a receiver that stopped writing its state
+    $geo = CapturesController::geoStatus();
+    if ($geo && (($geo['state'] ?? '') === 'error' || ($geo['state'] ?? '') === 'stopped')) {
+      $notes[] = array('kind' => 'danger', 'key' => 'home_n_geo', 'sat' => $geo['sat'],
+                       'detail' => (string) ($geo['why'] ?? ''), 'link' => '/captures?cat=weather&view=geo');
+    }
     foreach ($cap->meteorChannels() as $sat => $ch) {
       if ($ch !== '' && !preg_match('/[456]/', $ch)) {
         $notes[] = array('kind' => 'info', 'key' => 'home_n_daylight', 'sat' => $sat,

@@ -9,7 +9,7 @@ class Pass extends \Lib\Model {
   # get a list of passes
   public function getList() {
     $today = strtotime(date('d.m.Y.', time()));
-    $query = $this->db_conn->query("SELECT sat_name,
+    $query = $this->db_conn->query("SELECT predict_passes.sat_name,
                                            predict_passes.is_active,
                                            predict_passes.pass_start,
                                            predict_passes.pass_end,

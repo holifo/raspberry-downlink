@@ -8,7 +8,8 @@
 #}
 {% block body %}
 {% set sat_colours = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'} %}
-{% set weather = cat == 'weather' %}
+{% set geov = view|default('') == 'geo' %}
+{% set weather = cat == 'weather' and not geov %}
 {% set now_s = 'now'|date('U') %}
 {% set today = now_s|date('Y-m-d') %}
 {% set yesterday = (now_s - 86400)|date('Y-m-d') %}
@@ -22,12 +23,37 @@
   'daylight_only': lang['fail_daylight_only']|default('Night pass: the satellite sends only daylight channels'),
   'no_images': lang['fail_no_images']|default('No images made'),
 } %}
-{% set empty_word = weather ? lang['f_no_images']|default('No images') : lang['f_nothing']|default('Nothing decoded') %}
+{% set empty_word = weather or geov ? lang['f_no_images']|default('No images') : lang['f_nothing']|default('Nothing decoded') %}
 
 <div class="page-head">
   <h1 class="page-title">{{ lang['captures'] }}</h1>
   {% if page_count > 1 %}<div class="page-meta">{{ lang['page'] }} {{ cur_page }} {{ lang['of'] }} {{ page_count }}</div>{% endif %}
 </div>
+
+{# the weather half's two views (v2.21.0): the Meteor passes, and the geostationary dish's pictures #}
+{% if geo_on|default(false) %}
+<nav class="cap-views" aria-label="{{ lang['geo_views']|default('What to show') }}">
+  <a href="/captures?cat=weather"{% if not geov %} class="is-on" aria-current="page"{% endif %}><span class="sat-dot m23"></span><span class="sat-dot m24"></span> {{ lang['geo_view_passes']|default('Meteor passes') }}</a>
+  <a href="/captures?cat=weather&amp;view=geo"{% if geov %} class="is-on" aria-current="page"{% endif %}><span class="sat-dot geo"></span> {{ lang['geo_view']|default('Geostationary') }}{% if geo and geo.sat %} · {{ geo.sat }}{% endif %}</a>
+</nav>
+{% if geov and geo %}
+{% set gstate = geo.state|default('') %}
+<div class="geo-status gs-{{ gstate == 'receiving' ? (geo.lock ? 'good' : 'warn') : (gstate == 'error' ? 'bad' : 'idle') }}">
+  <i class="fas fa-satellite-dish"></i>
+  <strong>{{ geo.sat }}</strong>{% if geo.mode is defined and geo.mode %} {{ geo.mode|upper }}{% endif %}{% if geo.mhz is defined %} · {{ geo.mhz }} MHz{% endif %}
+  {% if gstate == 'receiving' %}
+    · {{ geo.lock ? lang['geo_locked']|default('receiving, decoder locked') : lang['geo_unlocked']|default('listening, no lock') }}{% if geo.snr is defined and geo.snr is not null %} · SNR {{ geo.snr }} dB{% endif %}
+  {% elseif gstate == 'error' %}
+    · {{ geo.why|default('') }}
+  {% elseif gstate == 'stopped' %}
+    · {{ lang['geo_stopped']|default('the receiver is not running') }}
+  {% else %}
+    · {{ lang['geo_starting']|default('starting') }}
+  {% endif %}
+  {% if geo.az is defined and geo.az != '' %}<span class="geo-aim" title="{{ lang['geo_aim_hint']|default('Where the dish points: azimuth from true north, elevation above the horizon') }}">{{ lang['geo_aim']|default('dish') }} {{ geo.az }}° / {{ geo.el }}°</span>{% endif %}
+</div>
+{% endif %}
+{% endif %}
 
 {# ---- overview of the last days: KPI tiles and a mark per pass ---- #}
 {% set hist = capture.history|default([]) %}
@@ -42,6 +68,9 @@
     {% set qavg = withq|length ? (qsum / withq|length)|round : null %}
     {% set qbest = withq|length ? max(withq|map(h => h.quality)) : null %}
     {% set ymax = 100 %}
+  {% elseif geov %}
+    {% set pics = hist|reduce((a, h) => a + h.img_count, 0) %}
+    {% set ymax = max(1, max(hist|map(h => h.img_count))) %}
   {% else %}
     {% set sstv = hist|filter(h => h.sat_type == 3)|reduce((a, h) => a + h.img_count, 0) %}
     {% set aprs = hist|filter(h => h.sat_type == 4)|reduce((a, h) => a + h.img_count, 0) %}
@@ -55,7 +84,7 @@
       <span class="ov-sub">{{ since|date(dfmt) }} – {{ now_s|date(dfmt) }}</span>
     </div>
     <div class="ov-kpis">
-      <div class="kpi"><span class="kpi-v">{{ n }}</span><span class="kpi-l">{{ lang['kpi_passes']|default('Passes recorded') }}</span></div>
+      <div class="kpi"><span class="kpi-v">{{ n }}</span><span class="kpi-l">{{ geov ? lang['kpi_geo_sets']|default('Full disks kept') : lang['kpi_passes']|default('Passes recorded') }}</span></div>
       {% if weather %}
         <div class="kpi"><span class="kpi-v">{{ ok|length }}<small> · {{ (ok|length / n * 100)|round }} %</small></span>
           <span class="kpi-l">{{ lang['kpi_with_images']|default('With images') }}</span>
@@ -64,6 +93,10 @@
           <span class="kpi-l">{{ lang['kpi_avg_quality']|default('Average signal quality') }}</span></div>
         <div class="kpi"><span class="kpi-v">{% if qbest is not null %}{{ qbest }} %{% else %}–{% endif %}</span>
           <span class="kpi-l">{{ lang['kpi_best']|default('Best pass') }}</span></div>
+      {% elseif geov %}
+        <div class="kpi"><span class="kpi-v"><i class="fas fa-globe-europe"></i> {{ hist|map(h => h.sat_name)|reduce((a, x) => x in a ? a : a|merge([x]), [])|join(', ') }}</span><span class="kpi-l">{{ lang['kpi_geo_sat']|default('Satellite') }}</span></div>
+        <div class="kpi"><span class="kpi-v"><i class="fas fa-images"></i> {{ pics }}</span><span class="kpi-l">{{ lang['kpi_geo_pictures']|default('Pictures kept') }}</span></div>
+        <div class="kpi"><span class="kpi-v">{{ (hist|last).pass_start|date('H:i') }}</span><span class="kpi-l">{{ lang['kpi_geo_newest']|default('Newest full disk') }}</span></div>
       {% else %}
         <div class="kpi"><span class="kpi-v"><i class="fas fa-tv"></i> {{ sstv }}</span><span class="kpi-l">{{ lang['kpi_sstv']|default('SSTV pictures') }}</span></div>
         <div class="kpi"><span class="kpi-v"><i class="fas fa-satellite-dish"></i> {{ aprs }}</span><span class="kpi-l">{{ lang['kpi_aprs']|default('APRS stations heard') }}</span></div>
@@ -73,11 +106,13 @@
 
     <div class="ov-chart">
       <div class="ov-chart-head">
-        <strong>{{ weather ? lang['ov_chart_weather']|default('Signal quality of each pass') : lang['ov_chart_amateur']|default('Pictures and stations of each pass') }}</strong>
+        <strong>{{ geov ? lang['ov_chart_geo']|default('Pictures of each full disk') : (weather ? lang['ov_chart_weather']|default('Signal quality of each pass') : lang['ov_chart_amateur']|default('Pictures and stations of each pass')) }}</strong>
         <span class="ov-legend">
           {% if weather %}
             <span><span class="sw m23"></span>M2 3</span><span><span class="sw m24"></span>M2 4</span>
             <span><span class="sw avg"></span>{{ lang['quality_avg']|default('average') }}</span>
+          {% elseif geov %}
+            <span><span class="sw geo"></span>{{ lang['geo_view']|default('Geostationary') }}</span>
           {% else %}
             <span><span class="sw iss"></span>ISS</span><span><span class="sw ham"></span>{{ lang['ham_short']|default('Other sats') }}</span>
             <span><span class="sw ham aprs"></span>APRS</span><span><span class="sw voice"></span>{{ lang['voice_tag']|default('voice') }}</span>
@@ -96,9 +131,9 @@
           <line class="ov-axis" x1="0" y1="{{ H }}" x2="{{ W }}" y2="{{ H }}"/>
           {% for h in hist %}
             {% set x = ((h.pass_start - since) / span * W)|round(1) %}
-            {% set colour = sat_colours[h.sat_name]|default('ham') %}
+            {% set colour = h.sat_type == 2 ? 'geo' : sat_colours[h.sat_name]|default('ham') %}
             {% set val = weather ? (h.quality ?? 0) : h.img_count %}
-            {% set tip = h.pass_start|date('d/m H:i') ~ ' ' ~ h.sat_name|default('')|replace({'METEOR-': ''}) ~ (weather ? (h.quality is not null ? ' · ' ~ h.quality ~ ' %' : '') : (h.img_count ? ' · ' ~ h.img_count ~ (h.sat_type == 4 ? ' APRS' : ' SSTV') : '')) ~ (h.decoded ? '' : ' · ' ~ empty_word) ~ (h.max_elev ? ' · ' ~ h.max_elev ~ '°' : '') %}
+            {% set tip = h.pass_start|date('d/m H:i') ~ ' ' ~ h.sat_name|default('')|replace({'METEOR-': ''}) ~ (weather ? (h.quality is not null ? ' · ' ~ h.quality ~ ' %' : '') : (h.img_count ? ' · ' ~ h.img_count ~ (h.sat_type == 4 ? ' APRS' : (h.sat_type == 2 ? '' : ' SSTV')) : '')) ~ (h.decoded ? '' : ' · ' ~ empty_word) ~ (h.max_elev ? ' · ' ~ h.max_elev ~ '°' : '') %}
             <a href="/captures/listImages?pass_id={{ h.id }}" class="ov-mark"><title>{{ tip }}</title>
             {% if h.decoded and val > 0 %}
               {% set bh = (val / ymax * (H - 6))|round(1) %}
@@ -122,7 +157,7 @@
           {% endfor %}
         </div>
       </div>
-      <div class="ov-note">{{ weather ? lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') : lang['ov_note_amateur']|default('Bar height: SSTV pictures or APRS stations of the pass. Most passes of the amateur satellites carry nothing; they keep their spectrogram.') }}
+      <div class="ov-note">{{ geov ? lang['ov_note_geo']|default('Bar height: the pictures kept of each full disk (channels and colour composites). The dish receives all day; geo_interval sets how often a set is kept.') : weather ? lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') : lang['ov_note_amateur']|default('Bar height: SSTV pictures or APRS stations of the pass. Most passes of the amateur satellites carry nothing; they keep their spectrogram.') }}
         · {{ lang['ov_tap']|default('Tap a mark to open its pass.') }}</div>
     </div>
   </section>
@@ -148,6 +183,9 @@
       <button type="button" class="cap-f" data-f="m24"><span class="sat-dot m24"></span>M2 4</button>
       <button type="button" class="cap-f" data-f="day"><i class="fas fa-sun dn"></i> {{ lang['day']|default('day')|capitalize }}</button>
       <button type="button" class="cap-f" data-f="night"><i class="fas fa-moon dn"></i> {{ lang['night']|default('night')|capitalize }}</button>
+    {% elseif geov %}
+      <button type="button" class="cap-f" data-f="day"><i class="fas fa-sun dn"></i> {{ lang['day']|default('day')|capitalize }}</button>
+      <button type="button" class="cap-f" data-f="night"><i class="fas fa-moon dn"></i> {{ lang['night']|default('night')|capitalize }}</button>
     {% else %}
       <button type="button" class="cap-f" data-f="iss"><span class="sat-dot iss"></span>ISS</button>
       <button type="button" class="cap-f" data-f="ham"><span class="sat-dot ham"></span>{{ lang['ham_short']|default('Other sats') }}</button>
@@ -155,13 +193,13 @@
       <button type="button" class="cap-f" data-f="aprs"><i class="fas fa-satellite-dish"></i> APRS</button>
       <button type="button" class="cap-f" data-f="voice"><i class="fas fa-microphone"></i> {{ lang['voice_tag']|default('voice')|capitalize }}</button>
     {% endif %}
-    <button type="button" class="cap-f f-empty" data-f="empty"><i class="fas fa-stream"></i> {{ empty_word }}</button>
+    {% if not geov %}<button type="button" class="cap-f f-empty" data-f="empty"><i class="fas fa-stream"></i> {{ empty_word }}</button>{% endif %}
   </div>
   <button type="button" class="cap-fold-all" id="cap-fold-all"
           data-open="{{ lang['expand_all']|default('Expand all') }}" data-close="{{ lang['collapse_all']|default('Collapse all') }}">{{ lang['expand_all']|default('Expand all') }}</button>
 </div>
 
-<div class="cap-days" id="cap-days" data-cat="{{ cat }}">
+<div class="cap-days" id="cap-days" data-cat="{{ geov ? 'geo' : cat }}">
 {% for key, items in groups %}
   {% set first = items|first %}
   {% set day = first.pass_start|date('Y-m-d') %}
@@ -184,7 +222,7 @@
       </span>
       <span class="day-date">{{ first.pass_start|date(dfmt) }}</span>
       <span class="cap-sum">
-        <span class="cap-count">{{ items|length }} {{ items|length == 1 ? lang['pass_lower']|default('pass') : lang['passes_lower']|default('passes') }}</span>
+        <span class="cap-count">{{ items|length }} {{ geov ? lang['geo_full_disks']|default('full disks') : (items|length == 1 ? lang['pass_lower']|default('pass') : lang['passes_lower']|default('passes')) }}</span>
         {% if weather %}
           {% set n23 = items|filter(c => c.sat_name == 'METEOR-M2 3')|length %}
           {% set n24 = items|filter(c => c.sat_name == 'METEOR-M2 4')|length %}
@@ -194,6 +232,8 @@
           {% if good|length %}<span class="sum-dn">{% if nday %}<i class="fas fa-sun dn"></i> {{ nday }}{% endif %}{% if good|length - nday %} <i class="fas fa-moon dn"></i> {{ good|length - nday }}{% endif %}</span>{% endif %}
           {% set wq = good|filter(c => c.quality is not null) %}
           {% if wq|length %}<span class="sum-best" title="{{ lang['best_pass']|default('Best pass') }}"><i class="fas fa-star"></i> {{ max(wq|map(c => c.quality)) }} %</span>{% endif %}
+        {% elseif geov %}
+          <span class="sum-sat"><i class="fas fa-images"></i> {{ items|reduce((a, c) => a + c.img_count, 0) }}</span>
         {% else %}
           {% set niss = items|filter(c => c.sat_name == 'ISS')|length %}
           {% set nham = items|length - niss %}
@@ -216,7 +256,7 @@
     {% if good|length %}
     <div class="cap-grid">
     {% for c in good %}
-      {% set colour = sat_colours[c.sat_name]|default('ham') %}
+      {% set colour = c.sat_type == 2 ? 'geo' : sat_colours[c.sat_name]|default('ham') %}
       {% set tags = [colour, c.daylight_pass == 1 ? 'day' : 'night'] %}
       {% if c.sat_type == 3 and c.img_count %}{% set tags = tags|merge(['sstv']) %}{% endif %}
       {% if c.sat_type == 4 and c.img_count %}{% set tags = tags|merge(['aprs']) %}{% endif %}
@@ -227,6 +267,9 @@
          data-tags="{{ tags|join(' ') }}">
         <div class="cap-img"><img src="{{ thumb }}" alt="{{ c.sat_name }} {{ c.pass_start|date('H:i') }}" loading="lazy">
           {% if c.id == best_id %}<span class="best-tag"><i class="fas fa-star"></i> {{ lang['best_pass']|default('Best pass') }}</span>{% endif %}
+          {% if c.sat_type == 2 %}
+            <span class="cap-badges"><span title="{{ lang['kpi_geo_pictures']|default('Pictures kept') }}"><i class="fas fa-images"></i> {{ c.img_count }}</span></span>
+          {% endif %}
           {% if c.sat_type >= 3 %}
             <span class="cap-badges">
               {% if c.sat_type == 3 and c.img_count %}<span><i class="fas fa-tv"></i> {{ c.img_count }}</span>{% endif %}
@@ -239,16 +282,18 @@
           <div class="cap-top">
             <span class="sat-chip">{{ c.sat_name|replace({'METEOR-': ''}) }}</span>
             <span class="cap-time">{{ c.pass_start|date('H:i') }}</span>
-            {% if weather %}<i class="fas fa-{{ c.daylight_pass == 1 ? 'sun' : 'moon' }} dn" title="{{ c.daylight_pass == 1 ? lang['day']|default('day') : lang['night']|default('night') }}"></i>{% endif %}
+            {% if weather or geov %}<i class="fas fa-{{ c.daylight_pass == 1 ? 'sun' : 'moon' }} dn" title="{{ c.daylight_pass == 1 ? lang['day']|default('day') : lang['night']|default('night') }}"></i>{% endif %}
           </div>
           <div class="c-elev">
             <span class="elev-bar{% if c.max_elev < 30 %} low{% endif %}"><span style="width: {{ (c.max_elev / 90 * 100)|round }}%"></span></span>
             <span class="elev-val">{{ c.max_elev }}&deg;</span>
           </div>
           <div class="cap-meta">
+            {% if c.sat_type == 2 %}{{ lang['geo_full_disk']|default('Full disk') }} · {{ (lang['geo_n_pictures']|default('{n} pictures'))|replace({'{n}': c.img_count}) }}{% else %}
             {% if c.quality is not null %}<span class="q-val q-{{ c.quality >= 70 ? 'good' : (c.quality >= 40 ? 'fair' : 'poor') }}" title="{{ lang['quality']|default('Quality') }}">{{ c.quality }} %</span> · {% endif %}
             {% if c.direction == 'Northbound' %}<i class="fas fa-arrow-up"></i>{% elseif c.direction == 'Southbound' %}<i class="fas fa-arrow-down"></i>{% endif %}
             {{ c.direction == 'Northbound' ? lang['northbound']|default('Northbound') : (c.direction == 'Southbound' ? lang['southbound']|default('Southbound') : c.direction) }}{% if c.gain != '' %} · {{ lang['gain'] }} {{ c.gain == '0' ? lang['auto']|default('auto') : c.gain }}{% endif %}
+            {% endif %}
           </div>
         </div>
       </a>
@@ -264,7 +309,7 @@
         {{ weather ? lang['empties_weather']|default('passes without images: their spectrograms show why') : lang['empties_amateur']|default('passes with nothing decoded: their spectrograms') }}</summary>
       <div class="cap-grid mini">
       {% for c in bad %}
-        {% set colour = sat_colours[c.sat_name]|default('ham') %}
+        {% set colour = c.sat_type == 2 ? 'geo' : sat_colours[c.sat_name]|default('ham') %}
         {% set why = weather ? (c.fail_reason ? fail_text[c.fail_reason]|default(c.fail_reason) : empty_word) : empty_word %}
         <a class="cap-card is-empty sat-{{ colour }}" href="/captures/listImages?pass_id={{ c.id }}"
            data-tags="{{ colour }} {{ c.daylight_pass == 1 ? 'day' : 'night' }} empty" title="{{ why }}">
@@ -289,7 +334,7 @@
 </div>
 {% endif %}
 
-{% include "Captures/legend.html" with {amateur: cat == 'amateur'} %}
+{% if not geov %}{% include "Captures/legend.html" with {amateur: cat == 'amateur'} %}{% endif %}
 
 {% if page_count > 1 %}{% include('Captures/pagination.html') %}{% endif %}
 {% endblock %}

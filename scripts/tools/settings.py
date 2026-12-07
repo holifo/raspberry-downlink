@@ -355,6 +355,12 @@ def check_value(key, raw):
         raise ValueError('%s takes one of: %s' % (key, ', '.join(str(v) for v in prop['enum'])))
     if prop.get('pattern') and not re.search(prop['pattern'], str(value)):
         raise ValueError('%s: %r is not valid' % (key, value))
+    if key == 'geo_sat':                  # a satellite from the catalogue (geo_sats.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import geo_sats
+        value = geo_sats.norm(value)
+        if value and value not in geo_sats.SATS:
+            raise ValueError('geo_sat: "%s" is not known (%s)' % (value, ', '.join(geo_sats.SATS)))
     if key == 'ham_sats':                 # names from the catalogue, dates that exist
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import ham_sats

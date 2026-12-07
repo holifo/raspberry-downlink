@@ -38,7 +38,7 @@ for a in "$@"; do
   esac
 done
 [ $EUID -eq 0 ] && { echo "Run it as your normal user, not with sudo"; exit 1; }
-pgrep -f "satdump live" >/dev/null && { echo "A pass is being recorded now - try again after it has been processed"; exit 1; }
+pgrep -f "satdump live meteor_" >/dev/null && { echo "A pass is being recorded now - try again after it has been processed"; exit 1; }
 
 # ---- what is there ------------------------------------------------------------------------
 mapfile -t FILES < <(ls -1t "$METEOR_AUDIO_OUTPUT"/*.cadu 2>/dev/null)

@@ -51,6 +51,9 @@ class Config {
   const ISS_APRS_FREQ = '{{ '%.3f'|format(iss_aprs_frequency|default(437.825)|float) }}';
   # other amateur satellites (ham_sats, scripts/tools/ham_sats.py): "NAME NAME@from..to …"
   const HAM_SATS = '{{ ham_sats|default('')|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  # geostationary dish (geo_sat, scripts/receive_geo.sh): the satellite received, '' = off
+  const GEO_SAT = '{{ geo_sat|default('')|string|upper|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  const GEO_MODE = '{{ geo_mode|default('lrit') }}';
   # Meteor captures on (either satellite scheduled); the web switch turns both on or off
   const METEOR_ON = {{ 'true' if (meteor_m2_3_schedule or meteor_m2_4_schedule) else 'false' }};
   # the web switches run DOWNLINK_HOME/scripts/switch.sh --web meteor|iss on|off

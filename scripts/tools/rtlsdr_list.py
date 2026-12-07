@@ -9,7 +9,13 @@
   rtlsdr_list.py roles WANT METEOR RX ISS_ON
                                        JSON for the web panel's Live log: every dongle with its
                                        index, maker, model, serial and role (meteor, iss or
-                                       spare); ISS_ON is true when ISS recording is switched on
+                                       spare); ISS_ON is true when ISS recording is switched on;
+                                       an 8th argument GEO_WANT (with geo_sat on) adds role geo
+  rtlsdr_list.py geo WANT METEOR RX ISS_WANT ISS_ON
+                                       "<index> <serial> <ok|taken|none>": the dongle for the
+                                       geostationary dish (geo_sdr_device WANT, empty = the first
+                                       one the Meteors and the ISS don't use); taken = it is
+                                       one of theirs ("- - none": no free RTL-SDR)
 
 WANT is iss_sdr_device: empty = choose automatically, else an index, a serial number, or part of
 the serial or of the maker/model text (e.g. "Blog V4"). METEOR is the index the Meteors record on
@@ -85,6 +91,24 @@ def pick(want, meteor, receiver, devs):
     return idx, ('shared' if idx == meteor_idx else 'dedicated')
 
 
+def geo_pick(want, meteor, receiver, iss_want, iss_on, devs):
+    """The dongle the geostationary dish uses: (index, ok|taken|none)."""
+    used = set()
+    if receiver == 'rtlsdr':
+        used.add(meteor)
+    if iss_on:
+        iss, _ = pick(iss_want, meteor, receiver, devs)
+        if iss is not None:
+            used.add(iss)
+    idx = resolve(want, devs)
+    if want.strip():
+        if idx is None:
+            return None, 'none'
+        return idx, ('taken' if idx in used else 'ok')
+    free = [i for i in range(len(devs)) if i not in used]
+    return (free[0], 'ok') if free else (None, 'none')
+
+
 def main():
     devs = devices()
     if len(sys.argv) == 1:
@@ -106,8 +130,19 @@ def main():
         if idx is not None and devs[idx][2]:
             print(devs[idx][2])
         return 0
-    if sys.argv[1] == 'roles' and len(sys.argv) in (6, 7):
-        # a 7th argument 'true': 2 m satellites record on the Meteors' dongle too (sdr_2m: meteor)
+    if sys.argv[1] == 'geo' and len(sys.argv) == 7:
+        meteor = resolve(sys.argv[3] or '0', devs)
+        if meteor is None:
+            meteor = 0
+        idx, state = geo_pick(sys.argv[2], meteor, sys.argv[4], sys.argv[5], sys.argv[6] == 'true', devs)
+        if idx is None:
+            print('- - none')
+        else:
+            print('{} {} {}'.format(idx, devs[idx][2] or '-', state))
+        return 0
+    if sys.argv[1] == 'roles' and len(sys.argv) in (6, 7, 8):
+        # a 7th argument 'true': 2 m satellites record on the Meteors' dongle too (sdr_2m: meteor);
+        # an 8th: the geostationary dish's geo_sdr_device ('*' = automatic, '-' = geo_sat off)
         import json
         meteor = resolve(sys.argv[3] or '0', devs)
         if meteor is None:
@@ -124,6 +159,11 @@ def main():
                 role = 'meteor+iss' if both else 'meteor'
             elif i == iss:
                 role = 'iss'
+            if len(sys.argv) == 8 and sys.argv[7] != '-':
+                g, state = geo_pick(sys.argv[7] if sys.argv[7] != '*' else '', meteor, rx, sys.argv[2],
+                                    sys.argv[5] == 'true', devs)
+                if g == i:
+                    role = 'geo' if role == 'spare' else role + '+geo'
             out.append({'index': i, 'maker': m, 'model': p, 'serial': s, 'role': role})
         print(json.dumps(out))
         return 0

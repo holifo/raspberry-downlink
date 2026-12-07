@@ -85,6 +85,15 @@ PRODUCE_SPECTROGRAM={{ produce_spectrogram|lower }}
 LIVE_PREVIEW={{ 'true' if live_preview|default(true) else 'false' }}
 UPDATE_CHECK={{ 'true' if update_check|default(true) else 'false' }}
 SPACE_WEATHER={{ 'true' if space_weather|default(false) else 'false' }}
+# geostationary dish (scripts/receive_geo.sh, geo_collect.sh, geo.sh)
+GEO_SAT={{ geo_sat|default('')|string|upper|quote }}
+GEO_MODE={{ geo_mode|default('lrit')|quote }}
+GEO_RECEIVER={{ geo_receiver|default('rtlsdr')|quote }}
+GEO_SDR_DEVICE={{ geo_sdr_device|default('')|string|quote }}
+GEO_GAIN={{ geo_gain|default(40) }}
+GEO_BIAS_TEE={{ 'true' if geo_bias_tee|default(false) else 'false' }}
+GEO_INTERVAL={{ geo_interval|default(60) }}
+GEO_KEEP_DAYS={{ geo_keep_days|default(7) }}
 PAGE_ANALYTICS={{ 'true' if page_analytics|default(false) else 'false' }}
 BACKUP_DIR={{ backup_dir|default('')|quote }}
 BACKUP_KEEP={{ backup_keep|default(7)|int }}

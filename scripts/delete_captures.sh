@@ -66,6 +66,8 @@ for id in $ids; do
   fi
 
   sqlite3 "$DB_FILE" "DELETE FROM decoded_passes WHERE id = $id;"
+  # a geostationary picture set (sat_type 2) has no pass of its own and no daily map
+  [ "$sat_type" == "2" ] && start=""
   [[ "$start" =~ ^[0-9]+$ ]] && sqlite3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $start;"
   deleted=$((deleted + 1))
   log "Capture $base deleted$FROM ($((files - before)) files)" "INFO" > /dev/null
@@ -80,7 +82,7 @@ for id in $ids; do
 done
 
 # the per-satellite, per-day folders left empty (v2.8.0)
-find "$IMAGE_OUTPUT/meteor" "$IMAGE_OUTPUT/amateur" "$IMAGE_OUTPUT/thumb/meteor" "$IMAGE_OUTPUT/thumb/amateur" \
+find "$IMAGE_OUTPUT/meteor" "$IMAGE_OUTPUT/amateur" "$IMAGE_OUTPUT/geo" "$IMAGE_OUTPUT/thumb/meteor" "$IMAGE_OUTPUT/thumb/amateur" "$IMAGE_OUTPUT/thumb/geo" \
      -mindepth 2 -type d -empty -delete 2>/dev/null
 
 echo "{\"ok\": true, \"deleted\": $deleted, \"files\": $files}"

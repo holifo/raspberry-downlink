@@ -39,8 +39,8 @@
 
   {# every capture, or the weather or the amateur ones (ISS and other amateur satellites) #}
   <nav class="cap-filters admin-show" aria-label="{{ lang['cat_bar']|default('Satellites shown') }}">
-    {% for c, label in {'all': lang['all']|default('All'), 'weather': lang['cat_weather']|default('Weather'), 'amateur': lang['cat_amateur']|default('Amateur')} %}
-      <a class="cap-f{% if show == c %} is-on{% endif %}" href="/admin/captures?show={{ c }}">{{ label }} <span class="cf-n">{{ show_counts[c] }}</span></a>
+    {% for c, label in {'all': lang['all']|default('All'), 'weather': lang['cat_weather']|default('Weather'), 'geo': lang['geo_view']|default('Geostationary'), 'amateur': lang['cat_amateur']|default('Amateur')} %}
+      {% if c != 'geo' or show_counts[c] or show == c %}<a class="cap-f{% if show == c %} is-on{% endif %}" href="/admin/captures?show={{ c }}">{{ label }} <span class="cf-n">{{ show_counts[c] }}</span></a>{% endif %}
     {% endfor %}
   </nav>
 
@@ -60,12 +60,8 @@
 
     <div class="admin-list" id="admin-capture-list" data-ret="&amp;show={{ show|url_encode }}&amp;page_no={{ cur_page }}">
       {% for capture in capture.list %}
-        {% if capture.sat_type == 2 %}
-          {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ capture.file_path ~ '-0.jpg' %}
-        {% else %}
-          {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ capture.file_path ~ '-website-thumbnail.jpg' %}
-        {% endif %}
-        <div class="admin-row capture sat-{{ sat_colours[capture.sat_name]|default('ham') }}">
+        {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ capture.file_path ~ '-website-thumbnail.jpg' %}
+        <div class="admin-row capture sat-{{ capture.sat_type == 2 ? 'geo' : sat_colours[capture.sat_name]|default('ham') }}">
           <input type="checkbox" class="bulk-select-item" name="capture_ids[]" value="{{ capture.id }}" aria-label="{{ lang['select']|default('Select') }}">
           <button type="button" class="btn-icon delete-capture" data-toggle="modal"
                   data-capture-id="{{ capture.id }}"

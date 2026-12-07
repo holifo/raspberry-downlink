@@ -43,6 +43,7 @@ pass_rel() {
   local base=$1 sat=${1%-*-*} d cat=amateur
   d=$(echo "$base" | sed -nE 's/.*-([0-9]{4})([0-9]{2})([0-9]{2})-[0-9]{6}$/\1-\2-\3/p')
   [[ "$sat" == METEOR* ]] && cat=meteor
+  [[ "$sat" =~ ^(ELEKTRO|GK-2|GOES|FY-4) ]] && cat=geo
   echo "${cat}/${sat}/${d:-undated}/${base}"
 }
 # pass_dirs REL: makes the pass's picture and thumbnail folders
@@ -71,7 +72,7 @@ ISS_RUNNING='^(/usr)?/bin/bash [^ ]*/receive_iss\.sh '
 # minutes after that (products, rain and capitals maps, labels), with the dongle already free: a 2 m
 # pass (sdr_2m) that waited for the whole script was skipped after every Meteor pass (v1.57.1).
 meteor_sdr_busy() {
-  pgrep -f '(^|/)satdump live ' >/dev/null || return 1
+  pgrep -f '(^|/)satdump live meteor_' >/dev/null || return 1
   local end
   end=$(sed -n 's/.*"end": *\([0-9]*\).*/\1/p' "${STATUS_DIR}/live.json" 2>/dev/null)
   [ -z "$end" ] && return 0
@@ -135,6 +136,18 @@ on_meteor_sdr() {
   fi
 }
 
+# geo_sdr: the RTL-SDR for the geostationary dish (geo_sat, receive_geo.sh): prints
+# "<index> <serial> <ok|taken|none>" (rtlsdr_list.py geo); taken = the Meteors' or the ISS's
+geo_sdr() {
+  local meteor=0 iss_on=false
+  [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
+  { [ "${ISS_SSTV:-false}" == "true" ] || [ -n "${HAM_SATS:-}" ]; } && iss_on=true
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" geo "${GEO_SDR_DEVICE:-}" "$meteor" \
+    "${RECEIVER_TYPE:-rtlsdr}" "${ISS_SDR_DEVICE:-}" "$iss_on" 2>> "${DOWNLINK_LOG:-/dev/null}" || echo "- - none"
+}
+# a geostationary recording (receive_geo.sh): SatDump running one of the xRIT pipelines
+GEO_SATDUMP='(^|/)satdump live (elektro|gk2a|goes|fengyun4)_'
+
 # sdr_roles: JSON list of the RTL-SDRs with each one's role (meteor, iss, meteor+iss, spare), as
 # schedule.sh saves it for the Live log ($STATUS_DIR/sdr.json); the other amateur satellites
 # (ham_sats) record on the ISS's dongle, so they give it its role too
@@ -144,7 +157,8 @@ sdr_roles() {
   python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" roles "${ISS_SDR_DEVICE:-}" "$meteor" \
     "${RECEIVER_TYPE:-rtlsdr}" "$( { [ "${ISS_SSTV:-false}" == "true" ] || [ -n "${HAM_SATS:-}" ]; } && echo true || echo false)" \
     "$(m2=false; for n in $([ "${ISS_SSTV:-false}" == "true" ] && echo ISS) $(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" enabled "${HAM_SATS:-}" 2>/dev/null); do
-         on_meteor_sdr "$n" && { m2=true; break; }; done; echo $m2)"
+         on_meteor_sdr "$n" && { m2=true; break; }; done; echo $m2)" \
+    "$( [ -n "${GEO_SAT:-}" ] && [ "${GEO_RECEIVER:-rtlsdr}" == "rtlsdr" ] && echo "${GEO_SDR_DEVICE:-*}" || echo -)"
 }
 
 # the pass's start time: set once, by the script that starts the pass (receive_meteor.sh,

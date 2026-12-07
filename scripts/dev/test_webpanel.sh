@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
+PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /captures?cat=weather&view=geo /captures/listImages?pass_id=246 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/captures?show=geo /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -573,6 +573,52 @@ if have_im:
                     '-pointsize', '22', '-annotate', '+0+12', 'SO-127 SSDV', img], check=False)
     for suffix in ('-DIGI_1.jpg', '-website-thumbnail.jpg'):
         subprocess.run(['convert', img, '-resize', '300x', os.path.join(srv, 'images/thumb', 'HADES-SA-sample' + suffix)], check=False)
+# the geostationary dish (v2.21.0): a fake SatDump output tree of ELEKTRO-L5 LRIT (three full disks
+# today, channels and a Natural Color composite) through the station's own geo_collect.py, and the
+# receiver's state file; TEST_GEO=0 leaves it out. The first set is capture 246.
+# (three full disks over the last few hours)
+if os.environ.get('TEST_GEO', '1') == '1':
+    try:
+        import numpy as np
+        from PIL import Image
+        db.commit()
+        gh = os.path.join(work, 'geo-home')
+        y, x = np.mgrid[0:600, 0:600]
+        r2 = (x - 300) ** 2 + (y - 300) ** 2
+        disk = r2 < 285 ** 2
+        swirl = (np.sin(x / 23.0) * np.cos(y / 31.0) + np.sin((x + y) / 47.0)) * 0.5 + 0.5
+        for k in range(3):
+            ts = now - now % 1800 - (3 - k) * 5400
+            tsd = time.strftime('%Y-%m-%d_%H-%M-%S', time.gmtime(ts))
+            tsx = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime(ts))
+            d = os.path.join(gh, 'tmp', 'geo', 'ELEKTRO-L5-lrit', 'IMAGES', 'ELEKTRO-L5', tsd)
+            os.makedirs(d, exist_ok=True)
+            for ch in (1, 2, 3, 9, 10):
+                a = (disk * np.clip(swirl * (0.6 + 0.08 * ch) + 0.15 * np.sin(r2 / (9000.0 + 900 * ch)), 0, 1) * 235).astype('uint8')
+                Image.fromarray(a).save(os.path.join(d, 'L5_%d_%s.png' % (ch, tsx)))
+            cloud = np.clip((swirl - 0.45) * 2.2, 0, 1)
+            land = ((np.sin(x / 70.0 + 1) + np.cos(y / 55.0)) > 0.9).astype(float)
+            base = np.dstack([25 + land * 95, 60 + land * 80, 120 - land * 60])
+            rgb = (disk[..., None] * (base * (1 - cloud[..., None]) + 235 * cloud[..., None])).astype('uint8')
+            Image.fromarray(rgb).save(os.path.join(d, 'msu_gs_rgb_Natural_Color.png'))
+            old = now - 3600
+            for f in os.listdir(d):
+                os.utime(os.path.join(d, f), (old, old))
+            os.utime(d, (old, old))
+        genv = dict(os.environ, IMAGE_OUTPUT=os.path.join(srv, 'images'), DB_FILE=v['db_file'], DOWNLINK_HOME=gh,
+                    GEO_SAT='ELEKTRO-L5', GEO_INTERVAL='0', GEO_KEEP_DAYS='7', LAT='37.98', LON='23.73', ALT='100')
+        r = subprocess.run(['python3', os.path.join(repo, 'scripts/tools/geo_collect.py'), 'collect'],
+                           capture_output=True, text=True, env=genv)
+        print('  geostationary: ' + (r.stdout.strip().splitlines() or [r.stderr.strip()[-200:]])[-1])
+        sys.path.insert(0, os.path.join(repo, 'scripts/tools'))
+        import geo_sats
+        gaz, gel = geo_sats.look('ELEKTRO-L5', 37.98, 23.73, 100)
+        json.dump({'state': 'receiving', 'sat': 'ELEKTRO-L5', 'mode': 'lrit', 'mhz': 1691.0, 'rate': 1024000,
+                   'receiver': 'rtlsdr', 'start': now - 7200, 'az': gaz, 'el': gel, 'gain': 40, 'snr': 6.4,
+                   'lock': True, 'ber': 0.012, 'api': True, 'made': now + 3600},
+                  open(os.path.join(srv, 'images', 'live', 'geo.json'), 'w'))
+    except ImportError as e:
+        print('  (geostationary sample skipped: %s)' % e)
 # Admin > Reception (v2.17.0): a frequency error, gains and a track across the sky for the Meteor
 # passes (a dongle about 2.5 ppm fast, worse to the south-west), TEST_RECEPTION=0 leaves them out
 if os.environ.get('TEST_RECEPTION', '1') == '1':

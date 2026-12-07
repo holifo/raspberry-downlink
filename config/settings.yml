@@ -181,6 +181,28 @@ iss_sdr_device: ""
 sdr_2m: iss
 iss_bias_tee: false
 
+# Geostationary weather satellite (extra, v2.21.0, docs/geostationary.md): a dish with its own
+# 1.7 GHz LNA, pointed at one of them, receives its LRIT or HRIT broadcast all day
+# (scripts/receive_geo.sh runs SatDump without stop; scripts/geo.sh sets it up). Empty = off.
+#   geo_sat - ELEKTRO-L5, ELEKTRO-L4, ELEKTRO-L3, GK-2A, GOES-19, GOES-18, FY-4A or FY-4B
+#             (scripts/geo.sh list shows where each one is in your sky: it must be above 5°)
+#   geo_mode - lrit (a 60 cm-1 m dish, any RTL-SDR) or hrit (a bigger dish, more and sharper
+#              pictures; GK-2A's needs 6 MS/s, not an RTL-SDR); a satellite with one mode uses it
+#   geo_receiver - the dish's SDR: rtlsdr, airspy_mini, airspy_r2, hackrf, sdrplay or mirisdr
+#   geo_sdr_device - which one: an RTL-SDR's serial (or part of it, or of the model name, or its
+#                    index); empty = the first RTL-SDR the Meteors and the ISS don't use
+#   geo_gain - dB; geo_bias_tee - power the LNA at the dish through the cable
+#   geo_interval - minutes between the picture sets kept (0 = every one, about 48 a day)
+#   geo_keep_days - days the pictures are kept
+geo_sat: ""
+geo_mode: lrit
+geo_receiver: rtlsdr
+geo_sdr_device: ""
+geo_gain: 40
+geo_bias_tee: false
+geo_interval: 60
+geo_keep_days: 7
+
 # Daily map: every pass of a day projected onto one map of the region around the station,
 # one for daytime passes and one for night-time passes (Daily map page)
 daily_map: true

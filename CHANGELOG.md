@@ -1,5 +1,34 @@
 # Changelog
 
+## Raspberry-Downlink v2.21.0 (2026-12-07)
+
+### Added
+
+- **Geostationary weather satellites** (extra, public issue #8). A small dish with a 1.7 GHz LNA,
+  pointed at one of them, gets full-disk pictures of the Earth all day: ELEKTRO-L5, ELEKTRO-L4,
+  ELEKTRO-L3, GK-2A, GOES-19, GOES-18, FY-4A or FY-4B, their LRIT or HRIT broadcast, decoded by
+  SatDump 1.2.3. It needs a receiver of its own (an RTL-SDR other than the Meteors' and the ISS's,
+  or an Airspy, HackRF, SDRplay or MiriSDR); the Meteor passes are not affected.
+  - `scripts/geo.sh list` shows which satellites are in your sky and where to point the dish
+    (azimuth and elevation); `scripts/geo.sh ELEKTRO-L5 lrit` starts one, `scripts/geo.sh` shows the
+    signal and the newest pictures, `scripts/geo.sh --off` stops. Also in Admin > Settings >
+    Geostationary dish (settings `geo_sat`, `geo_mode`, `geo_receiver`, `geo_sdr_device`,
+    `geo_gain`, `geo_bias_tee`, `geo_interval`, `geo_keep_days`).
+  - A new service, `rd1-geo`, runs SatDump without stop while a satellite is set (and only checks
+    the settings once a minute while none is). Every 10 minutes the finished picture sets become
+    captures: every channel and SatDump's colour composites, one set per `geo_interval` minutes
+    (60 by default), kept `geo_keep_days` days (7).
+  - **Captures > Geostationary** in the weather half: the dish's signal (SNR, decoder lock) and
+    direction, a 7-day overview and each full disk with its pictures. The Home tab shows the newest
+    one and a warning when the dish stops receiving; the Live log and Admin > Captures know it too.
+  - Not tested with a real dish yet: reports are welcome. See [geostationary](docs/geostationary.md).
+
+### Changed
+
+- The Meteor checks (the maintenance reboot, re-processing, the 2 m satellites' wait, the Live
+  log's "recording") now look for SatDump's Meteor pipeline only, so the dish's SatDump, which runs
+  all day, doesn't count as a pass.
+
 ## Raspberry-Downlink v2.20.2 (2026-12-07)
 
 ### Fixed

@@ -9,7 +9,7 @@
 
 <p align="center">
   <b>Turn a Raspberry Pi and an SDR into a weather-satellite ground station.</b><br>
-  METEOR-M2 3 and M2 4 pictures (LRPT, 137.9 MHz), and as extras the ISS and 23 amateur satellites.<br>
+  METEOR-M2 3 and M2 4 pictures (LRPT, 137.9 MHz), and as extras a geostationary weather satellite, the ISS and 23 amateur satellites.<br>
   Free and open source. Raspberry Pi OS Bookworm or Trixie, 64-bit.
 </p>
 
@@ -72,6 +72,7 @@ satellites are **extras**, recorded between Meteor passes (or at the same time o
 | Family | Satellites | What you get |
 |---|:---:|---|
 | **Weather (LRPT)** | METEOR-M2 3, METEOR-M2 4 | Every composite the satellite's channels allow (MSA, Natural Colour, AVHRR 221, MCIR, IR, cold cloud tops, snow and ice, cloud phase, NDVI), a GIS-style capitals map, a daily map per day and night, a time-lapse |
+| **Geostationary (LRIT/HRIT)** *(extra)* | ELEKTRO-L3/L4/L5, GK-2A, GOES-18/19, FY-4A/B | Full-disk pictures all day from a small dish: every channel and SatDump's colour composites |
 | **ISS SSTV** *(extra)* | ISS | Slow-scan TV pictures during ARISS events (Robot 36, PD120, PD180, …), decoded by the station's own decoder |
 | **ISS APRS** *(extra)* | ISS | The digipeater's packets, live on the Satellites map, and a map and list of the stations per pass |
 | **ISS voice** *(extra)* | ISS | The 2 m FM voice and the cross-band repeater, noise-filtered and playable on the pass's page |
@@ -91,6 +92,18 @@ elevation), a sky track and an elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>2.21: geostationary weather satellites</b></summary>
+
+- **A dish for a geostationary satellite:** ELEKTRO-L5 (and L3, L4), GK-2A, GOES-18/19, FY-4A/B.
+  A small dish with a 1.7 GHz LNA and its own receiver gets full-disk pictures all day, LRIT or HRIT.
+- `scripts/geo.sh list` shows which ones are in your sky and where to point the dish;
+  `scripts/geo.sh ELEKTRO-L5` starts one ([how](docs/geostationary.md)).
+- **Captures > Geostationary** in the weather half: the dish's signal, a 7-day overview and every
+  full disk with its channels and composites.
+
+</details>
+
+<details>
 <summary><b>2.20: bans, security headers, Live log in the Admin panel</b></summary>
 
 - **Repeat offenders are banned:** 10 wrong admin sign-ins from one address within 15 minutes ban it,
@@ -131,6 +144,7 @@ Everything else is in the [changelog](CHANGELOG.md), also on the web panel's Abo
 | **Receiver** | An RTL-SDR, Airspy, HackRF, SDRplay or MiriSDR, or an RTL-SDR on another computer through `rtl_tcp` | The install sets up its drivers ([receivers](docs/receivers.md)) |
 | **Antenna** | A 137 MHz antenna such as a QFH or V-dipole | The About > Antennas tab calculates one and prints a build sheet ([hardware](docs/hardware.md)) |
 | **Extras** | An RTL-SDR, best a second one, and a 2 m / 70 cm antenna | ([two RTL-SDRs](docs/two_rtlsdrs.md)) |
+| **Geostationary** *(extra)* | A 60 cm-1 m dish with a 1.7 GHz LNA and a receiver of its own | ([geostationary](docs/geostationary.md)) |
 
 ```bash
 sudo apt install git -y
@@ -194,7 +208,7 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
 - **Home:** status, the next passes, the best pass of the day, the newest pictures and maps, sun and moon, notes and, if you switch it on, the space weather (Kp index).
 - **Passes:** passes by day with frequency, receiver and gain, and a live decode panel while a pass is recorded.
-- **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer.
+- **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer; a Geostationary view for the dish's full disks.
 - **Daily map:** every pass of a day on one map (day and night) and a time-lapse, in a GIS look; in the Amateur half, the day's tracks, APRS stations and SSTV pictures.
 - **Satellites:** a live ground-track map of every satellite the station records, its details and the coming passes.
 - **About:** the station and its version, the Meteor-M satellites, the ISS, an **Antennas** tab with calculators for ten antennas (live drawing, cut list, printable build sheet, coax connection, gain pattern, feed line and front end), the changes and the sources.
@@ -215,7 +229,7 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 - Free HTTPS with a Let's Encrypt certificate through DuckDNS ([how](docs/tls_webserver.md)).
 
 <details>
-<summary><b>The amateur extras in detail</b></summary>
+<summary><b>The extras in detail</b></summary>
 
 - **ISS SSTV:** 437.550 MHz FM by default (ARISS's 2026 events, Robot 36) or 145.800 MHz (PD120); the
   decoder finds the mode itself and copes with weak, drifting signals. Off by default, with an on/off
@@ -226,6 +240,9 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
   cross-band repeater; only the stretches with a signal are kept, noise-filtered (`iss_voice`).
 - **One SDR or two:** with a second RTL-SDR the extras get their own and record at the same time as
   the Meteors. With one, Meteor comes first. The 2 m satellites can use the Meteors' antenna (`sdr_2m`).
+- **Geostationary satellites:** `geo_sat` (empty = off) receives one of ELEKTRO-L3/L4/L5, GK-2A,
+  GOES-18/19 or FY-4A/B without stop on its own receiver; `scripts/geo.sh` sets it up and shows where to
+  point the dish. See [geostationary](docs/geostationary.md).
 - **Other amateur satellites:** `ham_sats`, none by default; `scripts/ham_sat.sh UMKA-1 2026-12-05
   2026-12-08` for an event. Gain per satellite or band with `sat_gains`. See
   [other amateur satellites](docs/ham_sats.md).
@@ -296,7 +313,7 @@ cd ~/raspberry-downlink && ./scripts/reprocess_all.sh
 |---|---|
 | **Start here** | [User guide](docs/USER_GUIDE.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
 | **Station** | [hardware](docs/hardware.md) · [receivers](docs/receivers.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) · [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md) |
-| **Satellites** | [METEOR-M2 LRPT](docs/meteor.md) · [ISS](docs/iss_sstv.md) · [other amateur satellites](docs/ham_sats.md) |
+| **Satellites** | [METEOR-M2 LRPT](docs/meteor.md) · [geostationary](docs/geostationary.md) · [ISS](docs/iss_sstv.md) · [other amateur satellites](docs/ham_sats.md) |
 | **Web panel and images** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [the image label](docs/annotation.md) · [posting to Discord](docs/discord.md) |
 | **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) |
 

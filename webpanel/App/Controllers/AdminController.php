@@ -427,7 +427,7 @@ class AdminController extends \Lib\Controller {
     View::renderTemplate('Admin/passes.html', $args);
   }
 
-  # Admin > Captures: every capture, or one half (?show=weather|amateur), with delete buttons
+  # Admin > Captures: every capture, or one half (?show=weather|geo|amateur), with delete buttons
   public function capturesAction($args) {
     $this->capturesPage($args);
   }
@@ -436,7 +436,7 @@ class AdminController extends \Lib\Controller {
   private function capturesPage($args, $status_msg = null) {
     $capture = $this->loadModel('Capture');
     $show = $args['show'] ?? 'all';
-    if (!in_array($show, ['all', 'weather', 'amateur'], true)) $show = 'all';
+    if (!in_array($show, ['all', 'weather', 'geo', 'amateur'], true)) $show = 'all';
     $total_pages = $capture->totalPages(Config::ADMIN_CAPTURES_PER_PAGE, $show);
 
     # pagination - and check for sanity
@@ -446,7 +446,7 @@ class AdminController extends \Lib\Controller {
 
     $capture->getList($page_number, Config::ADMIN_CAPTURES_PER_PAGE, $show);
     $counts = [];
-    foreach (['all', 'weather', 'amateur'] as $c) { $counts[$c] = $capture->countOf($c); }
+    foreach (['all', 'weather', 'geo', 'amateur'] as $c) { $counts[$c] = $capture->countOf($c); }
     $args = array_merge($args, array('capture' => $capture,
                                      'cur_page' => $page_number,
                                      'page_count' => $total_pages,

@@ -175,7 +175,7 @@
         <tbody>
         {% for d in st.devices %}
           <tr class="rx-r-{{ d.result }}">
-            <td>#{{ d.index }} {{ d.name }}<br><small>{{ d.serial }} · {{ d.role == 'meteor+iss' ? (lang['sdr_role_meteor']|default('Meteor')) ~ ' + ' ~ (lang['sdr_role_iss']|default('ISS')) : lang['sdr_role_' ~ d.role]|default(d.role) }}</small></td>
+            <td>#{{ d.index }} {{ d.name }}<br><small>{{ d.serial }} · {% for r in d.role|split('+') %}{{ loop.first ? '' : ' + ' }}{{ lang['sdr_role_' ~ r]|default(r) }}{% endfor %}</small></td>
             <td>{{ d.centre_mhz is defined ? d.centre_mhz ~ ' MHz' : '–' }}<br><small>{{ d.gain }} dB</small></td>
             <td>{% if d.samples is defined %}{{ (100 * d.samples / d.expected)|round }} %{% else %}–{% endif %}</td>
             <td>{% if d.level_dbfs is defined %}{{ d.level_dbfs }} dBFS{% else %}–{% endif %}</td>

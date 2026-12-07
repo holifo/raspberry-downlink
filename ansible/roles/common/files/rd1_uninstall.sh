@@ -196,6 +196,13 @@ web_site() {
 # kill any RD1 AT processes as part of clean up, otherwise danglers 
 # may have the RTL-SDR open and verification dryrun test will fail
 
+# the geostationary receiver service (v2.21.0) first, or systemd would start it again
+if [ -f /etc/systemd/system/rd1-geo.service ]; then
+  loggit "INFO" "Stopping and removing the geostationary receiver service (rd1-geo)"
+  sudo systemctl disable --now rd1-geo 2>/dev/null
+  sudo rm -f /etc/systemd/system/rd1-geo.service
+  sudo systemctl daemon-reload
+fi
 ps aux | grep -E "receive_|satdump" | grep -v grep | awk -F" " '{print $2}' | xargs kill -9 2>/dev/null
 package_statuses
 remove_services

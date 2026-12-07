@@ -13,6 +13,9 @@
   --ham-text: #a3204f;
   --iss-bg: #ece6fb;
   --iss-text: #4b2fa3;
+  --geo: #2f6fd6;        /* geostationary dish (geo_sat), blue (map: #60a5fa) */
+  --geo-bg: #e1ebfb;
+  --geo-text: #1d4a96;
   --pl-line: #e3e7ec;
   --pl-dim: #6b7785;
   --pl-faint: #9aa5b1;
@@ -405,3 +408,25 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .digi-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-card); }
 .digi-list { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
 .digi-list li { margin: 3px 0; }
+
+/* ---- geostationary dish (v2.21.0): its colour, the Captures views switch and its status line ---- */
+.sat-geo .sat-chip, .sat-chip.sat-geo { background: var(--geo-bg); color: var(--geo-text); }
+.sat-geo .sat-dot, .sat-dot.sat-geo, .sat-dot.geo { background: var(--geo); }
+.sat-geo .elev-bar span { background: var(--geo); }
+a.cap-card.sat-geo:hover { border-color: var(--geo); }
+.sw.geo { background: var(--geo); }
+.ov-bar.geo { fill: var(--geo); }
+.cap-views { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.cap-views a { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 16px;
+  border: 1px solid var(--pl-line); color: inherit; font-size: .9rem; text-decoration: none; }
+.cap-views a:hover { border-color: var(--geo); text-decoration: none; }
+.cap-views a.is-on { border-color: var(--geo); box-shadow: inset 0 0 0 1px var(--geo); font-weight: 600; }
+.cap-views .sat-dot + .sat-dot { margin-inline-start: -2px; }
+.geo-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 12px; padding: 8px 12px;
+  border-radius: 8px; background: var(--geo-bg); color: var(--geo-text); font-size: .9rem; }
+.geo-status .fa-satellite-dish { margin-inline-end: 2px; }
+.geo-status.gs-good .fa-satellite-dish { color: #1f9d55; }
+.geo-status.gs-warn .fa-satellite-dish { color: #d97706; }
+.geo-status.gs-bad { background: #fde8e8; color: #9b1c1c; }
+.geo-status .geo-aim { margin-inline-start: auto; font-variant-numeric: tabular-nums; opacity: .85; }
+.geo-note { background: var(--geo-bg); color: var(--geo-text); }

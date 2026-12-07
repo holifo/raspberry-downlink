@@ -2,7 +2,8 @@
 
 {% block body %}
 {% set info = capture.info %}
-{% set colour = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'}[info.sat_name|default('')]|default('ham') %}
+{% set geo = capture.sat_type == 2 %}
+{% set colour = geo ? 'geo' : {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'}[info.sat_name|default('')]|default('ham') %}
 {% set names = {
   'polar-direction': lang['sky_track']|default('Sky track'),
   'polar-azel': lang['elevation_azimuth']|default('Elevation & azimuth'),
@@ -20,7 +21,7 @@
 
 <div class="page-head sat-{{ colour }}">
   <div>
-    <a class="back-link" href="/captures?cat={{ capture.sat_type >= 3 ? 'amateur' : 'weather' }}">&lsaquo; {{ lang['captures'] }}</a>
+    <a class="back-link" href="/captures?cat={{ capture.sat_type >= 3 ? 'amateur' : 'weather' }}{{ geo ? '&amp;view=geo' : '' }}">&lsaquo; {{ lang['captures'] }}</a>
     <h1 class="page-title">
       {% if info.sat_name is defined %}<span class="sat-chip">{{ info.sat_name|replace({'METEOR-': ''}) }}</span>{% endif %}
       {% if info.pass_start is defined %}
@@ -30,7 +31,7 @@
     </h1>
   </div>
   <div class="page-meta">
-    {% if info.max_elev is defined and info.max_elev != '' %}<span>{{ info.max_elev }}&deg; {{ lang['max']|default('max') }}</span>{% endif %}
+    {% if info.max_elev is defined and info.max_elev != '' %}<span>{{ info.max_elev }}&deg; {{ geo ? lang['geo_aim']|default('dish') : lang['max']|default('max') }}</span>{% endif %}
     {% if info.direction is defined and info.direction %}
       <span><i class="fas fa-arrow-{{ info.direction == 'Northbound' ? 'up' : 'down' }}"></i> {{ info.direction == 'Northbound' ? lang['northbound']|default('Northbound') : (info.direction == 'Southbound' ? lang['southbound']|default('Southbound') : info.direction) }}</span>
     {% endif %}
@@ -40,7 +41,7 @@
     {% if info.channel_list is defined and info.channel_list %}
       <span class="ch-list" title="{{ lang['channels_hint']|default('MSU-MR channels this pass sent: 1 0.6 µm, 2 0.9 µm, 3 1.7 µm (daylight); 4 3.8 µm, 5 10.8 µm, 6 12 µm (day and night)') }}">{{ lang['channels']|default('Channels') }} {% for c in info.channel_list %}<span class="ch-n{{ c <= 3 ? ' ch-vis' : ' ch-ir' }}">{{ c }}</span>{% endfor %}</span>
     {% endif %}
-    <span>{{ lang['gain'] }} {{ capture.gain == '0' ? lang['auto']|default('auto') : (capture.gain == '' ? '?' : capture.gain) }}</span>
+    {% if not geo %}<span>{{ lang['gain'] }} {{ capture.gain == '0' ? lang['auto']|default('auto') : (capture.gain == '' ? '?' : capture.gain) }}</span>{% endif %}
     {% if info.quality is defined and info.quality is not null %}
       <span title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ lang['quality']|default('Quality') }}
         <span class="q-val q-{{ info.quality >= 70 ? 'good' : (info.quality >= 40 ? 'fair' : 'poor') }}">{{ info.quality }} %</span>{% if info.snr_peak is not null %} · {{ lang['peak_snr']|default('peak SNR') }} {{ info.snr_peak }} dB{% endif %}{% if info.locked_s %} · {{ lang['locked_for']|default('locked') }} {{ (info.locked_s // 60) }}:{{ '%02d'|format(info.locked_s % 60) }}{% endif %}</span>
@@ -55,7 +56,9 @@
   </div>
 </div>
 
-{% if capture.sat_type >= 3 and info.sat_name|default('ISS') != 'ISS' %}
+{% if geo %}
+<p class="sstv-note geo-note"><i class="fas fa-globe-europe"></i> {{ (lang['geo_note']|default('A full-disk picture set from {sat}, a geostationary weather satellite: it stays over one point of the equator, so the station\'s dish receives it all day. Each set holds the channels that came in and the colour composites SatDump made of them; the time is the satellite\'s scan time.'))|replace({'{sat}': info.sat_name|default('')})|e }}</p>
+{% elseif capture.sat_type >= 3 and info.sat_name|default('ISS') != 'ISS' %}
 <p class="sstv-note ham-note"><i class="fas fa-satellite"></i> {{ (lang['ham_note']|default('{sat} is an amateur radio satellite. What it sends (SSTV or pictures as data, APRS, an FM repeater) is switched on by its operators, often for events announced on the Libre Space community forum and in AMSAT\'s news.'))|replace({'{sat}': info.sat_name})|e }}
   <a href="https://community.libre.space/" target="_blank" rel="noopener">Libre Space</a></p>
 {% elseif capture.sat_type == 4 %}
@@ -130,7 +133,7 @@
   </ul>
 </section>
 {% endif %}
-{% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower, amateur: capture.sat_type >= 3} %}
+{% if not geo %}{% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower, amateur: capture.sat_type >= 3} %}{% endif %}
 
 <div class="cap-grid" data-viewer>
   {% for enhancement in capture.enhancements %}

@@ -107,7 +107,8 @@ def roles():
     try:
         r = subprocess.run([sys.executable, os.path.join(HOME, 'scripts', 'tools', 'rtlsdr_list.py'), 'roles',
                             env('ISS_SDR_DEVICE'), meteor or '0', env('RECEIVER_TYPE', 'rtlsdr'),
-                            'true' if env('ISS_SSTV') == 'true' or env('HAM_SATS') else 'false'],
+                            'true' if env('ISS_SSTV') == 'true' or env('HAM_SATS') else 'false', 'false',
+                            (env('GEO_SDR_DEVICE') or '*') if env('GEO_SAT') and env('GEO_RECEIVER', 'rtlsdr') == 'rtlsdr' else '-'],
                            capture_output=True, text=True, timeout=20)
         return json.loads(r.stdout or '[]')
     except Exception:
@@ -161,6 +162,10 @@ def recording(role):
     for pat in pats:
         if subprocess.run(['pgrep', '-f', '^(/usr)?/bin/bash [^ ]*' + pat], capture_output=True).returncode == 0:
             return True
+    # the geostationary dish's dongle is in use all day while receive_geo.sh runs SatDump
+    if 'geo' in role and subprocess.run(['pgrep', '-f', r'(^|/)satdump live (elektro|gk2a|goes|fengyun4)_'],
+                                        capture_output=True).returncode == 0:
+        return True
     return False
 
 

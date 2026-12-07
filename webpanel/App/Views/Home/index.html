@@ -145,14 +145,14 @@
           <a href="/captures">{{ lang['captures'] }} &rsaquo;</a>
         </div>
         <div class="hm-pics">
-          {% for k in ['weather', 'amateur'] %}
-            {% set c = latest[k] %}
+          {% for k in ['weather', 'geo', 'amateur'] %}
+            {% set c = latest[k]|default(null) %}
             {% if c %}
               <a class="hm-pic" href="/captures/listImages?pass_id={{ c.id }}">
                 <img src="{{ constant('Config\\Config::THUMB_PATH') ~ '/' ~ c.file_path ~ '-website-thumbnail.jpg' }}" alt="{{ c.sat_name }}" loading="lazy">
-                <span class="hm-pic-cap"><span class="hm-dot c-{{ sat_colours[c.sat_name]|default('ham') }}"></span>{{ c.sat_name|replace({'METEOR-': ''}) }} · {{ c.pass_start|date(c.pass_start|date('Y-m-d') == today ? tf : 'd/m ' ~ tf) }}</span>
+                <span class="hm-pic-cap"><span class="hm-dot c-{{ k == 'geo' ? 'geo' : sat_colours[c.sat_name]|default('ham') }}"></span>{{ c.sat_name|replace({'METEOR-': ''}) }} · {{ c.pass_start|date(c.pass_start|date('Y-m-d') == today ? tf : 'd/m ' ~ tf) }}</span>
               </a>
-            {% elseif k == 'weather' or amateur_on %}
+            {% elseif k == 'weather' or (k == 'amateur' and amateur_on) %}
               <div class="hm-pic is-none"><span>{{ k == 'weather' ? lang['cat_weather']|default('Weather') : lang['cat_amateur']|default('Amateur') }}: {{ lang['home_no_capture']|default('no captures yet') }}</span></div>
             {% endif %}
           {% endfor %}

@@ -180,10 +180,16 @@ class LogController extends \Lib\Controller {
       }
     }
     $s['capturing'] = false;
-    $busy = array('satdump' => false, 'rtl_fm' => false, 'rtl_sdr' => false);
+    $busy = array('satdump' => false, 'rtl_fm' => false, 'rtl_sdr' => false, 'geo' => false);
     foreach (glob('/proc/[0-9]*/comm') ?: array() as $cf) {
       $comm = trim(@file_get_contents($cf));
-      if (isset($busy[$comm])) { $busy[$comm] = true; $s['capturing'] = true; }
+      if (!isset($busy[$comm])) { continue; }
+      # the geostationary dish's SatDump runs all day (receive_geo.sh, v2.21.0): not a pass
+      if ($comm === 'satdump') {
+        $cmd = str_replace("\0", ' ', (string) @file_get_contents(dirname($cf) . '/cmdline'));
+        if (preg_match('/ live (elektro|gk2a|goes|fengyun4)_/', $cmd)) { $busy['geo'] = true; continue; }
+      }
+      $busy[$comm] = true; $s['capturing'] = true;
     }
     # rtltcp: the receiver is on another computer; "connected" when its rtl_tcp server answers
     # (not asked while SatDump records from it: rtl_tcp serves one client at a time)
@@ -218,7 +224,8 @@ class LogController extends \Lib\Controller {
           'role' => $role,
           'present' => ($d['serial'] ?? '') === '' || in_array((string) $d['serial'], $serials, true),
           'busy' => (strpos($role, 'meteor') !== false && $busy['satdump'])
-                    || (strpos($role, 'iss') !== false && $busy['rtl_fm']),
+                    || (strpos($role, 'iss') !== false && $busy['rtl_fm'])
+                    || (strpos($role, 'geo') !== false && $busy['geo']),
         );
       }
     }
@@ -234,7 +241,17 @@ class LogController extends \Lib\Controller {
     $row = $this->db_conn->querySingle("SELECT decoded_passes.pass_start, predict_passes.sat_name, predict_passes.max_elev
                                          FROM decoded_passes LEFT JOIN predict_passes
                                            ON predict_passes.pass_start = decoded_passes.pass_start
+                                         WHERE IFNULL(decoded_passes.sat_type, 0) != 2
                                          ORDER BY decoded_passes.pass_start DESC LIMIT 1", true);
+    if ($row) { $s['last_capture'] = $row; }
+    $row = null;
+    # the geostationary dish (receive_geo.sh writes geo.json every 30 s while it receives)
+    $geo = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/geo.json'), true);
+    if (is_array($geo) && !empty($geo['sat'])) {
+      $geo['running'] = $busy['geo'];
+      $geo['fresh'] = (time() - intval($geo['made'] ?? 0)) < 120;
+      $s['geo'] = $geo;
+    }
     if ($row) { $s['last_capture'] = $row; }
 
     $this->json($s);

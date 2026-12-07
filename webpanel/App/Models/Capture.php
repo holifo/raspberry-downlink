@@ -11,10 +11,16 @@ class Capture extends \Lib\Model {
   public $gain;
   public $info = [];
 
-  # the two kinds of capture (v1.57.0): weather (the Meteors, sat_type 0) and amateur (the ISS and
-  # the other amateur satellites, sat_type 3 SSTV and 4 APRS); the Captures page has a tab for each
-  const CATEGORIES = array('weather' => 'decoded_passes.sat_type < 3',
+  # the kinds of capture (v1.57.0): weather (the Meteors, sat_type 0) and amateur (the ISS and
+  # the other amateur satellites, sat_type 3 SSTV and 4 APRS); the Captures page has a tab for each.
+  # geo (v2.21.0): the geostationary dish's full-disk picture sets (sat_type 2, geo_collect.py),
+  # shown in the weather half under their own switch
+  const CATEGORIES = array('weather' => 'decoded_passes.sat_type < 2',
+                           'geo' => 'decoded_passes.sat_type = 2',
                            'amateur' => 'decoded_passes.sat_type >= 3');
+  # a geostationary set has no predicted pass: its row carries the satellite and the dish's elevation
+  const SAT_NAME = 'COALESCE(decoded_passes.sat_name, predict_passes.sat_name)';
+  const MAX_ELEV = 'COALESCE(predict_passes.max_elev, decoded_passes.elev)';
 
   # 'all' is for Admin > Captures only (v2.14.0)
   public static function categoryWhere($cat) {
@@ -26,7 +32,7 @@ class Capture extends \Lib\Model {
   public function getList($page, $img_per_page, $cat = 'weather') {
     $where = self::categoryWhere($cat);
     $query = $this->db_conn->prepare("SELECT decoded_passes.id,
-                                             predict_passes.pass_start,
+                                             decoded_passes.pass_start,
                                              file_path,
                                              daylight_pass,
                                              sat_type,
@@ -35,16 +41,16 @@ class Capture extends \Lib\Model {
                                              gain,
                                              quality,
                                              snr_peak,
-                                             predict_passes.sat_name,
-                                             predict_passes.max_elev,
+                                             " . self::SAT_NAME . " AS sat_name,
+                                             " . self::MAX_ELEV . " AS max_elev,
                                              predict_passes.pass_start_azimuth,
                                              predict_passes.direction,
                                              predict_passes.azimuth_at_max,
                                              predict_passes.fail_reason
                                              FROM decoded_passes
-                                             INNER JOIN predict_passes
+                                             LEFT JOIN predict_passes
                                                ON predict_passes.pass_start = decoded_passes.pass_start
-                                             WHERE $where
+                                             WHERE $where AND (predict_passes.pass_start IS NOT NULL OR decoded_passes.sat_name IS NOT NULL)
                                              ORDER BY decoded_passes.pass_start DESC LIMIT ? OFFSET ?;");
     $query->bindValue(1, $img_per_page);
     $query->bindValue(2, $img_per_page * ($page-1));
@@ -76,7 +82,7 @@ class Capture extends \Lib\Model {
   public function latest($cat) {
     $row = $this->db_conn->querySingle("SELECT decoded_passes.id, decoded_passes.pass_start, decoded_passes.file_path,
                                                decoded_passes.sat_type, decoded_passes.img_count, decoded_passes.daylight_pass,
-                                               predict_passes.sat_name, predict_passes.max_elev
+                                               " . self::SAT_NAME . " AS sat_name, " . self::MAX_ELEV . " AS max_elev
                                         FROM decoded_passes LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
                                         WHERE " . self::categoryWhere($cat) . " AND IFNULL(decoded_passes.decoded, 1) = 1
                                         ORDER BY decoded_passes.pass_start DESC LIMIT 1", true);
@@ -118,7 +124,7 @@ class Capture extends \Lib\Model {
                                             IFNULL(decoded_passes.decoded, 1) AS decoded,
                                             decoded_passes.quality, decoded_passes.daylight_pass,
                                             decoded_passes.file_path,
-                                            predict_passes.sat_name, predict_passes.max_elev
+                                            " . self::SAT_NAME . " AS sat_name, " . self::MAX_ELEV . " AS max_elev
                                      FROM decoded_passes
                                      LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
                                      WHERE " . self::categoryWhere($cat) . " AND decoded_passes.pass_start > $since
@@ -216,6 +222,13 @@ class Capture extends \Lib\Model {
       $others[] = $e;
     }
     sort($others, SORT_NATURAL);    # SSTV_2 before SSTV_10
+    # a geostationary set (v2.21.0): the colour composites before the single channels
+    if ($this->sat_type == 2) {
+      usort($others, function ($a, $b) {
+        $ca = strncmp($a, '-Channel_', 9) === 0; $cb = strncmp($b, '-Channel_', 9) === 0;
+        return $ca === $cb ? strnatcmp($a, $b) : ($ca ? 1 : -1);
+      });
+    }
     $enhancements = array_merge($enhancements, $others);
 
     # capture spectrogram if one exists
@@ -290,9 +303,9 @@ class Capture extends \Lib\Model {
                                              decoded_passes.sat_type,
                                              IFNULL(decoded_passes.decoded, 1) AS decoded,
                                              predict_passes.fail_reason,
-                                             predict_passes.sat_name,
+                                             ' . self::SAT_NAME . ' AS sat_name,
                                              predict_passes.pass_end,
-                                             predict_passes.max_elev,
+                                             ' . self::MAX_ELEV . ' AS max_elev,
                                              predict_passes.direction
                                       FROM decoded_passes
                                       LEFT JOIN predict_passes
