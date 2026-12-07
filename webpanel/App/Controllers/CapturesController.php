@@ -14,23 +14,20 @@ class CapturesController extends \Lib\Controller {
     $capture = $this->loadModel('Capture');
     # the half of the site shown (Lib\Cat, the bar under the menu; v2.0.0)
     $cat = \Lib\Cat::current();
-    # the geostationary dish's pictures (v2.21.0): the weather half's second view, ?view=geo
-    $geo_on = $cat === 'weather' && ((defined('Config\\Config::GEO_SAT') && Config::GEO_SAT !== '') || $capture->countOf('geo') > 0);
-    $view = ($geo_on && ($args['view'] ?? '') === 'geo') ? 'geo' : '';
-    $kind = $view === 'geo' ? 'geo' : $cat;
-    $total_pages = $capture->totalPages(Config::CAPTURES_PER_PAGE, $kind);
+    $total_pages = $capture->totalPages(Config::CAPTURES_PER_PAGE, $cat);
 
     # pagination - and check for sanity
     $page_number = 1;
     if (array_key_exists('page_no', $args) and $args['page_no'] > 0) $page_number = (int) $args['page_no'];
     if ($page_number > $total_pages) $page_number = $total_pages;
 
-    $capture->getList($page_number, Config::CAPTURES_PER_PAGE, $kind);
-    $capture->getHistory($kind, $view === 'geo' ? 7 : self::HISTORY_DAYS);
+    $capture->getList($page_number, Config::CAPTURES_PER_PAGE, $cat);
+    $capture->getHistory($cat, self::HISTORY_DAYS);
     $args = array_merge($args, array('page' => 'captures', 'capture' => $capture,
-                                     'cat' => $cat, 'view' => $view, 'geo_on' => $geo_on,
-                                     'geo' => $geo_on ? self::geoStatus() : null,
-                                     'history_days' => $view === 'geo' ? 7 : self::HISTORY_DAYS,
+                                     'cat' => $cat,
+                                     # the geostationary dish's state line (weather half)
+                                     'geo' => $cat === 'weather' ? self::geoStatus() : null,
+                                     'history_days' => self::HISTORY_DAYS,
                                      'cur_page' => $page_number,
                                      'page_count' => $total_pages));
 

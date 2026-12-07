@@ -54,7 +54,7 @@ scripts/geo.sh                     # what it is doing: dish direction, receiver,
 scripts/geo.sh --off               # stop
 ```
 
-or Admin > Settings > Geostationary dish. The settings (`config/settings.yml`):
+or Admin > Settings > Weather satellites. The settings (`config/settings.yml`):
 
 | Setting | What |
 |---|---|
@@ -69,8 +69,8 @@ or Admin > Settings > Geostationary dish. The settings (`config/settings.yml`):
 
 Aim the dish with a compass (remember magnetic declination) and the elevation from
 `scripts/geo.sh`, then turn it slowly while watching the signal: `scripts/geo.sh` prints SatDump's
-SNR and whether the decoder is locked, and so does the line at the top of Captures > Geostationary
-(updated every 30 s). A few dB of SNR with the decoder locked is enough.
+SNR and whether the decoder is locked, and so does the line at the top of the weather half's Passes,
+Captures and Satellites pages (updated every 30 s). A few dB of SNR with the decoder locked is enough.
 
 ## How it works
 
@@ -85,10 +85,14 @@ SNR and whether the decoder is locked, and so does the line at the top of Captur
   as a capture (`sat_type` 2). Sets closer together than `geo_interval` are dropped, and so is
   everything else SatDump writes (LRIT files, unknown images, text), after an hour. Sets older than
   `geo_keep_days` are deleted.
-- **Web panel:** Captures (weather half) gets a second view, **Geostationary**, with the dish's
-  state, a 7-day overview and the sets by day; each set's page has its channels and composites.
-  The Home tab shows the newest set and a warning when the dish stops receiving. The Live log shows
-  the dish's RTL-SDR and Admin > Captures can show and delete the sets.
+- **Web panel:** the satellite is one more weather satellite, like the Meteors (the site only
+  separates weather from amateur satellites). Its full disks are listed with the Meteor passes in
+  Captures, with a filter chip of their own and small blue marks in the 30-day overview; each one's
+  page has its channels and composites. The Satellites map shows it as a blue diamond over the
+  equator with the area that can see it, and the weather half's Passes, Captures and Satellites
+  pages have a line with the dish's state, signal and direction. The Home tab shows the newest full
+  disk and a warning when the dish stops receiving. The Live log shows the dish's RTL-SDR, Admin >
+  Captures can delete the sets, and Admin > Settings has the dish under "Weather satellites".
 
 ## Not tested on the air
 

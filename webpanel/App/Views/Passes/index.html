@@ -45,6 +45,8 @@
     </div>
   {% endif %}
 
+  {% if weather %}{% include "geo_status.html" %}{% endif %}
+
   {# next pass / recording now - filled in by the script below #}
   <div class="next-card" id="next-card" hidden>
     <div class="next-top">

@@ -70,11 +70,11 @@ while true; do
 
   # what to run: pipeline, frequency, sample rate for this receiver
   plan=$(python3 "$TOOLS/geo_sats.py" plan "$GEO_SAT" "${GEO_MODE:-lrit}" "${GEO_RECEIVER:-rtlsdr}" 2>/dev/null)
-  read -r ok pipeline mhz rate source mode why < <(python3 -c '
+  read -r ok pipeline mhz rate source mode sat_lon why < <(python3 -c '
 import json, sys
 p = json.loads(sys.argv[1] or "{}")
 print(int(bool(p.get("ok"))), p.get("pipeline", "-"), p.get("mhz", 0), int(p.get("rate", 0)),
-      p.get("source", "-"), p.get("mode", "-"), (p.get("why") or "-").replace(" ", "_"))' "$plan" 2>/dev/null)
+      p.get("source", "-"), p.get("mode", "-"), p.get("lon", 0), (p.get("why") or "-").replace(" ", "_"))' "$plan" 2>/dev/null)
   why=${why//_/ }
   if [ "$ok" != "1" ]; then
     problem "${why:-cannot receive $GEO_SAT}"
@@ -137,7 +137,7 @@ print(int(bool(p.get("ok"))), p.get("pipeline", "-"), p.get("mhz", 0), int(p.get
   # while SatDump runs: the signal every 30 s, a restart when the settings change
   while kill -0 "$sd_pid" 2>/dev/null; do
     python3 "$TOOLS/geo_collect.py" status "$PORT" "$STATUS" state=receiving "sat=$GEO_SAT" "mode=$mode" \
-      "mhz=$mhz" "rate=$rate" "receiver=$source" "start=$started" "az=${az:-}" "el=${el:-}" "gain=$gain" 2>/dev/null
+      "mhz=$mhz" "rate=$rate" "lon=$sat_lon" "receiver=$source" "start=$started" "az=${az:-}" "el=${el:-}" "gain=$gain" 2>/dev/null
     if [ "$(stat -c %s "$SD_LOG" 2>/dev/null || echo 0)" -gt 20000000 ]; then
       tail -c 2000000 "$SD_LOG" > "$SD_LOG.tmp" && cat "$SD_LOG.tmp" > "$SD_LOG"; rm -f "$SD_LOG.tmp"
     fi

@@ -11,12 +11,10 @@ class Capture extends \Lib\Model {
   public $gain;
   public $info = [];
 
-  # the kinds of capture (v1.57.0): weather (the Meteors, sat_type 0) and amateur (the ISS and
-  # the other amateur satellites, sat_type 3 SSTV and 4 APRS); the Captures page has a tab for each.
-  # geo (v2.21.0): the geostationary dish's full-disk picture sets (sat_type 2, geo_collect.py),
-  # shown in the weather half under their own switch
-  const CATEGORIES = array('weather' => 'decoded_passes.sat_type < 2',
-                           'geo' => 'decoded_passes.sat_type = 2',
+  # the two kinds of capture (v1.57.0): weather (the Meteors, sat_type 0, and the geostationary
+  # dish's full disks, sat_type 2, v2.21.0) and amateur (the ISS and the other amateur satellites,
+  # sat_type 3 SSTV and 4 APRS); the site's two halves show one each
+  const CATEGORIES = array('weather' => 'decoded_passes.sat_type < 3',
                            'amateur' => 'decoded_passes.sat_type >= 3');
   # a geostationary set has no predicted pass: its row carries the satellite and the dish's elevation
   const SAT_NAME = 'COALESCE(decoded_passes.sat_name, predict_passes.sat_name)';
@@ -78,13 +76,15 @@ class Capture extends \Lib\Model {
     return intval($this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";"));
   }
 
-  # Home tab (v2.15.0): the newest decoded capture of a half, with its satellite and elevation
-  public function latest($cat) {
+  # Home tab (v2.15.0): the newest decoded capture of a half, with its satellite and elevation;
+  # $geo (v2.21.0): in the weather half, only the dish's full disks (true) or only passes (false)
+  public function latest($cat, $geo = null) {
+    $only = $geo === null ? '' : ($geo ? ' AND decoded_passes.sat_type = 2' : ' AND decoded_passes.sat_type != 2');
     $row = $this->db_conn->querySingle("SELECT decoded_passes.id, decoded_passes.pass_start, decoded_passes.file_path,
                                                decoded_passes.sat_type, decoded_passes.img_count, decoded_passes.daylight_pass,
                                                " . self::SAT_NAME . " AS sat_name, " . self::MAX_ELEV . " AS max_elev
                                         FROM decoded_passes LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
-                                        WHERE " . self::categoryWhere($cat) . " AND IFNULL(decoded_passes.decoded, 1) = 1
+                                        WHERE " . self::categoryWhere($cat) . $only . " AND IFNULL(decoded_passes.decoded, 1) = 1
                                         ORDER BY decoded_passes.pass_start DESC LIMIT 1", true);
     if (!$row) return null;
     if (empty($row['sat_name'])) $row['sat_name'] = preg_replace('/-\d{8}-\d{6}$/', '', basename($row['file_path']));
@@ -95,7 +95,7 @@ class Capture extends \Lib\Model {
   public function averageQuality($days) {
     $since = time() - intval($days) * 86400;
     $row = $this->db_conn->querySingle("SELECT AVG(quality) AS q, COUNT(quality) AS n FROM decoded_passes
-                                        WHERE sat_type < 3 AND quality IS NOT NULL AND pass_start > $since", true);
+                                        WHERE sat_type < 2 AND quality IS NOT NULL AND pass_start > $since", true);
     return ($row && $row['n'] > 0) ? array('q' => (int) round($row['q']), 'n' => (int) $row['n']) : null;
   }
 
@@ -104,7 +104,7 @@ class Capture extends \Lib\Model {
     $out = array();
     $q = $this->db_conn->query("SELECT predict_passes.sat_name, decoded_passes.channels FROM decoded_passes
                                 JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
-                                WHERE decoded_passes.sat_type < 3 AND IFNULL(decoded_passes.channels, '') != ''
+                                WHERE decoded_passes.sat_type < 2 AND IFNULL(decoded_passes.channels, '') != ''
                                 ORDER BY decoded_passes.pass_start DESC LIMIT 40;");
     while ($q && ($row = $q->fetchArray(SQLITE3_ASSOC))) {
       if (!isset($out[$row['sat_name']])) $out[$row['sat_name']] = preg_replace('/\D/', '', (string) $row['channels']);

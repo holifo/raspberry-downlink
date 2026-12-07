@@ -1,5 +1,21 @@
 # Changelog
 
+## Raspberry-Downlink v2.21.1 (2026-12-07)
+
+### Changed
+
+- **A geostationary satellite is one more weather satellite.** The site now only separates weather
+  from amateur satellites: the dish's full disks are listed with the Meteor passes in Captures
+  (with a filter chip of their own and small blue marks in the 30-day overview), and the separate
+  Geostationary view is gone.
+- The **Satellites map** shows the geostationary satellite as a blue diamond over the equator, with
+  the area that can see it and a legend line (receiving, dish direction).
+- The weather half's **Passes, Captures and Satellites** pages show a line with the dish's state,
+  signal and direction; the weather tab under the menu names the satellite next to METEOR-M2.
+- **Admin > Settings** has two satellite sections, **Weather satellites** (the Meteors and the dish)
+  and **Amateur satellites** (the ISS and the others); Admin > Captures lists the full disks under
+  Weather.
+
 ## Raspberry-Downlink v2.21.0 (2026-12-07)
 
 ### Added

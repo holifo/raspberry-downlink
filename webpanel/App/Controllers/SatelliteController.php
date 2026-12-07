@@ -48,7 +48,9 @@ class SatelliteController extends \Lib\Controller {
     }
     View::renderTemplate('Satellite/index.html', array_merge($args, array(
       'page' => 'satellite', 'passes' => array_slice($coming, 0, 12), 'ham' => self::hamSats(),
-      'pass_info' => $info)));
+      'pass_info' => $info,
+      # the geostationary dish's satellite (weather half): a state line above the map
+      'geo' => \Lib\Cat::current() === 'weather' ? CapturesController::geoStatus() : null)));
   }
 
   # The other amateur satellites the station records (ham_sats): name => {norad, sstv, sstv_mode,
@@ -95,6 +97,12 @@ class SatelliteController extends \Lib\Controller {
     $inject .= "\nwindow.RD1_APRS = " . (Config::ISS_SSTV && defined('Config\\Config::ISS_APRS') && Config::ISS_APRS ? 'true' : 'false') . ";";
     # the other amateur satellites (ham_sats): on the map in pink, with their passes
     $inject .= "\nwindow.RD1_HAM = " . json_encode((object) self::hamSats(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
+    # the geostationary dish's satellite (geo_sat): a fixed point over the equator, in the weather half
+    $geo = CapturesController::geoStatus();
+    if ($geo && isset($geo['lon'])) {
+      $g = array_intersect_key($geo, array_flip(array('sat', 'lon', 'mode', 'mhz', 'az', 'el', 'state', 'lock', 'snr')));
+      $inject .= "\nwindow.RD1_GEO = " . json_encode($g, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
+    }
     # the visitor's language for the map's own text
     $inject .= "\nwindow.RD1_LANG = " . json_encode(\Lib\Lang::strings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
 

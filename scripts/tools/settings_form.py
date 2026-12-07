@@ -53,7 +53,7 @@ FORM = [
     ('test_enable_bias_tee', 'a', 'Test scripts: bias tee', 'Bias tee for the scripts in scripts/testing.'),
     ('test_freq_offset', 'a', 'Test scripts: frequency offset', 'PPM correction for the scripts in scripts/testing.'),
   ]),
-  ('meteor', [
+  ('weather', [
     ('meteor_m2_3_schedule', 'r', 'Record METEOR-M2 3', 'Schedule its passes.'),
     ('meteor_m2_4_schedule', 'r', 'Record METEOR-M2 4', 'Schedule its passes.'),
     ('meteor_m2_3_gain', '', 'METEOR-M2 3 gain', 'Its meaning depends on the receiver: RTL-SDR 0-49.6 dB, Airspy 0-21, HackRF 0-102 dB, SDRplay IF gain 20-59, MiriSDR 0-100 dB. Not used by the Airspy HF+.'),
@@ -75,8 +75,16 @@ FORM = [
     ('meteor_m2_4_schedule_sun_min_elevation', 'ar', 'METEOR-M2 4: record only with the sun above', 'Degrees; -90 records day and night.'),
     ('meteor_m2_3_80k_interleaving', 'a', 'METEOR-M2 3 80k mode', 'Decode the 80 kbit/s interleaved signal instead of the usual 72k.'),
     ('meteor_m2_4_80k_interleaving', 'a', 'METEOR-M2 4 80k mode', 'Decode the 80 kbit/s interleaved signal instead of the usual 72k.'),
+    ('geo_sat', '', 'Geostationary satellite', 'A dish with its own 1.7 GHz LNA pointed at one of them receives its pictures all day: ELEKTRO-L5, ELEKTRO-L4, ELEKTRO-L3, GK-2A, GOES-19, GOES-18, FY-4A, FY-4B (scripts/geo.sh list shows where each one is in your sky). Empty = off.'),
+    ('geo_mode', '', 'Broadcast', 'lrit: a 60 cm to 1 m dish and any RTL-SDR; hrit: a bigger dish, more and sharper pictures (GK-2A\'s needs 6 MS/s, not an RTL-SDR). A satellite with only one uses that.'),
+    ('geo_receiver', '', 'Dish receiver', 'rtlsdr, airspy_mini, airspy_r2, hackrf, sdrplay or mirisdr. It must not be the Meteors\' or the ISS\'s.'),
+    ('geo_sdr_device', '', 'Dish RTL-SDR', 'Its serial number, part of it or of the model name, or its index; empty = the first RTL-SDR the Meteors and the ISS don\'t use.'),
+    ('geo_gain', '', 'Dish gain', 'dB, in the receiver\'s own range (RTL-SDR 0-49).'),
+    ('geo_bias_tee', '', 'Dish bias tee', 'Power the LNA at the dish through the cable.'),
+    ('geo_interval', '', 'Keep a picture set every', 'Minutes between the full-disk sets kept (0 = every one the satellite sends).'),
+    ('geo_keep_days', '', 'Keep the pictures for', 'Days.'),
   ]),
-  ('iss', [
+  ('amateur', [
     ('iss_sstv', 'r', 'Record the ISS (extra)', 'SSTV pictures during ARISS events, APRS on its other passes. Needs an RTL-SDR; Meteor passes come first.'),
     ('iss_sstv_dates', 'r', 'SSTV event dates', '"YYYY-MM-DD YYYY-MM-DD": record SSTV only between these dates (empty = every pass).'),
     ('iss_sstv_min_elevation', 'r', 'ISS minimum elevation', 'Passes whose highest point is lower than this (degrees) are not recorded.'),
@@ -93,16 +101,6 @@ FORM = [
     ('sdr_2m', 'r', '2 m satellites\' RTL-SDR', 'iss = the ISS\'s dongle; meteor = the Meteors\' dongle and antenna (it hears 2 m when there is no 137 MHz filter or SAW LNA on it), shared with the Meteors, which come first. 70 cm satellites always use the ISS\'s dongle.'),
     ('iss_sdr_device', 'r', 'ISS RTL-SDR', 'Empty = automatic (a second RTL-SDR records alongside the Meteors), or an index, a serial number or part of the model name.'),
     ('iss_bias_tee', '', 'ISS bias tee', 'Bias tee on the ISS\'s own RTL-SDR (a shared one uses the METEOR-M2 3 setting).'),
-  ]),
-  ('geo', [
-    ('geo_sat', '', 'Geostationary satellite (extra)', 'A dish with its own 1.7 GHz LNA pointed at one of them receives its pictures all day: ELEKTRO-L5, ELEKTRO-L4, ELEKTRO-L3, GK-2A, GOES-19, GOES-18, FY-4A, FY-4B (scripts/geo.sh list shows where each one is in your sky). Empty = off.'),
-    ('geo_mode', '', 'Broadcast', 'lrit: a 60 cm to 1 m dish and any RTL-SDR; hrit: a bigger dish, more and sharper pictures (GK-2A\'s needs 6 MS/s, not an RTL-SDR). A satellite with only one uses that.'),
-    ('geo_receiver', '', 'Dish receiver', 'rtlsdr, airspy_mini, airspy_r2, hackrf, sdrplay or mirisdr. It must not be the Meteors\' or the ISS\'s.'),
-    ('geo_sdr_device', '', 'Dish RTL-SDR', 'Its serial number, part of it or of the model name, or its index; empty = the first RTL-SDR the Meteors and the ISS don\'t use.'),
-    ('geo_gain', '', 'Dish gain', 'dB, in the receiver\'s own range (RTL-SDR 0-49).'),
-    ('geo_bias_tee', '', 'Dish bias tee', 'Power the LNA at the dish through the cable.'),
-    ('geo_interval', '', 'Keep a picture set every', 'Minutes between the full-disk sets kept (0 = every one the satellite sends).'),
-    ('geo_keep_days', '', 'Keep the pictures for', 'Days.'),
   ]),
   ('images', [
     ('meteor_daytime_enhancements', '', 'Daytime image order', 'SatDump image names shown first on a daytime capture\'s page, space-separated. Others follow.'),

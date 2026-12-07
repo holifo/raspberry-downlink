@@ -25,6 +25,7 @@
   <h1 class="page-title">{{ lang['sat_title']|default('Live satellite tracking') }}</h1>
   <div class="page-meta">{{ lang['sat_hint']|default('Live positions, coverage at 15° and day/night') }}</div>
 </div>
+{% include "geo_status.html" %}
 
 <div class="sat-layout" data-tz="{{ constant('Config\\Config::TIMEZONE') }}">
   <div id="meteor-map" class="sat-map">

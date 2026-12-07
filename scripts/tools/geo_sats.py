@@ -102,7 +102,7 @@ def plan(name, mode, receiver):
     rates = RATES.get(receiver, [])
     need = sym * (1 + alpha)            # the signal's width
     rate = next((r for r in rates if need <= 0.85 * r and r >= 2 * sym), None)
-    out = {'sat': name, 'mode': used, 'asked': mode, 'pipeline': pipe, 'mhz': mhz, 'symbolrate': sym,
+    out = {'sat': name, 'lon': lon, 'mode': used, 'asked': mode, 'pipeline': pipe, 'mhz': mhz, 'symbolrate': sym,
            'rate': rate or 0, 'source': SOURCE.get(receiver, receiver), 'ok': rate is not None,
            'why': ''}
     if rate is None:

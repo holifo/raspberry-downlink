@@ -126,7 +126,7 @@
       {% if cat_on and page in ['passes', 'captures', 'daily', 'satellite', 'about'] %}
       <nav class="cat-bar" aria-label="{{ lang['cat_bar']|default('Satellites shown') }}">
         <a class="cat-tab cat-weather{% if cat == 'weather' %} is-on{% endif %}" href="{{ cat_url('weather') }}"{% if cat == 'weather' %} aria-current="true"{% endif %}>
-          <i class="fas fa-cloud-sun" aria-hidden="true"></i><span>{{ lang['cat_weather']|default('Weather') }}</span><small>METEOR-M2</small>
+          <i class="fas fa-cloud-sun" aria-hidden="true"></i><span>{{ lang['cat_weather']|default('Weather') }}</span><small>METEOR-M2{% if constant('Config\\Config::GEO_SAT') is defined and constant('Config\\Config::GEO_SAT') %} · {{ constant('Config\\Config::GEO_SAT') }}{% endif %}</small>
         </a>
         <a class="cat-tab cat-amateur{% if cat == 'amateur' %} is-on{% endif %}" href="{{ cat_url('amateur') }}"{% if cat == 'amateur' %} aria-current="true"{% endif %}>
           <i class="fas fa-satellite" aria-hidden="true"></i><span>{{ lang['cat_amateur']|default('Amateur') }}</span><small>{{ lang['cat_amateur_sub']|default('ISS and amateur satellites') }}</small>

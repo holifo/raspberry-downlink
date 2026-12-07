@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /captures?cat=weather&view=geo /captures/listImages?pass_id=246 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/captures?show=geo /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
+PAGES="/ /home /passes /passes?cat=amateur /satellite /satellite?cat=amateur /about /about?cat=amateur#iss /about#changes /about#antennas /about?cat=amateur#antennas /captures?page_no=1 /captures?cat=amateur /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=5 /captures/listImages?pass_id=245 /captures/listImages?pass_id=246 /daily /daily?cat=amateur /satellite/map /admin/passes /admin/captures?page_no=1 /admin/captures?show=amateur /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -613,7 +613,7 @@ if os.environ.get('TEST_GEO', '1') == '1':
         sys.path.insert(0, os.path.join(repo, 'scripts/tools'))
         import geo_sats
         gaz, gel = geo_sats.look('ELEKTRO-L5', 37.98, 23.73, 100)
-        json.dump({'state': 'receiving', 'sat': 'ELEKTRO-L5', 'mode': 'lrit', 'mhz': 1691.0, 'rate': 1024000,
+        json.dump({'state': 'receiving', 'sat': 'ELEKTRO-L5', 'lon': 76.0, 'mode': 'lrit', 'mhz': 1691.0, 'rate': 1024000,
                    'receiver': 'rtlsdr', 'start': now - 7200, 'az': gaz, 'el': gel, 'gain': 40, 'snr': 6.4,
                    'lock': True, 'ber': 0.012, 'api': True, 'made': now + 3600},
                   open(os.path.join(srv, 'images', 'live', 'geo.json'), 'w'))

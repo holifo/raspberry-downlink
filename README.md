@@ -98,8 +98,9 @@ elevation), a sky track and an elevation/azimuth graph.
   A small dish with a 1.7 GHz LNA and its own receiver gets full-disk pictures all day, LRIT or HRIT.
 - `scripts/geo.sh list` shows which ones are in your sky and where to point the dish;
   `scripts/geo.sh ELEKTRO-L5` starts one ([how](docs/geostationary.md)).
-- **Captures > Geostationary** in the weather half: the dish's signal, a 7-day overview and every
-  full disk with its channels and composites.
+- It is one more weather satellite: its full disks are with the Meteor passes in Captures (with
+  its own filter), it is on the Satellites map, and the weather half's Passes, Captures and
+  Satellites pages show the dish's signal.
 
 </details>
 
@@ -208,7 +209,7 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
 - **Home:** status, the next passes, the best pass of the day, the newest pictures and maps, sun and moon, notes and, if you switch it on, the space weather (Kp index).
 - **Passes:** passes by day with frequency, receiver and gain, and a live decode panel while a pass is recorded.
-- **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer; a Geostationary view for the dish's full disks.
+- **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer; the dish's full disks sit with the Meteor passes.
 - **Daily map:** every pass of a day on one map (day and night) and a time-lapse, in a GIS look; in the Amateur half, the day's tracks, APRS stations and SSTV pictures.
 - **Satellites:** a live ground-track map of every satellite the station records, its details and the coming passes.
 - **About:** the station and its version, the Meteor-M satellites, the ISS, an **Antennas** tab with calculators for ten antennas (live drawing, cut list, printable build sheet, coax connection, gain pattern, feed line and front end), the changes and the sources.

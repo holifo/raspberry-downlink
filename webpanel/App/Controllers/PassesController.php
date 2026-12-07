@@ -25,7 +25,9 @@ class PassesController extends \Lib\Controller {
     $health = (count($recent) == self::HEALTH_PASSES && count($failed) == count($recent)) ? array_values($recent) : null;
     $args = array_merge($args, array('page' => 'passes', 'pass' => $pass, 'health' => $health,
                                      'iss_own_sdr' => \App\Models\Pass::issOwnSdr(),
-                                     'on_meteor_sdr' => \App\Models\Pass::onMeteorSdr()));
+                                     'on_meteor_sdr' => \App\Models\Pass::onMeteorSdr(),
+                                     # the geostationary dish, received all day: no passes, a state line
+                                     'geo' => CapturesController::geoStatus()));
     View::renderTemplate('Passes/index.html', $args);
   }
 

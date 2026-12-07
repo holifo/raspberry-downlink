@@ -21,7 +21,7 @@
 
 <div class="page-head sat-{{ colour }}">
   <div>
-    <a class="back-link" href="/captures?cat={{ capture.sat_type >= 3 ? 'amateur' : 'weather' }}{{ geo ? '&amp;view=geo' : '' }}">&lsaquo; {{ lang['captures'] }}</a>
+    <a class="back-link" href="/captures?cat={{ capture.sat_type >= 3 ? 'amateur' : 'weather' }}">&lsaquo; {{ lang['captures'] }}</a>
     <h1 class="page-title">
       {% if info.sat_name is defined %}<span class="sat-chip">{{ info.sat_name|replace({'METEOR-': ''}) }}</span>{% endif %}
       {% if info.pass_start is defined %}

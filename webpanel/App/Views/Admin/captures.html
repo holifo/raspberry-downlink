@@ -39,8 +39,8 @@
 
   {# every capture, or the weather or the amateur ones (ISS and other amateur satellites) #}
   <nav class="cap-filters admin-show" aria-label="{{ lang['cat_bar']|default('Satellites shown') }}">
-    {% for c, label in {'all': lang['all']|default('All'), 'weather': lang['cat_weather']|default('Weather'), 'geo': lang['geo_view']|default('Geostationary'), 'amateur': lang['cat_amateur']|default('Amateur')} %}
-      {% if c != 'geo' or show_counts[c] or show == c %}<a class="cap-f{% if show == c %} is-on{% endif %}" href="/admin/captures?show={{ c }}">{{ label }} <span class="cf-n">{{ show_counts[c] }}</span></a>{% endif %}
+    {% for c, label in {'all': lang['all']|default('All'), 'weather': lang['cat_weather']|default('Weather'), 'amateur': lang['cat_amateur']|default('Amateur')} %}
+      <a class="cap-f{% if show == c %} is-on{% endif %}" href="/admin/captures?show={{ c }}">{{ label }} <span class="cf-n">{{ show_counts[c] }}</span></a>
     {% endfor %}
   </nav>
 

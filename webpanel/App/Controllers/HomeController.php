@@ -34,7 +34,9 @@ class HomeController extends \Lib\Controller {
     }
 
     $cap = $this->loadModel('Capture');
-    $latest = array('weather' => $cap->latest('weather'), 'geo' => $cap->latest('geo'), 'amateur' => $cap->latest('amateur'));
+    # the weather half's newest pass and newest geostationary full disk, then the amateur half's
+    $latest = array('weather' => $cap->latest('weather', false), 'geo' => $cap->latest('weather', true),
+                    'amateur' => $cap->latest('amateur'));
     $quality = $cap->averageQuality(7);
 
     # station warnings: Meteor passes failing in a row, an update, upcoming SSTV events,
@@ -56,7 +58,7 @@ class HomeController extends \Lib\Controller {
     $geo = CapturesController::geoStatus();
     if ($geo && (($geo['state'] ?? '') === 'error' || ($geo['state'] ?? '') === 'stopped')) {
       $notes[] = array('kind' => 'danger', 'key' => 'home_n_geo', 'sat' => $geo['sat'],
-                       'detail' => (string) ($geo['why'] ?? ''), 'link' => '/captures?cat=weather&view=geo');
+                       'detail' => (string) ($geo['why'] ?? ''), 'link' => '/captures?cat=weather');
     }
     foreach ($cap->meteorChannels() as $sat => $ch) {
       if ($ch !== '' && !preg_match('/[456]/', $ch)) {

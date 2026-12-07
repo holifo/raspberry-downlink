@@ -184,6 +184,10 @@
     if (one.length) { SATS = one; } else { LIVE = ''; }
   }
   if (LIVE) { document.body.classList.add('live-mode'); }
+  // the geostationary dish's satellite (geo_sat, window.RD1_GEO from SatelliteController): it
+  // stays over one point of the equator, so it is drawn there with the area it can see; a
+  // weather satellite like the Meteors
+  var GEO = (!LIVE && CAT !== 'amateur' && window.RD1_GEO && isFinite(+window.RD1_GEO.lon)) ? window.RD1_GEO : null;
   var OBS = Object.assign({ lat: 0, lon: 0, min_el: 15 }, window.RD1_OBSERVER || {});
   // a pass runs from horizon to horizon (0°), like predict's AOS/LOS that the station schedules and
   // records; it counts when its highest point reaches the station's minimum elevation (min_el)
@@ -402,6 +406,7 @@
     return (Math.acos(R_EARTH * Math.cos(e) / (R_EARTH + (alt || ALT_KM))) - e) / rad;
   }
   var RANGE_DEG = rangeDeg(ALT_KM);
+  var GEO_COLOR = '#60a5fa';
 
   // sub-solar point (low-precision solar position, good to ~0.1 degree)
   function subSolar(date) {
@@ -466,6 +471,15 @@
       s.progFill = s.progEl.append('rect').attr('x', 8).attr('y', 25).attr('height', 6).attr('rx', 3).attr('fill', s.color);
       s.pass = null;
     });
+
+    if (GEO) {
+      // the part of the Earth that sees it above the horizon
+      layers.foot.append('path').attr('class', 'foot').attr('fill', GEO_COLOR).attr('stroke', GEO_COLOR)
+        .attr('d', path(d3.geoCircle().center([+GEO.lon, 0]).radius(Math.acos(R_EARTH / (R_EARTH + 35786)) / rad)()));
+      GEO.dotEl = layers.sats.append('rect').attr('class', 'sat-core').attr('width', 10).attr('height', 10)
+        .attr('fill', GEO_COLOR).attr('transform', 'rotate(45)');
+      GEO.labelEl = layers.sats.append('text').attr('class', 'sat-label').attr('fill', GEO_COLOR).text(GEO.sat);
+    }
 
     zoom = d3.zoom()
       .scaleExtent([1, MAX_ZOOM])
@@ -642,11 +656,24 @@
       html += '<div class="row"><span class="sw" style="background:#f472b6"></span>' +
         '<span class="name">' + esc(tr('ham_short', 'Other sats')) + ' (' + hams.length + ')</span><span class="info">' + hinfo + '</span></div>';
     }
+    if (GEO) {
+      var ginfo = GEO.state === 'receiving' ? '<span class="live">' + esc(tr('geo_receiving', 'Receiving all day')) + '</span>'
+        : esc(tr('geo_geostationary', 'Geostationary'));
+      if (GEO.el !== undefined && GEO.el !== '') { ginfo += ' · ' + esc(tr('geo_aim', 'dish')) + ' ' + GEO.az + '° / ' + GEO.el + '°'; }
+      html += '<div class="row"><span class="sw" style="background:' + GEO_COLOR + '"></span>' +
+        '<span class="name">' + esc(GEO.sat) + '</span><span class="info">' + ginfo + '</span></div>';
+    }
     legendEl.innerHTML = html;
   }
 
   function drawSats(now) {
     var w = mapEl.clientWidth, h = mapEl.clientHeight;
+    if (GEO && GEO.dotEl) {
+      var gxy = toScreen([+GEO.lon, 0]);
+      var gshow = gxy && gxy[0] > -30 && gxy[0] < w + 30 && gxy[1] > -30 && gxy[1] < h + 30;
+      GEO.dotEl.attr('transform', gshow ? 'translate(' + gxy[0] + ',' + (gxy[1] - 7) + ') rotate(45)' : 'translate(-99,-99)');
+      GEO.labelEl.attr('x', gshow ? gxy[0] + 10 : -99).attr('y', gshow ? gxy[1] + 4 : -99);
+    }
     SATS.forEach(function (s) {
       if (!s.satrec) { return; }
       var p = propagate(s.satrec, new Date(now));

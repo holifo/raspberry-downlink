@@ -1,0 +1,20 @@
+{# the geostationary dish's state (v2.21.0, receive_geo.sh writes live/geo.json): on the weather
+   half's Passes and Captures pages; `geo` from CapturesController::geoStatus() #}
+{% if geo %}
+{% set gstate = geo.state|default('') %}
+<div class="geo-status gs-{{ gstate == 'receiving' ? (geo.lock ? 'good' : 'warn') : (gstate == 'error' ? 'bad' : 'idle') }}">
+  <i class="fas fa-satellite-dish"></i>
+  <span class="sat-dot geo"></span><strong>{{ geo.sat }}</strong>{% if geo.mode is defined and geo.mode %} {{ geo.mode|upper }}{% endif %}{% if geo.mhz is defined %} · {{ geo.mhz }} MHz{% endif %}
+  · {{ lang['geo_geostationary']|default('Geostationary') }}:
+  {% if gstate == 'receiving' %}
+    {{ geo.lock ? lang['geo_locked']|default('receiving, decoder locked') : lang['geo_unlocked']|default('listening, no lock') }}{% if geo.snr is defined and geo.snr is not null %} · SNR {{ geo.snr }} dB{% endif %}
+  {% elseif gstate == 'error' %}
+    {{ geo.why|default('') }}
+  {% elseif gstate == 'stopped' %}
+    {{ lang['geo_stopped']|default('the receiver is not running') }}
+  {% else %}
+    {{ lang['geo_starting']|default('starting') }}
+  {% endif %}
+  {% if geo.az is defined and geo.az != '' %}<span class="geo-aim" title="{{ lang['geo_aim_hint']|default('Where the dish points: azimuth from true north, elevation above the horizon') }}">{{ lang['geo_aim']|default('dish') }} {{ geo.az }}° / {{ geo.el }}°</span>{% endif %}
+</div>
+{% endif %}
