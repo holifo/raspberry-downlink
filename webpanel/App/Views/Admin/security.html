@@ -24,6 +24,11 @@
       <div class="rx-kpi"><span class="rx-k">{{ lang['sec_you']|default('Your address') }}</span><b class="sec-ip">{{ me }}</b><small>{{ me_lan ? lang['an_home_net']|default('Home network') : lang['an_internet']|default('From the internet') }}</small></div>
       <div class="rx-kpi"><span class="rx-k">HTTPS</span><b>{{ hsts ? '✓' : '✗' }}</b><small>{{ hsts ? lang['sec_hsts_on']|default('HSTS sent: browsers keep to HTTPS') : lang['sec_hsts_off']|default('This page came over plain HTTP') }}</small></div>
       <div class="rx-kpi"><span class="rx-k">{{ lang['live_log']|default('Live log') }}</span><b>{{ log_public ? lang['sec_public']|default('Public') : lang['sec_signed']|default('Admin only') }}</b><small>live_log_public</small></div>
+      <div class="rx-kpi"><span class="rx-k">{{ lang['sec_tunnel']|default('Cloudflare Tunnel') }}</span>
+        {% if tunnel.mode == 'off' %}<b>{{ lang['sec_tunnel_off']|default('Off') }}</b><small>{{ lang['sec_tunnel_off_hint']|default('Visitors from the internet reach the station\'s own IP address') }}</small>
+        {% elseif tunnel.running and tunnel.connections > 0 %}<b>✓ {{ tunnel.mode == 'quick' ? lang['sec_tunnel_quick']|default('Quick') : lang['sec_tunnel_named']|default('Named') }}</b><small>{% if tunnel.host %}<a href="https://{{ tunnel.host }}/" rel="noopener" target="_blank">{{ tunnel.host }}</a> · {% endif %}{{ lang['sec_tunnel_conn']|default('{n} connections to Cloudflare')|replace({'{n}': tunnel.connections}) }}</small>
+        {% else %}<b>✗</b><small>{{ tunnel.running ? lang['sec_tunnel_wait']|default('Running, not connected to Cloudflare yet') : lang['sec_tunnel_down']|default('The rd1-cloudflared service is not running') }}</small>{% endif %}
+      </div>
     </div>
   </section>
 

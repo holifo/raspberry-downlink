@@ -351,6 +351,7 @@ class AdminController extends \Lib\Controller {
       'max' => \Lib\Security::LOGIN_MAX, 'window' => (int)(\Lib\Security::LOGIN_WINDOW / 60),
       'hsts' => \Lib\Security::https(), 'log_public' => defined('Config\\Config::LIVE_LOG_PUBLIC') && Config::LIVE_LOG_PUBLIC,
       'result' => in_array($args['r'] ?? '', ['unban', 'fail'], true) ? $args['r'] : null,
+      'tunnel' => \Lib\Tunnel::status(),
       'admin_action' => 'security'));
     View::renderTemplate('Admin/security.html', $args);
   }

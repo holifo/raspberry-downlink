@@ -9,6 +9,10 @@ Without HTTPS, the admin login travels in plain text every time you open an admi
 it is encrypted, the browser shows a padlock, and the panel can be installed as a phone app with
 notifications (Home tab).
 
+To reach the panel from the internet **without showing your home's IP address** (and without
+opening a router port), use a [Cloudflare Tunnel](cloudflare_tunnel.md) instead: Cloudflare then
+serves the HTTPS.
+
 ## HTTPS done for you (DuckDNS)
 
 With a free [DuckDNS](https://www.duckdns.org) name, the install gets a Let's Encrypt certificate,

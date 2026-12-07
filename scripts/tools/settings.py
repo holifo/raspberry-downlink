@@ -53,6 +53,9 @@ QUESTIONS = [
     ('web_server_name',         'Your DuckDNS name (xxx.duckdns.org)',               'duckdns'),
     ('letsencrypt_email',       'E-mail address for Let\'s Encrypt',                 'email'),
     ('duckdns_token',           'DuckDNS token (from duckdns.org, when signed in)',   'secret'),
+    ('cloudflare_tunnel',       'Cloudflare Tunnel to hide the station\'s IP (quick = a free address to try it, named = your own domain)', 'choice'),
+    ('cloudflare_hostname',     'The tunnel\'s public hostname (e.g. station.example.com)', 'hostname'),
+    ('cloudflare_token',        'The tunnel\'s token (Zero Trust > Networks > Tunnels > your tunnel)', 'secret'),
 ]
 
 # receivers: setting -> (name in the menu, gain range or None (automatic gain), suggested gain,
@@ -73,9 +76,11 @@ SDRPLAY_LICENCE = ('SDRplay\'s API is closed source. The install downloads it fr
 
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
 NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'sdrplay_licence_accepted', 'iss_sstv',
-                 'tls_auto', 'web_server_name', 'letsencrypt_email', 'duckdns_token')
+                 'tls_auto', 'web_server_name', 'letsencrypt_email', 'duckdns_token',
+                 'cloudflare_tunnel', 'cloudflare_hostname', 'cloudflare_token')
 DUCKDNS = re.compile(r'^[a-z0-9-]+\.duckdns\.org$')
 TLS_KEYS = ('web_server_name', 'letsencrypt_email', 'duckdns_token')   # only after a "yes" to tls_auto
+CF_KEYS = ('cloudflare_hostname', 'cloudflare_token')                    # only with a named tunnel
 
 
 def load(path):
@@ -133,6 +138,8 @@ def skip(key, data):
         return receiver != 'rtltcp'
     if key in TLS_KEYS:
         return not data.get('tls_auto')
+    if key in CF_KEYS:
+        return data.get('cloudflare_tunnel') != 'named'
     # iss_sstv is asked with every receiver: the ISS records with an RTL-SDR, which can be a second
     # dongle beside an Airspy, HackRF or SDRplay (iss_sdr_device)
     if key in ('meteor_m2_3_gain', 'meteor_m2_4_gain'):
@@ -268,9 +275,19 @@ def setup(only=None):
                                          if kind == 'secret_url' else 'an address like http://example.org:8080')
                     value = raw
                 elif kind in ('email', 'secret'):
+                    if key == 'cloudflare_token':      # Cloudflare shows it inside a command: keep the token
+                        raw = raw.split()[-1]
                     if not re.match(props[key]['pattern'], raw):
-                        raise ValueError('an e-mail address' if kind == 'email' else 'the token as DuckDNS shows it (36 characters)')
+                        raise ValueError('an e-mail address' if kind == 'email' else
+                                         'the token as Cloudflare shows it (a long string starting eyJ)'
+                                         if key == 'cloudflare_token' else
+                                         'the token as DuckDNS shows it (36 characters)')
                     value = raw
+                elif kind == 'hostname':
+                    name = re.sub(r'^https?://', '', raw.lower()).split('/')[0].rstrip('.')
+                    if not re.match(props[key]['pattern'], name) or '.' not in name:
+                        raise ValueError('a host name like station.example.com')
+                    value = name
                 elif kind == 'duckdns':
                     name = raw.lower().rstrip('.')
                     name = re.sub(r'^https?://', '', name).split('/')[0]
@@ -351,6 +368,8 @@ def check_value(key, raw):
             value = int(value)
         if value < prop.get('minimum', value) or value > prop.get('maximum', value):
             raise ValueError('%s takes %s to %s' % (key, prop.get('minimum', ''), prop.get('maximum', '')))
+    if key == 'cloudflare_hostname':
+        value = value.strip().lower().rstrip('.')
     if 'enum' in prop and value not in prop['enum']:
         raise ValueError('%s takes one of: %s' % (key, ', '.join(str(v) for v in prop['enum'])))
     if prop.get('pattern') and not re.search(prop['pattern'], str(value)):
@@ -407,7 +426,8 @@ if __name__ == '__main__':
             missing = [k for k in missing if k != 'discord_site_url']    # asked only with a webhook
         # not for this receiver; the Let's Encrypt questions only follow a "yes" to tls_auto
         missing = [k for k in missing if not skip(k, merged())
-                   or (k in TLS_KEYS and 'tls_auto' in missing)]
+                   or (k in TLS_KEYS and 'tls_auto' in missing)
+                   or (k in CF_KEYS and 'cloudflare_tunnel' in missing)]
         if missing:
             print('   A new question since this station was set up:' if len(missing) == 1
                   else '   New questions since this station was set up:')

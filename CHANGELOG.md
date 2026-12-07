@@ -1,5 +1,22 @@
 # Changelog
 
+## Raspberry-Downlink v2.22.0 (2026-12-07)
+
+### Added
+- **Cloudflare Tunnel** ([how](docs/cloudflare_tunnel.md)): setting `cloudflare_tunnel` (`off`,
+  `quick`, `named`). The install puts in `cloudflared` from Cloudflare's apt repository and the
+  service `rd1-cloudflared`, which connects out to Cloudflare, so visitors reach the web panel
+  without seeing the station's IP address and no router port has to be open. `quick` gives a free
+  random `*.trycloudflare.com` address to try it; `named` uses your own hostname on a domain in
+  Cloudflare, with the tunnel's token (asked by the setup questions, kept in
+  `config/settings.local.yml` and `/etc/rd1-cloudflared/env` only).
+- nginx takes the visitor's address from Cloudflare's `CF-Connecting-IP` header, only for
+  connections from the Pi itself, so bans, Analytics and countries keep working; the admin pages'
+  HTTPS redirect is skipped for visits through the tunnel.
+- Admin > Security shows the tunnel: off, connected (with the address and connections) or not
+  running. `scripts/cloudflare.sh` shows the same from SSH.
+- Setting `off` removes the service again; so does the uninstall.
+
 ## Raspberry-Downlink v2.21.1 (2026-12-07)
 
 ### Changed

@@ -92,6 +92,17 @@ elevation), a sky track and an elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>2.22: Cloudflare Tunnel</b></summary>
+
+- **Hide the station's IP address:** with `cloudflare_tunnel` the web panel is reached through
+  Cloudflare, and no router port has to be open. `quick` gives a free random address to try it,
+  `named` your own domain ([how](docs/cloudflare_tunnel.md)).
+- Visitors' real addresses still reach the sign-in bans and Analytics; Admin > Security shows
+  whether the tunnel is connected.
+
+</details>
+
+<details>
 <summary><b>2.21: geostationary weather satellites</b></summary>
 
 - **A dish for a geostationary satellite:** ELEKTRO-L5 (and L3, L4), GK-2A, GOES-18/19, FY-4A/B.
@@ -228,6 +239,7 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 - A nightly backup to a USB stick or share with a one-command restore ([how](docs/backups.md)).
 - The oldest captures deleted when the disk fills up ([pruning](docs/pruning.md)), a daily update check, an optional maintenance reboot.
 - Free HTTPS with a Let's Encrypt certificate through DuckDNS ([how](docs/tls_webserver.md)).
+- A Cloudflare Tunnel to reach the panel without showing the station's IP address ([how](docs/cloudflare_tunnel.md)).
 
 <details>
 <summary><b>The extras in detail</b></summary>
@@ -316,7 +328,7 @@ cd ~/raspberry-downlink && ./scripts/reprocess_all.sh
 | **Station** | [hardware](docs/hardware.md) · [receivers](docs/receivers.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) · [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md) |
 | **Satellites** | [METEOR-M2 LRPT](docs/meteor.md) · [geostationary](docs/geostationary.md) · [ISS](docs/iss_sstv.md) · [other amateur satellites](docs/ham_sats.md) |
 | **Web panel and images** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [the image label](docs/annotation.md) · [posting to Discord](docs/discord.md) |
-| **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) |
+| **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) · [Cloudflare Tunnel](docs/cloudflare_tunnel.md) |
 
 ## Licence
 

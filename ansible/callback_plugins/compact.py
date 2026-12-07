@@ -32,6 +32,7 @@ PARTS = {
     'ramfs.yml': 'RAM disk',
     'main.yml': 'Web server',
     'tls.yml': 'HTTPS certificate',
+    'cloudflare.yml': 'Cloudflare Tunnel',
     'handlers': 'Restarting services',
 }
 WIDTH = 34

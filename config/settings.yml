@@ -365,6 +365,20 @@ tls_auto: false
 letsencrypt_email: ""
 duckdns_token: ""
 tls_public_port: 0
+
+# Cloudflare Tunnel (v2.22.0, docs/cloudflare_tunnel.md): visitors reach the web panel through
+# Cloudflare, so the station's IP address isn't shown and no router port has to be open; the Pi's
+# cloudflared connects out to Cloudflare. Cloudflare serves HTTPS and sees the pages' traffic.
+#   cloudflare_tunnel - off; quick (a free random *.trycloudflare.com address, no account, that changes
+#                       each time the tunnel starts: for trying it); named (your own hostname on a
+#                       domain in your Cloudflare account)
+#   cloudflare_token  - the named tunnel's token (Zero Trust > Networks > Tunnels): the setup questions
+#                       ask for it and keep it in config/settings.local.yml, never here
+#   cloudflare_hostname - the named tunnel's public hostname, e.g. station.example.com (shown on the
+#                       admin pages; the route itself is set in Cloudflare's dashboard)
+cloudflare_tunnel: "off"
+cloudflare_token: ""
+cloudflare_hostname: ""
 lock_admin_page: true
 admin_username: 'admin'
 admin_password: ''

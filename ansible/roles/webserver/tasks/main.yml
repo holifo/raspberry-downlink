@@ -82,6 +82,7 @@
     validate: visudo -cf %s
 
 - import_tasks: tls.yml
+- import_tasks: cloudflare.yml
 
 # v2.19.1: both sites on one port makes nginx refuse to start ("no ssl_certificate … in default")
 - name: Web ports differ

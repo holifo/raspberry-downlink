@@ -1,0 +1,105 @@
+# Cloudflare Tunnel (setting cloudflare_tunnel, v2.22.0, docs/cloudflare_tunnel.md): cloudflared on
+# the Pi connects out to Cloudflare and visitors reach the web panel through it, so the station's
+# IP address isn't shown and no router port has to be open.
+#   quick - a free *.trycloudflare.com address, no account; it changes every time the tunnel starts
+#   named - your own hostname on a domain in your Cloudflare account, from the tunnel's token
+# The service rd1-cloudflared runs as the station user; cloudflared comes from Cloudflare's apt
+# repository, so apt upgrades keep it current. Its metrics server on 127.0.0.1:20241 tells the web panel
+# whether it is connected (/ready) and the quick tunnel's address (/quicktunnel). With cloudflare_tunnel: off it is stopped and removed.
+- name: Cloudflare Tunnel
+  when: cloudflare_tunnel | default('off') != 'off'
+  become: yes
+  block:
+    - name: Settings needed for the named tunnel
+      assert:
+        that:
+          - cloudflare_tunnel != 'named' or cloudflare_token | default('') | length >= 32
+        fail_msg: "cloudflare_tunnel: named needs the tunnel's token (Cloudflare Zero Trust > Networks > Tunnels). Run ./install_and_upgrade.sh without -y and answer the questions."
+    - name: Cloudflare's package key
+      get_url:
+        url: https://pkg.cloudflare.com/cloudflare-main.gpg
+        dest: /usr/share/keyrings/cloudflare-main.gpg
+        mode: 0644
+    - name: Cloudflare's package repository
+      copy:
+        dest: /etc/apt/sources.list.d/cloudflared.list
+        content: "deb [signed-by=/usr/share/keyrings/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main\n"
+        mode: 0644
+    - name: cloudflared
+      apt:
+        name: cloudflared
+        state: present
+        update_cache: yes
+    - name: Tunnel folder
+      file:
+        path: /etc/rd1-cloudflared
+        state: directory
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+        mode: 0700
+    - name: Tunnel token
+      copy:
+        dest: /etc/rd1-cloudflared/env
+        content: "{{ ('TUNNEL_TOKEN=' ~ cloudflare_token ~ '\n') if cloudflare_tunnel == 'named' else '' }}"
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+        mode: 0600
+      no_log: true
+      register: cf_env
+    - name: Tunnel service
+      copy:
+        dest: /etc/systemd/system/rd1-cloudflared.service
+        mode: 0644
+        content: |
+          [Unit]
+          Description=Raspberry-Downlink Cloudflare Tunnel ({{ cloudflare_tunnel }})
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          User={{ target_user }}
+          EnvironmentFile=/etc/rd1-cloudflared/env
+          {% if cloudflare_tunnel == 'quick' %}
+          ExecStart=/usr/bin/cloudflared --no-autoupdate --metrics 127.0.0.1:20241 tunnel --url http://127.0.0.1:{{ web_port }}
+          {% else %}
+          ExecStart=/usr/bin/cloudflared --no-autoupdate --metrics 127.0.0.1:20241 tunnel run
+          {% endif %}
+          Restart=always
+          RestartSec=10
+
+          [Install]
+          WantedBy=multi-user.target
+      register: cf_unit
+    - name: Tunnel running
+      systemd:
+        name: rd1-cloudflared
+        enabled: yes
+        state: "{{ 'restarted' if cf_unit.changed or cf_env.changed else 'started' }}"
+        daemon_reload: yes
+
+- name: Cloudflare Tunnel off
+  when: cloudflare_tunnel | default('off') == 'off'
+  become: yes
+  block:
+    - name: Tunnel service file
+      stat:
+        path: /etc/systemd/system/rd1-cloudflared.service
+      register: cf_unit_file
+    - name: Tunnel stopped
+      systemd:
+        name: rd1-cloudflared
+        enabled: no
+        state: stopped
+      when: cf_unit_file.stat.exists
+    - name: Tunnel files removed
+      file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/rd1-cloudflared.service
+        - /etc/rd1-cloudflared
+      register: cf_removed
+    - name: systemd reloaded
+      systemd:
+        daemon_reload: yes
+      when: cf_removed.changed

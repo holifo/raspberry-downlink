@@ -197,6 +197,13 @@ web_site() {
 # may have the RTL-SDR open and verification dryrun test will fail
 
 # the geostationary receiver service (v2.21.0) first, or systemd would start it again
+if [ -f /etc/systemd/system/rd1-cloudflared.service ]; then
+  loggit "INFO" "Stopping and removing the Cloudflare Tunnel service (rd1-cloudflared)"
+  sudo systemctl disable --now rd1-cloudflared 2>/dev/null
+  sudo rm -f /etc/systemd/system/rd1-cloudflared.service
+  sudo rm -rf /etc/rd1-cloudflared
+  sudo systemctl daemon-reload
+fi
 if [ -f /etc/systemd/system/rd1-geo.service ]; then
   loggit "INFO" "Stopping and removing the geostationary receiver service (rd1-geo)"
   sudo systemctl disable --now rd1-geo 2>/dev/null
