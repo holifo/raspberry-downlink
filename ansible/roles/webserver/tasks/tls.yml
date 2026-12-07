@@ -12,7 +12,7 @@
           - web_server_name is match('^[a-z0-9-]+\.duckdns\.org$')
           - duckdns_token | default('') | length == 36
           - letsencrypt_email | default('') | length > 0
-        fail_msg: "tls_auto needs web_server_name = your xxx.duckdns.org name, duckdns_token and letsencrypt_email (run ./install_and_upgrade.sh and answer the questions)"
+        fail_msg: "tls_auto needs web_server_name = your xxx.duckdns.org name, duckdns_token and letsencrypt_email. Run ./install_and_upgrade.sh without -y and answer the questions, or: python3 scripts/tools/settings.py set web_server_name mystation.duckdns.org"
     - name: lego (Let's Encrypt client)
       apt:
         name: lego

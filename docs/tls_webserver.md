@@ -18,18 +18,28 @@ the certificate**: only the HTTPS port you want people to reach.
 1. Sign in at duckdns.org, create your name (for example `mystation.duckdns.org`) and point it at
    your home's public IP (most routers can keep it updated; DuckDNS lists ways). Copy your **token**
    from the DuckDNS page.
-2. In `config/settings.yml` (or Admin > Settings, Web section), set `web_server_name` to your
-   DuckDNS name. Turning on `tls_auto` accepts Let's Encrypt's
-   [subscriber agreement](https://letsencrypt.org/repository/).
-3. Run the install:
+2. Run the install:
 
    ```bash
    cd ~/raspberry-downlink && ./install_and_upgrade.sh
    ```
 
-   It asks once whether you want HTTPS this way, then for your e-mail address and the DuckDNS token.
-   The token is kept in `config/settings.local.yml` (not tracked by git) and in
+   It asks once whether you want HTTPS this way (yes accepts Let's Encrypt's
+   [subscriber agreement](https://letsencrypt.org/repository/)), then for your DuckDNS name
+   (`mystation` or `mystation.duckdns.org`; this is `web_server_name`), your e-mail address and the
+   DuckDNS token. The token is kept in `config/settings.local.yml` (not tracked by git) and in
    `/etc/rd1-tls/duckdns.token` (readable by root only); it is never shown on the web panel.
+3. Already answered "no" before, or want to change the name? Set them without the questions and
+   run the install again:
+
+   ```bash
+   cd ~/raspberry-downlink
+   python3 scripts/tools/settings.py set tls_auto on
+   python3 scripts/tools/settings.py set web_server_name mystation.duckdns.org
+   ./install_and_upgrade.sh
+   ```
+
+   (The e-mail address and token are asked by the install when they are missing.)
 4. The install summary says `HTTPS : on https://mystation.duckdns.org:443` and the certificate's end
    date. The first certificate takes a minute or two (DuckDNS has to publish a check record).
 5. On your router, forward an outside port to the Pi's HTTPS port (`web_tls_port`, 443). If the

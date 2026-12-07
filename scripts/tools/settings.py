@@ -50,6 +50,7 @@ QUESTIONS = [
     ('discord_webhook',         'Discord webhook URL to post passes to (- = none)',  'secret_url'),
     ('discord_site_url',        'Web panel address for links in the Discord posts',  'url'),
     ('tls_auto',                'HTTPS with a free Let\'s Encrypt certificate through DuckDNS (accepts Let\'s Encrypt\'s subscriber agreement)', 'bool'),
+    ('web_server_name',         'Your DuckDNS name (xxx.duckdns.org)',               'duckdns'),
     ('letsencrypt_email',       'E-mail address for Let\'s Encrypt',                 'email'),
     ('duckdns_token',           'DuckDNS token (from duckdns.org, when signed in)',   'secret'),
 ]
@@ -72,7 +73,9 @@ SDRPLAY_LICENCE = ('SDRplay\'s API is closed source. The install downloads it fr
 
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
 NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'sdrplay_licence_accepted', 'iss_sstv',
-                 'tls_auto', 'letsencrypt_email', 'duckdns_token')
+                 'tls_auto', 'web_server_name', 'letsencrypt_email', 'duckdns_token')
+DUCKDNS = re.compile(r'^[a-z0-9-]+\.duckdns\.org$')
+TLS_KEYS = ('web_server_name', 'letsencrypt_email', 'duckdns_token')   # only after a "yes" to tls_auto
 
 
 def load(path):
@@ -128,7 +131,7 @@ def skip(key, data):
         return receiver != 'sdrplay'
     if key == 'rtltcp_address':
         return receiver != 'rtltcp'
-    if key in ('letsencrypt_email', 'duckdns_token'):
+    if key in TLS_KEYS:
         return not data.get('tls_auto')
     # iss_sstv is asked with every receiver: the ISS records with an RTL-SDR, which can be a second
     # dongle beside an Airspy, HackRF or SDRplay (iss_sdr_device)
@@ -191,6 +194,8 @@ def setup(only=None):
                 now = RECEIVERS[receiver][2]      # a new receiver: suggest its usual gain
         if key == 'sdrplay_licence_accepted':
             print('     ' + SDRPLAY_LICENCE)
+        if kind == 'duckdns' and not DUCKDNS.match(str(now or '')):
+            now = None                       # e.g. the example "localhost": no default to keep
         while True:
             if kind == 'password':
                 sys.stdout.flush()
@@ -218,6 +223,9 @@ def setup(only=None):
                 raw = ask('   %s [%s]: ' % (question, shown(key, kind, now)))
             raw = ''.join(c for c in raw if c.isprintable()).strip()
             if raw == '':
+                if kind == 'duckdns' and not now:
+                    print('     Please give your DuckDNS name, for example mystation.duckdns.org.')
+                    continue
                 value = now
                 break
             if raw == '-' and kind in ('url', 'secret_url', 'secret', 'email'):
@@ -263,6 +271,14 @@ def setup(only=None):
                     if not re.match(props[key]['pattern'], raw):
                         raise ValueError('an e-mail address' if kind == 'email' else 'the token as DuckDNS shows it (36 characters)')
                     value = raw
+                elif kind == 'duckdns':
+                    name = raw.lower().rstrip('.')
+                    name = re.sub(r'^https?://', '', name).split('/')[0]
+                    if '.' not in name:
+                        name += '.duckdns.org'       # "mystation" is enough
+                    if not DUCKDNS.match(name):
+                        raise ValueError('your DuckDNS name, like mystation.duckdns.org')
+                    value = name
                 elif kind == 'host':
                     if not re.match(props[key]['pattern'], raw):
                         raise ValueError('a host name or IP address, with :port if not 1234')
@@ -385,7 +401,7 @@ if __name__ == '__main__':
             missing = [k for k in missing if k != 'discord_site_url']    # asked only with a webhook
         # not for this receiver; the Let's Encrypt questions only follow a "yes" to tls_auto
         missing = [k for k in missing if not skip(k, merged())
-                   or (k in ('letsencrypt_email', 'duckdns_token') and 'tls_auto' in missing)]
+                   or (k in TLS_KEYS and 'tls_auto' in missing)]
         if missing:
             print('   A new question since this station was set up:' if len(missing) == 1
                   else '   New questions since this station was set up:')

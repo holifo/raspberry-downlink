@@ -1,5 +1,15 @@
 # Changelog
 
+## Raspberry-Downlink v2.20.2 (2026-12-07)
+
+### Fixed
+
+- **HTTPS through DuckDNS asks for your DuckDNS name** (public issue #10). The install asked for
+  the e-mail address and token but never for `web_server_name`, so on a station that kept the
+  example value the HTTPS step stopped with "tls_auto needs web_server_name". The install now asks
+  for it right after the HTTPS question (`mystation` is enough; `.duckdns.org` is added), once on an
+  upgrade. [HTTPS](docs/tls_webserver.md) shows how to set it without the questions.
+
 ## Raspberry-Downlink v2.20.1 (2026-12-06)
 
 ### Changed
