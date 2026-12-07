@@ -5,133 +5,132 @@
   </picture>
 </p>
 
-# Raspberry-Downlink
+<h1 align="center">Raspberry-Downlink</h1>
 
-A Raspberry Pi ground station for the **METEOR-M2 3** and **METEOR-M2 4** weather satellites (LRPT,
-137.9 MHz), decoding with **SatDump 1.2.3**. Built on
-[raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2) and reworked for METEOR LRPT.
-**Extras:** between Meteor passes it also catches the **ISS** (its slow-scan TV pictures during
-ARISS events, its APRS digipeater live on a map, its voice) and other **amateur satellites'** SSTV
-pictures and APRS. Made by holifo (SV5QNF). Called Raspberry-LRPT until v1.55.
+<p align="center">
+  <b>Turn a Raspberry Pi and an SDR into a weather-satellite ground station.</b><br>
+  METEOR-M2 3 and M2 4 pictures (LRPT, 137.9 MHz), and as extras the ISS and 23 amateur satellites.<br>
+  Free and open source. Raspberry Pi OS Bookworm or Trixie, 64-bit.
+</p>
 
+<p align="center">
+  <a href="https://github.com/holifo/raspberry-downlink/releases/latest"><img src="https://img.shields.io/github/v/release/holifo/raspberry-downlink?label=release&color=2f80ed" alt="Latest release"></a>
+  <a href="https://github.com/holifo/raspberry-downlink/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/holifo/raspberry-downlink/checks.yml?branch=main&label=checks" alt="Checks"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/holifo/raspberry-downlink?color=5fd38a" alt="Licence GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Raspberry%20Pi%20OS-Bookworm%20%7C%20Trixie-c51a4a?logo=raspberrypi&logoColor=white" alt="Raspberry Pi OS Bookworm or Trixie">
+  <img src="https://img.shields.io/badge/decoder-SatDump%201.2.3-f2b33d" alt="SatDump 1.2.3">
+  <img src="https://img.shields.io/badge/web%20panel-9%20languages-7c5cd6" alt="9 languages">
+  <a href="https://github.com/holifo/raspberry-downlink/stargazers"><img src="https://img.shields.io/github/stars/holifo/raspberry-downlink?style=flat&color=f472b6" alt="Stars"></a>
+  <img src="https://img.shields.io/github/last-commit/holifo/raspberry-downlink?color=4fd1c5" alt="Last commit">
+</p>
+
+<p align="center">
+  <a href="#install"><b>Install</b></a>&nbsp;·&nbsp;
+  <a href="docs/USER_GUIDE.md"><b>User guide</b></a>&nbsp;·&nbsp;
+  <a href="docs/webpanel_screenshots.md"><b>Screenshots</b></a>&nbsp;·&nbsp;
+  <a href="docs/hardware.md"><b>Hardware</b></a>&nbsp;·&nbsp;
+  <a href="docs/troubleshooting.md"><b>Troubleshooting</b></a>&nbsp;·&nbsp;
+  <a href="CHANGELOG.md"><b>Changelog</b></a>&nbsp;·&nbsp;
+  <a href="https://github.com/holifo/raspberry-downlink/issues"><b>Issues</b></a>
+</p>
+
+<p align="center">
+  <a href="docs/webpanel_screenshots.md"><img src="docs/assets/screenshots/home.jpg" alt="The Home page of the web panel" width="720"></a><br>
+  <sub>The Home page: station status, the next passes, the newest pictures and maps.</sub>
+</p>
+
+---
+
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/passes-dark.jpg"><img src="docs/assets/screenshots/passes-dark.jpg" width="300" alt="Passes"></a><br><sub><b>Passes</b>: countdown and live decode</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/capture.jpg"><img src="docs/assets/screenshots/capture.jpg" width="300" alt="A capture"></a><br><sub><b>A capture</b>: every image, spectrogram and sky track</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/satellites.jpg"><img src="docs/assets/screenshots/satellites.jpg" width="300" alt="Satellites"></a><br><sub><b>Satellites</b>: live ground-track map</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/daily.jpg"><img src="docs/assets/screenshots/daily.jpg" width="300" alt="Daily map"></a><br><sub><b>Daily map</b>: a day's passes on one map, and a time-lapse</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/iss-aprs.jpg"><img src="docs/assets/screenshots/iss-aprs.jpg" width="300" alt="ISS APRS"></a><br><sub><b>ISS APRS</b>: the stations heard, on a map</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/captures.jpg"><img src="docs/assets/screenshots/captures.jpg" width="300" alt="Captures"></a><br><sub><b>Captures</b>: 30-day overview and every pass by day</sub></td>
+  </tr>
+</table>
+<sub>Screenshots use sample passes and real METEOR-M2 imagery decoded by SatDump. Click one to enlarge; <a href="docs/webpanel_screenshots.md">every view</a>.</sub>
+</div>
+
+## Contents
+
+- [What it receives](#what-it-receives) · [What is new](#what-is-new) · [Install](#install) · [Quick start](#quick-start)
+- [Features](#features) · [Supported receivers](#supported-receivers) · [Update](#update) · [Re-processing a pass](#re-processing-a-pass)
+- [Files and paths](#files-and-paths) · [Documentation](#documentation) · [Licence](#licence) · [Credits](#credits)
+
+## What it receives
+
+Raspberry-Downlink is built on [raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2) and
+reworked for METEOR LRPT, decoding with **SatDump 1.2.3**. The Meteors come first; the amateur
+satellites are **extras**, recorded between Meteor passes (or at the same time on a second RTL-SDR).
+
+| Family | Satellites | What you get |
+|---|:---:|---|
+| **Weather (LRPT)** | METEOR-M2 3, METEOR-M2 4 | Every composite the satellite's channels allow (MSA, Natural Colour, AVHRR 221, MCIR, IR, cold cloud tops, snow and ice, cloud phase, NDVI), a GIS-style capitals map, a daily map per day and night, a time-lapse |
+| **ISS SSTV** *(extra)* | ISS | Slow-scan TV pictures during ARISS events (Robot 36, PD120, PD180, …), decoded by the station's own decoder |
+| **ISS APRS** *(extra)* | ISS | The digipeater's packets, live on the Satellites map, and a map and list of the stations per pass |
+| **ISS voice** *(extra)* | ISS | The 2 m FM voice and the cross-band repeater, noise-filtered and playable on the pass's page |
+| **Amateur SSTV** *(extra)* | UmKA-1, VIZARD-meteo, SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2, Nanozond-1, GALAPAGOS, SONATE-2, IO-86 | SSTV pictures |
+| **Pictures as data** *(extra)* | HyperView-1G, Luca, Geoscan-2/4/5, 239Alferov, HADES-SA, AO-123 and the Space-π cubesats | Pictures sent as packets (USP, Geoscan, GENESIS, SSDV) |
+| **Amateur APRS and FM** *(extra)* | NO-44, SONATE-2, IO-86, SO-50, PO-101, AO-123 | APRS stations on a map, FM repeater voice |
+
+Every pass, also one that gave nothing, keeps a spectrogram (waterfall, SNR, decoder lock and
+elevation), a sky track and an elevation/azimuth graph.
+
+> [!WARNING]
 > **Use at your own risk.** This code has not had a security review. It is a hobby project, much of it
 > written with the help of AI and tested on one working station. Don't expose the web panel to the
 > internet without HTTPS ([how](docs/tls_webserver.md)) and a strong admin password, and keep the Pi's
 > other services in mind.
 
-## What it does
+## What is new
 
-- Schedules every METEOR-M2 3 / M2 4 pass above 15° with `at`, from CelesTrak orbits (backups: the TLE API, AMSAT, the SatNOGS DB).
-- Records and decodes each pass live with SatDump and makes every composite the satellite's
-  channels allow (MSA, AVHRR 221, Natural Color, MCIR, 10.8 µm and 3.9 µm IR, …), annotated with the
-  station's details.
-- Draws a spectrogram (waterfall, SNR, decoder lock, elevation), a sky track and an
-  elevation/azimuth graph for every pass, and keeps the decoded frames (`.cadu`) of the last 5
-  passes for offline re-processing.
-- Can post each pass to a Discord channel (message, best images, sky track, link to the
-  capture), earlier captures on request, and alerts when the station needs a look (failing passes,
-  a missing receiver, a full disk, heat, under-voltage, old orbits); off until you give it a webhook
-  ([how](docs/discord.md)).
-- Looks after itself: a nightly backup to a USB stick or share with a one-command restore
-  ([how](docs/backups.md)), the oldest captures deleted when the disk fills up, and HTTPS with a
-  free Let's Encrypt certificate through DuckDNS, renewed by itself ([how](docs/tls_webserver.md)).
-- Web panel in nine languages (English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية), light or dark:
-  - **Home:** the station at a glance: status, the next passes with a countdown, the best pass of
-    the day, the newest pictures and daily maps, today's results, sun and moon, notes (failing passes,
-    updates, SSTV events, station alerts) and, if you switch it on, the space weather (NOAA SWPC's
-    Kp index). From there, install the panel **as a phone app** (home-screen icon, full screen,
-    works offline with the last pages) with notifications before a pass and for new pictures (HTTPS).
-  - **Passes:** next-pass countdown, passes grouped by day, and a live decode panel while a pass
-    is recorded (spectrum and waterfall, SNR, Viterbi and frame-sync locks, BER, and a live picture
-    of what has been decoded so far).
-  - **Satellites** (`/satellite`): live ground-track map of every satellite the station records
-    (full screen, zoom), the selected satellite's details (position, look angles, next pass, orbit,
-    downlink) and the coming passes; tap a pass to see its track.
-  - **About** (`/about`), in tabs: **Station** (the software version and whether an update is out,
-    checked daily with `git fetch`; the footer says so too, it never updates itself), **Meteor-M**
-    (the satellites working now, every launch and the planned ones, the LRPT signal and the
-    instruments), **ISS** as an extra (its orbit, its amateur radio frequencies and the year's ARISS
-    SSTV events), **Antennas** as an extra (calculators for a V-dipole, dipole, ground plane, J-pole,
-    QFH, turnstile, eggbeater, parasitic Lindenblad, hand-held Yagi and an experimental,
-    AI-suggested crossed V: a live drawing to scale and a cut list in metric or imperial, and a printable build
-    sheet with the short parts at full size; how to connect the coax to each antenna (feed-point
-    drawing, steps, choke, multimeter check, bias-tee warning); the gain and direction of each antenna as a sky map
-    and side and top views, with the RHCP gain a satellite pass sees; and the feed line and front end: coax loss,
-    connectors, LNA and filter, the system noise figure and a warning when a filter blocks the
-    frequency) and **Sources**. Add a photo of your station to it with
-    `./scripts/station_photo.sh photo.jpg "caption"`.
-  - **Weather / Amateur:** a bar under the menu switches the whole site between the weather
-    satellites (the Meteors) and the amateur extras (the ISS and the other amateur satellites):
-    Passes, Captures, Satellites and About show only that half, and the choice is remembered. It
-    appears once the station records an amateur satellite.
-  - **Captures:** a 30-day overview (totals, one mark per pass) and the passes by day; every pass keeps its spectrogram, also the ones that gave
-    nothing. Image grid per pass with a zoomable viewer.
-  - **Daily map** (`/daily`): every pass of a day projected onto one map of the region, one for the
-    daytime passes and one for the night (SatDump's projection tool), plus a time-lapse of the
-    day's passes over Greece. They are drawn in a GIS look, like each pass's **capitals map**: a
-    Lambert conic map with a red latitude/longitude grid, white coastlines, orange borders, the
-    capitals in yellow and the station as a red cross (`map_projection`, `capitals_map_style`). Days fold open and shut. In the Amateur half: one map per day with
-    the ground tracks of the ISS and other amateur satellite passes and the APRS stations heard,
-    next to the day's SSTV pictures.
-  - **Live log** (`/log`): system dashboard (CPU, temperature, memory, SDR, disk) and the station log, after signing in to Admin (or for everyone with `live_log_public`).
-  - **Admin** (at `/admin/passes`, password protected): delete passes and captures, switch Meteor and
-    the ISS on or off, and **Settings**: every station setting on one page, grouped, with the rarely
-    used ones folded ([how it works](docs/admin_settings.md)), and **Band scan**: look at one of five
-    bands (Meteor, 2 m, 70 cm, VHF overview, FM broadcast) or a range you set, for up to an hour, as a waterfall and a
-    spectrum with the strongest signals, shown only behind the login ([how](docs/band_scan.md)), and
-    **Reception**: what the station's own passes say about its receiver, the frequency correction
-    (PPM) to set, the gain that decodes best, a horizon map of where across the sky the signal is
-    lost, and a self-test of each RTL-SDR, and **Analytics**: who looks at the public pages, per day
-    and hour, which pages, which countries (on a world map), from where and on what, counted on the Pi
-    itself with no addresses kept. The admin pages have their own sign-in page and a Sign out button, and **Security** lists wrong sign-ins and banned addresses: repeated wrong sign-ins ban an address for longer each time (15 min, 6 h, 7 days, 30 days). Every page is sent with security headers (HSTS over HTTPS, a Content-Security-Policy). The login is rate-limited and every admin form is
-    protected against forged requests; still, use it over HTTPS.
-  - Live UTC and local clocks, and the station's version in the footer.
+<details open>
+<summary><b>2.20: bans, security headers, Live log in the Admin panel</b></summary>
 
-### Extra: ISS SSTV pictures and APRS
+- **Repeat offenders are banned:** 10 wrong admin sign-ins from one address within 15 minutes ban it,
+  for longer each time (15 min, 6 h, 7 days, 30 days). **Admin > Security** lists the bans and the
+  wrong sign-ins, with a button to lift a ban.
+- **Security headers** on every page: HSTS over HTTPS, a Content-Security-Policy and a Permissions-Policy.
+- **Live log** needs the Admin sign-in and lives in the Admin panel only.
 
-A few times a year, during ARISS events, the International Space Station sends slow-scan TV
-pictures. Between Meteor passes the station records the ISS's passes and decodes them:
+</details>
 
-- **Frequency:** 437.550 MHz FM by default (ARISS's 2026 events, Robot 36), or 145.800 MHz (PD120);
-  the decoder finds the mode itself and copes with weak, drifting signals.
-- **One SDR or two:** with a second RTL-SDR the ISS gets its own and records at the same time as
-  the Meteors (chosen automatically, or by index, serial or model with `iss_sdr_device`). With one,
-  Meteor comes first: an overlapping ISS pass isn't recorded, and a Meteor pass stops an ISS
-  recording that is still running.
-- **On the site:** violet ISS cards on the Captures page (filter chip **ISS**), the ISS on the
-  Satellites map, and Discord posts with the pictures. Passes with no pictures leave no trace.
-- **Between events, APRS:** outside the event dates it records the ISS's APRS digipeater
-  (437.825 MHz since 2026, decoded with Dire Wolf): the stations heard show up live on the Satellites map,
-  and each pass gets a page with a map and a list of the stations (`iss_aprs`).
-- **ISS voice:** with a second RTL-SDR, every ISS pass also records the ISS's FM voice on 145.800
-  MHz. Only the stretches with someone talking are kept, noise-filtered, playable on the pass's
-  page with a filter on/off switch (`iss_voice`, off by default).
-- Needs an RTL-SDR (it can be a second one beside another receiver); off by default, with an on/off switch on Admin > Passes (`iss_sstv`). See [ISS SSTV](docs/iss_sstv.md).
-- **Other amateur satellites:** the same way, SSTV pictures from UmKA-1, VIZARD-meteo,
-  SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2, GALAPAGOS-UTE-SWSU, SONATE-2 and (near the
-  equator) IO-86, and the APRS digipeaters of NO-44, SONATE-2 and IO-86, on the ISS's RTL-SDR, or the 2 m ones on the Meteors' antenna (`sdr_2m`)
-  (`ham_sats`, none by default;
-  `scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` for an event). See
-  [other amateur satellites](docs/ham_sats.md).
+<details>
+<summary><b>2.19: countries in Analytics, a sign-in page</b></summary>
 
-<p align="center">
-  <img src="docs/assets/screenshots/home.jpg" alt="Home page" width="32%">
-  <img src="docs/assets/screenshots/passes-dark.jpg" alt="Passes page" width="32%">
-  <img src="docs/assets/screenshots/capture.jpg" alt="A capture" width="32%">
-</p>
+- Admin > Analytics shows the visitors' countries on a world map, looked up on the Pi itself
+  (DB-IP's free list), with no addresses kept.
+- The admin pages have their own sign-in page and a Sign out button.
 
-More in [the screenshots](docs/webpanel_screenshots.md).
+</details>
 
-## Requirements
+<details>
+<summary><b>2.17–2.18: HTTPS, backups, alerts, phone app, Reception, Analytics</b></summary>
 
-- Raspberry Pi 4 or 5 (or a 64-bit Debian PC) with **Raspberry Pi OS Bookworm or Trixie, 64-bit**.
-  Both have a ready SatDump package ([Trixie](docs/trixie.md)).
-- A receiver: an RTL-SDR, Airspy (Mini, R2 or HF+ Discovery), HackRF One, SDRplay RSP or MSi2500
-  (MiriSDR) receiver, or an RTL-SDR on another computer through `rtl_tcp` ([receivers](docs/receivers.md)), and a 137 MHz antenna such as a QFH. The
-  extras need an RTL-SDR, best a second one ([two RTL-SDRs](docs/two_rtlsdrs.md)). More in
-  [hardware](docs/hardware.md).
+- Free HTTPS through DuckDNS and Let's Encrypt, renewed by itself.
+- A nightly backup with a one-command restore, alerts to Discord, the oldest captures deleted when the disk fills up.
+- The web panel installs as a phone app, with notifications before a pass and for new pictures.
+- **Reception:** the frequency correction (PPM) to set, the gain that decodes best, where across the sky the signal is lost.
+- **Analytics:** who looks at the public pages, counted on the Pi.
+
+</details>
+
+Everything else is in the [changelog](CHANGELOG.md), also on the web panel's About > Changes tab.
 
 ## Install
+
+| What | You need | How |
+|---|---|---|
+| **Computer** | Raspberry Pi 4 or 5, or a 64-bit Debian PC | Raspberry Pi OS **Bookworm** or **Trixie**, 64-bit. Both have a ready SatDump package ([Trixie](docs/trixie.md)) |
+| **Receiver** | An RTL-SDR, Airspy, HackRF, SDRplay or MiriSDR, or an RTL-SDR on another computer through `rtl_tcp` | The install sets up its drivers ([receivers](docs/receivers.md)) |
+| **Antenna** | A 137 MHz antenna such as a QFH or V-dipole | The About > Antennas tab calculates one and prints a build sheet ([hardware](docs/hardware.md)) |
+| **Extras** | An RTL-SDR, best a second one, and a 2 m / 70 cm antenna | ([two RTL-SDRs](docs/two_rtlsdrs.md)) |
 
 ```bash
 sudo apt install git -y
@@ -140,22 +139,25 @@ cd raspberry-downlink
 ./install_and_upgrade.sh
 ```
 
-The folder must be `~/raspberry-downlink`. A first install asks about your station: name, location
-(latitude, longitude, altitude), the text on the images, receiver (from a list; the install sets up
-its drivers), SD card or SSD, gains, bias tee, web panel port, admin login and an optional Discord
-webhook. Enter keeps the value shown. The
-answers are saved in `config/settings.local.yml` (not in git), which overrides
-`config/settings.yml`; everything else stays in `settings.yml`.
-The install then checks the system, runs Ansible, sets up the web panel and schedules the passes,
-and ends by printing the web panel's address.
+> [!IMPORTANT]
+> The folder must be `~/raspberry-downlink`.
 
-**On a Pi that does other jobs too:** the web panel uses nginx's `default` site. If your Pi
-already serves its own site there, the install shows it and asks before replacing it (it keeps a
-copy as `default.before-raspberry-downlink-<date>`); answer no and nothing is changed. A Pi that
-already keeps its clock with chrony or openntpd keeps it. Everything the install removes, replaces
-or adds is listed in [what the install changes](docs/install_changes.md).
+A first install asks about your station: name, location (latitude, longitude, altitude), the text
+on the images, receiver (from a list), SD card or SSD, gains, bias tee, web panel port, admin login
+and an optional Discord webhook. Enter keeps the value shown. The answers are saved in
+`config/settings.local.yml` (not in git), which overrides `config/settings.yml`. The install then
+checks the system, runs Ansible, sets up the web panel, schedules the passes and prints the web
+panel's address.
 
-## Coming from raspberry-noaa-v2
+> [!NOTE]
+> **On a Pi that does other jobs too:** the web panel uses nginx's `default` site. If your Pi already
+> serves its own site there, the install shows it and asks before replacing it (it keeps a copy as
+> `default.before-raspberry-downlink-<date>`); answer no and nothing is changed. A Pi that already
+> keeps its clock with chrony or openntpd keeps it. Everything the install removes, replaces or adds
+> is listed in [what the install changes](docs/install_changes.md).
+
+<details>
+<summary><b>Coming from raspberry-noaa-v2</b></summary>
 
 A raspberry-noaa-v2 station keeps its settings and Meteor captures:
 
@@ -168,6 +170,81 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 (`--export`) and loads it on the new one (`--import`). See
 [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md).
 
+</details>
+
+## Quick start
+
+1. Install as above and open the address the install prints.
+2. **Home** shows the next pass with a countdown; **Passes** lists the coming days.
+3. When a pass starts, **Passes** shows the live decode: spectrum, waterfall, SNR, locks and the picture so far.
+4. A few minutes after it ends, its pictures are on **Captures**, and the day's map on **Daily map**.
+5. Settings and the extras' switches are in the Admin panel at `/admin/passes`.
+
+> [!TIP]
+> No pictures? **Admin > Reception** and the pass's spectrogram tell you whether the signal reached
+> the station, and [troubleshooting](docs/troubleshooting.md) goes through the usual causes.
+
+## Features
+
+**Recording and decoding**
+- Schedules every METEOR-M2 3 / M2 4 pass above 15° with `at`, from CelesTrak orbits (backups: the TLE API, AMSAT, the SatNOGS DB).
+- Records and decodes each pass live with SatDump and makes every image the satellite's channels allow, annotated with the station's details.
+- Drops the images of channels the satellite didn't send, and keeps the decoded frames (`.cadu`) of the last passes for re-processing.
+
+**The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
+- **Home:** status, the next passes, the best pass of the day, the newest pictures and maps, sun and moon, notes and, if you switch it on, the space weather (Kp index).
+- **Passes:** passes by day with frequency, receiver and gain, and a live decode panel while a pass is recorded.
+- **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer.
+- **Daily map:** every pass of a day on one map (day and night) and a time-lapse, in a GIS look; in the Amateur half, the day's tracks, APRS stations and SSTV pictures.
+- **Satellites:** a live ground-track map of every satellite the station records, its details and the coming passes.
+- **About:** the station and its version, the Meteor-M satellites, the ISS, an **Antennas** tab with calculators for ten antennas (live drawing, cut list, printable build sheet, coax connection, gain pattern, feed line and front end), the changes and the sources.
+- **Weather / Amateur:** a bar under the menu switches the whole site between the Meteors and the amateur extras.
+- **Phone app:** install the panel on a phone's home screen, with notifications before a pass and for new pictures (HTTPS).
+
+**The Admin panel** (`/admin/passes`, behind a sign-in)
+- **Passes** and **Captures** to delete, switches for Meteor and the ISS, and **Settings**: every station setting on one page ([how](docs/admin_settings.md)).
+- **Band scan:** a waterfall and spectrum of five bands or a range you set ([how](docs/band_scan.md)).
+- **Reception:** PPM, best gain, a horizon map and a self-test of each RTL-SDR.
+- **Analytics:** page views per day and hour, pages, countries on a world map, counted on the Pi.
+- **Security:** wrong sign-ins and banned addresses. **Live log:** CPU, temperature, memory, SDR, disk and the station log, live.
+
+**Looking after itself**
+- Optional Discord posts for each pass and alerts when the station needs a look ([how](docs/discord.md)).
+- A nightly backup to a USB stick or share with a one-command restore ([how](docs/backups.md)).
+- The oldest captures deleted when the disk fills up ([pruning](docs/pruning.md)), a daily update check, an optional maintenance reboot.
+- Free HTTPS with a Let's Encrypt certificate through DuckDNS ([how](docs/tls_webserver.md)).
+
+<details>
+<summary><b>The amateur extras in detail</b></summary>
+
+- **ISS SSTV:** 437.550 MHz FM by default (ARISS's 2026 events, Robot 36) or 145.800 MHz (PD120); the
+  decoder finds the mode itself and copes with weak, drifting signals. Off by default, with an on/off
+  switch on Admin > Passes (`iss_sstv`). See [ISS SSTV](docs/iss_sstv.md).
+- **ISS APRS:** outside the event dates it records the ISS's APRS digipeater (437.825 MHz since 2026,
+  decoded with Dire Wolf) (`iss_aprs`).
+- **ISS voice:** with a second RTL-SDR, every ISS pass also records the 2 m FM voice and the
+  cross-band repeater; only the stretches with a signal are kept, noise-filtered (`iss_voice`).
+- **One SDR or two:** with a second RTL-SDR the extras get their own and record at the same time as
+  the Meteors. With one, Meteor comes first. The 2 m satellites can use the Meteors' antenna (`sdr_2m`).
+- **Other amateur satellites:** `ham_sats`, none by default; `scripts/ham_sat.sh UMKA-1 2026-12-05
+  2026-12-08` for an event. Gain per satellite or band with `sat_gains`. See
+  [other amateur satellites](docs/ham_sats.md).
+
+</details>
+
+## Supported receivers
+
+| Receiver | Meteor LRPT | Amateur extras | Notes |
+|---|:---:|:---:|---|
+| RTL-SDR (Blog V3/V4 and others) | ✅ | ✅ | The install builds the RTL-SDR Blog drivers; two dongles are told apart by serial |
+| RTL-SDR through `rtl_tcp` | ✅ | ❌ | The dongle on another computer on the network |
+| Airspy Mini, R2, HF+ Discovery | ✅ | ⚠️ | Extras need an RTL-SDR beside it |
+| HackRF One | ✅ | ⚠️ | Extras need an RTL-SDR beside it |
+| SDRplay RSP | ✅ | ⚠️ | The install fetches SDRplay's API (you accept its licence); extras need an RTL-SDR |
+| MSi2500 (MiriSDR) | ✅ | ⚠️ | Extras need an RTL-SDR beside it |
+
+✅ works · ⚠️ with a second receiver · ❌ not possible. More in [receivers](docs/receivers.md) and [hardware](docs/hardware.md).
+
 ## Update
 
 ```bash
@@ -175,10 +252,13 @@ cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh
 ```
 
 An upgrade shows the station's settings and asks whether to keep them; answer `n` to go through
-the questions again. Questions added in a newer version (such as the Discord webhook) are asked
-once. With `-y` it keeps them without asking.
+the questions again. Questions added in a newer version are asked once. With `-y` it keeps them
+without asking. About > Station and the footer say when an update is out.
 
 ## Re-processing a pass
+
+<details>
+<summary><b>Decode a kept recording again</b></summary>
 
 The decoded frames of the last 5 passes are kept. To decode one again offline and publish it on the
 web panel (for example a pass whose live processing failed):
@@ -198,6 +278,8 @@ the time-lapses and the amateur daily maps), for example after changing how the 
 cd ~/raspberry-downlink && ./scripts/reprocess_all.sh
 ```
 
+</details>
+
 ## Files and paths
 
 | What | Where |
@@ -208,21 +290,15 @@ cd ~/raspberry-downlink && ./scripts/reprocess_all.sh
 | Images / recordings | by category, satellite and day: `/srv/images/meteor/…`, `/srv/images/amateur/…`, `/srv/audio/meteor`, `/srv/audio/amateur/<SAT>` ([folders](docs/folders.md)) |
 | Web panel | `/var/www/wx-new` |
 
-## More
+## Documentation
 
-- **[User guide](docs/USER_GUIDE.md)**: how the station works, every page, commands, settings and
-  troubleshooting ([troubleshooting](docs/troubleshooting.md))
-- [Screenshots of every view](docs/webpanel_screenshots.md) · [Changelog](CHANGELOG.md)
-- **Station:** [hardware](docs/hardware.md), [receivers](docs/receivers.md),
-  [two RTL-SDRs](docs/two_rtlsdrs.md), [Trixie](docs/trixie.md),
-  [what the install changes on your Pi](docs/install_changes.md), [where the files are](docs/folders.md),
-  [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md)
-- **Satellites:** [METEOR-M2 LRPT](docs/meteor.md), [ISS](docs/iss_sstv.md),
-  [other amateur satellites](docs/ham_sats.md)
-- **Web panel and images:** [Admin settings](docs/admin_settings.md), [band scan](docs/band_scan.md),
-  [the image label](docs/annotation.md), [TLS for the web panel](docs/tls_webserver.md),
-  [posting to Discord](docs/discord.md)
-- **Upkeep:** [backups](docs/backups.md), [pruning](docs/pruning.md), [HTTPS](docs/tls_webserver.md)
+| Topic | Pages |
+|---|---|
+| **Start here** | [User guide](docs/USER_GUIDE.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
+| **Station** | [hardware](docs/hardware.md) · [receivers](docs/receivers.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) · [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md) |
+| **Satellites** | [METEOR-M2 LRPT](docs/meteor.md) · [ISS](docs/iss_sstv.md) · [other amateur satellites](docs/ham_sats.md) |
+| **Web panel and images** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [the image label](docs/annotation.md) · [posting to Discord](docs/discord.md) |
+| **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) |
 
 ## Licence
 
@@ -234,7 +310,8 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
   documentation and translations was written with the help of AI ([Claude](https://www.anthropic.com/claude)
   by Anthropic), to holifo's instructions and tested on a working station.
 
-### The projects it grew from
+<details>
+<summary><b>The projects it grew from</b></summary>
 
 * **[jekhokie](https://github.com/jekhokie/raspberry-noaa-v2)**: raspberry-noaa-v2, the project Raspberry-Downlink is built on.
 * **[MihajloPi](https://github.com/MihajloPi/raspberry-noaa-v2)**: the raspberry-noaa-v2 fork it started from. Brought in SatDump
@@ -246,7 +323,10 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
   raspberry-noaa and the original Raspberry Pi weather-satellite receiver guide that started it all.
 * **[Silvio I6CBI](https://www.qrz.com/db/I6CBI)**: testing of the SDRplay and MiriSDR receivers.
 
-### Software it uses
+</details>
+
+<details>
+<summary><b>Software it uses</b></summary>
 
 * **[SatDump](https://github.com/SatDump/SatDump)**: records and decodes the Meteor LRPT passes and makes the images and maps.
 * **Backup orbit (TLE) sources** when CelesTrak can't be reached, tried in this order: the
@@ -266,3 +346,9 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 * **[John Coppens, ON6JC](https://jcoppens.com/ant/qfh/calc.en.php)**: the QFH calculator whose formulas
   the Antennas tab uses (conductor-diameter correction table, loop factors, bending correction), with
   the results checked against **[KF8EEZ](https://kf8eez.github.io/qfh-antenna/)**'s port of it.
+
+</details>
+
+---
+
+<p align="center"><sub>Questions and bug reports: <a href="https://github.com/holifo/raspberry-downlink/issues">GitHub Issues</a>. 73 de holifo.</sub></p>
