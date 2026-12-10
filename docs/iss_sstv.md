@@ -22,6 +22,29 @@ site when something was received.
 Other amateur satellites (UmKA-1, NO-44, SONATE-2, …) can be recorded the same way, on the
 same RTL-SDR: see [other amateur satellites](ham_sats.md).
 
+## Both bands, every downlink (v2.23.0)
+
+With the whole-band recording (`rtl_sdr` and `python3-scipy`, both installed), every ISS pass
+takes **all** its downlinks at once, whatever the date:
+
+| Band | Receiver | Frequencies | Decoded |
+|---|---|---|---|
+| 70 cm | the ISS's RTL-SDR (`receive_iss.sh`) | 437.825 APRS · 437.550 SSTV · 437.800 repeater | APRS live (Dire Wolf), SSTV (live picture and after the pass), the repeater's talking (`iss_voice`) |
+| 2 m | the 2 m RTL-SDR (`iss_voice.sh`; `sdr_2m: meteor` = the Meteors' dongle) | 145.800 voice and SSTV · 145.825 APRS | SSTV and APRS after the pass, the voice (`iss_voice`) |
+
+One recording per band: the 70 cm one is tuned for APRS and takes SSTV and the repeater as
+channels of the same 2.38 MHz; the 2 m one is tuned for 145.800 and takes APRS 25 kHz above. The
+pass keeps everything found: SSTV pictures from both bands numbered one after the other, one
+APRS list and map with the stations from both, the voice and the spectrograms of both bands. Its
+card shows the pictures and the stations; the Passes page's live panel shows the APRS list and
+the SSTV picture side by side. `iss_sstv_dates` no longer decides SSTV or APRS for these passes
+(it still marks the event on the Home tab). Without `rtl_sdr` or scipy the old way below applies:
+one frequency per pass.
+
+The 70 cm SSTV and APRS channels are `iss_sstv_frequency` and `iss_aprs_frequency` when they are
+70 cm frequencies (else 437.550 and 437.825); on 2 m SSTV and voice share `iss_voice_frequency`
+(145.800) and APRS is 145.825. Gains: see [gain](gain.md) (`sdr_gains`).
+
 ## How it works
 
 1. **Orbit:** `schedule.sh` downloads the ISS's orbit from CelesTrak (NORAD 25544; if CelesTrak fails, the TLE API, then AMSAT, then the SatNOGS DB) with the Meteor

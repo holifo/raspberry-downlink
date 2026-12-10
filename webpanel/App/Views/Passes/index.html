@@ -370,6 +370,8 @@
       direct: {{ (lang['il_direct']|default('direct'))|json_encode|raw }},
       lines: {{ (lang['lv_lines']|default('lines'))|json_encode|raw }},
       complete: {{ (lang['il_complete']|default('complete'))|json_encode|raw }},
+      pic_wait: {{ (lang['il_picture_wait']|default('No picture yet. The ISS sends one about every two minutes during an event.'))|json_encode|raw }},
+      pic_wait_other: {{ (lang['il_picture_wait_other']|default('No picture yet: the satellite sends pictures only when its operators switch them on.'))|json_encode|raw }},
       max: {{ (lang['max']|default('max'))|json_encode|raw }},
       peak: {{ (lang['lv_peak']|default('peak'))|json_encode|raw }}
     };

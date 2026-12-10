@@ -255,3 +255,14 @@
 .sec-table tr.is-off { color: var(--pl-dim); }
 .sec-unban { margin: 0; }
 .sec-table small { color: var(--pl-dim); }
+
+/* Admin > Reception: gain sweep (v2.23.0) */
+.rx-sw { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.rx-sw-plot { width: 100%; height: auto; max-height: 180px; display: block; }
+.rx-sw-line { fill: none; stroke: var(--m24); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.rx-sw-pt { fill: #2f9e5f; }
+.rx-sw-pt.is-over { fill: #d04848; }
+.rx-sw-pt.is-best { fill: none; stroke: var(--m23); stroke-width: 3; }
+.rx-sw-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.rx-sw-apply code { font-size: 0.85rem; }
+.rx-sw-apply .rx-note { flex-basis: 100%; margin: 0; }

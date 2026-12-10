@@ -199,13 +199,15 @@ def main(argv):
     iq, rate, proto, grsat, prefix = argv[0], int(argv[1]), argv[2], argv[3], argv[4]
     keep = argv[argv.index('--kiss') + 1] if '--kiss' in argv else None
     tmp = tempfile.mkdtemp(prefix='digital-')
-    pics, frames, lines = [], 0, []
+    pics, frames, lines, extra = [], 0, [], {}
     try:
         if proto == 'genesis':
             sys.path.insert(0, HERE)
             import genesis
             g = genesis.SsdvCheck(SSDV)
-            found, frames, heard = genesis.decode(genesis.read_iq(iq), rate, g)
+            found, kinds, heard = genesis.decode(genesis.read_iq(iq), rate, g)
+            frames = sum(kinds.values())
+            extra = {'kinds': kinds, 'baud': heard}
             for d in genesis.write_pictures(found, os.path.join(tmp, 'g'), SSDV):
                 pics.append((d['file'], f"SSDV image {d['image_id']}: {d['packets']} of {d['of']} packets"
                              + (f", {heard} baud" if heard else '')))
@@ -234,6 +236,7 @@ def main(argv):
             shutil.copyfile(p, dest)
             lines.append({'file': dest, 'what': what})
         summary = {'frames': frames, 'pictures': len(lines), 'proto': proto, 'list': lines}
+        summary.update(extra)                     # genesis: packets by kind, the baud rate heard
         if lines or frames:
             with open(prefix + '-digital.json', 'w') as f:
                 json.dump(summary, f)

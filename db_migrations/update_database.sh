@@ -32,6 +32,7 @@ MIGRATIONS=(
   "17_add_page_country.sql           page_views      country"
   "18_add_bans.sql                   bans            strikes"
   "19_add_geo.sql                    decoded_passes  sat_name"
+  "20_add_stations.sql               decoded_passes  stations"
 )
 
 applied=0

@@ -87,6 +87,13 @@ ISS_FREQ="${ISS_SSTV_FREQ:-437.5500}"
 ISS_APRS_FREQ="${ISS_APRS_FREQ:-437.825}"   # ARISS APRS digipeater (packet, 1200 baud AFSK): iss_aprs_frequency
 ISS_VOICE_FREQ="${ISS_VOICE_FREQ:-145.800}"  # ISS FM voice downlink (iss_voice, scripts/iss_voice.sh)
 ISS_REPEATER_FREQ="${ISS_REPEATER_FREQ:-437.800}"  # its cross-band repeater, from the whole-band recording
+# v2.23.0: an ISS pass listens to both bands at once (receive_iss.sh on 70 cm, iss_voice.sh on 2 m),
+# each for SSTV, APRS and voice. The 70 cm channels are the settings' when they are 70 cm; on 2 m
+# SSTV and voice share 145.800 and APRS is 145.825.
+iss_70() { awk -v f="$1" -v d="$2" 'BEGIN { printf "%s", (f + 0 >= 300 ? f : d) }'; }
+ISS_SSTV_70=$(iss_70 "$ISS_FREQ" 437.550)
+ISS_APRS_70=$(iss_70 "$ISS_APRS_FREQ" 437.825)
+ISS_APRS_2M="${ISS_APRS_2M_FREQ:-145.825}"
 ISS_SDR_MARK="${DOWNLINK_HOME}/tmp/iss-sdr"    # while the ISS records: "<index> <dedicated|shared>"
 
 # the RTL-SDR the ISS records with: prints "<index> <mode>", mode dedicated (its own dongle, records
@@ -98,23 +105,42 @@ iss_sdr() {
     echo "- none"
 }
 
-# iss_sdr_for MHZ: the RTL-SDR for a recording on MHZ (receive_iss.sh), like iss_sdr. With
-# sdr_2m: meteor a 2 m frequency (under 300 MHz) goes to the Meteors' RTL-SDR and antenna,
-# shared with them (Meteor passes come first); everything else to the ISS's dongle.
-# sat_gain NAME MHZ: the RTL-SDR gain for an amateur satellite's recording (v2.16.0): its own
-# SAT_GAINS entry, else its band's (2m below 300 MHz, else 70cm), else ISS_SSTV_GAIN; 0-50 dB
+# sdr_gain WHICH: the gain sdr_gains sets for one receiver (v2.23.0), or nothing: WHICH is an
+# RTL-SDR's index, or meteor / iss / geo. Entries name a role, a serial or an index: "meteor=max
+# iss=30" (max = 49.6 dB); an entry naming the dongle itself wins over its role's.
+sdr_gain() {
+  [ -n "${SDR_GAINS:-}" ] || return 0
+  local meteor=0 geo=-
+  [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
+  [ -n "${GEO_SAT:-}" ] && [ "${GEO_RECEIVER:-rtlsdr}" == "rtlsdr" ] && geo="${GEO_SDR_DEVICE:-}"
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" gain "$SDR_GAINS" "$1" "$meteor" \
+    "${RECEIVER_TYPE:-rtlsdr}" "${ISS_SDR_DEVICE:-}" "$geo" 2>> "${DOWNLINK_LOG:-/dev/null}"
+}
+# sat_gain NAME MHZ [INDEX]: the RTL-SDR gain for an amateur satellite's recording (v2.16.0): its
+# own SAT_GAINS entry, else the dongle's (sdr_gains, v2.23.0, with INDEX), else its band's SAT_GAINS
+# entry (2m below 300 MHz, else 70cm), else ISS_SSTV_GAIN; 0-50 dB
 sat_gain() {
-  local name=${1^^} band=70CM g="" e k v
+  local name=${1^^} band=70CM g="" e k v own=""
   is_2m "$2" && band=2M
   for e in ${SAT_GAINS:-}; do
     k=${e%%=*}; v=${e#*=}; k=${k^^}
     [[ "$v" =~ ^[0-9]+(\.[0-9]+)?$ ]] || continue
-    [ "$k" == "$name" ] && { g=$v; break; }
+    [ "$k" == "$name" ] && { own=$v; break; }
     [ "$k" == "$band" ] && g=$v
   done
+  if [ -n "$own" ]; then
+    g=$own
+  elif [ -n "${3:-}" ] && [ "$3" != "-" ]; then
+    local d
+    d=$(sdr_gain "$3")
+    [ -n "$d" ] && g=$d
+  fi
   awk -v g="${g:-${ISS_SSTV_GAIN:-40}}" 'BEGIN { if (g < 0) g = 0; if (g > 50) g = 50; print g + 0 }'
 }
 is_2m() { awk -v f="$1" 'BEGIN { exit !(f > 0 && f < 300) }'; }
+# iss_sdr_for MHZ: the RTL-SDR for a recording on MHZ (receive_iss.sh), like iss_sdr. With
+# sdr_2m: meteor a 2 m frequency (under 300 MHz) goes to the Meteors' RTL-SDR and antenna,
+# shared with them (Meteor passes come first); everything else to the ISS's dongle.
 iss_sdr_for() {
   if [ "${SDR_2M:-iss}" == "meteor" ] && [ "${RECEIVER_TYPE:-rtlsdr}" == "rtlsdr" ] && is_2m "$1"; then
     local meteor=0

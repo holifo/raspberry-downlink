@@ -195,6 +195,7 @@ def main():
 
   mix = np.exp(-2j * np.pi * OFFSET / RATE * np.arange(9)).astype(np.complex64)
   mix = np.tile(mix, BLOCK // 9)
+  dc = 0j                                         # the band's DC offset (far channels, v2.23.0)
   d1 = Decimator(9, 0.5 / 9, k=4)               # 264.6 kHz, pass +/-66 kHz (37 taps: d2 does the rest)
   d2 = Decimator(6, 1.0 / 6 * 0.9, k=16)        # 44.1 kHz, pass +/-19.8 kHz
   d3 = Decimator(2, 0.5 * 0.85, k=20)           # audio 22 050 Hz, pass 9.4 kHz
@@ -244,8 +245,15 @@ def main():
     # the ISS channel: FFTs with 50 % overlap, a row every 0.2 s (and the live panel's zoom)
     y1 = d1(x * mix[:n])
     y = d2(y1)
+    xd = None
     for ch in channels:
-      ch.feed(y1 if ch.near else x, now_t)
+      if not ch.near and xd is None:
+        # the dongle's DC spike sits in the middle of the band: a channel taken from the full rate
+        # can have it inside (437.550 is 10 kHz from the middle when the recording is tuned for
+        # 437.825, v2.23.0): its slowly changing offset is taken out first
+        dc = 0.8 * dc + 0.2 * complex(x.mean())
+        xd = x - np.complex64(dc)
+      ch.feed(y1 if ch.near else xd, now_t)
     zbuf = np.concatenate((zbuf, y))
     i = 0
     while i + ZN <= len(zbuf):

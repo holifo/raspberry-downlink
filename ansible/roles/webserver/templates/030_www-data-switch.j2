@@ -5,5 +5,5 @@ Cmnd_Alias RD1_SWITCH = {{ downlink_home }}/scripts/switch.sh --web meteor on, {
 Cmnd_Alias RD1_SETTINGS = {{ downlink_home }}/scripts/settings_web.sh show, {{ downlink_home }}/scripts/settings_web.sh apply
 Cmnd_Alias RD1_SCAN = {{ downlink_home }}/scripts/band_scan.sh status, {{ downlink_home }}/scripts/band_scan.sh start, {{ downlink_home }}/scripts/band_scan.sh stop, {{ downlink_home }}/scripts/band_scan.sh delete
 Cmnd_Alias RD1_DELETE = {{ downlink_home }}/scripts/delete_captures.sh --web
-Cmnd_Alias RD1_SELFTEST = {{ downlink_home }}/scripts/selftest.sh status, {{ downlink_home }}/scripts/selftest.sh start
+Cmnd_Alias RD1_SELFTEST = {{ downlink_home }}/scripts/selftest.sh status, {{ downlink_home }}/scripts/selftest.sh start, {{ downlink_home }}/scripts/selftest.sh sweep
 www-data ALL=({{ target_user }}) NOPASSWD: RD1_SWITCH, RD1_SETTINGS, RD1_SCAN, RD1_DELETE, RD1_SELFTEST

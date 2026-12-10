@@ -35,6 +35,7 @@ class Capture extends \Lib\Model {
                                              daylight_pass,
                                              sat_type,
                                              img_count,
+                                             IFNULL(decoded_passes.stations, CASE WHEN sat_type = 4 THEN img_count ELSE 0 END) AS stations,
                                              IFNULL(decoded, 1) AS decoded,
                                              gain,
                                              quality,
@@ -121,6 +122,7 @@ class Capture extends \Lib\Model {
     $since = time() - $days * 86400;
     $result = $this->db_conn->query("SELECT decoded_passes.id, decoded_passes.pass_start, decoded_passes.sat_type,
                                             IFNULL(decoded_passes.img_count, 0) AS img_count,
+                                            IFNULL(decoded_passes.stations, CASE WHEN decoded_passes.sat_type = 4 THEN decoded_passes.img_count ELSE 0 END) AS stations,
                                             IFNULL(decoded_passes.decoded, 1) AS decoded,
                                             decoded_passes.quality, decoded_passes.daylight_pass,
                                             decoded_passes.file_path,
@@ -206,7 +208,10 @@ class Capture extends \Lib\Model {
       $chans = array();
       foreach (array_slice($data['channels'], 0, 8) as $c) {
         $chans[] = array('mhz' => (float) ($c['mhz'] ?? 0), 'proto' => (string) ($c['proto'] ?? ''),
-                         'frames' => (int) ($c['frames'] ?? 0), 'pictures' => count($c['pictures'] ?? array()));
+                         'frames' => (int) ($c['frames'] ?? 0), 'pictures' => count($c['pictures'] ?? array()),
+                         # genesis (v2.23.0): packets by kind and the baud rate heard
+                         'telemetry' => (int) ($c['kinds']['telemetry'] ?? 0), 'ssdv' => (int) ($c['kinds']['ssdv'] ?? 0),
+                         'baud' => (int) ($c['baud'] ?? 0));
         foreach (array_slice($c['pictures'] ?? array(), 0, 100) as $p) {
           $names['DIGI_' . (int) ($p['n'] ?? 0)] = (string) ($p['what'] ?? '');
         }

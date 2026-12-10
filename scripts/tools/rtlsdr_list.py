@@ -16,6 +16,12 @@
                                        geostationary dish (geo_sdr_device WANT, empty = the first
                                        one the Meteors and the ISS don't use); taken = it is
                                        one of theirs ("- - none": no free RTL-SDR)
+  rtlsdr_list.py gain ENTRIES WHICH METEOR RX ISS_WANT [GEO_WANT]
+                                       the sdr_gains gain (dB) for a dongle, or nothing: WHICH is
+                                       its index, or meteor / iss / geo; ENTRIES "meteor=max
+                                       iss=30 00000003=28" (a role, a serial or an index, dB or
+                                       max = 49.6); an entry naming the dongle itself wins over
+                                       one naming its role
 
 WANT is iss_sdr_device: empty = choose automatically, else an index, a serial number, or part of
 the serial or of the maker/model text (e.g. "Blog V4"). METEOR is the index the Meteors record on
@@ -109,6 +115,55 @@ def geo_pick(want, meteor, receiver, iss_want, iss_on, devs):
     return (free[0], 'ok') if free else (None, 'none')
 
 
+MAX_GAIN = 49.6           # the R820T / R828D's highest gain step
+
+
+def gain_entry(entries, which, meteor_want, rx, iss_want, geo_want, devs):
+    """sdr_gains (v2.23.0): the gain set for one dongle, or None. which: an index, or a role."""
+    pairs = []
+    for e in (entries or '').split():
+        k, _, v = e.partition('=')
+        v = v.strip().lower()
+        try:
+            g = MAX_GAIN if v == 'max' else float(v)
+        except ValueError:
+            continue
+        pairs.append((k.strip().lower(), max(0.0, min(MAX_GAIN, g))))
+    if not pairs:
+        return None
+    meteor = resolve(meteor_want or '0', devs)
+    if meteor is None:
+        meteor = 0
+    roles, idx = set(), None
+    if str(which).isdigit():
+        idx = int(which)
+    else:
+        roles.add(str(which))
+        if which == 'meteor' and rx == 'rtlsdr':
+            idx = meteor
+    if idx is not None and devs:
+        if rx == 'rtlsdr' and idx == meteor:
+            roles.add('meteor')
+        iss, _ = pick(iss_want or '', meteor, rx, devs)
+        if iss == idx:
+            roles.add('iss')
+        if geo_want is not None:
+            g, _ = geo_pick(geo_want, meteor, rx, iss_want or '', True, devs)
+            if g == idx:
+                roles.add('geo')
+    # the dongle itself (its serial, or its index) first, then its roles
+    if idx is not None:
+        for k, g in pairs:
+            if k not in ('meteor', 'iss', 'geo') and devs and resolve(k, devs) == idx:
+                return g
+    for role in ('meteor', 'iss', 'geo'):
+        if role in roles:
+            for k, g in pairs:
+                if k == role:
+                    return g
+    return None
+
+
 def main():
     devs = devices()
     if len(sys.argv) == 1:
@@ -139,6 +194,12 @@ def main():
             print('- - none')
         else:
             print('{} {} {}'.format(idx, devs[idx][2] or '-', state))
+        return 0
+    if sys.argv[1] == 'gain' and len(sys.argv) in (7, 8):
+        g = gain_entry(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6],
+                       sys.argv[7] if len(sys.argv) == 8 and sys.argv[7] != '-' else None, devs)
+        if g is not None:
+            print(int(g) if g == int(g) else g)
         return 0
     if sys.argv[1] == 'roles' and len(sys.argv) in (6, 7, 8):
         # a 7th argument 'true': 2 m satellites record on the Meteors' dongle too (sdr_2m: meteor);

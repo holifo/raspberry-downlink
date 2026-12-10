@@ -89,7 +89,7 @@ class PassesController extends \Lib\Controller {
         $out['live'] = true;
         foreach (array('t', 'wide', 'zoom', 'audio', 'level') as $k) { $out[$k] = $data[$k] ?? null; }
       }
-      if (($info['mode'] ?? '') === 'APRS') {
+      if (strpos((string) ($info['mode'] ?? ''), 'APRS') !== false) {     # APRS, or APRS · SSTV (v2.23.0)
         $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/live/aprs-live.csv');
       }
       # the ISS's 2 m voice band, recorded at the same time on the other dongle (iss_voice.sh,

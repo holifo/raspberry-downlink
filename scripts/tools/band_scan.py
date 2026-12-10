@@ -208,7 +208,20 @@ def status():
          'minutes': MINUTES, 'custom': {k: CUSTOM[k] for k in CUSTOM}, 'devices': devs, 'scans': kept()})
 
 
-def gain_for(role):
+def gain_for(role, index=None):
+    """The gain a dongle records with: its sdr_gains entry (v2.23.0), else its role's own setting."""
+    if env('SDR_GAINS'):
+        try:
+            import rtlsdr_list
+            meteor = env('METEOR_M2_3_SDR_DEVICE_ID', '0') if env('USE_DEVICE_STRING') == 'true' else '0'
+            geo = env('GEO_SDR_DEVICE') if env('GEO_SAT') and env('GEO_RECEIVER', 'rtlsdr') == 'rtlsdr' else None
+            g = rtlsdr_list.gain_entry(env('SDR_GAINS'), str(index) if index is not None else role.split('+')[0],
+                                       meteor or '0', env('RECEIVER_TYPE', 'rtlsdr'), env('ISS_SDR_DEVICE'), geo,
+                                       rtlsdr_list.devices())
+            if g is not None:
+                return str(int(g) if g == int(g) else g)
+        except Exception:
+            pass
     if role == 'iss':
         return env('ISS_SSTV_GAIN', '40')
     return env('METEOR_M2_3_GAIN', '30')
@@ -262,7 +275,7 @@ def start():
     sid = datetime.datetime.now().strftime('%Y%m%d-%H%M%S') + '-' + p['id']
     info = {'id': sid, 'preset': p['id'], 'name': p['name'], 'start_mhz': p['start'], 'stop_mhz': p['stop'], 'bin': p['bin'],
             'minutes': minutes, 'device': index, 'serial': dev.get('serial') or '', 'model': dev.get('model') or '',
-            'role': dev['role'], 'gain': gain_for(dev['role']), 'started': int(now), 'ends': int(now + minutes * 60)}
+            'role': dev['role'], 'gain': gain_for(dev['role'], dev.get('index')), 'started': int(now), 'ends': int(now + minutes * 60)}
     with open(os.path.join(SCAN_DIR, sid + '.req'), 'w') as f:
         json.dump(info, f)
     # the runner goes on after this command (and the web request) ends

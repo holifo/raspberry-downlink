@@ -1,5 +1,32 @@
 # Changelog
 
+## Raspberry-Downlink v2.23.0 (2026-12-10)
+
+### Added
+- **Gain per receiver** (`sdr_gains`, [gain](docs/gain.md)): `meteor=max iss=30`, or an RTL-SDR's
+  serial. Every recording on that receiver uses it (the Meteors, the ISS, the other amateur
+  satellites, the ISS's 2 m band, the band scan, the self-test), over the satellites' own gains; a
+  satellite's own `sat_gains` entry still wins.
+- **Gain sweep** (Admin > Reception): two seconds at each gain step on every RTL-SDR; suggests the
+  lowest gain where the antenna's noise stands 6 dB over the dongle's own, never one that
+  overloads, with a graph per dongle and a button to save the suggested `sdr_gains`.
+  `scripts/selftest.sh sweep` from SSH.
+- **The ISS on both bands, every downlink at once**: on 70 cm APRS (live), SSTV and the repeater
+  from one recording; on 2 m voice, SSTV and APRS from the second RTL-SDR, every pass whatever the
+  date. One pass keeps the pictures of both bands and one APRS list and map
+  ([ISS](docs/iss_sstv.md)). The live panel shows the APRS list and the SSTV picture together.
+
+### Fixed
+- An amateur satellite starting while an ISS pass was still being decoded showed up in the
+  Passes page's live panel as the ISS for minutes: a pass now gives up the panel when its
+  recording ends. The panel's "no picture yet" text no longer speaks of the ISS for another satellite.
+- HADES-SA (GENESIS): the "frames" count was sync words found in noise (2,583 in a pass): it now
+  counts packets with their training bytes, split into telemetry and picture packets, with the
+  baud rate heard, shown on the capture's page.
+- A channel taken from the full-rate recording (now the 70 cm SSTV channel, 10 kHz from the middle)
+  has the dongle's DC offset taken out first.
+- Re-processing a Meteor pass keeps the gain it was recorded with.
+
 ## Raspberry-Downlink v2.22.0 (2026-12-07)
 
 ### Added

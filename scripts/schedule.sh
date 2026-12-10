@@ -242,7 +242,7 @@ fi
 # that added satellites, ham_sats, sdr_2m, the switches), schedule everything again. Without this
 # a station whose days were already scheduled kept the old list until those days had passed.
 SCHED_SIG_FILE="${DOWNLINK_HOME}/tmp/schedule.sig"
-sched_sig="v2|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
+sched_sig="v3|${SDR_GAINS:-}|${SAT_GAINS:-}|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
 if [ "${wipe_existing}" != "1" ] && [ "$(cat "$SCHED_SIG_FILE" 2>/dev/null)" != "$sched_sig" ]; then
   log "The satellites to record changed since the last schedule - scheduling every pass again" "INFO"
   wipe_existing=1

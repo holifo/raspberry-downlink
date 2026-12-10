@@ -8,7 +8,8 @@ IQ.cs16     the satellite's channel as complex int16 (I, Q interleaved) at RATE 
 OUT_PREFIX  pictures go to OUT_PREFIX-SSDV_<n>.jpg (one per image the pass carried, partial ones
             too), their packets to OUT_PREFIX-ssdv_<id>.bin
 stdout      one JSON line per picture: {"file", "image_id", "packets", "of", "mode"}, then a last
-            line {"frames": sync words found, "ssdv": SSDV packets kept, "baud": rate heard}
+            line {"frames": packets heard, "kinds": {"ssdv": n, "telemetry": n}, "ssdv": SSDV
+            packets kept, "baud": rate heard}
 
 The format, from AMSAT-EA's own decoder (github.com/AMSAT-EA/HADES-SA_SpinnyONE, CC BY 4.0) and
 gr-satellites' HADES deframer (Daniel Estévez, GPL-3.0):
@@ -146,6 +147,24 @@ def find_syncs(bits, maxerr=1):
     return out
 
 
+TRAIN = {'ssdv': 0x5555, 'telemetry': 0xAAAA}     # the training bytes before the sync word
+
+
+def training(bits, pos, maxerr=1):
+    """What the 16 bits before the sync word say: 'ssdv' (0x55 0x55), 'telemetry' (0xAA 0xAA) or
+    None. On noise a 16-bit sync word with one error turns up thousands of times a pass, the
+    training bytes before it as well about once (v2.23.0: a HADES-SA pass showed "2583 frames")."""
+    a = pos - 32
+    if a < 0:
+        return None
+    seg = bits[a:a + 16]
+    for kind, word in TRAIN.items():
+        want = np.array([(word >> (15 - i)) & 1 for i in range(16)], np.int8)
+        if np.count_nonzero(seg != want) <= maxerr:
+            return kind
+    return None
+
+
 def to_bytes(bits, pos, n):
     seg = bits[pos:pos + 8 * n]
     if len(seg) < 8 * n:
@@ -186,8 +205,9 @@ def file_packet(pkt):
 
 
 def decode(iq, rate, check):
-    """SSDV packets {(image, packet id): 256 bytes}, sync words found, baud heard."""
-    found, sync_at, heard = {}, set(), None
+    """SSDV packets {(image, packet id): 256 bytes}, packets heard {kind: n} (a sync word with
+    its training bytes before it, once each), baud heard."""
+    found, sync_at, heard = {}, {}, None
     for baud in (800, 200):
         if len(iq) < rate // 10 or heard:          # the rate it used this month is enough
             break
@@ -197,7 +217,9 @@ def decode(iq, rate, check):
             for ph in range(SPS):
                 bits = ((pol * x[ph::SPS]) > 0).astype(np.int8)
                 for pos in find_syncs(bits):
-                    sync_at.add((baud, pos // 16))         # one count per word, whatever the phase
+                    kind = training(bits, pos)
+                    if kind:                                    # one count per packet, whatever the phase
+                        sync_at.setdefault((baud, pos // 64), kind)
                     for skip in (8, 0):                 # the size byte, or straight to the packet
                         raw = to_bytes(bits, pos + skip, SSDV_LEN)
                         if raw is None:
@@ -215,9 +237,13 @@ def decode(iq, rate, check):
                                     found[key] = full
                                     got += 1
                                 break
-        if got:
+        if got or any(k[0] == baud for k in sync_at):
             heard = baud
-    return found, len(sync_at), heard
+    kinds = {}
+    for (b, _), kind in sync_at.items():
+        if b == heard:
+            kinds[kind] = kinds.get(kind, 0) + 1
+    return found, kinds, heard
 
 
 def write_pictures(found, prefix, ssdv_bin):
@@ -250,7 +276,7 @@ def main(argv):
     keep = '--keep-packets' in argv
     iq = read_iq(path)
     check = SsdvCheck(ssdv_bin)
-    found, syncs, heard = decode(iq, rate, check)
+    found, kinds, heard = decode(iq, rate, check)
     pics = write_pictures(found, prefix, ssdv_bin)
     for p in pics:
         print(json.dumps(p))
@@ -260,7 +286,7 @@ def main(argv):
                 os.remove(f'{prefix}-ssdv_{img:03d}.bin')
             except OSError:
                 pass
-    print(json.dumps({'frames': syncs, 'ssdv': len(found), 'baud': heard}))
+    print(json.dumps({'frames': sum(kinds.values()), 'kinds': kinds, 'ssdv': len(found), 'baud': heard}))
     return 0
 
 

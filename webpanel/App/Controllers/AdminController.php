@@ -289,21 +289,36 @@ class AdminController extends \Lib\Controller {
   # Admin > Reception (v2.17.0): the PPM, gain and horizon advisors (App\Models\Reception) and the
   # receiver self-test (scripts/selftest.sh status|start as the station user, sudo rule
   # 030_www-data-switch). POST act=selftest starts one, then back to /admin/reception?r=<result>.
-  const RECEPTION_RESULTS = ['started', 'running', 'scan', 'no_device', 'fail'];
+  const RECEPTION_RESULTS = ['started', 'running', 'scan', 'no_device', 'fail', 'gains_saved', 'gains_busy', 'gains_fail', 'sweep_started'];
   public function receptionAction($args) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $r = 'fail';
-      if ($this->postOk() && ($_POST['act'] ?? '') === 'selftest') {
-        list($res, $code) = $this->stationRun('selftest.sh', 'start');
+      $act = (string) ($_POST['act'] ?? '');
+      if ($this->postOk() && $act === 'apply_gains') {
+        # the gain sweep's suggestion, saved like Admin > Settings does (sdr_gains)
+        $line = trim((string) ($_POST['sdr_gains'] ?? ''));
+        $r = 'gains_fail';
+        if (preg_match('/^([A-Za-z0-9_.-]+=(max|[0-9]{1,2}(\.[0-9])?)\s*)+$/', $line)) {
+          list($res, $code) = $this->settingsRun('apply', json_encode(['sdr_gains' => $line]));
+          if (function_exists('opcache_invalidate')) {
+            opcache_invalidate(dirname(__DIR__, 2) . '/Config/Config.php', true);
+          }
+          $r = (is_array($res) && !empty($res['ok'])) ? 'gains_saved' : ((is_array($res) && !empty($res['busy'])) ? 'gains_busy' : 'gains_fail');
+        }
+        header('Location: /admin/reception?r=' . $r . '#sweep');
+        return;
+      }
+      if ($this->postOk() && in_array($act, ['selftest', 'sweep'], true)) {
+        list($res, $code) = $this->stationRun('selftest.sh', $act === 'sweep' ? 'sweep' : 'start');
         if (is_array($res) && !empty($res['ok'])) {
-          $r = 'started';
+          $r = $act === 'sweep' ? 'sweep_started' : 'started';
         } elseif (is_array($res) && in_array($res['error'] ?? '', self::RECEPTION_RESULTS, true)) {
           $r = $res['error'];
         } else {
           error_log('selftest.sh start failed (' . $code . ')');
         }
       }
-      header('Location: /admin/reception?r=' . $r . '#selftest');
+      header('Location: /admin/reception?r=' . $r . ($act === 'sweep' ? '#sweep' : '#selftest'));
       return;
     }
     $rec = $this->loadModel('Reception');

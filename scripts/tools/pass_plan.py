@@ -68,7 +68,7 @@ def entry(d, use, wide, grsat):
     kind = d['kind']
     e = {'kind': kind, 'mhz': round(d['mhz'], 4), 'use': use}
     if kind == 'sstv':
-        e['mode'] = 'SSTV ' + (d.get('mode') or '')
+        e['mode'] = ('SSTV ' + (d.get('mode') or '')).strip()
     elif kind == 'aprs':
         e['mode'] = 'APRS 1200 bd'
     elif kind == 'voice':
@@ -106,11 +106,28 @@ def sdr_info(c, index, meteor):
     return out
 
 
-def sat_gain(c, name, mhz):
-    """Like common.sh's sat_gain: the satellite's SAT_GAINS entry, else its band's (2m below
-    300 MHz, else 70cm), else ISS_SSTV_GAIN; 0-50 dB."""
+def sdr_gain(c, which):
+    """Like common.sh's sdr_gain: the sdr_gains entry for a receiver (an index, or meteor / iss /
+    geo), or None (v2.23.0)."""
+    if not c.get('SDR_GAINS'):
+        return None
+    try:
+        import rtlsdr_list
+        meteor = c.get('METEOR_M2_3_SDR_DEVICE_ID', '0') if c.get('USE_DEVICE_STRING') == 'true' else '0'
+        geo = c.get('GEO_SDR_DEVICE', '') if c.get('GEO_SAT') and c.get('GEO_RECEIVER', 'rtlsdr') == 'rtlsdr' else None
+        g = rtlsdr_list.gain_entry(c.get('SDR_GAINS'), str(which), meteor or '0', c.get('RECEIVER_TYPE', 'rtlsdr') or 'rtlsdr',
+                                   c.get('ISS_SDR_DEVICE', ''), geo, rtlsdr_list.devices())
+    except Exception:
+        return None
+    return None if g is None else (int(g) if g == int(g) else g)
+
+
+def sat_gain(c, name, mhz, index=None):
+    """Like common.sh's sat_gain: the satellite's SAT_GAINS entry, else the dongle's sdr_gains
+    entry, else its band's SAT_GAINS entry (2m below 300 MHz, else 70cm), else ISS_SSTV_GAIN;
+    0-50 dB."""
     band = '2M' if 0 < (mhz or 0) < 300 else '70CM'
-    g = None
+    g, own = None, None
     for e in (c.get('SAT_GAINS') or '').split():
         k, _, v = e.partition('=')
         try:
@@ -118,10 +135,16 @@ def sat_gain(c, name, mhz):
         except ValueError:
             continue
         if k.upper() == name.upper():
-            g = v
+            own = v
             break
         if k.upper() == band:
             g = v
+    if own is not None:
+        g = own
+    elif index not in (None, '', '-'):
+        d = sdr_gain(c, index)
+        if d is not None:
+            g = d
     if g is None:
         g = num(c.get('ISS_SSTV_GAIN'), 40)
     g = min(50.0, max(0.0, float(g)))
@@ -145,12 +168,32 @@ def main(argv):
         down.append({'kind': 'lrpt', 'mhz': mhz, 'use': 'main', 'dec': 'SatDump',
                      'mode': 'LRPT ' + ('80k' if k80 else '72k') + ' OQPSK'})
         rx = c.get('RECEIVER_TYPE', 'rtlsdr') or 'rtlsdr'
-        out.update({'gain': c.get('METEOR_%s_GAIN' % n, ''), 'bias': bool(c.get('METEOR_%s_ENABLE_BIAS_TEE' % n)),
+        sg = sdr_gain(c, 'meteor')
+        out.update({'gain': sg if sg is not None else c.get('METEOR_%s_GAIN' % n, ''), 'bias': bool(c.get('METEOR_%s_ENABLE_BIAS_TEE' % n)),
                     'rec': 'satdump', 'rate': 2.0 if rx in ('hackrf', 'sdrplay', 'mirisdr') else 1.024})
         out['sdr'] = sdr_info(c, index, True)
     else:
         import ham_sats
-        if name == 'ISS':
+        if name == 'ISS' and wide:
+            # v2.23.0: both bands, every downlink (receive_iss.sh mode all, iss_voice.sh)
+            a70 = num(c.get('ISS_APRS_FREQ'), 437.825)
+            a70 = a70 if a70 >= 300 else 437.825
+            s70 = num(c.get('ISS_SSTV_FREQ'), 437.55)
+            s70 = s70 if s70 >= 300 else 437.55
+            if c.get('ISS_APRS', 'true') == 'true':
+                down.append(entry({'kind': 'aprs', 'mhz': a70}, 'main', wide, grsat))
+                down.append(entry({'kind': 'sstv', 'mhz': s70, 'mode': ''}, 'extra', wide, grsat))
+            else:
+                down.append(entry({'kind': 'sstv', 'mhz': s70, 'mode': ''}, 'main', wide, grsat))
+            rep = num(c.get('ISS_REPEATER_FREQ'), 0) or 0
+            if c.get('ISS_VOICE') == 'true' and rep > 0:
+                down.append(entry({'kind': 'voice', 'mhz': rep, 'note': 'cross-band repeater'}, 'extra', wide, grsat))
+            v2 = num(c.get('ISS_VOICE_FREQ'), 145.8)
+            down.append(entry({'kind': 'voice', 'mhz': v2, 'note': 'voice'}, 'other', wide, grsat))
+            down.append(entry({'kind': 'sstv', 'mhz': v2, 'mode': ''}, 'other', wide, grsat))
+            if c.get('ISS_APRS', 'true') == 'true':
+                down.append(entry({'kind': 'aprs', 'mhz': num(c.get('ISS_APRS_2M_FREQ'), 145.825)}, 'other', wide, grsat))
+        elif name == 'ISS':
             mode = 'sstv'
             if c.get('ISS_APRS') == 'true':
                 dates = (c.get('ISS_SSTV_DATES') or '').split()
@@ -176,7 +219,7 @@ def main(argv):
             for d in p['extras']:
                 down.append(entry(d, 'extra', wide, grsat))
         main_mhz0 = next((d['mhz'] for d in down if d['use'] == 'main'), 0) or 0
-        out.update({'gain': sat_gain(c, name, main_mhz0), 'bias': c.get('ISS_BIAS_TEE') == 'true',
+        out.update({'gain': sat_gain(c, name, main_mhz0, index), 'bias': c.get('ISS_BIAS_TEE') == 'true',
                     'rec': 'wide' if wide else 'rtl_fm', 'rate': 2.3814 if wide else 0.048})
         out['sdr'] = sdr_info(c, index, False)
         if os.environ.get('PLAN_SHARED') == 'true':

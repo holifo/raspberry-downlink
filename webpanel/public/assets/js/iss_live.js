@@ -239,11 +239,14 @@
     $('il-mode').textContent = (d.mode || '') + (d.frequency ? ' · ' + (+d.frequency).toFixed(3) + ' MHz' : '');
     $('il-left').textContent = d.end && d.end > now ? mmss(d.end - now) + ' ' + (T.left || 'left') : '';
     $('il-freq').textContent = d.frequency ? (+d.frequency).toFixed(3) + ' MHz' : '–';
-    var aprs = d.mode === 'APRS';
+    // what the pass listens for: APRS, SSTV, or both (an ISS pass since v2.23.0: "APRS · SSTV")
+    var mode = d.mode || '';
+    var aprs = mode.indexOf('APRS') >= 0, sstv = mode.indexOf('SSTV') >= 0;
     $('il-aprs').hidden = !aprs;
-    $('il-sstv').hidden = aprs;
-    $('il-pic').hidden = aprs;
-    if (!aprs) { showPicture(d); }
+    $('il-sstv').hidden = aprs || !sstv;   // the audio shown is the APRS channel's when both
+    $('il-pic').hidden = !sstv;
+    $('il-pic-wait').textContent = ham ? (T.pic_wait_other || $('il-pic-wait').textContent) : (T.pic_wait || $('il-pic-wait').textContent);
+    if (sstv) { showPicture(d); }
     $('il-count-t').textContent = aprs ? (T.stations || 'Stations heard') : 'SSTV';
     if (aprs) { showAprs(d.stations); } else { $('il-count').textContent = '–'; }
     // an rtl_fm recording (a 2 m satellite on the Meteors' dongle): no spectra, the rest live

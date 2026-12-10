@@ -89,15 +89,25 @@ elif [ "${ISS_APRS}" == "true" ]; then
   pass_day=$(date -d "@$EPOCH_START" +%F)
   if [ -z "$ev_from" ] || [[ "$pass_day" < "$ev_from" || "$pass_day" > "$ev_to" ]]; then mode=aprs; fi
 fi
+# v2.23.0: an ISS pass with the whole-band recording (rtl_sdr and scipy) takes all its downlinks at
+# once on both bands, whatever the date: on 70 cm (this script) SSTV 437.550, APRS 437.825 and the
+# cross-band repeater 437.800; on 2 m (iss_voice.sh, on the 2 m dongle) voice and SSTV 145.800 and
+# APRS 145.825. The recording is tuned for APRS (its audio decoded live, as before), SSTV and the
+# repeater are channels of the same recording.
+if [ "$SAT_NAME" == "ISS" ] && command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null; then
+  mode=all
+  APRS_FREQ=$ISS_APRS_70
+  SSTV_FREQ=$ISS_SSTV_70
+fi
 REC_FREQ=$SSTV_FREQ
-[ "$mode" == "aprs" ] && REC_FREQ=$APRS_FREQ
+[ "$mode" == "aprs" ] || [ "$mode" == "all" ] && REC_FREQ=$APRS_FREQ
 [ "$mode" == "voice" ] || [ "$mode" == "digital" ] && REC_FREQ=$(head -1 <<< "$HAM_PLAN" | cut -d' ' -f2)
 
 # which RTL-SDR (iss_sdr_device; sdr_2m sends 2 m to the Meteors' one): the ISS's own dongle
 # records alongside the Meteors; the Meteors' one (a station with one RTL-SDR, or a 2 m pass with
 # sdr_2m: meteor) is shared, and then Meteor passes come first
 read -r SDR_INDEX SDR_MODE <<< "$(iss_sdr_for "$REC_FREQ")"
-GAIN_DB=$(sat_gain "$SAT_NAME" "$REC_FREQ")     # sat_gains entry, its band's, else iss_sstv_gain
+GAIN_DB=$(sat_gain "$SAT_NAME" "$REC_FREQ" "$SDR_INDEX")   # sat_gains entry, the dongle's sdr_gains, its band's, else iss_sstv_gain
 if [ "$SDR_MODE" == "none" ]; then
   log "${LABEL} pass skipped: no RTL-SDR found (it records with rtl_fm)" "WARN"
   pass_skipped no_sdr
@@ -177,8 +187,11 @@ if [ "$WIDE" != "true" ]; then        # rtl_fm: no spectra; the map, APRS list a
 fi
 other_pid=$(sed -n 's/.*"pid": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO" 2>/dev/null)
 other_end=$(sed -n 's/.*"end": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO" 2>/dev/null)
+# v2.23.0: only while the other pass is still recording: a pass that has finished recording but is
+# still decoding kept the panel before, so a satellite starting meanwhile showed up as that pass
+# (often the ISS) for minutes
 if [ "$SAT_NAME" != "ISS" ] && [ -n "$other_pid" ] && [ "$other_pid" != "$$" ] && kill -0 "$other_pid" 2>/dev/null &&
-   [ -n "$other_end" ] && [ $(( other_end + 120 )) -ge "$(date +%s)" ]; then
+   [ -n "$other_end" ] && [ "$other_end" -ge "$(date +%s)" ]; then
   ISS_LIVE="" ISS_LIVE_INFO=""        # another pass has the panel
 fi
 iss_live_info() {     # MODE MHZ
@@ -251,7 +264,7 @@ iss_spectrogram() {
 # what it keeps: a pass with voice stays on the site even when nothing else was decoded.
 voice_pid=""
 VOICE=0
-if [ "$SAT_NAME" == "ISS" ] && [ "${ISS_VOICE:-false}" == "true" ]; then
+if [ "$SAT_NAME" == "ISS" ] && { [ "${ISS_VOICE:-false}" == "true" ] || [ "$mode" == "all" ]; }; then
   "$DOWNLINK_HOME/scripts/iss_voice.sh" "$FILENAME_BASE" "$EPOCH_START" "$CAPTURE_TIME" "$SDR_INDEX" > /dev/null 2>> "$DOWNLINK_LOG" &
   voice_pid=$!
 fi
@@ -357,8 +370,12 @@ src, dst, mhz, total = sys.argv[1:]
 d = json.load(open(src))
 have = json.load(open(dst)) if os.path.isfile(dst) else {'channels': []}
 first = int(total) - d['pictures'] + 1
-have['channels'].append({'mhz': float(mhz), 'proto': d['proto'], 'frames': d['frames'],
-                         'pictures': [{'n': first + i, 'what': p['what']} for i, p in enumerate(d['list'])]})
+ch = {'mhz': float(mhz), 'proto': d['proto'], 'frames': d['frames'],
+      'pictures': [{'n': first + i, 'what': p['what']} for i, p in enumerate(d['list'])]}
+for k in ('kinds', 'baud'):           # genesis: packets by kind (ssdv, telemetry), the baud rate heard
+    if d.get(k):
+        ch[k] = d[k]
+have['channels'].append(ch)
 json.dump(have, open(dst, 'w'))
 PY
     fi
@@ -418,6 +435,141 @@ voice_wait() {
   done
   return 0
 }
+
+# sstv_add BAND: sstv_decode.py's lines on stdin to the pass's pictures, numbered on from N_SSTV
+N_SSTV=0
+sstv_add() {
+  local line png info
+  while read -r line; do
+    [ -n "$line" ] || continue
+    png=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["file"])' "$line" 2>/dev/null)
+    [ -f "$png" ] || continue
+    info=$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["mode"], d["rows"], "rows", "complete" if d["complete"] else "partial")' "$line")
+    N_SSTV=$((N_SSTV + 1))
+    $CONVERT "$png" -quality 95 "${IMAGE_FILE_BASE}-SSTV_${N_SSTV}.jpg" >> "$DOWNLINK_LOG" 2>&1
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-SSTV_${N_SSTV}.jpg" "${IMAGE_THUMB_BASE}-SSTV_${N_SSTV}.jpg" >> "$DOWNLINK_LOG" 2>&1
+    log "SSTV picture ${N_SSTV} (${1}): ${info}" "INFO"
+  done
+}
+
+# The ISS on both bands at once (v2.23.0, mode all): 70 cm here, 2 m in iss_voice.sh
+if [ "$mode" == "all" ]; then
+  LIVE_JSON="${STATUS_DIR}/aprs-live.json"
+  LIVE_CSV="${STATUS_DIR}/aprs-live.csv"
+  if [ -f "$LIVE_JSON" ] && pgrep -f "$ISS_RUNNING" | grep -vqx "$$"; then
+    LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"
+  fi
+  HANDOFF="$DOWNLINK_HOME/tmp/iss-2m-${FILENAME_BASE}"
+  trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR" "$HANDOFF"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK"; drop_live' EXIT
+  ARATE=22050
+  SSTV_RAW="$WORK_DIR/sstv.raw"
+  : > "$SSTV_RAW"
+  EXTRA_ARGS="$EXTRA_ARGS --extra $(awk -v f="$SSTV_FREQ" 'BEGIN { printf "%.0f", f * 1e6 }'):$SSTV_RAW"
+  APRS_ON=false
+  [ "${ISS_APRS:-true}" == "true" ] && APRS_ON=true
+  what="APRS ${APRS_FREQ}, SSTV ${SSTV_FREQ}$([ -n "$REP_ARGS" ] && echo ", repeater ${ISS_REPEATER_FREQ}") MHz"
+  log "Recording the ISS on 70 cm for ${CAPTURE_TIME} s: ${what} (max elevation ${SAT_MAX_ELEVATION}°, gain ${GAIN_DB} dB)" "INFO"
+  iss_live_info "$([ "$APRS_ON" == true ] && echo "APRS · SSTV" || echo "SSTV")" "$APRS_FREQ"
+  if [ -n "$ISS_LIVE_INFO" ] && [ -f "$ISS_LIVE_INFO" ]; then     # the live SSTV picture, from its channel
+    rm -f $ISS_LIVE_SSTV
+    "$DOWNLINK_HOME/scripts/live_sstv.sh" "$SSTV_RAW" "$ARATE" \
+      "$(sed -n 's/.*"start": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO")" >> "$DOWNLINK_LOG" 2>&1 &
+    live_sstv_pid=$!
+  fi
+  rm -f "$LIVE_CSV"
+  REC_START=$(date +%s)
+  if [ "$APRS_ON" == "true" ]; then
+    printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
+    printf '{"base":"%s","sat":"%s","start":%s,"end":%s,"frequency":%s}\n' "$FILENAME_BASE" "$SAT_NAME" "$(date +%s)" \
+      "$(( $(date +%s) + CAPTURE_TIME ))" "$APRS_FREQ" > "$LIVE_JSON"
+    ( tail -n +1 -F --pid=$$ "$LIVE_CSV" 2>/dev/null | python3 -u "$IMAGE_PROC_DIR/aprs_pass.py" --follow 2>/dev/null |
+        while IFS= read -r heard; do log "APRS heard $heard" "INFO"; done ) &
+    iss_audio "$APRS_FREQ" $ARATE | tee "$RAW" | \
+      direwolf -c "$WORK_DIR/direwolf.conf" -r $ARATE -b 16 -n 1 -t 0 -a 0 -q hd -L "$LIVE_CSV" - \
+      > "$WORK_DIR/direwolf.out" 2>&1
+    sleep 1
+    pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null
+    rm -f "$LIVE_JSON"
+  else
+    iss_audio "$APRS_FREQ" $ARATE > /dev/null
+  fi
+  [ -n "$live_sstv_pid" ] && { kill "$live_sstv_pid" 2>/dev/null; wait "$live_sstv_pid" 2>/dev/null; live_sstv_pid=""; }
+  voice_wait                                  # the 2 m band too (iss_voice.sh), and the repeater
+
+  # SSTV: 70 cm, then the 2 m pictures iss_voice.sh decoded
+  log "Decoding SSTV (70 cm)" "INFO"
+  sstv_add "70 cm" < <(python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$SSTV_RAW" "$WORK_DIR/sstv" --rate $ARATE 2>> "$DOWNLINK_LOG")
+  [ -s "$HANDOFF/sstv.jsonl" ] && sstv_add "2 m" < "$HANDOFF/sstv.jsonl"
+  n=$N_SSTV
+  # APRS: both bands' packets in one list and map
+  stations=0
+  if [ "$APRS_ON" == "true" ]; then
+    cat "$LIVE_CSV" > "$WORK_DIR/aprs-all.csv" 2>/dev/null
+    [ -s "$HANDOFF/aprs.csv" ] && tail -n +2 "$HANDOFF/aprs.csv" >> "$WORK_DIR/aprs-all.csv"
+    [ -s "$WORK_DIR/aprs-all.csv" ] || [ ! -s "$HANDOFF/aprs.csv" ] || cp "$HANDOFF/aprs.csv" "$WORK_DIR/aprs-all.csv"
+    cat "$WORK_DIR/direwolf.out" "$HANDOFF/direwolf.out" > "$WORK_DIR/direwolf-all.out" 2>/dev/null
+    stations=$(python3 "$IMAGE_PROC_DIR/aprs_pass.py" "$WORK_DIR/aprs-all.csv" "$WORK_DIR/direwolf-all.out" "$TLE_FILE" "$SAT_NAME" \
+               "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) "$LAT" "$LON" "$IMAGE_FILE_BASE" "$APRS_FREQ" 2>> "$DOWNLINK_LOG" | tail -1)
+    [[ "$stations" =~ ^[0-9]+$ ]] || stations=0
+    packets=$(grep -c '^\[' "$WORK_DIR/direwolf-all.out" 2>/dev/null)
+    if [ "$stations" -gt 0 ]; then
+      log "APRS: ${stations} station(s), ${packets:-?} packet(s) heard through the ISS (both bands)" "INFO"
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-aprs-map.png" >> "$DOWNLINK_LOG" 2>&1
+    else
+      log "No APRS packets heard in this ISS pass" "INFO"
+      rm -f "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_FILE_BASE}-aprs.json"
+    fi
+  fi
+  iss_spectrogram "$([ "$APRS_ON" == true ] && echo "APRS · SSTV · repeater" || echo "SSTV · repeater")"
+  [ "$n" -eq 0 ] && log "No SSTV pictures in this ISS pass (no event, or too weak)" "INFO"
+  if [ "$n" -eq 0 ] && [ "$stations" -eq 0 ] && [ "$VOICE" -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
+    forget_pass
+    exit 0
+  fi
+  # the card's picture: SSTV, else the APRS map, else the voice, else the spectrogram
+  if [ "$n" -gt 0 ]; then
+    cp "${IMAGE_THUMB_BASE}-SSTV_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
+  elif [ "$stations" -gt 0 ]; then
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+  elif [ -n "$VOICE_PNG" ]; then
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+  else
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+  fi
+  # the recordings: the SSTV channel (.wav) and the APRS one (-aprs.wav), for decoding again later
+  if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+    mkdir -p "$SAT_AUDIO_DIR"
+    $SOX -t raw -r $ARATE -e signed -b 16 -c 1 "$SSTV_RAW" "${AUDIO_FILE_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1
+    [ -s "$RAW" ] && $SOX -t raw -r $ARATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}-aprs.wav" >> "$DOWNLINK_LOG" 2>&1
+    log "Recordings kept in ${SAT_AUDIO_DIR}" "INFO"
+    ls -1t "${SAT_AUDIO_DIR}"/*.wav 2>/dev/null | tail -n +$((KEEP_RECORDINGS * 2 + 1)) | xargs -r rm -f
+  fi
+  polar_direction=0
+  if [[ "${PRODUCE_POLAR_DIRECTION}" == "true" ]]; then
+    python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$TLE_FILE" "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) \
+      "$LAT" "$LON" "$ISS_SSTV_MIN_ELEV" "$PASS_DIRECTION" "${IMAGE_FILE_BASE}-polar-direction.png" direction >> "$DOWNLINK_LOG" 2>&1 &&
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-polar-direction.png" "${IMAGE_THUMB_BASE}-polar-direction.png" >> "$DOWNLINK_LOG" 2>&1 &&
+      polar_direction=1
+  fi
+  daylight=0
+  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
+  # sat_type 3 (pictures) unless only APRS was heard (4); img_count the pictures (4: the stations),
+  # stations the APRS stations either way
+  if [ "$n" -eq 0 ] && [ "$stations" -gt 0 ]; then st=4; cnt=$stations; else st=3; cnt=$n; fi
+  $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, stations, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
+                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, $st, $cnt, $stations, $(( n + stations > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
+  pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
+  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
+  log "ISS pass added to the site: ${n} SSTV picture(s), ${stations} APRS station(s)$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
+  amateur_day_later "$EPOCH_START"
+  if [ "$n" -gt 0 ]; then
+    discord_pass "$PASS_REL" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true
+  elif [ "$stations" -gt 0 ]; then
+    discord_pass "$PASS_REL" "$daylight" "${SAT_NAME}-APRS" "$EPOCH_START" "$SAT_MAX_ELEVATION" "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true
+  fi
+  log "Total processing time: $(date -ud "@$(( $(date +%s) - TIMER_START ))" +'%H:%M.%S')" "INFO"
+  exit 0
+fi
 
 if [ "$mode" == "aprs" ]; then
   LIVE_JSON="${STATUS_DIR}/aprs-live.json"

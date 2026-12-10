@@ -49,7 +49,7 @@ EOF
 }
 
 sig() { stat -c %Y "$CONF" 2>/dev/null; }
-settings_key() { echo "${GEO_SAT^^}|$GEO_MODE|$GEO_RECEIVER|$GEO_SDR_DEVICE|$GEO_GAIN|$GEO_BIAS_TEE"; }
+settings_key() { echo "${GEO_SAT^^}|$GEO_MODE|$GEO_RECEIVER|$GEO_SDR_DEVICE|$GEO_GAIN|$GEO_BIAS_TEE|${SDR_GAINS:-}"; }
 last_problem=""
 problem() {          # once per new problem in the station log, every time in geo.json
   status error "$1"
@@ -98,6 +98,8 @@ print(int(bool(p.get("ok"))), p.get("pipeline", "-"), p.get("mhz", 0), int(p.get
         sleep 300 & wait $!; continue
       fi
       [ "$serial" != "-" ] && id_args=(--source_id "$serial")
+      sg=$(sdr_gain "$idx")                  # sdr_gains (v2.23.0): this dongle's, or geo=
+      [ -n "$sg" ] && gain=$sg
       gain_args=(--gain "$gain") ;;
     airspy)
       [ -n "${GEO_SDR_DEVICE:-}" ] && id_args=(--source_id "$GEO_SDR_DEVICE")

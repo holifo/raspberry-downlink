@@ -105,6 +105,10 @@ elif [ "$SAT_NAME" == "METEOR-M2 4" ]; then
   export SAT_MIN_ELEV=$METEOR_M2_4_SAT_MIN_ELEV
 fi
 
+# sdr_gains (v2.23.0): a gain set for the Meteors' receiver wins over the satellite's own
+sdr_g=$(sdr_gain meteor)
+[ -n "$sdr_g" ] && export GAIN=$sdr_g
+
 interleaving="METEOR_${SAT_NUMBER}_80K_INTERLEAVING"
 mode="$([[ "${!interleaving}" == "true" ]] && echo "_80k" || echo "")"
 

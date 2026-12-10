@@ -17,8 +17,12 @@
          'running': lang['rx_r_running']|default('A self-test is already running.'),
          'scan': lang['rx_r_scan']|default('A band scan is running: try again when it ends.'),
          'no_device': lang['rx_r_no_device']|default('No RTL-SDR found to test.'),
-         'fail': lang['rx_r_fail']|default('The self-test could not be started. The Live log may say why.')} %}
-    <div class="alert {{ result == 'started' ? 'alert-success' : (result in ['running', 'scan'] ? 'alert-info' : 'alert-danger') }} alert-dismissible fade show" role="alert">
+         'fail': lang['rx_r_fail']|default('The self-test could not be started. The Live log may say why.'),
+         'sweep_started': lang['rx_r_sweep_started']|default('The gain sweep has started: about 40 seconds per RTL-SDR. Reload the page for the result.'),
+         'gains_saved': lang['rx_r_gains_saved']|default('Saved: the next passes use these gains.'),
+         'gains_busy': lang['rx_r_gains_busy']|default('A pass is being recorded: try again when it ends.'),
+         'gains_fail': lang['rx_r_gains_fail']|default('The gains could not be saved. The Live log may say why.')} %}
+    <div class="alert {{ result in ['started', 'sweep_started', 'gains_saved'] ? 'alert-success' : (result in ['running', 'scan'] ? 'alert-info' : 'alert-danger') }} alert-dismissible fade show" role="alert">
       {{ msg[result] }}
       <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
@@ -188,6 +192,64 @@
         {% endfor %}
         </tbody>
       </table>
+    {% endif %}
+  </section>
+  {# gain sweep (v2.23.0, scripts/tools/selftest.py sweep): the best gain per RTL-SDR, and an sdr_gains line #}
+  <section class="set-sec rx-sec" id="sweep">
+    <h2>{{ lang['rx_sw_title']|default('Gain sweep') }}</h2>
+    <p class="rx-note">{{ lang['rx_sw_intro']|default('Two seconds at each gain step from 0 to 49.6 dB on every RTL-SDR, on its own band (about 40 s a dongle). At low gain the noise is the dongle\'s own; once the antenna\'s noise reaches the dongle the noise rises dB for dB with the gain, and more gain adds nothing but the risk of overload. The suggestion is the lowest gain where the noise stands 6 dB over the dongle\'s own, never one that clips or comes near full scale. Best run when no satellite is passing over; not while a dongle records.') }}</p>
+    {% set sw = selftest.sweep|default(null) %}
+    <form method="post" action="/admin/reception" class="rx-st-form"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+      <input type="hidden" name="act" value="sweep">
+      <button type="submit" class="btn btn-sm btn-primary"{% if sw and sw.running %} disabled{% endif %}>
+        <i class="fas fa-sliders-h" aria-hidden="true"></i> {{ sw and sw.running ? lang['rx_sw_running']|default('Sweeping…') : lang['rx_sw_run']|default('Run the gain sweep') }}
+      </button>
+      {% if sw and sw.made is defined %}<span class="rx-when">{{ lang['rx_st_last']|default('Last test') }}: {{ sw.made|date(datetime_format) }}</span>{% endif %}
+    </form>
+    {% if sw and sw.devices is defined and sw.devices %}
+      {% set swnotes = {
+           'recording': lang['rx_n_recording']|default('skipped: recording'),
+           'pass': lang['rx_n_pass']|default('skipped: a pass is due'),
+           'no_samples': lang['rx_n_no_samples']|default('no samples: unplugged, busy or broken'),
+           'weak': lang['rx_sw_n_weak']|default('the noise never rose far: no LNA or a weak antenna, so the highest gain that doesn\'t overload'),
+           'overload_high': lang['rx_sw_n_over']|default('the highest gains overload (strong signals nearby)'),
+           'overload_all': lang['rx_sw_n_over_all']|default('overloads at every gain: a strong signal or a broken filter')} %}
+      <div class="rx-sw">
+      {% for d in sw.devices %}
+        <div class="rx-sw-dev rx-r-{{ d.result }}">
+          <h3 class="rx-sat">#{{ d.index }} {{ d.name }} <small>{{ d.serial }} · {% for r in d.role|split('+') %}{{ loop.first ? '' : ' + ' }}{{ lang['sdr_role_' ~ r]|default(r) }}{% endfor %} · {{ d.centre_mhz }} MHz</small></h3>
+          {% if d.result == 'ok' %}
+            <div class="rx-kpis">
+              <div class="rx-kpi is-main"><span class="rx-k">{{ lang['rx_sw_best']|default('Suggested gain') }}</span><b>{{ d.best }}</b><small>dB</small></div>
+              <div class="rx-kpi"><span class="rx-k">{{ lang['rx_sw_now']|default('Gain now') }}</span><b>{{ d.now }}</b><small>dB</small></div>
+              <div class="rx-kpi"><span class="rx-k">{{ lang['rx_sw_rise']|default('Noise over the dongle\'s own') }}</span><b>{{ d.best_rise }}</b><small>dB</small></div>
+            </div>
+            {# the noise floor against the gain: green = fine, red = overload; the suggestion ringed #}
+            {% set lo = min(d.steps|map(x => x.noise)) %}{% set hi = max(d.steps|map(x => x.noise)) %}
+            {% set span = max(hi - lo, 1) %}
+            <svg class="rx-sw-plot" viewBox="0 0 500 140" role="img" aria-label="{{ lang['rx_sw_plot']|default('Noise against gain') }}">
+              <line class="rx-mid" x1="20" y1="120" x2="490" y2="120"/>
+              <polyline class="rx-sw-line" points="{% for x in d.steps %}{{ (20 + x.gain / 49.6 * 470)|round(1) }},{{ (120 - (x.noise - lo) / span * 100)|round(1) }} {% endfor %}"/>
+              {% for x in d.steps %}
+                <circle class="rx-sw-pt{% if x.over %} is-over{% endif %}{% if x.gain == d.best %} is-best{% endif %}" cx="{{ (20 + x.gain / 49.6 * 470)|round(1) }}" cy="{{ (120 - (x.noise - lo) / span * 100)|round(1) }}" r="{{ x.gain == d.best ? 6 : 3.5 }}"><title>{{ x.gain }} dB: {{ x.noise }} dBFS, +{{ x.rise }} dB{% if x.over %} · {{ lang['rx_sw_over']|default('overload') }}{% endif %}</title></circle>
+              {% endfor %}
+              <text class="rx-rl" x="20" y="136">0 dB</text><text class="rx-rl" x="490" y="136" text-anchor="end">49.6 dB</text>
+              <text class="rx-rl" x="4" y="14">{{ lang['rx_sw_noise']|default('noise') }} +{{ (hi - lo)|round }} dB</text>
+            </svg>
+          {% endif %}
+          {% for n in d.notes|default([]) %}<p class="rx-advice"><small>{{ swnotes[n]|default(n) }}</small></p>{% endfor %}
+        </div>
+      {% endfor %}
+      </div>
+      {% if sw.line|default('') %}
+        <form method="post" action="/admin/reception" class="rx-sw-apply"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+          <input type="hidden" name="act" value="apply_gains">
+          <input type="hidden" name="sdr_gains" value="{{ sw.line }}">
+          <span>{{ lang['rx_sw_line']|default('Suggested setting') }}: <code>sdr_gains: "{{ sw.line }}"</code></span>
+          <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-check" aria-hidden="true"></i> {{ lang['rx_sw_apply']|default('Use these gains') }}</button>
+          <small class="rx-note">{{ lang['rx_sw_apply_note']|default('Saved as Gain per receiver in Settings; the next passes use it. Compare a few passes\' quality on this page before and after.') }}</small>
+        </form>
+      {% endif %}
     {% endif %}
   </section>
 {% endblock %}

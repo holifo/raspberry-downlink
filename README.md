@@ -75,7 +75,7 @@ satellites are **extras**, recorded between Meteor passes (or at the same time o
 | **Geostationary (LRIT/HRIT)** *(extra)* | ELEKTRO-L3/L4/L5, GK-2A, GOES-18/19, FY-4A/B | Full-disk pictures all day from a small dish: every channel and SatDump's colour composites |
 | **ISS SSTV** *(extra)* | ISS | Slow-scan TV pictures during ARISS events (Robot 36, PD120, PD180, …), decoded by the station's own decoder |
 | **ISS APRS** *(extra)* | ISS | The digipeater's packets, live on the Satellites map, and a map and list of the stations per pass |
-| **ISS voice** *(extra)* | ISS | The 2 m FM voice and the cross-band repeater, noise-filtered and playable on the pass's page |
+| **ISS voice** *(extra)* | ISS | The 2 m FM voice and the cross-band repeater, noise-filtered and playable on the pass's page; every pass listens to both bands for SSTV, APRS and voice at once |
 | **Amateur SSTV** *(extra)* | UmKA-1, VIZARD-meteo, SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2, Nanozond-1, GALAPAGOS, SONATE-2, IO-86 | SSTV pictures |
 | **Pictures as data** *(extra)* | HyperView-1G, Luca, Geoscan-2/4/5, 239Alferov, HADES-SA, AO-123 and the Space-π cubesats | Pictures sent as packets (USP, Geoscan, GENESIS, SSDV) |
 | **Amateur APRS and FM** *(extra)* | NO-44, SONATE-2, IO-86, SO-50, PO-101, AO-123 | APRS stations on a map, FM repeater voice |
@@ -92,6 +92,16 @@ elevation), a sky track and an elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>2.23: gain per receiver, the ISS on both bands</b></summary>
+
+- **Gain per receiver** (`sdr_gains`, e.g. `meteor=max iss=30`) and a **gain sweep** on Admin >
+  Reception that suggests each RTL-SDR's best gain and saves it with one button ([gain](docs/gain.md)).
+- **The ISS on both bands at once:** every pass decodes SSTV, APRS and voice on 70 cm and 2 m,
+  whatever the date ([ISS](docs/iss_sstv.md)).
+
+</details>
+
+<details>
 <summary><b>2.22: Cloudflare Tunnel</b></summary>
 
 - **Hide the station's IP address:** with `cloudflare_tunnel` the web panel is reached through
@@ -230,7 +240,8 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 **The Admin panel** (`/admin/passes`, behind a sign-in)
 - **Passes** and **Captures** to delete, switches for Meteor and the ISS, and **Settings**: every station setting on one page ([how](docs/admin_settings.md)).
 - **Band scan:** a waterfall and spectrum of five bands or a range you set ([how](docs/band_scan.md)).
-- **Reception:** PPM, best gain, a horizon map and a self-test of each RTL-SDR.
+- **Reception:** PPM, best gain, a horizon map, a self-test of each RTL-SDR and a gain sweep that
+  suggests each receiver's gain ([gain](docs/gain.md)).
 - **Analytics:** page views per day and hour, pages, countries on a world map, counted on the Pi.
 - **Security:** wrong sign-ins and banned addresses. **Live log:** CPU, temperature, memory, SDR, disk and the station log, live.
 
@@ -325,7 +336,7 @@ cd ~/raspberry-downlink && ./scripts/reprocess_all.sh
 | Topic | Pages |
 |---|---|
 | **Start here** | [User guide](docs/USER_GUIDE.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
-| **Station** | [hardware](docs/hardware.md) · [receivers](docs/receivers.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) · [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md) |
+| **Station** | [hardware](docs/hardware.md) · [receivers](docs/receivers.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) · [upgrading from raspberry-noaa-v2](docs/upgrade_from_noaa_v2.md) |
 | **Satellites** | [METEOR-M2 LRPT](docs/meteor.md) · [geostationary](docs/geostationary.md) · [ISS](docs/iss_sstv.md) · [other amateur satellites](docs/ham_sats.md) |
 | **Web panel and images** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [the image label](docs/annotation.md) · [posting to Discord](docs/discord.md) |
 | **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) · [Cloudflare Tunnel](docs/cloudflare_tunnel.md) |

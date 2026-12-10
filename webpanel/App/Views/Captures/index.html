@@ -47,7 +47,7 @@
     {% set ymax = 100 %}
   {% else %}
     {% set sstv = hist|filter(h => h.sat_type == 3)|reduce((a, h) => a + h.img_count, 0) %}
-    {% set aprs = hist|filter(h => h.sat_type == 4)|reduce((a, h) => a + h.img_count, 0) %}
+    {% set aprs = hist|reduce((a, h) => a + h.stations, 0) %}
     {% set nvoice = hist|filter(h => h.voice)|length %}
     {% set ymax = max(1, max(hist|map(h => h.img_count))) %}
   {% endif %}
@@ -106,7 +106,7 @@
             {% set x = ((h.pass_start - since) / span * W)|round(1) %}
             {% set colour = h.sat_type == 2 ? 'geo' : sat_colours[h.sat_name]|default('ham') %}
             {% set val = weather ? (h.quality ?? 0) : h.img_count %}
-            {% set tip = h.pass_start|date('d/m H:i') ~ ' ' ~ h.sat_name|default('')|replace({'METEOR-': ''}) ~ (weather ? (h.quality is not null ? ' · ' ~ h.quality ~ ' %' : '') : (h.img_count ? ' · ' ~ h.img_count ~ (h.sat_type == 4 ? ' APRS' : ' SSTV') : '')) ~ (h.decoded ? '' : ' · ' ~ empty_word) ~ (h.max_elev ? ' · ' ~ h.max_elev ~ '°' : '') %}
+            {% set tip = h.pass_start|date('d/m H:i') ~ ' ' ~ h.sat_name|default('')|replace({'METEOR-': ''}) ~ (weather ? (h.quality is not null ? ' · ' ~ h.quality ~ ' %' : '') : (h.img_count ? ' · ' ~ h.img_count ~ (h.sat_type == 4 ? ' APRS' : ' SSTV') : '') ~ (h.sat_type == 3 and h.stations ? ' · ' ~ h.stations ~ ' APRS' : '')) ~ (h.decoded ? '' : ' · ' ~ empty_word) ~ (h.max_elev ? ' · ' ~ h.max_elev ~ '°' : '') %}
             <a href="/captures/listImages?pass_id={{ h.id }}" class="ov-mark"><title>{{ tip }}</title>
             {% if h.sat_type == 2 %}
               {# a geostationary full disk has no pass quality: a small mark just above the axis #}
@@ -215,7 +215,7 @@
           {% set niss = items|filter(c => c.sat_name == 'ISS')|length %}
           {% set nham = items|length - niss %}
           {% set pics = items|filter(c => c.sat_type == 3)|reduce((a, c) => a + c.img_count, 0) %}
-          {% set stations = items|filter(c => c.sat_type == 4)|reduce((a, c) => a + c.img_count, 0) %}
+          {% set stations = items|reduce((a, c) => a + c.stations, 0) %}
           {% if niss %}<span class="sum-sat"><span class="sat-dot iss"></span>{{ niss }}</span>{% endif %}
           {% if nham %}<span class="sum-sat"><span class="sat-dot ham"></span>{{ nham }}</span>{% endif %}
           {% if pics %}<span class="sum-sat"><i class="fas fa-tv"></i> {{ pics }}</span>{% endif %}
@@ -236,7 +236,7 @@
       {% set colour = c.sat_type == 2 ? 'geo' : sat_colours[c.sat_name]|default('ham') %}
       {% set tags = [colour, c.daylight_pass == 1 ? 'day' : 'night'] %}
       {% if c.sat_type == 3 and c.img_count %}{% set tags = tags|merge(['sstv']) %}{% endif %}
-      {% if c.sat_type == 4 and c.img_count %}{% set tags = tags|merge(['aprs']) %}{% endif %}
+      {% if c.sat_type >= 3 and c.stations %}{% set tags = tags|merge(['aprs']) %}{% endif %}
       {% if c.voice %}{% set tags = tags|merge(['voice']) %}{% endif %}
       {% if not c.decoded %}{% set tags = tags|merge(['empty']) %}{% endif %}
       {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ c.file_path ~ '-website-thumbnail.jpg' %}
@@ -250,7 +250,7 @@
           {% if c.sat_type >= 3 %}
             <span class="cap-badges">
               {% if c.sat_type == 3 and c.img_count %}<span><i class="fas fa-tv"></i> {{ c.img_count }}</span>{% endif %}
-              {% if c.sat_type == 4 and c.img_count %}<span><i class="fas fa-satellite-dish"></i> {{ c.img_count }}</span>{% endif %}
+              {% if c.stations %}<span><i class="fas fa-satellite-dish"></i> {{ c.stations }}</span>{% endif %}
               {% if c.voice %}<span title="{{ lang['voice_title']|default('Voice heard') }}"><i class="fas fa-microphone"></i></span>{% endif %}
             </span>
           {% endif %}
