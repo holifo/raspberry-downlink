@@ -22,6 +22,7 @@
                                        iss=30 00000003=28" (a role, a serial or an index, dB or
                                        max = 49.6); an entry naming the dongle itself wins over
                                        one naming its role
+  rtlsdr_list.py holders INDEX          the processes that have that RTL-SDR open, "<pid> <command>"
 
 WANT is iss_sdr_device: empty = choose automatically, else an index, a serial number, or part of
 the serial or of the maker/model text (e.g. "Blog V4"). METEOR is the index the Meteors record on
@@ -53,6 +54,59 @@ def devices():
         if lib.rtlsdr_get_device_usb_strings(ctypes.c_uint32(i), m, p, s) != 0:
             m.value = p.value = s.value = b''
         found.append(tuple(x.value.decode(errors='replace').strip() for x in (m, p, s)))
+    return found
+
+
+def usb_nodes(serial):
+    """/dev/bus/usb paths of the USB devices with this serial number (sysfs; no opening)."""
+    base = '/sys/bus/usb/devices'
+    out = []
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return out
+    for n in names:
+        d = os.path.join(base, n)
+        try:
+            with open(os.path.join(d, 'serial')) as f:
+                if f.read().strip() != serial:
+                    continue
+            with open(os.path.join(d, 'busnum')) as f:
+                bus = int(f.read())
+            with open(os.path.join(d, 'devnum')) as f:
+                dev = int(f.read())
+        except (OSError, ValueError):
+            continue
+        out.append('/dev/bus/usb/%03d/%03d' % (bus, dev))
+    return out
+
+
+def holders(index, devs):
+    """The processes that have RTL-SDR #index open, as (pid, command) (v2.23.3): a dongle another
+    program holds can't be opened ("usb_claim_interface error -6"). Only processes this user may
+    look into are seen; a root one shows as nothing."""
+    if index >= len(devs) or not devs[index][2]:
+        return []
+    nodes = set(usb_nodes(devs[index][2]))
+    found = []
+    if not nodes:
+        return found
+    for pid in os.listdir('/proc'):
+        if not pid.isdigit() or int(pid) == os.getpid():
+            continue
+        try:
+            fds = os.listdir('/proc/%s/fd' % pid)
+        except OSError:
+            continue
+        for fd in fds:
+            try:
+                if os.readlink('/proc/%s/fd/%s' % (pid, fd)) in nodes:
+                    with open('/proc/%s/cmdline' % pid, 'rb') as f:
+                        cmd = f.read().replace(b'\0', b' ').decode(errors='replace').strip()
+                    found.append((int(pid), cmd[:160]))
+                    break
+            except OSError:
+                continue
     return found
 
 
@@ -176,6 +230,10 @@ def main():
     if len(sys.argv) == 1:
         for i, (m, p, s) in enumerate(devs):
             print('{}\t{}\t{}\t{}'.format(i, m or '?', p or '?', s or '-'))
+        return 0
+    if sys.argv[1] == 'holders' and len(sys.argv) == 3:
+        for pid, cmd in holders(int(sys.argv[2]), devs):
+            print(pid, cmd)
         return 0
     if sys.argv[1] == 'pick' and len(sys.argv) == 5:
         # the Meteors' SDR: an index, or with use_device_string its serial number

@@ -77,6 +77,7 @@ if [ "$SDR_MODE" == "shared" ]; then
 else
   band_scan_yield iss
 fi
+sdr_wait_free "$SDR_INDEX" "ISS 2 m band" || { log "ISS 2 m band not recorded: RTL-SDR #${SDR_INDEX} is in use by another program" "WARN"; exit 0; }
 
 WORK_DIR=$(work_dir "iss-voice-${FILENAME_BASE}")
 MARK="${ISS_SDR_MARK}-$$"

@@ -312,7 +312,11 @@ def main():
                     help='only PD and Robot 36: skip the sstv package for other modes (live_sstv.sh)')
     args = ap.parse_args()
 
-    x, rate = load(args.audio, args.rate)
+    try:
+        x, rate = load(args.audio, args.rate)
+    except (EOFError, OSError, ValueError) as e:      # an empty recording (v2.23.3)
+        print('sstv_decode: no audio in %s (%s)' % (args.audio, e.__class__.__name__), file=sys.stderr)
+        return 0
     if len(x) < rate * 10:
         return
     x = x - lowpass(x, rate, 300)             # FM's DC offset (Doppler) and hum

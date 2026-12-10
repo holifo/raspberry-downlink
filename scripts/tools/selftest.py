@@ -39,7 +39,9 @@ SECONDS = 10
 STATUS = os.path.join(os.environ.get('IMAGE_OUTPUT', '/srv/images'), 'live')
 OUT = os.path.join(STATUS, 'selftest.json')
 TUNE = {'iss': 436.5e6, 'geo': 1691.0e6}
-GAINS = [0.0, 7.7, 14.4, 20.7, 25.4, 29.7, 33.8, 37.2, 40.2, 42.1, 44.5, 48.0, 49.6]   # R820T steps
+# R820T steps. Not 0: rtl_sdr -g 0 means automatic gain, which made v2.23.0-v2.23.2's first step
+# (the noise baseline) far too loud, so every rise came out low and the suggestions too high
+GAINS = [0.9, 7.7, 14.4, 20.7, 25.4, 29.7, 33.8, 37.2, 40.2, 42.1, 44.5, 48.0, 49.6]
 SWEEP_SECONDS = 2
 GAIN_RISE = 6.0          # dB the floor must rise over the dongle's own noise
 OVERLOAD_DBFS = -12.0    # the signal level a step must stay under (0 = full scale)

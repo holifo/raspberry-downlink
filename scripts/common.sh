@@ -105,6 +105,22 @@ iss_sdr() {
     echo "- none"
 }
 
+# sdr_wait_free INDEX LABEL (v2.23.3): wait up to 45 s while another program has RTL-SDR #INDEX
+# open (a band scan or self-test still letting go of it, a recording of another pass), logging who;
+# returns 1 when it is still held. An RTL-SDR in use can't be opened: rtl_fm / rtl_sdr print
+# "usb_claim_interface error -6" and record nothing.
+sdr_wait_free() {
+  local idx=$1 label=$2 who i
+  for i in $(seq 15); do
+    who=$(python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" holders "$idx" 2>/dev/null)
+    [ -z "$who" ] && return 0
+    [ "$i" -eq 1 ] && log "${label}: RTL-SDR #${idx} is in use by: $(tr '\n' ';' <<< "$who" | sed 's/;$//'); waiting for it" "WARN"
+    sleep 3
+  done
+  log "${label}: RTL-SDR #${idx} is still in use by: $(tr '\n' ';' <<< "$who" | sed 's/;$//')" "WARN"
+  return 1
+}
+
 # sdr_gain WHICH: the gain sdr_gains sets for one receiver (v2.23.0), or nothing: WHICH is an
 # RTL-SDR's index, or meteor / iss / geo. Entries name a role, a serial or an index: "meteor=max
 # iss=30" (max = 49.6 dB); an entry naming the dongle itself wins over its role's.

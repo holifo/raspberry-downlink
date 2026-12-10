@@ -1,5 +1,20 @@
 # Changelog
 
+## Raspberry-Downlink v2.23.3 (2026-12-10)
+
+### Fixed
+- **Gain sweep suggested too much gain.** Its first step was gain 0, which `rtl_sdr` takes as
+  *automatic* gain, so the "dongle's own noise" it measured against was far too loud and every
+  suggestion came out several dB high (on one station 37.2 and 44.5 dB where about 25 and 34 dB
+  were right). The sweep now starts at 0.9 dB. Run it again on Admin > Reception and use its new
+  suggestion.
+- **An amateur pass whose RTL-SDR was in use recorded nothing and then failed to decode** (`usb_claim_interface
+  error -6`, "Recorded 0 s of audio", a Python traceback from the SSTV decoder). Before recording,
+  `receive_iss.sh` and `iss_voice.sh` now wait up to 45 s for the dongle to be free and log which
+  program holds it (`rtlsdr_list.py holders INDEX`); a pass whose dongle stays busy, or whose
+  recording comes back empty, is shown on the Passes page as "SDR busy" instead of being decoded.
+  The SSTV decoder no longer fails on an empty recording.
+
 ## Raspberry-Downlink v2.23.2 (2026-12-10)
 
 ### Changed

@@ -141,6 +141,13 @@ fi
 
 # a band scan (Admin > Band scan) on this dongle stops
 if [ "$SDR_MODE" == "shared" ]; then band_scan_yield meteor; else band_scan_yield iss; fi
+# another program holding the dongle (v2.23.3: the owner's UMKA-1 pass of 10/12 recorded 0 s,
+# "usb_claim_interface error -6"): wait for it to let go, and say who it was
+if ! sdr_wait_free "$SDR_INDEX" "$LABEL"; then
+  log "${LABEL} pass skipped: its RTL-SDR #${SDR_INDEX} is in use by another program (see above)" "WARN"
+  pass_skipped sdr_busy
+  exit 0
+fi
 WORK_DIR=$(work_dir "iss-${FILENAME_BASE}")
 trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
 # receive_meteor.sh stops a shared recording only. One mark per recording: a 2 m pass on the
@@ -246,6 +253,16 @@ iss_audio() {
     timeout "$CAPTURE_TIME" $RTL_FM -f "${mhz}M" -M fm -s 48000 -r "$rate" -g "$GAIN_DB" -E dc \
       $dev_args $ppm_args $bias_args - 2>> "$DOWNLINK_LOG"
   fi
+}
+# nothing_recorded BYTES (v2.23.3): a recording that came back empty (the RTL-SDR could not be
+# opened, or stopped at once) is a pass not recorded, shown with its reason, not decoded
+nothing_recorded() {
+  [ "${1:-0}" -gt 1000 ] && return 0
+  local why=""
+  grep -q "usb_claim_interface error" <(tail -c 20000 "$DOWNLINK_LOG" 2>/dev/null) && why=" (it was in use by another program)"
+  log "${LABEL}: nothing was recorded: RTL-SDR #${SDR_INDEX} could not be opened${why}" "WARN"
+  pass_skipped sdr_busy
+  exit 0
 }
 # iss_spectrogram MODE: draw the pass's spectrogram (wide recording only); sets has_spectrogram
 has_spectrogram=0
@@ -495,10 +512,11 @@ if [ "$mode" == "all" ]; then
   fi
   [ -n "$live_sstv_pid" ] && { kill "$live_sstv_pid" 2>/dev/null; wait "$live_sstv_pid" 2>/dev/null; live_sstv_pid=""; }
   voice_wait                                  # the 2 m band too (iss_voice.sh), and the repeater
+  [ -s "$SPEC_NPZ" ] || log "${LABEL}: nothing was recorded on 70 cm: RTL-SDR #${SDR_INDEX} could not be opened (the 2 m band is kept if it has anything)" "WARN"
 
   # SSTV: 70 cm, then the 2 m pictures iss_voice.sh decoded
   log "Decoding SSTV (70 cm)" "INFO"
-  sstv_add "70 cm" < <(python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$SSTV_RAW" "$WORK_DIR/sstv" --rate $ARATE 2>> "$DOWNLINK_LOG")
+  [ -s "$SSTV_RAW" ] && sstv_add "70 cm" < <(python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$SSTV_RAW" "$WORK_DIR/sstv" --rate $ARATE 2>> "$DOWNLINK_LOG")
   [ -s "$HANDOFF/sstv.jsonl" ] && sstv_add "2 m" < "$HANDOFF/sstv.jsonl"
   n=$N_SSTV
   # APRS: both bands' packets in one list and map
@@ -599,6 +617,7 @@ if [ "$mode" == "aprs" ]; then
   pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null
   rm -f "$LIVE_JSON"
   voice_wait
+  nothing_recorded "$(stat -c %s "$RAW" 2>/dev/null || echo 0)"
 
   stations=$(python3 "$IMAGE_PROC_DIR/aprs_pass.py" "$LIVE_CSV" "$WORK_DIR/direwolf.out" "$TLE_FILE" "$SAT_NAME" \
              "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) "$LAT" "$LON" "$IMAGE_FILE_BASE" "$APRS_FREQ" 2>> "$DOWNLINK_LOG" | tail -1)
@@ -668,6 +687,8 @@ if [ "$mode" == "voice" ] || [ "$mode" == "digital" ]; then
     iss_audio "$REC_FREQ" $RATE > /dev/null
   fi
   voice_wait
+  if [ "$mode" == "voice" ]; then nothing_recorded "$(stat -c %s "$RAW" 2>/dev/null || echo 0)"
+  elif [ "$WIDE" == "true" ]; then nothing_recorded "$(stat -c %s "$SPEC_NPZ" 2>/dev/null || echo 0)"; fi
   [ "$mode" == "voice" ] && [ -s "$RAW" ] && voice_channel "$RAW" "$REC_FREQ"
   { [ -s "${IMAGE_FILE_BASE}-voice.json" ]; } && VOICE=1
   iss_spectrogram "$([ "$mode" == voice ] && echo "FM voice" || echo "Data")"
@@ -721,6 +742,7 @@ iss_audio "$SSTV_FREQ" $RATE > "$RAW"
 voice_wait
 size=$(stat -c %s "$RAW" 2>/dev/null || echo 0)
 log "Recorded $((size / 2 / RATE)) s of audio" "INFO"
+nothing_recorded "$size"
 
 log "Decoding SSTV" "INFO"
 decoded=$(python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$RAW" "$WORK_DIR/sstv" --rate $RATE 2>> "$DOWNLINK_LOG")
