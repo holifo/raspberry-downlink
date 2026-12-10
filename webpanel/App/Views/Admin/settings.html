@@ -85,18 +85,31 @@
 
     <p class="set-intro">{{ lang['set_intro']|default('Every setting of config/settings.yml. Changes are kept in config/settings.local.yml on the Pi, so updates keep them. Most take effect at once.') }}</p>
 
+    {% set icons = {'station': 'fa-map-marker-alt', 'receiver': 'fa-broadcast-tower', 'weather': 'fa-cloud-sun',
+         'amateur': 'fa-satellite', 'images': 'fa-image', 'label': 'fa-tag', 'maps': 'fa-globe-europe',
+         'web': 'fa-desktop', 'discord': 'fa-comments', 'housekeeping': 'fa-broom'} %}
     <div class="set-tools">
-      <nav class="set-jump" aria-label="{{ lang['set_sections']|default('Sections') }}">
-        {% for sec in sections %}<a href="#set-{{ sec.id }}">{{ lang['set_sec_' ~ sec.id]|default(sec.id|capitalize) }}</a>{% endfor %}
-      </nav>
       <input type="search" id="set-find" class="form-control form-control-sm" placeholder="{{ lang['set_find']|default('Find a setting') }}" aria-label="{{ lang['set_find']|default('Find a setting') }}">
     </div>
 
+    <div class="set-layout">
+    <nav class="set-tabs" id="set-tabs" role="tablist" aria-label="{{ lang['set_sections']|default('Sections') }}">
+      {% for sec in sections %}
+        <a href="#{{ sec.id }}" role="tab" id="tab-{{ sec.id }}" data-sec="{{ sec.id }}" aria-controls="set-{{ sec.id }}"
+           class="{{ sec.settings|filter(s => s.error)|length > 0 ? 'has-error' : '' }}">
+          <i class="fas {{ icons[sec.id]|default('fa-sliders-h') }}" aria-hidden="true"></i>
+          <span class="st-name">{{ lang['set_sec_' ~ sec.id]|default(sec.id|capitalize) }}</span>
+          <span class="st-n">{{ sec.settings|length }}</span>
+          <span class="st-dot" aria-hidden="true"></span>
+        </a>
+      {% endfor %}
+    </nav>
+    <div class="set-main">
     <form method="post" action="/admin/settings" id="set-form" autocomplete="off"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
       {% import _self as f %}
 
       {% for sec in sections %}
-        <section class="set-sec" id="set-{{ sec.id }}">
+        <section class="set-sec" id="set-{{ sec.id }}" role="tabpanel" aria-labelledby="tab-{{ sec.id }}" data-sec="{{ sec.id }}">
           <h2>{{ lang['set_sec_' ~ sec.id]|default(sec.id|capitalize) }}</h2>
           {% for s in sec.settings|filter(s => not s.advanced) %}{{ f.row(s, lang) }}{% endfor %}
           {% set adv = sec.settings|filter(s => s.advanced) %}
@@ -115,6 +128,8 @@
         <button type="submit" class="btn btn-sm btn-primary" id="set-save">{{ lang['set_save']|default('Save') }}</button>
       </div>
     </form>
+    </div>
+    </div>
 
     <script>
     (function () {
@@ -143,15 +158,65 @@
       window.addEventListener('beforeunload', function (e) { if (dirty && !sending) { e.preventDefault(); e.returnValue = ''; } });
       update();
 
+      // One section at a time (the tabs); the #fragment or the last one used picks it,
+      // a section with an error wins. A search shows the matches of every section.
+      var tabs = document.getElementById('set-tabs');
+      var secs = form.querySelectorAll('.set-sec');
+      var current = null;
+      function show(id, push) {
+        if (!document.getElementById('set-' + id)) id = secs[0].dataset.sec;
+        current = id;
+        secs.forEach(function (s) { s.classList.toggle('is-shown', s.dataset.sec === id); });
+        tabs.querySelectorAll('a').forEach(function (a) {
+          var on = a.dataset.sec === id;
+          a.classList.toggle('active', on);
+          a.setAttribute('aria-selected', on ? 'true' : 'false');
+          if (on && a.scrollIntoView && tabs.scrollWidth > tabs.clientWidth) a.scrollIntoView({block: 'nearest', inline: 'nearest'});
+        });
+        try { sessionStorage.setItem('rd1-set-tab', id); } catch (e) {}
+        if (push) history.replaceState(null, '', '#' + id);
+      }
+      tabs.addEventListener('click', function (e) {
+        var a = e.target.closest('a[data-sec]');
+        if (!a) return;
+        e.preventDefault();
+        if (find.value) { find.value = ''; filter(); }
+        show(a.dataset.sec, true);
+        if (window.innerWidth < 992) form.scrollIntoView({block: 'start'});
+      });
+      window.addEventListener('hashchange', function () { show(location.hash.slice(1), false); });
+      function marks() {
+        tabs.querySelectorAll('a').forEach(function (a) {
+          var sec = document.getElementById('set-' + a.dataset.sec);
+          a.classList.toggle('is-changed', !!sec.querySelector('.set-row.is-changed'));
+        });
+      }
+      form.addEventListener('input', marks);
+      form.addEventListener('change', marks);
+      form.addEventListener('reset', function () { setTimeout(marks, 0); });
+
       var find = document.getElementById('set-find');
-      find.addEventListener('input', function () {
+      find.addEventListener('input', filter);
+      function filter() {
         var q = find.value.trim().toLowerCase();
+        form.classList.toggle('is-finding', q !== '');
         form.querySelectorAll('.set-row').forEach(function (r) { r.hidden = q !== '' && r.dataset.find.indexOf(q) < 0; });
         form.querySelectorAll('.set-adv').forEach(function (d) {
           if (q !== '') d.open = !!d.querySelector('.set-row:not([hidden])');
         });
         form.querySelectorAll('.set-sec').forEach(function (s) { s.hidden = q !== '' && !s.querySelector('.set-row:not([hidden])'); });
-      });
+        tabs.querySelectorAll('a').forEach(function (a) {
+          var sec = document.getElementById('set-' + a.dataset.sec);
+          a.classList.toggle('no-match', q !== '' && sec.hidden);
+        });
+      }
+
+      var err = form.querySelector('.set-row.has-error');
+      var start = location.hash.slice(1);
+      if (err) start = err.closest('.set-sec').dataset.sec;
+      else if (!start) { try { start = sessionStorage.getItem('rd1-set-tab') || ''; } catch (e) {} }
+      show(start, false);
+      marks();
     })();
     </script>
   {% endif %}

@@ -1,5 +1,15 @@
 # Changelog
 
+## Raspberry-Downlink v2.23.1 (2026-12-10)
+
+### Changed
+- **Admin > Settings in tabs.** The sections (Station, Receiver, Weather satellites, Amateur
+  satellites, Images, Image label, Maps, Web panel, Discord, Housekeeping) are tabs now, one shown
+  at a time: a list on the left on wide screens, a scrolling strip on phones. A dot marks a tab with
+  unsaved changes (red: an error), the page opens on the tab with an error or the one used last
+  (`#station`, `#amateur`, … in the address open that tab), and "Find a setting" still searches every
+  section. One Save button saves the changes of all tabs.
+
 ## Raspberry-Downlink v2.23.0 (2026-12-10)
 
 ### Added
