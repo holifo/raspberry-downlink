@@ -217,14 +217,14 @@ def sweep_one(dev):
 
 
 def sweep_line(devs):
-    """The sdr_gains line for the sweep's suggestions: roles for the Meteors' and the ISS's
-    dongles, the serial for the others."""
+    """The sdr_gains line for the sweep's suggestions: roles (meteor, amateur, lrit)
+    for the station's dongles, the serial for the others."""
     parts = []
     for d in devs:
         if d.get('result') != 'ok':
             continue
         role = d['role'].split('+')[0]
-        key = role if role in ('meteor', 'iss', 'geo') else (d.get('serial') or str(d['index']))
+        key = {'meteor': 'meteor', 'iss': 'amateur', 'geo': 'lrit'}.get(role) or d.get('serial') or str(d['index'])
         g = d['best']
         parts.append('%s=%s' % (key, 'max' if g >= 49.6 else ('%g' % g)))
     return ' '.join(parts)

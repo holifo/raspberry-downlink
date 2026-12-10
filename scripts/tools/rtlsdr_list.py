@@ -118,11 +118,18 @@ def geo_pick(want, meteor, receiver, iss_want, iss_on, devs):
 MAX_GAIN = 49.6           # the R820T / R828D's highest gain step
 
 
+# sdr_gains names (v2.23.2): the dongles are called meteor, amateur and lrit; iss and geo (v2.23.0)
+# still work
+ROLE_ALIAS = {'amateur': 'iss', 'lrit': 'geo', 'ham': 'iss', 'dish': 'geo'}
+
+
 def gain_entry(entries, which, meteor_want, rx, iss_want, geo_want, devs):
     """sdr_gains (v2.23.0): the gain set for one dongle, or None. which: an index, or a role."""
+    which = ROLE_ALIAS.get(str(which).lower(), which)
     pairs = []
     for e in (entries or '').split():
         k, _, v = e.partition('=')
+        k = ROLE_ALIAS.get(k.strip().lower(), k)
         v = v.strip().lower()
         try:
             g = MAX_GAIN if v == 'max' else float(v)

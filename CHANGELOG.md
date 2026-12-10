@@ -1,5 +1,13 @@
 # Changelog
 
+## Raspberry-Downlink v2.23.2 (2026-12-10)
+
+### Changed
+- **The dongles are named Meteor, Amateur and LRIT** on Admin > Live log, Reception (gain sweep)
+  and Band scan (were Meteor, ISS and Geostationary dish), and in Admin > Settings ("Amateur
+  dongle", "LRIT dongle"). `sdr_gains` takes the same names: `meteor=max amateur=30 lrit=40`; the
+  old `iss=` and `geo=` keep working, and the gain sweep now suggests the new names.
+
 ## Raspberry-Downlink v2.23.1 (2026-12-10)
 
 ### Changed

@@ -112,7 +112,7 @@ automatic gain follows the strongest signal in the band (FM broadcast, pagers), 
 To find a good value, compare the peak SNR of a few passes at different gains, and run a Band
 scan (Admin) to see whether something strong nearby overloads the dongle.
 
-Since v2.23.0 a gain can also be set **per receiver** (`sdr_gains`, e.g. `meteor=max iss=30`):
+Since v2.23.0 a gain can also be set **per receiver** (`sdr_gains`, e.g. `meteor=max amateur=30`):
 everything recorded on that dongle uses it, over a band's entry here; a satellite's own entry here
 still wins. Admin > Reception's **gain sweep** suggests the values ([gain](gain.md)).
 

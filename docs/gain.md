@@ -9,15 +9,18 @@ can be set **per receiver**, and a **gain sweep** suggests the value for each on
 Admin > Settings > Receiver, "Gain per receiver", or in `settings.local.yml`:
 
 ```yaml
-sdr_gains: "meteor=max iss=30"
+sdr_gains: "meteor=max amateur=30"
 ```
 
 Space-separated `WHICH=dB` entries. `WHICH` is:
 
-- `meteor`: the Meteors' receiver (the RTL-SDR on `meteor_m2_x_sdr_device_id`, or another
+The station's dongles have three names, the same as on Admin > Live log, Reception and Band scan:
+
+- `meteor`: the Meteor dongle (the RTL-SDR on `meteor_m2_x_sdr_device_id`, or another
   `receiver_type`), and with `sdr_2m: meteor` every 2 m recording on it
-- `iss`: the ISS's RTL-SDR (`iss_sdr_device`), which records every 70 cm satellite
-- `geo`: the geostationary dish's RTL-SDR
+- `amateur`: the amateur dongle (`iss_sdr_device`), which records the ISS and every 70 cm satellite
+  (`iss` still works: its name before v2.23.2)
+- `lrit`: the geostationary dish's dongle (`geo_sdr_device`; `geo` still works)
 - an RTL-SDR's serial (`00000002`, or `2`) or index: wins over its role's entry
 
 `dB` is 0 to 49.6, or `max` (49.6, the R820T / R828D's top step). Everything recorded on that

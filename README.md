@@ -94,7 +94,7 @@ elevation), a sky track and an elevation/azimuth graph.
 <details open>
 <summary><b>2.23: gain per receiver, the ISS on both bands</b></summary>
 
-- **Gain per receiver** (`sdr_gains`, e.g. `meteor=max iss=30`) and a **gain sweep** on Admin >
+- **Gain per receiver** (`sdr_gains`, e.g. `meteor=max amateur=30`) and a **gain sweep** on Admin >
   Reception that suggests each RTL-SDR's best gain and saves it with one button ([gain](docs/gain.md)).
 - **The ISS on both bands at once:** every pass decodes SSTV, APRS and voice on 70 cm and 2 m,
   whatever the date ([ISS](docs/iss_sstv.md)).
