@@ -29,21 +29,8 @@ NOW = int(time.time())
 
 
 def failed_passes():
-    try:
-        db = sqlite3.connect('file:%s?mode=ro' % E.get('DB_FILE', os.path.join(HOME, 'db/panel.db')), uri=True, timeout=10)
-        rows = db.execute("""SELECT p.sat_name, p.pass_start, p.fail_reason, d.id, IFNULL(d.decoded, 1)
-            FROM predict_passes p LEFT JOIN decoded_passes d ON p.pass_start = d.pass_start
-            WHERE p.sat_name LIKE 'METEOR%' AND p.pass_end < ? AND IFNULL(p.fail_reason, '') != 'daylight_only'
-              AND (p.is_active = 1 OR d.id IS NOT NULL)
-            ORDER BY p.pass_start DESC LIMIT 3""", (NOW - 1200,)).fetchall()
-    except sqlite3.Error:
-        return None
-    if len(rows) < 3:
-        return None
-    bad = [r for r in rows if r[3] is None or r[2] or not r[4]]
-    if len(bad) == 3:
-        why = sorted({r[2] or 'no images' for r in bad})
-        return 'The last 3 Meteor passes made no images (%s).' % ', '.join(why).replace('_', ' ')
+    # the Meteors' check (3 failed passes in a row) is Raspberry-SatWX's since the split; most
+    # amateur passes carry nothing, so a run of empty ones says nothing about the station
     return None
 
 
@@ -95,14 +82,20 @@ def power():
 
 
 def orbits():
-    if E.get('METEOR_M2_3_SCHEDULE', 'true') != 'true' and E.get('METEOR_M2_4_SCHEDULE', 'true') != 'true':
-        return None
-    f = os.path.join(HOME, 'tmp', 'orbit.tle')
-    try:
-        age = NOW - os.path.getmtime(f)
-    except OSError:
-        return 'No orbits (tmp/orbit.tle): nothing can be scheduled. Run ./scripts/schedule.sh -t and look at the Live log.'
-    return 'Orbits are %d days old: the TLE download keeps failing (see the Live log).' % (round(age / 86400)) if age > 2 * 86400 else None
+    files = []
+    if E.get('ISS_SSTV') == 'true':
+        files.append('iss.tle')
+    if E.get('HAM_SATS', '').strip():
+        files.append('ham.tle')
+    for name in files:
+        f = os.path.join(HOME, 'tmp', name)
+        try:
+            age = NOW - os.path.getmtime(f)
+        except OSError:
+            return 'No orbits (tmp/%s): nothing can be scheduled. Run ./scripts/schedule.sh -t and look at the Live log.' % name
+        if age > 2 * 86400:
+            return 'Orbits are %d days old: the TLE download keeps failing (see the Live log).' % round(age / 86400)
+    return None
 
 
 def certificate():

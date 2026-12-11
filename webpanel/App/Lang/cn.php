@@ -369,7 +369,7 @@ return array(
   "about_repo" => "源代码、更新和问题反馈：{repo}。",
   "about_repo_title" => "GitHub 上的源代码",
   "about_photo" => "站点",
-  "about_p" => "Raspberry-Downlink 是用于 Meteor-M 气象卫星的免费开源地面站软件，另可接收国际空间站和其他业余卫星。v1.55 之前名为 Raspberry-LRPT。由 {author} 开发，基于 {upstream}。",
+  "about_p" => "Raspberry-Downlink 是用于国际空间站和其他业余无线电卫星的免费开源地面站软件：SSTV 图片、APRS、语音、FM 中继和以数据发送的图片。自拆分（v1.0.0）起，气象卫星由其姊妹项目 Raspberry-SatWX 负责。由 {author} 开发，基于 {upstream}。",
   "about_ai" => "借助人工智能制作。本网站的大部分代码、文档和翻译由 {claude} 编写，它是 Anthropic 开发的 AI 助手（最近使用的是 Claude Opus 5.5 模型，通过 Claude Code 使用），按照 holifo 的指示工作。holifo 决定要做什么，并在一个运行中的地面站上进行了测试。",
   "about_ai_note" => "本页的卫星资料已于页首所示日期对照“资料来源”标签页中的来源核实，但 AI 可能出错：如发现错误，请在 GitHub 上告知。",
   "upd_ok" => "已是最新",

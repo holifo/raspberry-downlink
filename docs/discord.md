@@ -5,9 +5,9 @@ time, maximum elevation, direction, day or night, station name, a link to the ca
 the pass's best images and its sky track.
 
 ```
-🛰️ METEOR-M2 3 · 15/11/2026 10:42 (08:42 UTC)
+🛰️ ISS · 15/11/2026 10:42 (08:42 UTC)
 Max elevation 67° · northbound · day pass · 15 min
-My Meteor station
+My station
 http://my-station.example.org:8080/captures/listImages?pass_id=123
 [MSA image] [AVHRR 221 image] [sky track]
 ```
@@ -17,7 +17,7 @@ It is off until you give it a webhook.
 ## Set it up
 
 1. In Discord, open the channel's settings: **Edit Channel → Integrations → Webhooks → New
-   Webhook**. Name it (for example "Meteor station"), pick the channel and click **Copy Webhook
+   Webhook**. Name it (for example "Satellite station"), pick the channel and click **Copy Webhook
    URL**. You need the right to manage webhooks on that server.
 2. On the Pi, run the install. An upgrade asks the new question once; otherwise answer `n` to
    "Keep these settings?":
@@ -75,7 +75,6 @@ Change the last three in `config/settings.yml` or Admin > Settings.
 Since v2.17.0, `scripts/alerts.sh` checks the station every 10 minutes and, with a webhook and
 `discord_alerts: true`, posts when something needs a look:
 
-- the last 3 Meteor passes made no images
 - an RTL-SDR the station uses is missing on USB
 - a disk is 95 % full
 - the Pi is at 80 °C or more, or under-voltage (a weak power supply, which also adds noise)
@@ -93,5 +92,3 @@ Each problem is posted once, again every 24 hours while it lasts, and once more 
 - The post runs in the background after the capture is saved, so a slow or failed post never holds
   up the station. If Discord says to slow down, it waits and tries once more. The result is in the
   log (`Posted to Discord …` or `Discord post failed …`).
-- Re-processed passes (`reprocess_meteor.sh`) are not posted by themselves; post them with
-  `discord_post.sh`.

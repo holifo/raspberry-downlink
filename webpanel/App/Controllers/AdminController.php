@@ -99,7 +99,7 @@ class AdminController extends \Lib\Controller {
     $what = $_POST['what'] ?? '';
     $state = $_POST['state'] ?? '';
     $same_site = $this->postOk();
-    if (!in_array($what, ['meteor', 'iss'], true)) {
+    if (!in_array($what, ['iss'], true)) {
       header('Location: /admin/passes');
       return;
     }

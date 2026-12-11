@@ -28,7 +28,6 @@ One file, `raspberry-downlink-<host>-YYYYmmdd-HHMM.tar.gz`, readable by the stat
 |---|---|
 | `db/panel.db` | the database: every pass, capture and its numbers (copied safely while in use) |
 | `config/settings.local.yml` | your answers to the setup questions |
-| `config/annotation/` | the label settings and logo |
 | `images/…` | the pictures, thumbnails, daily maps and time-lapses of the last `backup_images_days` days, and the station photo |
 
 The newest `backup_keep` stay; older ones are deleted. A failed backup (stick not mounted, full,

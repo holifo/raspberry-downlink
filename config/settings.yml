@@ -21,33 +21,12 @@ station_title: 'My Meteor station'
 #        for example as a GPS stratum-1 server, keeps its own and this setting is not used)
 ntp_server: 'pool.ntp.org'
 
-# receiver settings
-#   receiver_type - the receiver, picked from a list by the install's setup questions:
-#                   'rtlsdr', 'airspy_mini', 'airspy_r2', 'airspy_hf_plus_discovery', 'hackrf',
-#                   'sdrplay' (SDRplay RSP, needs SDRplay's API: see sdrplay_licence_accepted) or
-#                   'mirisdr' (MSi2500/MSi001 receivers) or 'rtltcp' (an RTL-SDR on another computer
-#                   that runs rtl_tcp, at rtltcp_address). The install sets up that receiver's drivers.
-#                   The gain settings below mean, per receiver: rtlsdr 0-49.6 dB; Airspy 0-21;
-#                   Airspy HF+ automatic (not used); hackrf 0-102 dB (LNA first, then VGA);
-#                   sdrplay IF gain 20-59 (LNA state 5 unless sdr_extra_options says otherwise);
-#                   mirisdr 0-100 dB in 10 dB steps; rtltcp 0-49 dB, like rtlsdr.
-#   sdr_extra_options - more SatDump options for the receiver, added to every capture, e.g.
-#                       '--amp' (HackRF amplifier) or '--lna_gain 20' (SDRplay LNA state)
-#   rtltcp_address - with receiver_type 'rtltcp': the rtl_tcp server, 'host:port' (port 1234 when
-#                    left out), e.g. '192.168.1.196:1234'
-#   sdrplay_licence_accepted - SDRplay's API is closed source; the install downloads it from
-#                              sdrplay.com only when this is true (asked by the setup questions)
-receiver_type: 'rtlsdr'
-sdr_extra_options: ''
-# gain per receiver (v2.23.0): space-separated WHICH=dB entries, WHICH being a dongle's name (meteor,
-# amateur = the ISS / amateur satellites' RTL-SDR, lrit = the dish's; iss and geo work too), an
-# RTL-SDR's serial or its index; dB 0-49.6 or max. Every recording on that receiver uses it (the Meteors, the ISS, the other
-# amateur satellites, the band scan and the self-test), over meteor_m2_x_gain and iss_sstv_gain; a
-# satellite's own sat_gains entry still wins. Empty = those gains. Admin > Reception's gain sweep
-# suggests values. Example: "meteor=max amateur=30"
+# gain per receiver: space-separated WHICH=dB entries, WHICH being a dongle's name (amateur = the
+# amateur satellites' RTL-SDR; iss works too), an RTL-SDR's serial or its index; dB 0-49.6 or max.
+# Every recording on that receiver uses it (the ISS, the other amateur satellites, the band scan
+# and the self-test), over iss_sstv_gain; a satellite's own sat_gains entry still wins. Empty =
+# those gains. Admin > Reception's gain sweep suggests values. Example: "amateur=30"
 sdr_gains: ''
-rtltcp_address: '127.0.0.1:1234'
-sdrplay_licence_accepted: false
 
 # settings for the reception test (scripts/testing/test_reception.sh, which streams an FM station
 # to your computer; see docs/troubleshooting.md)
@@ -60,45 +39,15 @@ test_sdr_device_id: 0
 test_enable_bias_tee: false
 test_freq_offset: 0
 
-# whether to schedule specific orbiting objects for capture
-#   <satellite_name>_schedule - whether to schedule captures for the satellite
-#   <satellite_name>_sdr_device_id - device ID of the SDR device to be used for recording for the satellite
-#   <satellite_name>_freq_offset - receiver frequency offset (PPM) for the satellite capture
-#   <satellite_name>_enable_bias_tee - whether to enable bias tee for the recording of the satellite
-#   <satellite_name>_gain - gain setting for specific satellite captures
-#   <satellite_name>_sun_min_elevation - threshold for sun elevation for specific satellite captures
-#   <satellite_name>_sat_min_elevation - threshold for sat elevation for specific satellite captures
-#   select_best_overlapping_passes - whether to select the best overlapping pass when multiple passes are available, or let user manually delete the passes
-#   use_device_string - whether to use the device string scheduling passes when you have multiple SDR devices connected of the same type (most users should leave it to "false")
-
+# select_best_overlapping_passes - when two passes overlap on one dongle, keep the better one
+#   (the ISS before the other amateur satellites, else the higher pass); false = you delete one
 # storage - what the Pi runs from, asked by the install: 'sd' (SD card) or 'ssd' (SSD/USB disk).
-#   sd: SatDump decodes each pass on a RAM disk (/var/ramfs), so the ~250 MB of working images
-#       per pass are never written to the card (it falls back to the disk when memory is short).
+#   sd: each pass is decoded on a RAM disk (/var/ramfs), so its working files are never written
+#       to the card (it falls back to the disk when memory is short).
 #   ssd: no RAM disk; the install removes it.
 storage: sd
 
 select_best_overlapping_passes: true
-use_device_string: false
-
-meteor_m2_3_schedule: true
-meteor_m2_3_sdr_device_id: 0
-meteor_m2_3_freq_offset: 0
-meteor_m2_3_enable_bias_tee: false
-meteor_m2_3_gain: 48
-meteor_m2_3_schedule_sun_min_elevation: -90
-meteor_m2_3_sun_min_elevation: 0
-meteor_m2_3_sat_min_elevation: 15
-meteor_m2_3_80k_interleaving: false
-
-meteor_m2_4_schedule: true
-meteor_m2_4_sdr_device_id: 0
-meteor_m2_4_freq_offset: 0
-meteor_m2_4_enable_bias_tee: false
-meteor_m2_4_gain: 48
-meteor_m2_4_schedule_sun_min_elevation: -90
-meteor_m2_4_sun_min_elevation: 0
-meteor_m2_4_sat_min_elevation: 15
-meteor_m2_4_80k_interleaving: false
 
 # how many days to schedule passes - note this MUST be an even integer,
 # and the current day counts as "1" - passes will be scheduled until midnight
@@ -116,15 +65,13 @@ days_to_schedule_passes: 7
 delete_oldest_n: 0
 delete_older_than_n: 30
 
-# recordings: SatDump's decoded frames (.cadu) of the newest N passes are kept in
-# /srv/audio/meteor for offline re-processing (other composites, projections, enhancements)
-# and can be downloaded from each capture's page; older ones are deleted (0 = keep none)
+# recordings: the audio (.wav) of the newest N passes of each satellite is kept in
+# /srv/audio/amateur/<SAT> and can be downloaded from each capture's page (0 = keep none)
 keep_recordings: 5
 
 # ISS SSTV: during ARISS events the International Space Station sends slow-scan TV pictures on
-# 437.550 MHz FM in Robot 36 (2026's events) or 145.800 MHz FM in PD120. Between Meteor passes the station records the ISS's passes with rtl_fm (RTL-SDR
-# only) and decodes them (scripts/receive_iss.sh); a Meteor pass always wins an overlap. Passes
-# with no pictures (most of the year) leave nothing behind. See docs/iss_sstv.md.
+# 437.550 MHz FM in Robot 36 (2026's events) or 145.800 MHz FM in PD120. The station records the
+# ISS's passes with an RTL-SDR and decodes them (scripts/receive_iss.sh). See docs/iss_sstv.md.
 #   iss_sstv - record the ISS's passes
 #   iss_sstv_dates - only between these dates, "YYYY-MM-DD YYYY-MM-DD" (an ARISS event's dates;
 #                    empty = every pass)
@@ -137,12 +84,10 @@ keep_recordings: 5
 #              the Satellites map and on each pass's page (needs iss_sstv on)
 #   iss_aprs_frequency - the ISS's APRS frequency, MHz: 437.825 (70 cm, ARISS's setting since 2026)
 #                        or 145.825 (2 m, the classic one); check ariss.org's station status
-#   iss_sdr_device - which RTL-SDR records the ISS: "" = automatic (with two or more RTL-SDRs the
-#                    ISS gets one the Meteors don't use and both record at the same time; with one,
-#                    Meteor passes come first), or an index, a serial number, or part of the
+#   iss_sdr_device - which RTL-SDR records the ISS: "" = automatic (the first one Raspberry-SatWX
+#                    on the same Pi doesn't use), or an index, a serial number, or part of the
 #                    model name ("Blog V4"); scripts/switch.sh iss lists the connected dongles
-#   iss_bias_tee - bias tee on the ISS's own RTL-SDR (only when it has its own; with a shared one
-#                  the Meteor M2 3 setting is used)
+#   iss_bias_tee - bias tee on the ISS's own RTL-SDR
 iss_sstv: false
 iss_sstv_dates: ""
 iss_sstv_min_elevation: 20
@@ -156,8 +101,8 @@ sat_gains: ""
 iss_aprs: true
 iss_aprs_frequency: 437.825
 # ISS voice (docs/iss_sstv.md "Voice"): also record the ISS's FM voice downlink on every ISS pass,
-# on a second RTL-SDR (the one the frequency's band uses: with sdr_2m: meteor, 145.800 goes to the
-# Meteors' dongle and antenna; Meteor passes come first). Only the stretches with someone talking
+# on a second RTL-SDR (the one the frequency's band uses: with sdr_2m: meteor, 145.800 goes to
+# Raspberry-SatWX's Meteor dongle and antenna around its passes). Only the stretches with someone talking
 # are kept, noise-filtered, playable on the pass's page; a pass with nothing heard keeps nothing.
 #   iss_voice_frequency - MHz: 145.800 (crew and school contacts, worldwide)
 #   iss_repeater_frequency - MHz, the cross-band repeater's downlink (437.800: radio amateurs talking
@@ -182,92 +127,18 @@ ham_sats: ''
 ham_digital: false
 iss_sdr_device: ""
 # Which RTL-SDR records the 2 m satellites (144-146 MHz: SONATE-2, NO-44, the ISS on 145.800 or
-# 145.825): iss = the ISS's dongle like the rest; meteor = the Meteors' dongle and antenna (a
-# 137 MHz antenna with no filter hears 2 m well), shared with the Meteors, which come first. The
-# 70 cm satellites always use the ISS's dongle.
+# 145.825): iss = the amateur dongle like the rest; meteor = Raspberry-SatWX's Meteor dongle and
+# antenna on the same Pi (a 137 MHz antenna with no filter hears 2 m well), lent around its Meteor
+# passes, which come first (docs/two_projects.md). The 70 cm satellites always use the amateur dongle.
 sdr_2m: iss
 iss_bias_tee: false
 
-# Geostationary weather satellite (extra, v2.21.0, docs/geostationary.md): a dish with its own
-# 1.7 GHz LNA, pointed at one of them, receives its LRIT or HRIT broadcast all day
-# (scripts/receive_geo.sh runs SatDump without stop; scripts/geo.sh sets it up). Empty = off.
-#   geo_sat - ELEKTRO-L5, ELEKTRO-L4, ELEKTRO-L3, GK-2A, GOES-19, GOES-18, FY-4A or FY-4B
-#             (scripts/geo.sh list shows where each one is in your sky: it must be above 5°)
-#   geo_mode - lrit (a 60 cm-1 m dish, any RTL-SDR) or hrit (a bigger dish, more and sharper
-#              pictures; GK-2A's needs 6 MS/s, not an RTL-SDR); a satellite with one mode uses it
-#   geo_receiver - the dish's SDR: rtlsdr, airspy_mini, airspy_r2, hackrf, sdrplay or mirisdr
-#   geo_sdr_device - which one: an RTL-SDR's serial (or part of it, or of the model name, or its
-#                    index); empty = the first RTL-SDR the Meteors and the ISS don't use
-#   geo_gain - dB; geo_bias_tee - power the LNA at the dish through the cable
-#   geo_interval - minutes between the picture sets kept (0 = every one, about 48 a day)
-#   geo_keep_days - days the pictures are kept
-geo_sat: ""
-geo_mode: lrit
-geo_receiver: rtlsdr
-geo_sdr_device: ""
-geo_gain: 40
-geo_bias_tee: false
-geo_interval: 60
-geo_keep_days: 7
+# pass graphs
+#   produce_polar_az_el_graph - a graph of the pass's azimuth and elevation over time
+#   produce_polar_direction_graph - a sky view of the pass, with AOS and LOS
 
-# Daily map: every pass of a day projected onto one map of the region around the station,
-# one for daytime passes and one for night-time passes (Daily map page)
-daily_map: true
-# write the names of capital cities on the map images and the daily map
-map_capitals: true
-# a "Capitals map" picture for every pass: the whole pass projected north up (MSA by day, MCIR
-# at night) with the borders and the capital cities' names in green
-capitals_map: true
-#   capitals_map_area - empty: the whole pass; or a fixed area as "west east south north" in degrees
-capitals_map_area: ""
-#   capitals_map_style - gis: the whole pass on a Lambert conic map with a lat/lon grid, white
-#                        coastlines, orange borders, capitals in yellow and the station as a red
-#                        cross; classic: north-up latitude/longitude map cropped to the pass,
-#                        capitals in green. Both get the usual label panel (annotation.yml).
-capitals_map_style: gis
-
-# processing settings
-#   flip_meteor_image - whether the meteor image should be flipped
-#   live_preview - while a Meteor pass records, show a small picture of what has been decoded so
-#                  far in the live decode panel, updated about every 45 s (needs 4 CPU cores)
-#   produce_spectrogram - whether to produce a spectrogram (waterfall) of each pass, with SNR, decoder
-#        lock and elevation, sampled from SatDump's live spectrum (scripts/image_processors/spectrogram.py)
-#   image_annotation_location - where to place the annotation in images - valid options are:
-#        NorthWest, North, NorthEast, West, Center, East, SouthWest, South, SouthEast
-#   extend_for_annotation - whether to create a black extension on the north/south location of
-#        the image to place the annotation into (vs. overlaying on the captured data)
-#        (note: this will ONLY work if the image_annotation_location is NOT one of [West|Center|East])
-#   produce_polar_az_el_graph - whether to produce a polar graph that shows the pass
-#        azimuth and elevation over the course of the pass, truncated to satellite min elevation
-#   produce_polar_direction_graph - whether to produce a polar graph that shows the pass
-#        direction over the course of the pass, including AOS and LOS
-#   ground_station_location - free-form text for indicating ground station location in image
-#        annotation (leave blank if you wish to exclude the ground station annotation)
-#   antenna_information - free-form text for indicating antenna information in image
-#        annotation (leave blank if you wish to exclude the antenna information annotation)
-
-extend_for_annotation: false
-image_annotation_location: 'South'
-# annotation width as a percentage of the image width (0 = old behaviour: double the rendered size)
-annotation_width_percent: 50
-# the label's look (docs/annotation.md):
-#   annotation_style: light (grey, the classic), dark (navy, for night/IR images), auto (light for
-#     daytime passes, dark at night), white (clean card, for sharing/printing), black (for the black
-#     band of extend_for_annotation) or clear (no panel, outlined text, hides the least of the image)
-#   annotation_transparency: how see-through the panel is, 0 (solid) to 100 (invisible); text stays solid
-#   annotation_background / annotation_text_colour / annotation_border_colour: '#rrggbb' to
-#     override the style's colour, '' = the style's
-annotation_style: 'light'
-annotation_transparency: 70
-annotation_background: ''
-annotation_text_colour: ''
-annotation_border_colour: ''
 produce_polar_az_el_graph: true
 produce_polar_direction_graph: true
-ground_station_location: 'Athens, GR'
-antenna_information: 'QFH'
-produce_spectrogram: true
-live_preview: true
 
 # look for a newer Raspberry-Downlink on GitHub once a day and after each install (scripts/update_check.sh:
 # git fetch only, it never updates by itself); the About page shows the result and the footer says
@@ -308,31 +179,6 @@ prune_disk_percent: 90
 # for a gap of 20 minutes with no pass and no capture or install running)
 maintenance_reboot: 'never'
 maintenance_hour: 3
-
-# images shown first on a capture's page, in this order: SatDump 1.2.3 file names (the composite
-# name with _ for spaces, then _corrected or _projected), space-separated. A pass only has the
-# composites whose channels the satellite sent. Images it made that aren't listed follow after.
-meteor_daytime_enhancements: 'MSA_corrected Natural_Colour_Enhanced_corrected Capitals_map_projected Snow_and_Ice_corrected Cloud_Phase_corrected Day_Cloud_Phase_37_corrected Vegetation_NDVI_corrected AVHRR_221_False_Color_corrected Natural_Color_corrected AVHRR_3a21_False_Color_corrected AVHRR_3a21_False_Color_projected MSU-MR_124_False_Color_corrected AVHRR_124_False_Color_corrected Day_Microphysics_corrected Rain_Likelihood_(10.8_um)_corrected MCIR_corrected 10.8um_Thermal_IR_(Uncalibrated)_corrected 10.8um_Thermal_IR_(Uncalibrated)_projected Enhanced_IR_corrected Cloud_Top_IR_corrected Color_general_cloud_IR_corrected Color_convection_longwave_IR_corrected 3.9_um_Shortwave_IR_(Calibrated)_corrected 3.9_um_Cloud_Tops_(Transparent)_corrected 3.75um_IR_(Enhanced_Rainbow)_corrected 3.75um_IR_(Rainbow)_corrected 3.75um_IR_(CIRA)_corrected Night_Microphysics_corrected Sea_Surface_Temperature_corrected Split_Window_Difference_corrected'
-meteor_nighttime_enhancements: 'Rain_Likelihood_(10.8_um)_corrected Rain_Likelihood_(3.7_um_night)_corrected Cold_Cloud_Tops_corrected MCIR_corrected Capitals_map_projected 10.8um_Thermal_IR_(Uncalibrated)_corrected 10.8um_Thermal_IR_(Uncalibrated)_projected Enhanced_IR_corrected Cloud_Top_IR_corrected Color_general_cloud_IR_corrected Color_convection_longwave_IR_corrected 3.9_um_Shortwave_IR_(Calibrated)_corrected 3.9_um_Cloud_Tops_(Transparent)_corrected 3.75um_IR_(Enhanced_Rainbow)_corrected 3.75um_IR_(Rainbow)_corrected 3.75um_IR_(CIRA)_corrected Night_Microphysics_corrected Sea_Surface_Temperature_corrected Split_Window_Difference_corrected AVHRR_543b_IR_False_Color_corrected AVHRR_3b45_IR_False_Color_corrected'
-# which image becomes the capture's thumbnail in the Captures list
-#   space-separated SatDump image names, tried in order - the first one produced is used
-#   (falls back to the built-in list if none of these exist)
-meteor_daytime_thumbnail: 'Natural_Colour_Enhanced_corrected MSA_corrected AVHRR_221_False_Color_corrected Natural_Color_corrected MCIR_corrected'
-meteor_nighttime_thumbnail: '10.8um_Thermal_IR_(Uncalibrated)_corrected 3.9_um_Shortwave_IR_(Calibrated)_corrected 3.9_um_Shortwave_IR_(Uncalibrated)_corrected MSU-MR_Channel_4_corrected Enhanced_IR_corrected MCIR_corrected'
-flip_meteor_image: true
-# delete a pass's images made from a channel with no picture in it: on night passes channels 1-3
-# (reflected sunlight) are empty, so MSA, AVHRR 221, Natural Color, ... come out white or yellow.
-# The pictures are checked, so a dawn or dusk pass with some sunlight keeps them.
-drop_dark_images: true
-# rain images: SatDump "Rain Likelihood" composites from cloud-top temperature (made only when the
-# satellite sends calibration, which the METEORs do not at the moment), and for night passes a
-# relative "Coldest cloud tops" image from channel 4 (not a rain measurement)
-rain_images: true
-# channel images: from the channels a pass sends, a sharper natural colour, snow and ice, cloud
-# phase and vegetation greenness (all relative to the pass, not calibrated; they need channel 3,
-# which METEOR-M2 3 sends since 04/12/2026)
-channel_products: true
-meteor_jpg_image_quality: 100
 
 # web server configuration settings
 #   web_server_name - server name to use for the TLS certs and web endpoint - this MUST be
@@ -409,21 +255,6 @@ discord_sky_track: true
 
 # log level for output from scripts
 log_level: DEBUG
-
-# animation: a time-lapse of each day's passes (00:00-24:00 local time) over one area, shown
-# with that day's maps on the Daily map page (scripts/animation.sh, run after each pass's daily
-# map; needs daily_map: true)
-#   enable_animation - make and show it
-#   animation_area - the area as "west east south north" in degrees (default: Greece)
-enable_animation: true
-animation_area: "19 30 34 42"
-
-# map_projection - the projection of the daily maps and the time-lapse:
-#   gis - a Lambert conic map with a lat/lon grid, white coastlines, orange borders, capitals in
-#         yellow and the station as a red cross, like the capitals map (capitals_map_style: gis)
-#   equal_earth - every area keeps its true size (SatDump's map is re-projected with pyproj)
-#   equirectangular - a plain latitude/longitude grid, as SatDump makes it (stretched east-west)
-map_projection: gis
 
 # operating system configurations
 #   disable_wifi_power_mgmt - if running wireless internet and you want to

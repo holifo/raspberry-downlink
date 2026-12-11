@@ -63,8 +63,8 @@ if [ "$SDR_MODE" == "shared" ]; then
     exit 0
   fi
   now=$(date +%s)
-  next_meteor=$($SQLITE3 "$DB_FILE" "SELECT MIN(pass_start) FROM predict_passes WHERE is_active = 1
-                 AND sat_name LIKE 'METEOR%' AND pass_end > $now AND pass_start < $((now + CAPTURE_TIME + 20));" 2>/dev/null)
+  next_meteor=$(satwx_next_meteor)      # Raspberry-SatWX's next Meteor pass on this dongle
+  [ -n "$next_meteor" ] && [ "$next_meteor" -ge $((now + CAPTURE_TIME + 20)) ] && next_meteor=""
   if [ -n "$next_meteor" ]; then
     left=$(( next_meteor - now - 20 ))
     if [ "$left" -lt 60 ]; then
@@ -82,15 +82,15 @@ sdr_wait_free "$SDR_INDEX" "ISS 2 m band" || { log "ISS 2 m band not recorded: R
 WORK_DIR=$(work_dir "iss-voice-${FILENAME_BASE}")
 MARK="${ISS_SDR_MARK}-$$"
 echo "$SDR_INDEX $SDR_MODE" > "$MARK"
-trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
+[ "$SDR_MODE" == "shared" ] && shared_hold "$SDR_INDEX"   # Raspberry-SatWX stops it for a Meteor pass
+trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$SHARED_DIR/holds/$$"' EXIT
 RAW="$WORK_DIR/voice.raw"
 
 dev_args="-d $SDR_INDEX"
 ppm_args=""
 bias_args=""
 if [ "$SDR_MODE" == "shared" ]; then
-  [ -n "$METEOR_M2_3_FREQ_OFFSET" ] && [ "$METEOR_M2_3_FREQ_OFFSET" != "0" ] && ppm_args="-p $METEOR_M2_3_FREQ_OFFSET"
-  [ "$METEOR_M2_3_ENABLE_BIAS_TEE" == "-T" ] && bias_args="-T"
+  :   # Raspberry-SatWX's dongle: its own settings (ppm, bias tee) are Raspberry-SatWX's
 else
   [ "$ISS_BIAS_TEE" == "true" ] && bias_args="-T"
 fi
@@ -113,7 +113,7 @@ drop_live() {
   grep -q "\"start\": ${start}[,}]" "$LIVE_INFO" 2>/dev/null && rm -f "$LIVE_INFO" "$LIVE_SPEC"
   return 0
 }
-trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"; drop_live' EXIT
+trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$SHARED_DIR/holds/$$"; drop_live' EXIT
 
 if [ "$WIDE" == "true" ]; then
   target=$(awk -v f="$FREQ" 'BEGIN { printf "%.0f", f * 1e6 }')

@@ -28,21 +28,12 @@ SCHEMA = os.path.join(REPO, 'config', 'settings_schema.json')
 
 # (setting, question, kind); kind: text, number, integer, bool, choice, password, url, secret_url
 # (a url that works like a password: shown as (set), '-' clears it).
-# 'bias_tee' sets meteor_m2_3_enable_bias_tee and meteor_m2_4_enable_bias_tee together.
 QUESTIONS = [
     ('station_title',           'Station name shown in the web panel',               'text'),
     ('latitude',                'Latitude in decimal degrees (north +)',             'number'),
     ('longitude',               'Longitude in decimal degrees (east +)',             'number'),
     ('altitude',                'Altitude in metres',                                'number'),
-    ('ground_station_location', 'Location written on the images',                    'text'),
-    ('antenna_information',     'Antenna written on the images',                     'text'),
-    ('receiver_type',           'Receiver',                                          'receiver'),
-    ('rtltcp_address',          'rtl_tcp server (host:port, e.g. 192.168.1.196:1234)', 'host'),
-    ('sdrplay_licence_accepted', 'Accept SDRplay\'s API licence',                     'licence'),
     ('storage',                 'The Pi runs from (sd = SD card, ssd = SSD)',          'choice'),
-    ('meteor_m2_3_gain',        'Gain for METEOR-M2 3 in dB',                        'number'),
-    ('meteor_m2_4_gain',        'Gain for METEOR-M2 4 in dB',                        'number'),
-    ('bias_tee',                'Power an LNA through the antenna cable (bias tee)', 'bool'),
     ('iss_sstv',                'Also record the ISS\'s SSTV pictures (extra)',      'bool'),
     ('web_port',                'Web panel port',                                    'integer'),
     ('admin_username',          'Admin user name (for /admin/passes)',               'text'),
@@ -75,7 +66,7 @@ SDRPLAY_LICENCE = ('SDRplay\'s API is closed source. The install downloads it fr
                    '     also kept in /usr/local/share/doc/sdrplay_api/ after the install).')
 
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
-NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'sdrplay_licence_accepted', 'iss_sstv',
+NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'iss_sstv',
                  'tls_auto', 'web_server_name', 'letsencrypt_email', 'duckdns_token',
                  'cloudflare_tunnel', 'cloudflare_hostname', 'cloudflare_token')
 DUCKDNS = re.compile(r'^[a-z0-9-]+\.duckdns\.org$')
@@ -114,8 +105,6 @@ def merged():
 
 
 def current(data, key):
-    if key == 'bias_tee':
-        return bool(data.get('meteor_m2_3_enable_bias_tee')) or bool(data.get('meteor_m2_4_enable_bias_tee'))
     return data.get(key)
 
 
@@ -131,19 +120,10 @@ def shown(key, kind, value):
 
 def skip(key, data):
     """Questions that don't apply to this station's receiver."""
-    receiver = data.get('receiver_type')
-    if key == 'sdrplay_licence_accepted':
-        return receiver != 'sdrplay'
-    if key == 'rtltcp_address':
-        return receiver != 'rtltcp'
     if key in TLS_KEYS:
         return not data.get('tls_auto')
     if key in CF_KEYS:
         return data.get('cloudflare_tunnel') != 'named'
-    # iss_sstv is asked with every receiver: the ISS records with an RTL-SDR, which can be a second
-    # dongle beside an Airspy, HackRF or SDRplay (iss_sdr_device)
-    if key in ('meteor_m2_3_gain', 'meteor_m2_4_gain'):
-        return receiver in RECEIVERS and RECEIVERS[receiver][1] is None
     return False
 
 
@@ -176,7 +156,6 @@ def setup(only=None):
         return line.strip()
 
     print('   Press Enter to keep the value in [brackets].')
-    receiver_changed = False
     for key, question, kind in QUESTIONS:
         if only is not None and key not in only:
             continue
@@ -188,19 +167,6 @@ def setup(only=None):
         view = dict(data, **answers)
         if skip(key, view):
             continue
-        if key == 'receiver_type':
-            names = list(RECEIVERS)
-            print('   Receivers:')
-            for i, r in enumerate(names, 1):
-                print('     %d  %s' % (i, RECEIVERS[r][0]))
-        if key in ('meteor_m2_3_gain', 'meteor_m2_4_gain'):
-            receiver = view.get('receiver_type')
-            lo, hi = RECEIVERS[receiver][1]
-            question = '%s (%g-%g, %s)' % (question.replace(' in dB', ''), lo, hi, RECEIVERS[receiver][3])
-            if receiver_changed or now is None or not lo <= float(now) <= hi:
-                now = RECEIVERS[receiver][2]      # a new receiver: suggest its usual gain
-        if key == 'sdrplay_licence_accepted':
-            print('     ' + SDRPLAY_LICENCE)
         if kind == 'duckdns' and not DUCKDNS.match(str(now or '')):
             now = None                       # e.g. the example "localhost": no default to keep
         while True:
@@ -241,10 +207,6 @@ def setup(only=None):
             try:
                 if kind == 'number':
                     value = float(raw)
-                    if key in ('meteor_m2_3_gain', 'meteor_m2_4_gain'):
-                        lo, hi = RECEIVERS[view.get('receiver_type')][1]
-                        if not lo <= value <= hi:
-                            raise ValueError('between %g and %g' % (lo, hi))
                     if key == 'latitude' and not -90 <= value <= 90:
                         raise ValueError('between -90 and 90')
                     if key == 'longitude' and not -180 <= value <= 180:
@@ -310,16 +272,7 @@ def setup(only=None):
             except ValueError as e:
                 print('     Please give %s.' % (e if str(e) and 'could not convert' not in str(e)
                                                   and 'invalid literal' not in str(e) else 'a number'))
-        if key == 'receiver_type':
-            receiver_changed = value != data.get('receiver_type')
-        if key == 'sdrplay_licence_accepted' and not value:
-            print('     Without it the install stops at the SDRplay step: run it again and accept,\n'
-                  '     or pick another receiver.')
-        if key == 'bias_tee':
-            answers['meteor_m2_3_enable_bias_tee'] = bool(value)
-            answers['meteor_m2_4_enable_bias_tee'] = bool(value)
-        else:
-            answers[key] = value
+        answers[key] = value
 
     save_local(answers)
     print('   Saved to config/settings.local.yml')
@@ -374,12 +327,6 @@ def check_value(key, raw):
         raise ValueError('%s takes one of: %s' % (key, ', '.join(str(v) for v in prop['enum'])))
     if prop.get('pattern') and not re.search(prop['pattern'], str(value)):
         raise ValueError('%s: %r is not valid' % (key, value))
-    if key == 'geo_sat':                  # a satellite from the catalogue (geo_sats.py)
-        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-        import geo_sats
-        value = geo_sats.norm(value)
-        if value and value not in geo_sats.SATS:
-            raise ValueError('geo_sat: "%s" is not known (%s)' % (value, ', '.join(geo_sats.SATS)))
     if key == 'ham_sats':                 # names from the catalogue, dates that exist
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import ham_sats
@@ -407,7 +354,12 @@ def write_merged(path):
         with open(path, 'w') as f:
             f.write('# Made by install_and_upgrade.sh from config/settings.yml and config/settings.local.yml.\n'
                     '# Do not edit: change those two files and run the install again.\n')
-            yaml.safe_dump(merged(), f, default_flow_style=False, sort_keys=False, allow_unicode=True,
+            # only this project's settings: a station's settings.local.yml from before the split
+            # (v1.0.0) still holds the weather ones (receiver_type, meteor_*, …), now Raspberry-SatWX's
+            with open(SCHEMA) as sf:
+                props = json.load(sf)['properties']
+            data = {k: v for k, v in merged().items() if k in props}
+            yaml.safe_dump(data, f, default_flow_style=False, sort_keys=False, allow_unicode=True,
                            explicit_start=True, explicit_end=True)
     finally:
         os.umask(old)

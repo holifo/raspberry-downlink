@@ -40,7 +40,7 @@ status() {
 
 apply() {
   local result
-  if pgrep -f "$METEOR_RUNNING" > /dev/null || pgrep -f "$ISS_RUNNING" > /dev/null; then
+  if pgrep -f "$ISS_RUNNING" > /dev/null; then
     echo "A pass is being recorded - try again when it has finished."
     exit 2
   fi

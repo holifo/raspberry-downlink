@@ -20,7 +20,7 @@ case "${1:-}" in
   apply)
     . "$HOME/.raspberry-downlink.conf"
     . "$DOWNLINK_HOME/scripts/common.sh"
-    if pgrep -f "$METEOR_RUNNING" > /dev/null || pgrep -f "$ISS_RUNNING" > /dev/null; then
+    if pgrep -f "$ISS_RUNNING" > /dev/null; then
       echo '{"ok": false, "busy": true}'
       exit 2
     fi

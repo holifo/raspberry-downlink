@@ -5,7 +5,7 @@
 > web panel can be reached from the internet, and keep `lock_admin_page: true`.
 
 `/admin/settings` shows every setting of `config/settings.yml` in ten tabs, one per section:
-Station, Receiver, Meteor, ISS (extra), Images, Image label, Maps, Web panel, Discord and
+Station, Receiver, Amateur, Images, Web panel, Discord and
 Housekeeping. Each section folds its rarely used settings (test scripts, SDR indexes, frequency
 offsets, ...) under **Advanced**. The search box finds a setting by its name, key or help text.
 
@@ -27,10 +27,8 @@ it is marked in red with what you typed. Otherwise:
 
 ## Settings that need the install
 
-Some settings change things only the install can: the receiver's drivers (`receiver_type`,
-`sdrplay_licence_accepted`), nginx (`web_port`, `enable_tls`, ...), the clock (`ntp_server`),
-predict's and SatDump's location (`latitude`, `longitude`, `altitude`), SatDump's map labels
-(`map_capitals`), the RAM disk (`storage`) and `disable_wifi_power_mgmt`. They are marked
+Some settings change things only the install can: nginx (`web_port`, `enable_tls`, ...), the clock (`ntp_server`),
+predict's location (`latitude`, `longitude`, `altitude`), the RAM disk (`storage`) and `disable_wifi_power_mgmt`. They are marked
 **needs the install**. They are saved, but the station keeps using the installed values until you run
 
 ```bash

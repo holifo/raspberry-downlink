@@ -55,6 +55,6 @@ The newest 20 scans are kept. **Delete** removes one at once.
 `scripts/band_scan.sh status|start|stop|delete` runs `scripts/tools/band_scan.py` as the station
 user (the web server may run only those four commands, `/etc/sudoers.d/030_www-data-switch`).
 `rtl_power` records the sweep to a CSV; when it ends, the CSV is drawn
-(`spectrogram.full_waterfall`, matplotlib for the spectrum) and deleted. `receive_meteor.sh` and
+(`spectrogram.full_waterfall`, matplotlib for the spectrum) and deleted. `receive_iss.sh` and
 `receive_iss.sh` call `band_scan_yield` before they record. Run `./install_and_upgrade.sh` once after
 updating: it adds the permission and the `/srv/scans` folder.

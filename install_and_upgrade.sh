@@ -1,6 +1,6 @@
 #!/bin/bash
 #
-# Install or upgrade a Raspberry-Downlink Meteor station.
+# Install or upgrade a Raspberry-Downlink station (the ISS and other amateur satellites).
 # Run from ~/raspberry-downlink as the normal user (not with sudo):
 #   cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh
 #
@@ -152,6 +152,41 @@ install_type='install'
 { [ -f "$HOME/.raspberry-downlink.conf" ] || [ -f /etc/modprobe.d/rtlsdr.conf ]; } && install_type='upgrade'
 ok "Mode: $install_type"
 
+# The split (v1.0.0): the weather satellites (Meteor, the geostationary dish) are Raspberry-SatWX's
+# now (docs/two_projects.md). A station that recorded them gets Raspberry-SatWX installed beside this
+# one, from the same GitHub account; its install brings the settings, captures and recordings over.
+SATWX="$HOME/raspberry-satwx"
+if [ "$install_type" == "upgrade" ] && [ ! -f "$HOME/.raspberry-satwx.conf" ] && [ ! -f "$REPO/tmp/satwx-declined" ]; then
+  weather=false
+  m="$REPO/config/.settings.merged.yml"
+  if [ -f "$m" ] && python3 -c 'import sys, yaml
+d = yaml.safe_load(open(sys.argv[1])) or {}
+sys.exit(0 if d.get("meteor_m2_3_schedule") or d.get("meteor_m2_4_schedule") or d.get("geo_sat") else 1)' "$m" 2>/dev/null; then
+    weather=true
+  fi
+  db=$(sed -n 's/^DB_FILE=//p' "$HOME/.raspberry-downlink.conf" 2>/dev/null | tr -d "'\"")
+  [ -n "$db" ] && [ "$(sqlite3 "$db" 'SELECT COUNT(*) FROM decoded_passes WHERE sat_type < 3;' 2>/dev/null)" -gt 0 ] 2>/dev/null && weather=true
+  if $weather; then
+    origin=$(git remote get-url origin 2>/dev/null)
+    satwx_url=${origin/raspberry-downlink/raspberry-satwx}
+    warn "This station records weather satellites: since v1.0.0 that is Raspberry-SatWX's job."
+    echo "   Raspberry-SatWX installs beside it (~/raspberry-satwx, its own web panel on another port)"
+    echo "   and takes the Meteor and geostationary settings, captures and recordings with it."
+    if ask "Install Raspberry-SatWX now?"; then
+      if [ ! -d "$SATWX/.git" ]; then
+        git clone -q "$satwx_url" "$SATWX" || die "Could not clone $satwx_url"
+      fi
+      ok "Raspberry-SatWX cloned"
+      echo "   ${DIM}its own install runs now (it shows its steps; this one goes on after it)${RESET}"
+      ( cd "$SATWX" && ./install_and_upgrade.sh -y --no-reboot ) || die "Raspberry-SatWX's install failed - fix it, then run this again"
+      ok "Raspberry-SatWX installed"
+    else
+      mkdir -p "$REPO/tmp" && touch "$REPO/tmp/satwx-declined"
+      warn "Not installed: this station records no weather satellites from now on (the old captures stay in the database)"
+    fi
+  fi
+fi
+
 # nginx's default site becomes the web panel. If the Pi already serves its own site there (not
 # the web panel, not Debian's untouched sample), ask before replacing it, and keep a copy.
 sites="${NGINX_SITES:-/etc/nginx/sites-available}"
@@ -228,23 +263,12 @@ rm -f config/.settings.pending.yml
 step "Updating the database"
 "$DOWNLINK_HOME/db_migrations/update_database.sh" || die "Database update failed"
 ok "Database schema up to date"
-# v2.8.0: pictures sorted into meteor/<SAT>/<date> and amateur/<SAT>/<date>, daily maps into
-# daily/meteor, status files into live/ (does nothing once done; docs/folders.md)
+# v2.8.0: pictures sorted into amateur/<SAT>/<date>, status files into live/ (does nothing once
+# done; docs/folders.md)
 if sorted=$(python3 "$DOWNLINK_HOME/scripts/tools/sort_files.py" "$IMAGE_OUTPUT" "$DB_FILE" 2>&1); then
   ok "Files in their folders: $sorted"
 else
   echo "  WARN: sorting the files failed: $sorted"
-fi
-# v2.8.1 and v2.8.0 saved good Meteor passes as "no images" (they looked in the old flat folder),
-# and v2.17.0–v2.17.3 saved none at all (migration 15 wasn't applied): put their rows right, and
-# redraw the daily maps in step 7 when any were
-REPAIRED=0
-if repaired=$(python3 "$DOWNLINK_HOME/scripts/tools/repair_meteor_rows.py" "$IMAGE_OUTPUT" "$DB_FILE" \
-                "$DOWNLINK_HOME/config/.settings.merged.yml" 2>&1); then
-  ok "Meteor captures: $repaired"
-  if [[ "$repaired" != 0\ * ]]; then REPAIRED=1; fi
-else
-  echo "  WARN: checking the Meteor captures failed: $repaired"
 fi
 
 step "Updating the web panel"
@@ -264,12 +288,8 @@ else
 fi
 
 step "Scheduling passes"
-# reuse today's orbit data (CelesTrak limits repeat downloads); download it on a first run
-sched_opt=""
-# download TLEs when there are none, or the last download left them empty or broken
-grep -q '^1 57166' "$DOWNLINK_HOME/tmp/orbit.tle" 2>/dev/null && grep -q '^1 59051' "$DOWNLINK_HOME/tmp/orbit.tle" &&
-  grep -q '^1 59051' "$DOWNLINK_HOME/tmp/weather.txt" 2>/dev/null || sched_opt="-t"
-if ./scripts/schedule.sh $sched_opt; then ok "Passes scheduled"; else warn "The scheduler reported a problem - see $DOWNLINK_LOG"; fi
+# reuse today's orbit data (CelesTrak limits repeat downloads); missing or old ones are downloaded
+if ./scripts/schedule.sh; then ok "Passes scheduled"; else warn "The scheduler reported a problem - see $DOWNLINK_LOG"; fi
 # v2.0.0: no links to the old names (~/raspberry-lrpt, ~/.raspberry-lrpt.conf, /var/log/raspberry-lrpt).
 # Passes still scheduled with the old path are scheduled again first, and old cron lines rewritten.
 old_jobs=false
@@ -294,7 +314,6 @@ fi
 # v2.1.0: the amateur satellites' daily maps, drawn for the days that already have captures
 # (in the background; later days are drawn after each pass)
 ( setsid nohup nice -n 19 ./scripts/amateur_day.sh --all >/dev/null 2>&1 </dev/null & )
-if [ "${REPAIRED:-0}" -eq 1 ]; then ( setsid nohup nice -n 19 ./scripts/daily_map.sh --all >/dev/null 2>&1 </dev/null & ); fi
 # the About page's update status (git fetch only; daily from cron too)
 ./scripts/update_check.sh >/dev/null 2>&1 || true
 ./scripts/space_weather.sh >/dev/null 2>&1 || true      # Home tab's Kp index (space_weather)
@@ -329,6 +348,9 @@ secs=$(( $(date +%s) - START ))
 echo ""
 echo "${BOLD}${GREEN}✓ Install/upgrade complete${RESET} in $((secs / 60)) min $((secs % 60)) s"
 echo "   Web panel : http://$(hostname -I | awk '{print $1}'):${WEBPANEL_PORT}   (public name: ${WEB_SERVER_NAME})"
+if [ -f "$HOME/.raspberry-satwx.conf" ]; then     # the weather satellites' project on the same Pi
+  echo "   SatWX     : http://$(hostname -I | awk '{print $1}'):$(sed -n 's/^WEBPANEL_PORT=//p' "$HOME/.raspberry-satwx.conf" | tr -d "'\"")   (Raspberry-SatWX: the weather satellites)"
+fi
 # HTTPS (enable_tls / tls_auto): served when its site is enabled
 if [ -L /etc/nginx/sites-enabled/default-tls ]; then
   echo "   HTTPS     : ${GREEN}on${RESET} https://${WEB_SERVER_NAME}:${WEBPANEL_TLS_PORT:-443} ${DIM}$( [ -x /usr/local/sbin/rd1-tls ] && sudo /usr/local/sbin/rd1-tls status 2>/dev/null | cut -d: -f2-)${RESET}"

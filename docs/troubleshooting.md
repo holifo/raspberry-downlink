@@ -136,40 +136,12 @@ These PPM figures can be used in the settings.yml to offset the frequency accura
 Generally they don't make a lot of difference unless you have a card which is wildly offset from '0'.
 
 
-# Images and Audio
+# Pictures and recordings
 
-Images are stored in `/srv/images`, one folder per category, satellite and day
-(`meteor/<SAT>/<date>/`, `amateur/<SAT>/<date>/`, thumbnails the same under `thumb/`), and recordings in
-`/srv/audio` ([folders](folders.md)). nginx serves them to the web panel.
-
-A capture whose page says "no images" although its images show (v2.8.0 and v2.8.1 stored good Meteor
-passes that way) is put right by the next `./install_and_upgrade.sh`. To redraw the images of the
-passes whose recordings are still kept, run `./scripts/reprocess_meteor.sh`; to redo everything
-the station still has data for, `./scripts/reprocess_all.sh`.
-
-Audio may not exist depending on how you configured your installation. By default, the framework will delete audio files
-after images are created to preserve space on your Raspberry Pi. If you disabled deleting audio, the audio should obviously
-still remain in its directory after image processing completes.
-
-# Completely White Meteor-M 2 Images
-
-It's possible that you received a good Meteor-M 2 audio capture but the processing appears to have produced a completely
-white/blank image output. In these cases, it's likely that the calculated sun angle for the time of capture was below the
-threshold of your `SUN_MIN_ELEV` parameter, resulting in processing the image using values assuming a night capture and
-washing out the actual detail in the image. You can check whether this was the case by getting the epoch time at the start
-of the capture (convert your local capture start time to epoch time using a tool such as
-[epoch calculator](https://www.epochconverter.com/)) and passing it to the `sun.py` script to see what the sun angle was
-(according to the script) at that time of capture:
-
-```bash
-$ python3 ./scripts/tools/sun.py 1613063493
-
-33
-```
-
-If the output value (in the above case, 33 degrees) was less than your `SUN_MIN_ELEV` threshold, night processing of the
-image occurred and, if the sun was actually bright enough in your area at that time, the image would be almost completely
-white. To adjust this, lower your `SUN_MIN_ELEV` threshold.
+Pictures are stored in `/srv/images`, one folder per satellite and day (`amateur/<SAT>/<date>/`,
+thumbnails the same under `thumb/`), and recordings in `/srv/audio/amateur/<SAT>/` ([folders](folders.md)).
+nginx serves them to the web panel. The weather satellites' are Raspberry-SatWX's
+([two projects](two_projects.md)).
 
 # Images Not Showing for Captures
 
@@ -196,7 +168,7 @@ Below are some useful commands in a more summary fashion:
 * List the scheduled passes: `atq`
 * Cancel a pass: `atrm <job_id>`
 * Location of the tmp directory: `~/raspberry-downlink/tmp/`
-* Location of the recordings: Meteor (decoded frames, `.cadu`) in `/srv/audio/meteor`, ISS and amateur satellites (`.wav`) in `/srv/audio/amateur/<SAT>`
+* Location of the recordings: the ISS and amateur satellites (`.wav`) in `/srv/audio/amateur/<SAT>`
 * Location of the database: `~/raspberry-downlink/db/panel.db`
 * Location of the images: `/srv/images` (by category, satellite and day; see [folders](folders.md))
 

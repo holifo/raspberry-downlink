@@ -10,6 +10,9 @@
 # Example:
 #   ./schedule.sh -t -x
 #
+# Since the split (v1.0.0) only the ISS and the other amateur satellites: the Meteors are
+# Raspberry-SatWX's (docs/two_projects.md).
+#
 #
 # Changes: 
 #
@@ -24,9 +27,10 @@
 unset `env | egrep "WAYLAND|WAYFIRE|SESSION|TERM|GIO_|DISPLAY|GPG|QT_|SAL|XDG_" | egrep -o '^[^=]+'`
 export XDG_RUNTIME_DIR=/tmp/runtime-${USER};mkdir -p -m 700 $XDG_RUNTIME_DIR
 
-# TLE data files
-WEATHER_TXT="${DOWNLINK_HOME}/tmp/weather.txt"
-TLE_OUTPUT="${DOWNLINK_HOME}/tmp/orbit.tle"
+# orbit files (predict can't read deeper folders than tmp/)
+ISS_TLE="${DOWNLINK_HOME}/tmp/iss.tle"
+HAM_TLE="${DOWNLINK_HOME}/tmp/ham.tle"
+ham_names=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" enabled "$HAM_SATS" 2>/dev/null)
 
 # check if TLE file should be updated
 update_tle=0
@@ -47,24 +51,20 @@ while getopts ":tx" opt; do
   esac
 done
 
-# download the orbits anyway (as with -t) when there are none yet, when they are broken, or when
-# they are over a day old: a first install whose download failed, or a Pi that was off at 00:01,
-# would otherwise wait for the nightly run with nothing scheduled (public issue #2)
+# download the orbits anyway (as with -t) when they are over a day old: a Pi that was off at 00:01
+# would otherwise wait for the nightly run (public issue #2). Missing ones are fetched below anyway.
 if [ "$update_tle" = 0 ]; then
-  if ! tle_file_ok "$WEATHER_TXT" || ! grep -q '^1 57166' "$TLE_OUTPUT" 2>/dev/null ||
-     ! grep -q '^1 59051' "$TLE_OUTPUT" 2>/dev/null; then
-    log "No valid orbit data (TLEs) yet - downloading them now" "INFO"
-    update_tle=1
-  elif [ -n "$(find "$WEATHER_TXT" -mmin +1560 2>/dev/null)" ]; then
-    log "Orbit data (TLEs) over a day old - downloading new ones" "INFO"
-    update_tle=1
-  fi
+  for f in $([ "$ISS_SSTV" == "true" ] && echo "$ISS_TLE") $([ -n "$ham_names" ] && echo "$HAM_TLE"); do
+    if [ -n "$(find "$f" -mmin +1560 2>/dev/null)" ]; then
+      log "Orbit data (TLEs) over a day old - downloading new ones" "INFO"
+      update_tle=1; break
+    fi
+  done
 fi
 
 if [ "${update_tle}" == "1" ]; then
   # wait (at most a minute, e.g. just after a boot) until a TLE source's name resolves. This only
-  # checks DNS: ping is blocked on many networks and CelesTrak is unreachable from some, which
-  # used to cost a minute of "waiting for DNS" lines before every update.
+  # checks DNS: ping is blocked on many networks and CelesTrak is unreachable from some.
   waited=0
   until getent hosts celestrak.org >/dev/null || getent hosts tle.ivanstanojevic.me >/dev/null ||
         getent hosts www.amsat.org >/dev/null || getent hosts db.satnogs.org >/dev/null; do
@@ -76,63 +76,6 @@ if [ "${update_tle}" == "1" ]; then
     sleep 5; ((waited+=5))
   done
   [ $waited -gt 0 ] && [ $waited -lt 60 ] && log "DNS ready after ${waited} s" "INFO"
-
-  # get the txt files for orbit information. CelesTrak sometimes fails (HTTP 500): the old
-  # files are only replaced by a download that holds both Meteors' TLEs, because an empty
-  # file leaves SatDump with no orbits (no map overlay, projections or MCIR) and nothing
-  # to schedule passes from.
-  log "Downloading new TLE files from source" "INFO"
-  tle_tmp=$(mktemp)
-  got_tle=0
-  # CelesTrak: two tries over https (it sometimes answers HTTP 500 for a moment), one over http;
-  # then the backups in the owner's order: TLE API, AMSAT, SatNOGS DB (backup_tle.py).
-  # -t 1: wget's own retries would multiply the wait when a site is unreachable.
-  for url in "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle" \
-             "https://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle" \
-             "http://celestrak.org/NORAD/elements/gp.php?GROUP=weather&FORMAT=tle"; do
-    if wget -q -t 1 -T 20 "$url" -O "$tle_tmp" >> $DOWNLINK_LOG 2>&1 && tle_file_ok "$tle_tmp"; then
-      got_tle=1; break
-    fi
-    log "TLE download from CelesTrak failed: $url" "WARN"
-    sleep 5
-  done
-  # backups when CelesTrak can't be reached: TLE API, then AMSAT, then the SatNOGS DB
-  if [ "$got_tle" = 0 ]; then
-    for src in tleapi amsat satnogs; do
-      if python3 "$DOWNLINK_HOME/scripts/tools/backup_tle.py" $src "$tle_tmp" 57166="METEOR-M2 3" 59051="METEOR-M2 4" >> $DOWNLINK_LOG 2>&1 &&
-         tle_file_ok "$tle_tmp"; then
-        got_tle=1
-        log "CelesTrak failed - TLEs from $(tle_source_name $src) instead" "WARN"
-        break
-      fi
-      log "TLE backup $(tle_source_name $src) failed" "WARN"
-    done
-  fi
-
-  if [ "$got_tle" = 1 ]; then
-    mv "$tle_tmp" "${WEATHER_TXT}"
-    log "Copying TLEs for SatDump" "INFO"
-    cp "${WEATHER_TXT}" "/home/$TARGET_USER/.config/satdump/satdump_tles.txt" >> $DOWNLINK_LOG 2>&1
-
-    # create tle files for scheduling
-    #   note: it's really unfortunate but a directory structure any deeper than 'tmp' in the
-    #   below results in a buffer overflow reported by the predict application, presumably
-    #   because it cannot handle that level of sub-directory
-    log "Clearing and re-creating TLE file with latest..." "INFO"
-    { grep "METEOR-M2 3" "$WEATHER_TXT" -A 2; grep "METEOR-M2 4" "$WEATHER_TXT" -A 2; } > "${TLE_OUTPUT}.new" &&
-      mv "${TLE_OUTPUT}.new" "$TLE_OUTPUT"
-  else
-    rm -f "$tle_tmp"
-    if tle_file_ok "$WEATHER_TXT"; then
-      log "No TLE source sent valid TLEs - keeping the previous ones ($(date -r "$WEATHER_TXT" '+%d-%m-%Y %H:%M'))" "WARN"
-      # put them back for SatDump too, in case its own copy was emptied
-      tle_file_ok "/home/$TARGET_USER/.config/satdump/satdump_tles.txt" ||
-        cp "${WEATHER_TXT}" "/home/$TARGET_USER/.config/satdump/satdump_tles.txt"
-    else
-      log "No TLE source sent valid TLEs and there are no previous ones - nothing scheduled" "ERROR"
-      exit 1
-    fi
-  fi
 else
   log "Not updating local copies of TLE files from source" "INFO"
 fi
@@ -140,7 +83,6 @@ fi
 # ISS SSTV (iss_sstv): the ISS's orbit is in CelesTrak's "stations" list. Its name line is
 # written as plain "ISS" (CelesTrak says "ISS (ZARYA)"), so file names and predict stay simple.
 # A failed download keeps the previous orbit; the ISS orbit changes with every reboost.
-ISS_TLE="${DOWNLINK_HOME}/tmp/iss.tle"
 if [ "$ISS_SSTV" == "true" ] && { [ "${update_tle}" == "1" ] || [ ! -s "$ISS_TLE" ]; }; then
   iss_tmp=$(mktemp)
   if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=tle" -O "$iss_tmp" >> $DOWNLINK_LOG 2>&1 &&
@@ -165,8 +107,6 @@ fi
 # Other amateur satellites (ham_sats, scripts/tools/ham_sats.py): their orbits in tmp/ham.tle,
 # each with the catalogue's name as its name line. CelesTrak one by one, then the backups for
 # those still missing; a satellite with no new orbit keeps its previous one.
-HAM_TLE="${DOWNLINK_HOME}/tmp/ham.tle"
-ham_names=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" enabled "$HAM_SATS" 2>/dev/null)
 ham_missing() {      # the enabled satellites with no orbit in ham.tle
   local n
   for n in $ham_names; do grep -qx "$n" "$HAM_TLE" 2>/dev/null || echo "$n"; done
@@ -210,11 +150,11 @@ if [ -n "$ham_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(ham_missing)" 
   log "Orbits of the other amateur satellites updated ($(grep -c '^1 ' "$HAM_TLE") of $(echo $ham_names | wc -w))" "INFO"
 fi
 
-# publish the TLEs for the web panel's ground-track map (Satellites tab); the ISS goes on it too
-if [ -f "${TLE_OUTPUT}" ] && [ -d "${WEB_HOME}/App/Static" ]; then
-  # (the ISS test is an if: as "[ … ] && cat" it ended the group with "false" whenever the ISS
-  # was off, and that was logged as a failed copy although the file was written)
-  { cat "${TLE_OUTPUT}"; if [ "$ISS_SSTV" == "true" ] && [ -s "$ISS_TLE" ]; then cat "$ISS_TLE"; fi
+# publish the TLEs for the web panel's ground-track map (Satellites tab)
+if [ -d "${WEB_HOME}/App/Static" ]; then
+  # (the tests are ifs: as "[ … ] && cat" a group ends with "false" when the ISS is off, and
+  # that was logged as a failed copy although the file was written)
+  { if [ "$ISS_SSTV" == "true" ] && [ -s "$ISS_TLE" ]; then cat "$ISS_TLE"; fi
     if [ -n "$ham_names" ] && [ -s "$HAM_TLE" ]; then cat "$HAM_TLE"; fi; } \
     > "${WEB_HOME}/App/Static/meteor.tle" 2>> $DOWNLINK_LOG ||
     log "Could not copy TLE file for the web panel map" "WARN"
@@ -232,6 +172,7 @@ fi
 # the ISS's dongle for the Passes pages. Written before the "all passes already scheduled" exit
 # below, so a re-install or a dongle swap updates them too.
 sdr_roles > "${STATUS_DIR}/sdr.json.tmp" 2>/dev/null && mv "${STATUS_DIR}/sdr.json.tmp" "${STATUS_DIR}/sdr.json"
+shared_claims      # the amateur dongle, for Raspberry-SatWX on the same Pi
 if [ "$ISS_SSTV" == "true" ] || [ -n "$ham_names" ]; then     # the other amateur satellites use the ISS's dongle
   read -r iss_idx iss_mode <<< "$(iss_sdr)"
   # the 2 m satellites that record on the Meteors' dongle (sdr_2m: meteor), for the conflict marks
@@ -249,7 +190,7 @@ fi
 # that added satellites, ham_sats, sdr_2m, the switches), schedule everything again. Without this
 # a station whose days were already scheduled kept the old list until those days had passed.
 SCHED_SIG_FILE="${DOWNLINK_HOME}/tmp/schedule.sig"
-sched_sig="v3|${SDR_GAINS:-}|${SAT_GAINS:-}|${METEOR_M2_3_SCHEDULE}|${METEOR_M2_4_SCHEDULE}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
+sched_sig="sep1|${SATWX_METEOR_SERIAL:-}|${SDR_GAINS:-}|${SAT_GAINS:-}|${ISS_SSTV}|${ISS_SSTV_DATES}|${ISS_FREQ}|${ISS_APRS}|${ISS_APRS_FREQ}|${ISS_SSTV_MIN_ELEV}|${HAM_SATS}|${SDR_2M:-iss}|${ISS_SDR_DEVICE}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
 if [ "${wipe_existing}" != "1" ] && [ "$(cat "$SCHED_SIG_FILE" 2>/dev/null)" != "$sched_sig" ]; then
   log "The satellites to record changed since the last schedule - scheduling every pass again" "INFO"
   wipe_existing=1
@@ -259,7 +200,7 @@ atq_date=""
 if [ "${wipe_existing}" == "1" ]; then
   # remove 'at' jobs to make way for new jobs
   log "Clearing existing scheduled 'at' capture jobs..." "INFO"
-  for i in $(atq | awk '{print $1}'); do
+  for i in $(own_jobs); do      # this project's jobs only (Raspberry-SatWX may share the Pi)
     atrm "$i"
   done
 
@@ -269,7 +210,7 @@ if [ "${wipe_existing}" == "1" ]; then
   $SQLITE3 $DB_FILE "DELETE FROM predict_passes WHERE pass_start > $cur_ms;"
 else
   log "Determining latest scheduled capture job date..." "INFO"
-  atq_date=$(atq | sort -k 6n -k 3M -k 4n -k 5 -k 7 -k 1 | awk '{print $3 " " $4 ", " $6}' | tail -1)
+  atq_date=$(own_jobs --lines | sort -k 6n -k 3M -k 4n -k 5 -k 7 -k 1 | awk '{print $3 " " $4 ", " $6}' | tail -1)
 fi
 
 start_time_ms=$(date +"%s")
@@ -286,6 +227,7 @@ else
 
   if [ "${latest_scheduled_ms}" -ge "${future_schedule_ms}" ]; then
     log "All passes already scheduled to latest date - nothing to be done" "INFO"
+    shared_passes
     exit
   else
     start_time_ms=$(($latest_scheduled_ms + 60))
@@ -293,7 +235,7 @@ else
   fi
 fi
 
-on_meteor=""         # satellites whose passes record on the Meteors' dongle (sdr_2m: meteor, 2 m)
+on_meteor=""         # satellites whose passes borrow Raspberry-SatWX's Meteor dongle (sdr_2m: meteor, 2 m)
 meteor_sdr_ok=false
 read -r meteor_idx m_mode <<< "$(SDR_2M=meteor iss_sdr_for 145.8)"
 [ "$m_mode" == "shared" ] && meteor_sdr_ok=true
@@ -305,29 +247,21 @@ command -v gr_satellites >/dev/null && PLAN_GRSAT=true
 
 # create schedules to call respective receive scripts
 log "Scheduling new capture jobs..." "INFO"
-if [ "$METEOR_M2_3_SCHEDULE" == "true" ]; then
-  log "Scheduling Meteor-M2 3 captures..." "INFO"
-  $DOWNLINK_HOME/scripts/schedule_captures.sh "METEOR-M2 3" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $DOWNLINK_LOG 2>&1
-fi
-if [ "$METEOR_M2_4_SCHEDULE" == "true" ]; then
-  log "Scheduling Meteor-M2 4 captures..." "INFO"
-  $DOWNLINK_HOME/scripts/schedule_captures.sh "METEOR-M2 4" "receive_meteor.sh" $TLE_OUTPUT $start_time_ms $end_time_ms >> $DOWNLINK_LOG 2>&1
-fi
 iss_own_sdr=false
 # sat_sdr NAME LABEL: says where NAME records; false when it has no RTL-SDR to record on
 sat_sdr() {
   PLAN_SDR=$iss_idx; PLAN_SHARED=$([ "$iss_mode" == "dedicated" ] && echo false || echo true)
   if on_meteor_sdr "$1"; then
-    [ "$meteor_sdr_ok" == "true" ] || { log "$2 is set to record on the Meteors' RTL-SDR (sdr_2m: meteor) and it isn't connected - not scheduled" "WARN"; return 1; }
+    [ "$meteor_sdr_ok" == "true" ] || { log "$2 is set to record on Raspberry-SatWX's Meteor RTL-SDR (sdr_2m: meteor) and there is none - not scheduled" "WARN"; return 1; }
     PLAN_SDR=$meteor_idx; PLAN_SHARED=true
     on_meteor="$on_meteor,$1"
-    log "Scheduling $2 captures on the Meteors' RTL-SDR and antenna (2 m; Meteor passes come first)..." "INFO"
+    log "Scheduling $2 captures on Raspberry-SatWX's Meteor RTL-SDR and antenna (2 m; Meteor passes come first)..." "INFO"
   elif [ "$iss_mode" == "none" ]; then
     log "$2 records with an RTL-SDR (rtl_fm) and none is connected - not scheduled" "WARN"
     return 1
   elif [ "$iss_mode" == "dedicated" ]; then
     iss_own_sdr=true
-    log "Scheduling $2 captures on RTL-SDR #${iss_idx} (its own: alongside the Meteor passes)..." "INFO"
+    log "Scheduling $2 captures on RTL-SDR #${iss_idx} (its own)..." "INFO"
   else
     log "Scheduling $2 captures on the Meteors' RTL-SDR (Meteor passes come first)..." "INFO"
   fi
@@ -354,3 +288,6 @@ if [ "$SELECT_BEST_OVERLAPPING_PASSES" == true ]; then
 else
     log "You should manually remove overlapping passes." "INFO"
 fi
+
+# this project's passes, for Raspberry-SatWX on the same Pi (its reboots and re-processing wait)
+shared_passes

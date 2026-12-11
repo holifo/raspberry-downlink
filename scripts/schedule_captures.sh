@@ -9,7 +9,7 @@
 #            5. End time to predict passes (ms)
 #
 # Example:
-#   ./schedule_captures.sh "METEOR-M2 3" "receive_meteor.sh" "orbit.tle" 1617422399 1617425300
+#   ./schedule_captures.sh "ISS" "receive_iss.sh" "iss.tle" 1617422399 1617425300
 
 # import common lib and settings
 . "$HOME/.raspberry-downlink.conf"
@@ -22,15 +22,6 @@ TLE_FILE=$3
 START_TIME_MS=$4
 END_TIME_MS=$5
 
-if [ "$OBJ_NAME" == "METEOR-M 2" ]; then
-  SAT_MIN_ELEV=$METEOR_M2_3_SAT_MIN_ELEV
-fi
-if [ "$OBJ_NAME" == "METEOR-M2 3" ]; then
-  SAT_MIN_ELEV=$METEOR_M2_3_SAT_MIN_ELEV
-fi
-if [ "$OBJ_NAME" == "METEOR-M2 4" ]; then
-  SAT_MIN_ELEV=$METEOR_M2_4_SAT_MIN_ELEV
-fi
 HAM=false
 if [ "$RECEIVE_SCRIPT" == "receive_iss.sh" ] && [ "$OBJ_NAME" != "ISS" ]; then
   HAM=true                                 # another amateur satellite (ham_sats): ISS settings
@@ -64,20 +55,6 @@ while [ "$(date --date="@${end_epoch_time}" +"%s")" -le "${END_TIME_MS}" ]; do
   file_date_ext=$(date --utc --date="${start_datetime}" +%Y%m%d-%H%M%S)
 
   schedule_enabled_by_sun_elev=1
-  if [ "$OBJ_NAME" == "METEOR-M2 3" ]; then
-      START_SUN_ELEV=$(python3 "$SCRIPTS_DIR"/tools/sun.py "$start_epoch_time")
-      if [ "${START_SUN_ELEV}" -lt "${METEOR_M2_3_SCHEDULE_SUN_MIN_ELEV}" ]; then
-        log "Not scheduling Meteor-M2 3 with START TIME $start_epoch_time because $START_SUN_ELEV is below configured minimum sun elevation $METEOR_M2_3_SCHEDULE_SUN_MIN_ELEV" "INFO"
-        schedule_enabled_by_sun_elev=0
-      fi
-  fi
-  if [ "$OBJ_NAME" == "METEOR-M2 4" ]; then
-      START_SUN_ELEV=$(python3 "$SCRIPTS_DIR"/tools/sun.py "$start_epoch_time")
-      if [ "${START_SUN_ELEV}" -lt "${METEOR_M2_4_SCHEDULE_SUN_MIN_ELEV}" ]; then
-        log "Not scheduling Meteor-M2 4 with START TIME $start_epoch_time because $START_SUN_ELEV is below configured minimum sun elevation $METEOR_M2_4_SCHEDULE_SUN_MIN_ELEV" "INFO"
-        schedule_enabled_by_sun_elev=0
-      fi
-  fi
 
   if [ "$OBJ_NAME" == "ISS" ] && [ -n "$iss_from" ] && [ "$ISS_APRS" != "true" ] && [ "${ISS_VOICE:-false}" != "true" ]; then
     pass_day=$(date -d "@$start_epoch_time" +%F)
@@ -139,7 +116,7 @@ while [ "$(date --date="@${end_epoch_time}" +"%s")" -le "${END_TIME_MS}" ]; do
       $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO predict_passes (sat_name,pass_start,pass_end,max_elev,is_active,pass_start_azimuth,azimuth_at_max,direction,at_job_id) VALUES (\"${OBJ_NAME}\",$start_epoch_time,$end_epoch_time,$max_elev,1,$starting_azimuth,$azimuth_at_max,'$direction',$at_job_id);"
       # what the pass will record (frequencies, modes, RTL-SDR, gain, decoders) for the Passes page
       # and the Satellites tab (v2.13.0); schedule.sh sets PLAN_* for each satellite
-      plan=$(METEOR_M2_3_FREQ="$METEOR_M2_3_FREQ" METEOR_M2_4_FREQ="$METEOR_M2_4_FREQ" PLAN_SHARED="${PLAN_SHARED:-false}" \
+      plan=$(PLAN_SHARED="${PLAN_SHARED:-false}" \
              python3 "$SCRIPTS_DIR/tools/pass_plan.py" "$OBJ_NAME" "$start_epoch_time" "${PLAN_SDR:--}" "${PLAN_WIDE:-false}" "${PLAN_GRSAT:-false}" 2>>"$DOWNLINK_LOG")
       if [ -n "$plan" ] && [ "$plan" != "{}" ]; then
         $SQLITE3 $DB_FILE "UPDATE predict_passes SET plan = '${plan//\'/\'\'}' WHERE pass_start = $start_epoch_time;" 2>>"$DOWNLINK_LOG"

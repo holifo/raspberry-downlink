@@ -2,7 +2,6 @@
 #
 # Turn the station's captures on or off without running the whole install.
 #
-#   scripts/switch.sh meteor on|off   METEOR-M2 3 and M2 4 (both together)
 #   scripts/switch.sh iss on|off      the ISS SSTV extra (RTL-SDR only)
 #   scripts/switch.sh                 show what is on
 #   scripts/switch.sh --web …         from the web panel's switches (Admin > Passes): refused while
@@ -11,7 +10,7 @@
 #
 # It saves the setting in config/settings.local.yml (so the next install keeps it), updates the
 # installed copies (~/.raspberry-downlink.conf and the web panel's Config.php) and schedules again.
-# A recording already running finishes. Meteor keeps priority over the ISS.
+# A recording already running finishes. (The Meteors are Raspberry-SatWX's since the split.)
 #
 # Exit codes: 0 done, 1 error, 2 a pass is recording, 3 changed too recently.
 
@@ -25,7 +24,6 @@ conf="$HOME/.raspberry-downlink.conf"
 stamp="$DOWNLINK_HOME/tmp/switch.stamp"
 config_php="$WEB_HOME/Config/Config.php"
 
-meteor_now=$([ "$METEOR_M2_3_SCHEDULE" == "true" ] || [ "$METEOR_M2_4_SCHEDULE" == "true" ] && echo true || echo false)
 iss_now=$([ "$ISS_SSTV" == "true" ] && echo true || echo false)
 onoff() { [ "$1" == "true" ] && echo on || echo off; }
 
@@ -43,20 +41,24 @@ sdr_report() {
   echo "$list" | sed 's/^/  /'
   read -r idx mode <<< "$(iss_sdr)"
   case "$mode" in
-    dedicated) echo "ISS: RTL-SDR #$idx, its own - records at the same time as the Meteors" ;;
-    shared)    echo "ISS: RTL-SDR #$idx, shared with the Meteors - Meteor passes come first" ;;
+    dedicated) echo "ISS: RTL-SDR #$idx, its own" ;;
+    shared)    echo "ISS: RTL-SDR #$idx, shared with Raspberry-SatWX's Meteors - Meteor passes come first" ;;
     *)         echo "ISS: no usable RTL-SDR" ;;
   esac
   echo "(choose another with iss_sdr_device: an index, a serial or part of the model name)"
 }
 
 if [ -z "$what" ] || [ "$what $state" == "iss " ]; then
-  echo "Meteor: $(onoff "$meteor_now")   ISS SSTV: $(onoff "$iss_now")   (change with: $0 meteor|iss on|off)"
+  echo "ISS SSTV: $(onoff "$iss_now")   (change with: $0 iss on|off)"
   sdr_report
   exit 0
 fi
-if [[ ! "$what" =~ ^(meteor|iss)$ ]] || [[ ! "$state" =~ ^(on|off)$ ]]; then
-  echo "Usage: $0 [meteor|iss on|off]"
+if [ "$what" == "meteor" ]; then
+  echo "The Meteors are Raspberry-SatWX's since the split (~/raspberry-satwx/scripts/switch.sh meteor on|off)."
+  exit 1
+fi
+if [[ ! "$what" =~ ^(iss)$ ]] || [[ ! "$state" =~ ^(on|off)$ ]]; then
+  echo "Usage: $0 [iss on|off]"
   exit 1
 fi
 
@@ -67,7 +69,7 @@ if [ "$what" == "iss" ] && [ "$want" == "true" ] && [ "$(iss_sdr | cut -d' ' -f2
 fi
 
 if [ "$web" == "1" ]; then
-  if pgrep -f "$METEOR_RUNNING" > /dev/null || pgrep -f "$ISS_RUNNING" > /dev/null; then
+  if pgrep -f "$ISS_RUNNING" > /dev/null; then
     echo "A pass is being recorded - try again when it ends."
     exit 2
   fi
@@ -76,7 +78,7 @@ if [ "$web" == "1" ]; then
     exit 3
   fi
 fi
-now=$([ "$what" == "meteor" ] && echo "$meteor_now" || echo "$iss_now")
+now=$iss_now
 if [ "$want" == "$now" ]; then
   echo "$what is already $state."
   exit 0
@@ -86,47 +88,39 @@ cd "$DOWNLINK_HOME" || exit 1
 touch "$stamp"
 
 # save it (settings.local.yml + the merged copy), then the installed copies
-if [ "$what" == "meteor" ]; then
-  python3 scripts/tools/settings.py set meteor_m2_3_schedule "$state" || exit 1
-  python3 scripts/tools/settings.py set meteor_m2_4_schedule "$state" || exit 1
-  vars="METEOR_M2_3_SCHEDULE METEOR_M2_4_SCHEDULE"
-  const="METEOR_ON"
-  job="receive_meteor\.sh"
-  sat="sat_name LIKE 'METEOR%'"
-else
-  python3 scripts/tools/settings.py set iss_sstv "$state" || exit 1
-  vars="ISS_SSTV"
-  const="ISS_SSTV"
-  job='receive_iss\.sh "ISS"'       # not the other amateur satellites (ham_sats), which use it too
-  sat="sat_name = 'ISS'"
-fi
+python3 scripts/tools/settings.py set iss_sstv "$state" || exit 1
+vars="ISS_SSTV"
+const="ISS_SSTV"
+job='receive_iss\.sh "ISS"'       # not the other amateur satellites (ham_sats), which use it too
+sat="sat_name = 'ISS'"
 python3 scripts/tools/settings.py merged config/.settings.merged.yml
 for v in $vars; do
   sed -i "s/^${v}=.*/${v}=${want}/" "$conf"
   grep -q "^${v}=" "$conf" || echo "${v}=${want}" >> "$conf"
 done
 [ -f "$config_php" ] && sed -i "s/const ${const} = [a-z]*;/const ${const} = ${want};/" "$config_php"
-log "$([ "$what" == "meteor" ] && echo Meteor || echo "ISS SSTV") turned ${state}$([ "$web" == "1" ] && echo " from the web panel")" "INFO"
+log "ISS SSTV turned ${state}$([ "$web" == "1" ] && echo " from the web panel")" "INFO"
 
 if [ "$want" == "false" ]; then
   # drop its scheduled jobs and future passes; the other satellites' stay
-  for j in $(atq | awk '{print $1}'); do
+  for j in $(own_jobs); do
     at -c "$j" 2>/dev/null | grep -q "$job" && atrm "$j"
   done
   $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE $sat AND pass_start > $(date +%s);"
+  shared_passes
   if [ "$what" == "iss" ]; then
     rm -f "$DOWNLINK_HOME/tmp/iss.tle"
     # the Live log's dongle list: the ISS's dongle is free again
     ISS_SSTV=false sdr_roles > "$STATUS_DIR/sdr.json.tmp" 2>/dev/null && mv "$STATUS_DIR/sdr.json.tmp" "$STATUS_DIR/sdr.json"
     # the web map's orbit copy without the ISS (the other amateur satellites stay on it)
-    [ -s "$DOWNLINK_HOME/tmp/orbit.tle" ] && { cat "$DOWNLINK_HOME/tmp/orbit.tle"
-      if [ -n "$HAM_SATS" ] && [ -s "$DOWNLINK_HOME/tmp/ham.tle" ]; then cat "$DOWNLINK_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/meteor.tle"
+    { if [ -n "$HAM_SATS" ] && [ -s "$DOWNLINK_HOME/tmp/ham.tle" ]; then cat "$DOWNLINK_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/meteor.tle"
+    shared_claims
   fi
-  echo "$([ "$what" == "meteor" ] && echo Meteor || echo "ISS SSTV") is off."
+  echo "ISS SSTV is off."
   exit 0
 fi
 
-# on: schedule everything again from now (Meteor first, then the ISS)
+# on: schedule everything again from now
 if [ "$web" == "1" ]; then
   # the web page shouldn't wait for the TLE download and predict
   nohup "$DOWNLINK_HOME/scripts/schedule.sh" -t -x >> "$DOWNLINK_LOG" 2>&1 < /dev/null &
@@ -136,4 +130,4 @@ fi
 echo "Scheduling the passes again..."
 "$DOWNLINK_HOME/scripts/schedule.sh" -t -x
 n=$($SQLITE3 "$DB_FILE" "SELECT COUNT(*) FROM predict_passes WHERE $sat AND is_active = 1 AND pass_start > $(date +%s);")
-echo "$([ "$what" == "meteor" ] && echo Meteor || echo "ISS SSTV") is on: ${n:-0} passes scheduled."
+echo "ISS SSTV is on: ${n:-0} passes scheduled."

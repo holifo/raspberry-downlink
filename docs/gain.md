@@ -9,22 +9,21 @@ can be set **per receiver**, and a **gain sweep** suggests the value for each on
 Admin > Settings > Receiver, "Gain per receiver", or in `settings.local.yml`:
 
 ```yaml
-sdr_gains: "meteor=max amateur=30"
+sdr_gains: "amateur=30"
 ```
 
 Space-separated `WHICH=dB` entries. `WHICH` is:
 
-The station's dongles have three names, the same as on Admin > Live log, Reception and Band scan:
+The station's dongles have these names, the same as on Admin > Live log, Reception and Band scan:
 
-- `meteor`: the Meteor dongle (the RTL-SDR on `meteor_m2_x_sdr_device_id`, or another
-  `receiver_type`), and with `sdr_2m: meteor` every 2 m recording on it
 - `amateur`: the amateur dongle (`iss_sdr_device`), which records the ISS and every 70 cm satellite
-  (`iss` still works: its name before v2.23.2)
-- `lrit`: the geostationary dish's dongle (`geo_sdr_device`; `geo` still works)
+  (`iss` still works)
+- `meteor`: Raspberry-SatWX's Meteor dongle on the same Pi, for the 2 m recordings that borrow it
+  (`sdr_2m: meteor`); its own Meteor passes use Raspberry-SatWX's setting
 - an RTL-SDR's serial (`00000002`, or `2`) or index: wins over its role's entry
 
 `dB` is 0 to 49.6, or `max` (49.6, the R820T / R828D's top step). Everything recorded on that
-receiver uses it: the Meteor passes (over `meteor_m2_3_gain` / `meteor_m2_4_gain`), the ISS and the
+receiver uses it: the ISS and the
 other amateur satellites (over `iss_sstv_gain` and a band's `sat_gains` entry), the ISS's 2 m band,
 the band scan and the self-test. A satellite's own `sat_gains` entry (`SO-50=40`) still wins, for
 the odd satellite that needs something else. Empty = the satellites' own gains, as before.
@@ -34,7 +33,7 @@ The gain used is in the log ("gain 30 dB"), on the Passes page's plan line and o
 ## The gain sweep (Admin > Reception)
 
 **Run the gain sweep** records two seconds at each gain step from 0.9 to 49.6 dB on every RTL-SDR,
-tuned to its own band (137.5 MHz for the Meteor dongle, 436.5 MHz for the Amateur dongle), about 40
+tuned to its own band (436.5 MHz for the Amateur dongle), about 40
 seconds a dongle. Run it when no satellite is passing: it waits for nothing, and it is refused
 while a dongle records or a pass of its is due within two minutes.
 

@@ -25,7 +25,17 @@ case "${OS}" in
 esac
 WEB_PACKAGES="nginx php${PHP}-intl php${PHP}-sqlite3 php${PHP}-mbstring php${PHP}-fpm"
 WEB_SERVICES="phpsessionclean.service phpsessionclean.timer nginx.service"
-PATHS="/srv/audio /srv/videos /srv/images $HOME/.config/composer $HOME/.config/gmic $HOME/.config/matplotlib $HOME/.config/satdump $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.predict $HOME/.raspberry-downlink.conf $HOME/.raspberry-lrpt.conf /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /usr/local/share/raspberry-downlink /usr/local/share/raspberry-lrpt /usr/local/bin/rtl_* /usr/local/bin/ssdv /var/log/raspberry-downlink /etc/logrotate.d/raspberry-downlink /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rd1-sdrplay-restart /etc/sudoers.d/050_rd1-maintenance-reboot /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf /usr/share/satdump/resources/lut/cal/rd1_rain.png /usr/share/satdump/resources/lut/cal/rl1_rain.png $HOME/.rl1_utils /usr/local/sbin/rd1-tls /etc/rd1-tls"
+PATHS="/srv/audio /srv/videos /srv/images $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.raspberry-downlink.conf $HOME/.raspberry-lrpt.conf /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /usr/local/share/raspberry-downlink /usr/local/share/raspberry-lrpt /usr/local/bin/ssdv /var/log/raspberry-downlink /etc/logrotate.d/raspberry-downlink /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rd1-sdrplay-restart /etc/sudoers.d/050_rd1-maintenance-reboot /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /usr/share/satdump/resources/lut/cal/rd1_rain.png /usr/share/satdump/resources/lut/cal/rl1_rain.png $HOME/.rl1_utils /usr/local/sbin/rd1-tls /etc/rd1-tls $HOME/.ground-station/claims-downlink.json $HOME/.ground-station/downlink-passes.json"
+# software and folders Raspberry-SatWX (the weather satellites) also uses: only removed when it
+# isn't on this Pi (docs/two_projects.md)
+SHARED_PATHS="$HOME/.config/composer $HOME/.config/gmic $HOME/.config/matplotlib $HOME/.config/satdump $HOME/.predict /usr/local/bin/rtl_* /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf"
+SATWX=false
+[ -f "$HOME/.raspberry-satwx.conf" ] && SATWX=true
+if $SATWX; then
+  PACKAGES=""
+else
+  PATHS="$PATHS $SHARED_PATHS"
+fi
 SITES=${NGINX_SITES:-/etc/nginx/sites-available}
 ENABLED=${NGINX_ENABLED:-/etc/nginx/sites-enabled}
 
@@ -40,10 +50,12 @@ echo "Raspberry-Downlink uninstall: the station's programs, folders, settings an
 echo "Two kinds of software may also be used by other programs on this Pi:"
 echo ""
 REMOVE_WEB=false
-if ask_remove "Remove the web server too (nginx and PHP)? Other websites on this Pi would stop."; then
+if $SATWX; then
+  echo "Raspberry-SatWX is on this Pi too: SatDump, predict, nginx, PHP and the RTL-SDR driver stay."
+elif ask_remove "Remove the web server too (nginx and PHP)? Other websites on this Pi would stop."; then
   REMOVE_WEB=true; PACKAGES="${PACKAGES} ${WEB_PACKAGES}"
 fi
-if dpkg -s rtl-sdr >/dev/null 2>&1 && ask_remove "Remove the RTL-SDR driver package (rtl-sdr)? Other SDR programs use it."; then
+if ! $SATWX && dpkg -s rtl-sdr >/dev/null 2>&1 && ask_remove "Remove the RTL-SDR driver package (rtl-sdr)? Other SDR programs use it."; then
   PACKAGES="${PACKAGES} rtl-sdr"
 fi
 echo ""
@@ -210,7 +222,11 @@ if [ -f /etc/systemd/system/rd1-geo.service ]; then
   sudo rm -f /etc/systemd/system/rd1-geo.service
   sudo systemctl daemon-reload
 fi
-ps aux | grep -E "receive_|satdump" | grep -v grep | awk -F" " '{print $2}' | xargs kill -9 2>/dev/null
+# this project's recordings only (Raspberry-SatWX's keep running), and its scheduled passes
+pkill -9 -f "raspberry-downlink/scripts/" 2>/dev/null
+for j in $(atq 2>/dev/null | awk '{print $1}'); do
+  at -c "$j" 2>/dev/null | grep -q "raspberry-downlink/scripts/" && atrm "$j"
+done
 package_statuses
 remove_services
 remove_packages

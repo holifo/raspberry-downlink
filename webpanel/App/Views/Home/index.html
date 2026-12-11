@@ -115,13 +115,8 @@
       </section>
       {% endif %}
 
-      {# today and the signal over a week #}
+      {# today's passes #}
       <section class="hm-card hm-stats">
-        <div class="hm-kpi">
-          <span class="hm-kpi-l">{{ lang['home_today']|default('Today') }} · {{ lang['cat_weather']|default('Weather') }}</span>
-          <span class="hm-kpi-v">{{ done_today.weather.ok }} / {{ done_today.weather.done }}</span>
-          <span class="hm-kpi-s">{{ lang['home_decoded']|default('passes decoded') }}</span>
-        </div>
         {% if amateur_on %}
         <div class="hm-kpi">
           <span class="hm-kpi-l">{{ lang['home_today']|default('Today') }} · {{ lang['cat_amateur']|default('Amateur') }}</span>
@@ -129,11 +124,6 @@
           <span class="hm-kpi-s">{{ lang['home_decoded']|default('passes decoded') }}</span>
         </div>
         {% endif %}
-        <div class="hm-kpi">
-          <span class="hm-kpi-l">{{ lang['home_quality']|default('Signal quality, 7 days') }}</span>
-          <span class="hm-kpi-v">{{ quality ? quality.q ~ ' %' : '–' }}</span>
-          <span class="hm-kpi-s">{{ quality ? lang['home_quality_n']|default('{n} Meteor passes')|replace({'{n}': quality.n}) : lang['home_no_data']|default('no data yet') }}</span>
-        </div>
       </section>
     </div>
 
@@ -145,7 +135,7 @@
           <a href="/captures">{{ lang['captures'] }} &rsaquo;</a>
         </div>
         <div class="hm-pics">
-          {% for k in ['weather', 'geo', 'amateur'] %}
+          {% for k in ['amateur'] %}
             {% set c = latest[k]|default(null) %}
             {% if c %}
               <a class="hm-pic" href="/captures/listImages?pass_id={{ c.id }}">
@@ -224,7 +214,7 @@
               <select id="nt-lead" class="custom-select custom-select-sm">
                 {% for m in [5, 10, 15, 30] %}<option value="{{ m }}">{{ m }} min</option>{% endfor %}
               </select></label>
-            <label><input type="checkbox" id="nt-weather"> {{ lang['cat_weather']|default('Weather') }}</label>
+            <input type="checkbox" id="nt-weather" hidden>
             {% if amateur_on %}<label><input type="checkbox" id="nt-amateur"> {{ lang['cat_amateur']|default('Amateur') }}</label>
             {% else %}<input type="checkbox" id="nt-amateur" hidden>{% endif %}
             <label><input type="checkbox" id="nt-pictures"> {{ lang['nt_pictures']|default('New pictures') }}</label>

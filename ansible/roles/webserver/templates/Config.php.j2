@@ -54,32 +54,28 @@ class Config {
   const ISS_APRS_FREQ = '{{ '%.3f'|format(iss_aprs_frequency|default(437.825)|float) }}';
   # other amateur satellites (ham_sats, scripts/tools/ham_sats.py): "NAME NAME@from..to …"
   const HAM_SATS = '{{ ham_sats|default('')|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
-  # geostationary dish (geo_sat, scripts/receive_geo.sh): the satellite received, '' = off
-  const GEO_SAT = '{{ geo_sat|default('')|string|upper|replace('\\', '\\\\')|replace("'", "\\'") }}';
-  const GEO_MODE = '{{ geo_mode|default('lrit') }}';
-  # Meteor captures on (either satellite scheduled); the web switch turns both on or off
-  const METEOR_ON = {{ 'true' if (meteor_m2_3_schedule or meteor_m2_4_schedule) else 'false' }};
+  # weather satellites are Raspberry-SatWX's since v1.0.0 (the split): these stay off here
+  const GEO_SAT = '';
+  const GEO_MODE = 'lrit';
+  const METEOR_ON = false;
   # the web switches run DOWNLINK_HOME/scripts/switch.sh --web meteor|iss on|off
   const DOWNLINK_HOME = '{{ downlink_home }}';
-  # its name before v1.59.0, for web panel code still running during that update's install
-  const LRPT_HOME = self::DOWNLINK_HOME;
-  const RECEIVER_TYPE = '{{ receiver_type }}';
-  # receiver_type rtltcp: the rtl_tcp server, host:port
-  const RTLTCP_ADDRESS = '{{ rtltcp_address|default('127.0.0.1:1234')|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  # amateur recordings use RTL-SDRs (rtl_sdr / rtl_fm)
+  const RECEIVER_TYPE = 'rtlsdr';
+  const RTLTCP_ADDRESS = '';
   const ISS_SSTV_FREQ = '{{ '%.3f'|format(iss_sstv_frequency|default(437.55)|float) }}';
 
 
-  # whether to enable image video
-  const ENABLE_ANIMATION = '{{ enable_animation|lower }}';
+  const ENABLE_ANIMATION = 'false';
 
-  # Daily map page (scripts/daily_map.sh writes IMAGE_PATH/daily)
-  const ENABLE_DAILY_MAP = '{{ daily_map|lower }}';
+  # Daily map page (the amateur day map, scripts/amateur_day.sh)
+  const ENABLE_DAILY_MAP = 'true';
 
   # Passes page: station bar title, day/night threshold (sun elevation) and the
   # satellites' minimum elevation, as used by the scheduler
   const STATION_TITLE = '{{ station_title|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
-  const SUN_MIN_ELEV = '{{ meteor_m2_3_sun_min_elevation }}';
-  const SAT_MIN_ELEV = '{{ meteor_m2_3_sat_min_elevation }}';
+  const SUN_MIN_ELEV = '0';
+  const SAT_MIN_ELEV = '{{ iss_sstv_min_elevation|default(20) }}';
 
   # lat and lon coordinates of base station
   const BASE_STATION_LAT = '{{ latitude }}';
@@ -88,9 +84,8 @@ class Config {
   # how many captures to list on admin page for management
   const ADMIN_CAPTURES_PER_PAGE = 100;
 
-  # which enhancements to display for day/night
-  const METEOR_DAY_ENHANCEMENTS = '{{ meteor_daytime_enhancements|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
-  const METEOR_NIGHT_ENHANCEMENTS = '{{ meteor_nighttime_enhancements|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  const METEOR_DAY_ENHANCEMENTS = '';
+  const METEOR_NIGHT_ENHANCEMENTS = '';
 
   # the station log (/var/log/raspberry-downlink/output.log), shown live on the Live log page
   const LOG_FILE = '{{ log_file }}';

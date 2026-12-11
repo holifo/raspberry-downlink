@@ -126,8 +126,8 @@ if [ "$SDR_MODE" == "shared" ]; then
 
   # Meteor has priority: stop recording 20 s before the next scheduled Meteor pass starts
   now=$(date +%s)
-  next_meteor=$($SQLITE3 "$DB_FILE" "SELECT MIN(pass_start) FROM predict_passes WHERE is_active = 1
-                 AND sat_name LIKE 'METEOR%' AND pass_end > $now AND pass_start < $((now + CAPTURE_TIME + 20));" 2>/dev/null)
+  next_meteor=$(satwx_next_meteor)      # Raspberry-SatWX's next Meteor pass on this dongle
+  [ -n "$next_meteor" ] && [ "$next_meteor" -ge $((now + CAPTURE_TIME + 20)) ] && next_meteor=""
   if [ -n "$next_meteor" ]; then
     left=$(( next_meteor - now - 20 ))
     if [ "$left" -lt 60 ]; then
@@ -149,11 +149,12 @@ if ! sdr_wait_free "$SDR_INDEX" "$LABEL"; then
   exit 0
 fi
 WORK_DIR=$(work_dir "iss-${FILENAME_BASE}")
-trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"' EXIT
-# receive_meteor.sh stops a shared recording only. One mark per recording: a 2 m pass on the
+trap 'cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$SHARED_DIR/holds/$$"' EXIT
+# Raspberry-SatWX's Meteor pass stops a shared recording only (holds/<pid>). One mark per recording: a 2 m pass on the
 # Meteors' dongle (sdr_2m) can run alongside a 70 cm one on the ISS's.
 MARK="${ISS_SDR_MARK}-$$"
 echo "$SDR_INDEX $SDR_MODE" > "$MARK"
+[ "$SDR_MODE" == "shared" ] && shared_hold "$SDR_INDEX"   # Raspberry-SatWX stops it for a Meteor pass
 RAW="$WORK_DIR/pass.raw"
 
 # rtl_fm options: the chosen dongle with the ISS gain; a shared dongle keeps the Meteors' ppm and
@@ -162,8 +163,7 @@ dev_args="-d $SDR_INDEX"
 ppm_args=""
 bias_args=""
 if [ "$SDR_MODE" == "shared" ]; then
-  [ -n "$METEOR_M2_3_FREQ_OFFSET" ] && [ "$METEOR_M2_3_FREQ_OFFSET" != "0" ] && ppm_args="-p $METEOR_M2_3_FREQ_OFFSET"
-  [ "$METEOR_M2_3_ENABLE_BIAS_TEE" == "-T" ] && bias_args="-T"
+  :   # Raspberry-SatWX's dongle: its own settings (ppm, bias tee) are Raspberry-SatWX's
 else
   [ "$ISS_BIAS_TEE" == "true" ] && bias_args="-T"
 fi
@@ -234,7 +234,7 @@ drop_live() {
 ISS_LIVE_SSTV="${STATUS_DIR}/iss-live-sstv.jpg ${STATUS_DIR}/iss-live-sstv.json"
 [ -n "$ISS_LIVE_INFO" ] || ISS_LIVE_SSTV=""
 live_sstv_pid=""
-trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK"; drop_live' EXIT
+trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$MARK" "$SHARED_DIR/holds/$$"; drop_live' EXIT
 
 # iss_audio MHZ RATE: FM audio of the pass on stdout (signed 16-bit mono)
 iss_audio() {
@@ -477,7 +477,7 @@ if [ "$mode" == "all" ]; then
     LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"
   fi
   HANDOFF="$DOWNLINK_HOME/tmp/iss-2m-${FILENAME_BASE}"
-  trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR" "$HANDOFF"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK"; drop_live' EXIT
+  trap '[ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null; [ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR" "$HANDOFF"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK" "$SHARED_DIR/holds/$$"; drop_live' EXIT
   ARATE=22050
   SSTV_RAW="$WORK_DIR/sstv.raw"
   : > "$SSTV_RAW"
@@ -596,7 +596,7 @@ if [ "$mode" == "aprs" ]; then
     # another APRS pass is live on the other dongle (sdr_2m): this one keeps its packets to itself
     LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"
   fi
-  trap '[ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK"; drop_live' EXIT
+  trap '[ -n "$voice_pid" ] && kill "$voice_pid" 2>/dev/null; pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null; cd "$DOWNLINK_HOME"; rm -rf "$WORK_DIR"; rm -f "$LIVE_JSON" "$LIVE_CSV" "$MARK" "$SHARED_DIR/holds/$$"; drop_live' EXIT
   ARATE=22050
   printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
   rm -f "$LIVE_CSV"

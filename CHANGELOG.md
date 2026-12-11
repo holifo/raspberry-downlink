@@ -1,5 +1,45 @@
 # Changelog
 
+## Raspberry-Downlink v1.0.0 (2026-12-11)
+
+**The split: amateur satellites only.** Tagged `sep-1.0.0` (the numbering starts again; the tags
+`v1.x` still name the releases before 2.0). The weather satellites moved to a project of their own,
+**[Raspberry-SatWX](https://github.com/holifo/raspberry-satwx)** (Meteor LRPT and the geostationary
+dish, with every page, map and tool they had). Raspberry-Downlink keeps the ISS (SSTV, APRS, voice,
+the repeater) and the other amateur satellites. See [two projects](docs/two_projects.md).
+
+### Updating a station from 2.x
+- A station that records Meteor or a dish: the install offers to set up Raspberry-SatWX beside it
+  (`~/raspberry-satwx`, cloned from the same GitHub account, its own web panel on port 8080 when
+  this one has 80). Raspberry-SatWX's install takes the weather settings, captures, recordings,
+  daily maps and time-lapses with it, once; this station's database is copied to
+  `panel.db.before-satwx-<date>` first. Answer no and the weather captures stay in the database
+  but nothing weather is recorded any more.
+- The old geostationary service (`rd1-geo`) and its cron job are removed; SatDump stays installed
+  (the APRS and daily maps use its map data), and its composite config is left to Raspberry-SatWX.
+
+### Two projects on one Pi
+- Both run as the same user and share `~/.ground-station`: which RTL-SDR each one records with,
+  Raspberry-SatWX's Meteor passes and the recording in progress, this project's passes.
+- Each schedules and removes only its own `at` jobs.
+- With `sdr_2m: meteor` the 2 m satellites still borrow the Meteor dongle and antenna: a recording
+  is cut short or skipped before Raspberry-SatWX's next Meteor pass, and its Meteor pass stops one
+  still running. Maintenance reboots wait for both projects' passes.
+- Band scan, the self-test and the gain sweep leave Raspberry-SatWX's dongle alone.
+
+### Changed
+- The site is the amateur half only: no Weather / Amateur bar, Home without the Meteor tiles,
+  Admin > Passes with the ISS switch only, Admin > Settings without the weather sections.
+- Orbits: only the ISS's and the amateur satellites' (no Meteor TLEs, no `orbit.tle`).
+- Setup questions: no receiver, Meteor gains, bias tee or image-label questions.
+- Logo tagline "ISS · SSTV · APRS · AMATEUR SATELLITES"; README, user guide and docs rewritten for
+  the amateur station; screenshots remade.
+
+### Removed (now Raspberry-SatWX's)
+- Meteor recording and re-processing, the daily weather maps and time-lapses, the image label,
+  the channel, rain and capitals images, the geostationary dish, the receivers other than
+  RTL-SDR, and the upgrade from raspberry-noaa-v2, with their settings and docs.
+
 ## Raspberry-Downlink v2.24.0 (2026-12-11)
 
 Satellites and modes checked again (AMSAT's live lists, SatNOGS DB, ARISS, WMO OSCAR, 11/12/2026).

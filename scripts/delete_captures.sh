@@ -56,33 +56,22 @@ for id in $ids; do
 
   shopt -s nullglob
   rm_count "$IMAGE_OUTPUT/$fp"-* "$IMAGE_OUTPUT/thumb/$fp"-*
-  rm_count "$METEOR_AUDIO_OUTPUT/$base".* "$METEOR_AUDIO_OUTPUT/$base"-*
   rm_count "$AMATEUR_AUDIO_OUTPUT/$sat/$base".* "$AMATEUR_AUDIO_OUTPUT/$sat/$base"-*
   rm_count "$AMATEUR_AUDIO_OUTPUT/$sat/repeater/$base".* "$AMATEUR_AUDIO_OUTPUT/ISS/repeater/$base".*
-  rm_count "$IMAGE_OUTPUT/daily/meteor/frames/$base".*
   shopt -u nullglob
-  if [ -d "$METEOR_AUDIO_OUTPUT/products/$base" ]; then
-    rm -rf -- "$METEOR_AUDIO_OUTPUT/products/$base" && files=$((files + 1))
-  fi
 
   sqlite3 "$DB_FILE" "DELETE FROM decoded_passes WHERE id = $id;"
-  # a geostationary picture set (sat_type 2) has no pass of its own and no daily map
-  [ "$sat_type" == "2" ] && start=""
   [[ "$start" =~ ^[0-9]+$ ]] && sqlite3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $start;"
   deleted=$((deleted + 1))
   log "Capture $base deleted$FROM ($((files - before)) files)" "INFO" > /dev/null
 
   if [[ "$start" =~ ^[0-9]+$ ]]; then
-    if [ "${sat_type:-0}" -ge 3 ] 2>/dev/null; then
-      [[ " $amateur_days " == *" $(date -d "@$start" +%F) "* ]] || { amateur_days="$amateur_days $(date -d "@$start" +%F)"; [ -n "${RD1_NO_DAILY:-}" ] || amateur_day_later "$start"; }
-    else
-      [[ " $meteor_days " == *" $(date -d "@$start" +%F) "* ]] || { meteor_days="$meteor_days $(date -d "@$start" +%F)"; [ -n "${RD1_NO_DAILY:-}" ] || daily_map_later "$start"; }
-    fi
+    [[ " $amateur_days " == *" $(date -d "@$start" +%F) "* ]] || { amateur_days="$amateur_days $(date -d "@$start" +%F)"; [ -n "${RD1_NO_DAILY:-}" ] || amateur_day_later "$start"; }
   fi
 done
 
 # the per-satellite, per-day folders left empty (v2.8.0)
-find "$IMAGE_OUTPUT/meteor" "$IMAGE_OUTPUT/amateur" "$IMAGE_OUTPUT/geo" "$IMAGE_OUTPUT/thumb/meteor" "$IMAGE_OUTPUT/thumb/amateur" "$IMAGE_OUTPUT/thumb/geo" \
+find "$IMAGE_OUTPUT/amateur" "$IMAGE_OUTPUT/thumb/amateur" \
      -mindepth 2 -type d -empty -delete 2>/dev/null
 
 echo "{\"ok\": true, \"deleted\": $deleted, \"files\": $files}"

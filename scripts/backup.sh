@@ -4,7 +4,6 @@
 # backup_images_days): one archive in BACKUP_DIR with
 #   db/panel.db                   the database (sqlite3 .backup, safe while it is in use)
 #   config/settings.local.yml     the setup answers (secrets too: the archive is mode 600)
-#   config/annotation/            the label settings and logo
 #   images/…                      the last BACKUP_IMAGES_DAYS days of pictures, thumbnails and
 #                                 daily maps, and the station photo (no status files)
 # named raspberry-downlink-<host>-YYYYmmdd-HHMM.tar.gz; the newest BACKUP_KEEP stay. The result
@@ -44,7 +43,6 @@ trap 'rm -rf "$WORK"' EXIT
 mkdir -p "$WORK/db" "$WORK/config"
 $SQLITE3 "$DB_FILE" ".backup '$WORK/db/panel.db'" || fail "the database copy failed"
 [ -f "$DOWNLINK_HOME/config/settings.local.yml" ] && cp -p "$DOWNLINK_HOME/config/settings.local.yml" "$WORK/config/"
-[ -d "$DOWNLINK_HOME/config/annotation" ] && cp -rp "$DOWNLINK_HOME/config/annotation" "$WORK/config/"
 echo "$(cat "$DOWNLINK_HOME/VERSION" 2>/dev/null) $(hostname) $(date -Is)" > "$WORK/BACKUP_INFO"
 
 # the pictures of the last days (paths relative to IMAGE_OUTPUT)

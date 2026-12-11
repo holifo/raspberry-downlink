@@ -255,7 +255,7 @@ return array(
   "about_repo" => "Source code, updates and issue reports: {repo}.",
   "about_repo_title" => "Source code on GitHub",
   "about_photo" => "The station",
-  "about_p" => "Raspberry-Downlink is free, open-source ground station software for the Meteor-M weather satellites, with the ISS and other amateur satellites as extras. It was called Raspberry-LRPT until v1.55. Made by {author} and based on {upstream}.",
+  "about_p" => "Raspberry-Downlink is free, open-source ground station software for the ISS and other amateur radio satellites: SSTV pictures, APRS, voice, FM repeaters and pictures sent as data. The weather satellites are its sister project Raspberry-SatWX's since the split (v1.0.0). Made by {author} and based on {upstream}.",
   "about_ai" => "Made with the help of AI. Much of the code, the documentation and the translations on this site were written by {claude}, an AI assistant made by Anthropic (most recently the Claude Opus 5.5 model, used through Claude Code), working to holifo's instructions. holifo decided what to build and tested it on a working station.",
   "about_ai_note" => "The satellite facts on this page were checked against the sources in the Sources tab on the date shown at the top, but AI can make mistakes: if something looks wrong, please say so on GitHub.",
   "upd_ok" => "Up to date",

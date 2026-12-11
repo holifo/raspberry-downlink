@@ -1,13 +1,12 @@
 # Web panel screenshots
 
-Sample screenshots of every view, with sample passes and real METEOR-M2 imagery decoded by SatDump
-from the verification tool's test recording. They are made by `scripts/dev/make_screenshots.sh`
+Sample screenshots of every view, with sample passes. They are made by `scripts/dev/make_screenshots.sh`
 (dev machine), so they can be refreshed after a change to the web panel.
 
 ## Home
 
 The start page (v2.15.0): the station's status, the next pass with a countdown and the ones after it,
-the best pass of the day, the newest pictures and daily maps, today's results, sun and moon, notes,
+the best pass of the day, the newest pictures and the day's map, today's results, sun and moon, notes,
 and the space weather when it is switched on.
 
 ![Home](assets/screenshots/home.jpg)
@@ -22,12 +21,6 @@ Tapping a pass opens it on the Satellites tab. Dark and light mode follow the de
 ![Passes, dark](assets/screenshots/passes-dark.jpg)
 
 ![Passes, light](assets/screenshots/passes-light.jpg)
-
-The bar under the menu switches the whole site between the **weather** satellites (the Meteors)
-and the **amateur** ones (the ISS and the other amateur satellites, when the station records them):
-Passes, Captures, Satellites and About then show only that half. The choice is remembered.
-
-![Passes, amateur satellites](assets/screenshots/passes-amateur.jpg)
 
 Today is open; the other days are folded to one line with their passes per satellite and the best
 elevation. Times are local, as the note above the list says.
@@ -46,14 +39,12 @@ On a phone:
 
 <img src="assets/screenshots/passes-phone.jpg" alt="Passes on a phone" width="390">
 
-While a pass is being recorded, a live decode panel appears under the next-pass card: SatDump's
-spectrum and waterfall, the SNR, the Viterbi and frame-sync locks, the BER, the Reed-Solomon
-corrections and the frequency offset, updated every second. The constellation is estimated from
-the SNR, because SatDump 1.2.3 does not share its real one. Once frames are coming in, a
-**live picture** of what has been decoded so far appears too, updated about every 45 seconds
-(`live_preview`). (Taken with sample data: a locked pass and the picture of an earlier one.)
+While a pass is being recorded, a live panel appears under the next-pass card: the whole band
+and the satellite's channel with the expected Doppler, the signal level, the APRS stations as they
+come in (or the SSTV picture being received) and a live map; an ISS pass recorded on both bands
+shows the 2 m band too. (Taken with sample data.)
 
-![Live decode panel](assets/screenshots/live-decode.jpg)
+![Live ISS pass](assets/screenshots/live-iss.jpg)
 
 ## Satellites
 
@@ -73,17 +64,16 @@ On a phone the details and the list sit under the map:
 
 ## About
 
-The About tab, in four tabs: **Station** (the station's software: installed version, the daily
-update check's result and the command to update when a new version is out, and the credits),
-**Meteor-M** (the two satellites this station receives, a timeline of every launch and plan, the
-LRPT signal and the instruments), **ISS** as an extra (its orbit, amateur radio frequencies and the
-year's ARISS SSTV events) and **Sources** (where the facts come from).
+The About tab, in tabs: **Station** (the station's software: installed version, the daily update
+check's result and the command to update when a new version is out, and the credits), **ISS** (its
+orbit, amateur radio frequencies and the year's ARISS SSTV events), **Antennas**, **Changes** and
+**Sources** (where the facts come from).
 
-![About tab](assets/screenshots/meteor.jpg)
+![About tab, ISS](assets/screenshots/about-iss.jpg)
 
 ## ISS APRS
 
-Between ARISS SSTV events the ISS extra records the ISS's APRS digipeater (437.825 MHz). Each pass
+Between ARISS SSTV events the station records the ISS's APRS digipeater (437.825 MHz). Each pass
 gets a page with a map of the stations heard and the ISS's track, the list of stations and the
 packets as received; while a pass is recorded, the stations also show up live on the Satellites map.
 
@@ -91,16 +81,12 @@ packets as received; while a pass is recorded, the stations also show up live on
 
 ## Captures
 
-Captures grouped by day:
+A month's overview of the ISS and other amateur satellite passes, then the passes by day:
 
 ![Captures](assets/screenshots/captures.jpg)
 
-The amateur half: a month's overview of the ISS and other amateur satellite passes, then the passes by day.
-
-![Captures, amateur satellites](assets/screenshots/captures-amateur.jpg)
-
-One capture: the pass details, a download link for its recording, every image SatDump made, the
-spectrogram, the elevation/azimuth graph and the sky track.
+One capture: the pass details, a download link for its recording, its SSTV pictures, the
+spectrograms, the elevation/azimuth graph and the sky track.
 
 ![One capture](assets/screenshots/capture.jpg)
 
@@ -110,8 +96,8 @@ Clicking an image opens the viewer (zoom, pan, previous/next):
 
 ## Daily map
 
-Each day's day and night maps and its time-lapse, newest day open, older days folded with a
-summary and thumbnails.
+Each day's tracks, APRS stations and SSTV pictures on one map, newest day open, older days folded
+with a summary.
 
 ![Daily map](assets/screenshots/daily.jpg)
 
@@ -137,7 +123,6 @@ changes, and "Find a setting" searches them all ([how](admin_settings.md)).
 
 ![Admin, settings](assets/screenshots/admin-settings.jpg)
 
-**Reception**: the frequency correction, the gain that decodes best, where across the sky the
-signal is lost, the self-test and the gain sweep ([gain](gain.md)).
+**Reception**: the self-test of each RTL-SDR and the gain sweep ([gain](gain.md)).
 
 ![Admin, reception](assets/screenshots/admin-reception.jpg)

@@ -16,4 +16,4 @@ for img_path in $(sqlite3 ${DB_FILE} "select file_path from decoded_passes order
 done
 # v2.8.0: the files go with their pass above (the old find here deleted the newest pictures, -mtime -N);
 # then the per-satellite, per-day folders left empty
-find "$IMAGE_OUTPUT/meteor" "$IMAGE_OUTPUT/amateur" "$IMAGE_OUTPUT/thumb/meteor" "$IMAGE_OUTPUT/thumb/amateur" -mindepth 2 -type d -empty -delete 2>/dev/null
+find "$IMAGE_OUTPUT/amateur" "$IMAGE_OUTPUT/thumb/amateur" -mindepth 2 -type d -empty -delete 2>/dev/null

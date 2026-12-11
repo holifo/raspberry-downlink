@@ -18,7 +18,6 @@
     - { name: station alerts, minute: "*/10", job: "{{ downlink_home }}/scripts/alerts.sh >/dev/null 2>&1" }
     - { name: country table for the page analytics monthly, minute: "41", hour: "5", day: "4", job: "{{ downlink_home }}/scripts/geoip_update.sh >/dev/null 2>&1" }
     - { name: prune when the disk is full, minute: "7", job: "{{ downlink_home }}/scripts/prune_scripts/prune_disk.sh >/dev/null 2>&1" }
-    - { name: geostationary pictures collected, minute: "*/10", job: "{{ downlink_home }}/scripts/geo_collect.sh >/dev/null 2>&1" }
   loop_control:
     label: "{{ item.name }}"
 
@@ -43,38 +42,25 @@
     mode: 0440
     validate: visudo -cf %s
 
-# the geostationary dish (geo_sat, v2.21.0): scripts/receive_geo.sh runs as a service all the time
-# and only receives while geo_sat names a satellite (it reads the settings again every minute)
-- name: Geostationary receiver service
+# the split (v1.0.0): the geostationary dish and its picture collector are Raspberry-SatWX's
+# (its own service sw1-geo); the old service and cron job go
+- name: Old geostationary receiver removed
   become: yes
-  copy:
-    content: |
-      [Unit]
-      Description=Raspberry-Downlink geostationary receiver (geo_sat; idle while it is empty)
-      After=network-online.target
+  shell: |
+    f=/etc/systemd/system/rd1-geo.service
+    [ -e "$f" ] || exit 0
+    systemctl disable --now rd1-geo >/dev/null 2>&1 || true
+    rm -f "$f"; systemctl daemon-reload; echo removed
+  args:
+    executable: /bin/bash
+  register: old_geo
+  changed_when: "'removed' in old_geo.stdout"
 
-      [Service]
-      User={{ target_user }}
-      ExecStart={{ downlink_home }}/scripts/receive_geo.sh
-      Restart=always
-      RestartSec=30
-      KillMode=mixed
-      TimeoutStopSec=40
-      Nice=5
-
-      [Install]
-      WantedBy=multi-user.target
-    dest: /etc/systemd/system/rd1-geo.service
-    mode: 0644
-
-- name: Geostationary receiver started
-  become: yes
-  systemd:
-    name: rd1-geo
-    enabled: yes
-    state: restarted
-    daemon_reload: yes
-  changed_when: false
+- name: Old cron jobs removed (weather, before the split)
+  cron:
+    name: "{{ item }}"
+    state: absent
+  loop: [geostationary pictures collected]
 
 - name: Database
   shell: "/usr/bin/sqlite3 {{ downlink_home }}/db/panel.db < {{ downlink_home }}/db_migrations/00_seed_schema.sql"
@@ -91,26 +77,19 @@
     group: "{{ item.group }}"
     mode: "{{ item.mode }}"
   loop:
-    - { path: "{{ downlink_home }}/tmp/annotation", group: "{{ target_user }}", mode: "0755" }
     # images and videos: group www-data, so the web panel can read them
     - { path: "{{ images_output }}", group: www-data, mode: "0775" }
     - { path: "{{ images_output }}/thumb", group: www-data, mode: "0775" }
-    # v2.8.0: one folder per category (each satellite and day below it), docs/folders.md
-    - { path: "{{ images_output }}/meteor", group: www-data, mode: "0775" }
+    # one folder per satellite and day below amateur/, docs/folders.md
     - { path: "{{ images_output }}/amateur", group: www-data, mode: "0775" }
-    - { path: "{{ images_output }}/thumb/meteor", group: www-data, mode: "0775" }
     - { path: "{{ images_output }}/thumb/amateur", group: www-data, mode: "0775" }
     - { path: "{{ images_output }}/daily", group: www-data, mode: "0775" }
-    - { path: "{{ images_output }}/daily/meteor", group: www-data, mode: "0775" }
     - { path: "{{ images_output }}/daily/amateur", group: www-data, mode: "0775" }
     - { path: "{{ images_output }}/live", group: www-data, mode: "0775" }
-    - { path: "{{ images_output }}/geo", group: www-data, mode: "0775" }
-    - { path: "{{ images_output }}/thumb/geo", group: www-data, mode: "0775" }
     - { path: "{{ videos_output }}", group: www-data, mode: "0775" }
     # band scans (Admin > Band scan): read by the web panel, not served by nginx
     - { path: "{{ images_output | dirname }}/scans", group: www-data, mode: "2750" }
     - { path: "{{ audio_output }}", group: "{{ target_user }}", mode: "0775" }
-    - { path: "{{ audio_output }}/meteor", group: "{{ target_user }}", mode: "0775" }
     - { path: "{{ audio_output }}/amateur", group: "{{ target_user }}", mode: "0775" }
   loop_control:
     label: "{{ item.path }}"

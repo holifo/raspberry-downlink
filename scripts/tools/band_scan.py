@@ -11,7 +11,7 @@ which loads the station's settings into the environment.
   band_scan.py stop              stop the scan running (what it recorded is still drawn)
   band_scan.py delete < JSON     {"id": "..."}: delete a kept scan
   band_scan.py yield ROLE        stop a scan on the dongle a pass needs (ROLE meteor or iss);
-                                 receive_meteor.sh and receive_iss.sh call it, so passes come first
+                                 receive_iss.sh and iss_voice.sh call it, so passes come first
   band_scan.py run ID            (internal) record and draw one scan
   band_scan.py render CSV OUT_PREFIX PRESET [TITLE]
                                  draw a CSV again (tests)
@@ -101,18 +101,29 @@ def preset(pid):
     return next((p for p in PRESETS if p['id'] == pid), None)
 
 
+def satwx_meteor():
+    """The serial of the RTL-SDR Raspberry-SatWX records the Meteors with on this Pi, or ''."""
+    try:
+        d = json.load(open(os.path.expanduser('~/.ground-station/claims-satwx.json')))
+        return next((x['serial'] for x in d.get('dongles', [])
+                     if x.get('serial') and 'meteor' in str(x.get('role', '')).split('+')), '')
+    except (OSError, ValueError):
+        return ''
+
+
 def roles():
-    """The RTL-SDRs with their roles (meteor, iss, meteor+iss, spare), as the Live log shows them."""
-    meteor = env('METEOR_M2_3_SDR_DEVICE_ID', '0') if env('USE_DEVICE_STRING') == 'true' else '0'
+    """This project's RTL-SDRs with their roles (iss, spare), as the Live log shows them; a dongle
+    Raspberry-SatWX records with on the same Pi is its own, not one to scan here."""
+    meteor = satwx_meteor()
     try:
         r = subprocess.run([sys.executable, os.path.join(HOME, 'scripts', 'tools', 'rtlsdr_list.py'), 'roles',
-                            env('ISS_SDR_DEVICE'), meteor or '0', env('RECEIVER_TYPE', 'rtlsdr'),
-                            'true' if env('ISS_SSTV') == 'true' or env('HAM_SATS') else 'false', 'false',
-                            (env('GEO_SDR_DEVICE') or '*') if env('GEO_SAT') and env('GEO_RECEIVER', 'rtlsdr') == 'rtlsdr' else '-'],
+                            env('ISS_SDR_DEVICE'), meteor or '0', 'rtlsdr' if meteor else 'none',
+                            'true' if env('ISS_SSTV') == 'true' or env('HAM_SATS') else 'false', 'false', '-'],
                            capture_output=True, text=True, timeout=20)
-        return json.loads(r.stdout or '[]')
+        rows = json.loads(r.stdout or '[]')
     except Exception:
         return []
+    return [d for d in rows if 'meteor' not in str(d.get('role', '')).split('+')]
 
 
 def running():
@@ -213,18 +224,15 @@ def gain_for(role, index=None):
     if env('SDR_GAINS'):
         try:
             import rtlsdr_list
-            meteor = env('METEOR_M2_3_SDR_DEVICE_ID', '0') if env('USE_DEVICE_STRING') == 'true' else '0'
-            geo = env('GEO_SDR_DEVICE') if env('GEO_SAT') and env('GEO_RECEIVER', 'rtlsdr') == 'rtlsdr' else None
+            meteor = satwx_meteor()
             g = rtlsdr_list.gain_entry(env('SDR_GAINS'), str(index) if index is not None else role.split('+')[0],
-                                       meteor or '0', env('RECEIVER_TYPE', 'rtlsdr'), env('ISS_SDR_DEVICE'), geo,
+                                       meteor or '0', 'rtlsdr' if meteor else 'none', env('ISS_SDR_DEVICE'), None,
                                        rtlsdr_list.devices())
             if g is not None:
                 return str(int(g) if g == int(g) else g)
         except Exception:
             pass
-    if role == 'iss':
-        return env('ISS_SSTV_GAIN', '40')
-    return env('METEOR_M2_3_GAIN', '30')
+    return env('ISS_SSTV_GAIN', '40')
 
 
 def start():

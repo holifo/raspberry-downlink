@@ -31,7 +31,7 @@ class View {
       $twig->addGlobal('csrf_token', Security::token());
       $twig->addGlobal('log_admin', Security::isAdmin());   # Home's status pill links to the Live log only for the admin (v2.20.1)
       $twig->addGlobal('cat', Cat::current());
-      $twig->addGlobal('cat_on', Cat::amateurOn());
+      $twig->addGlobal('cat_on', Cat::both());
       $twig->addFunction(new \Twig\TwigFunction('cat_url', function ($c) { return Cat::url($c); }));
       # weekday(ts) / weekday(ts, 'EEEE'): the weekday name in the page's language
       $twig->addFilter(new \Twig\TwigFilter('weekday', function ($ts, $pattern = 'EEE') {

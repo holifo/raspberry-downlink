@@ -23,6 +23,8 @@
                                        max = 49.6); an entry naming the dongle itself wins over
                                        one naming its role
   rtlsdr_list.py holders INDEX          the processes that have that RTL-SDR open, "<pid> <command>"
+  rtlsdr_list.py claims PROJECT SDR_JSON  the dongles PROJECT (satwx, downlink) records with, as JSON
+                                       for the other project on the same Pi
 
 WANT is iss_sdr_device: empty = choose automatically, else an index, a serial number, or part of
 the serial or of the maker/model text (e.g. "Blog V4"). METEOR is the index the Meteors record on
@@ -292,6 +294,27 @@ def main():
                     role = 'geo' if role == 'spare' else role + '+geo'
             out.append({'index': i, 'maker': m, 'model': p, 'serial': s, 'role': role})
         print(json.dumps(out))
+        return 0
+    if sys.argv[1] == 'claims' and len(sys.argv) == 4:
+        # the dongles a project records with, from its sdr.json (roles above), for the other
+        # project on the same Pi (~/.ground-station, docs/two_projects.md)
+        import json
+        import time
+        mine = {'satwx': {'meteor', 'geo'}, 'downlink': {'iss'}}.get(sys.argv[2], set())
+        try:
+            rows = json.load(open(sys.argv[3]))
+        except (OSError, ValueError):
+            rows = []
+        out = []
+        for r in rows:
+            roles = str(r.get('role', '')).split('+')
+            parts = [x for x in roles if x in mine]
+            # a dongle with a weather role is Raspberry-SatWX's, even when 2 m passes borrow it
+            if sys.argv[2] == 'downlink' and {'meteor', 'geo'} & set(roles):
+                parts = []
+            if parts and r.get('serial'):
+                out.append({'role': '+'.join(parts), 'serial': r['serial'], 'index': r.get('index')})
+        print(json.dumps({'project': sys.argv[2], 'made': int(time.time()), 'dongles': out}))
         return 0
     print(__doc__.strip().split('\n\n')[1], file=sys.stderr)
     return 2

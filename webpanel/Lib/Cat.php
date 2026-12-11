@@ -2,55 +2,31 @@
 
 namespace Lib;
 
-use Config\Config;
-
-# The site's two halves (v2.0.0): "weather" (the Meteors) and "amateur" (the ISS and the other
-# amateur satellites). The bar under the top menu switches between them; the choice is kept in the
-# rd1-cat cookie and every page that shows satellites follows it (Passes, Captures, Satellites,
-# Daily map, About). ?cat=weather|amateur on any page picks one and saves it.
-# A station that records no amateur satellite and has no amateur captures is weather only: no bar.
+# The site's halves: until the split (v1.0.0) "weather" (the Meteors, the dish) and "amateur" (the
+# ISS and the other amateur satellites), switched by a bar under the top menu. The weather
+# satellites are Raspberry-SatWX's now (docs/two_projects.md), so this site is the amateur half
+# only: no bar, and every page shows the amateur satellites. The pages still ask Cat which half
+# they show, so this one class decides it.
 class Cat {
-  const ALL = ['weather', 'amateur'];
+  const ALL = ['amateur'];
   const COOKIE = 'rd1-cat';
 
-  # does the station have an amateur side at all?
+  # this site has an amateur side (it is all it has)
   public static function amateurOn() {
-    static $on = null;
-    if ($on !== null) { return $on; }
-    $on = (defined('Config\\Config::ISS_SSTV') && Config::ISS_SSTV)
-       || (defined('Config\\Config::HAM_SATS') && trim((string) Config::HAM_SATS) !== '');
-    if (!$on) {
-      try {
-        $db = new \SQLite3(Config::DB_FILE, SQLITE3_OPEN_READONLY);
-        $on = (int) @$db->querySingle('SELECT count() FROM decoded_passes WHERE sat_type >= 3;') > 0;
-        $db->close();
-      } catch (\Throwable $e) { $on = false; }
-    }
-    return $on;
+    return true;
   }
 
-  # the half shown: ?cat= (saved in the cookie), else the cookie, else weather
+  # more than one half to switch between (the bar under the menu)?
+  public static function both() {
+    return false;
+  }
+
+  # the half shown
   public static function current() {
-    static $cur = null;
-    if ($cur !== null) { return $cur; }
-    $cur = 'weather';
-    if (!self::amateurOn()) { return $cur; }
-    # from the request address, like Lib\Router: nginx's `try_files … /index.php` passes no query
-    # string to PHP, so $_GET is empty on the Pi (php -S in the tests does fill it)
-    parse_str((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY), $query);
-    $q = $query['cat'] ?? ($_GET['cat'] ?? null);
-    if (in_array($q, self::ALL, true)) {
-      $cur = $q;
-      if (!headers_sent() && ($_COOKIE[self::COOKIE] ?? '') !== $q) {
-        setcookie(self::COOKIE, $q, ['expires' => time() + 31536000, 'path' => '/', 'samesite' => 'Lax']);
-      }
-    } elseif (in_array($_COOKIE[self::COOKIE] ?? '', self::ALL, true)) {
-      $cur = $_COOKIE[self::COOKIE];
-    }
-    return $cur;
+    return 'amateur';
   }
 
-  # is a satellite name in the half shown? (the Meteors are weather, everything else amateur)
+  # is a satellite name a weather satellite? (the Meteors; Raspberry-SatWX's now)
   public static function isWeather($sat_name) {
     return strncmp((string) $sat_name, 'METEOR', 6) === 0;
   }

@@ -35,18 +35,12 @@ class HomeController extends \Lib\Controller {
 
     $cap = $this->loadModel('Capture');
     # the weather half's newest pass and newest geostationary full disk, then the amateur half's
-    $latest = array('weather' => $cap->latest('weather', false), 'geo' => $cap->latest('weather', true),
-                    'amateur' => $cap->latest('amateur'));
-    $quality = $cap->averageQuality(7);
+    # (the weather satellites are Raspberry-SatWX's since the split: only the amateur half here)
+    $latest = array('amateur' => $cap->latest('amateur'));
+    $quality = null;
 
-    # station warnings: Meteor passes failing in a row, an update, upcoming SSTV events,
-    # a Meteor sending only daylight channels
+    # station notes: an update, the station's alerts, upcoming SSTV events
     $notes = array();
-    $recent = $db->recentResults(self::FAILED_IN_A_ROW);
-    $failed = array_filter($recent, function ($r) { return empty($r['id']) || !empty($r['fail_reason']); });
-    if (count($recent) == self::FAILED_IN_A_ROW && count($failed) == count($recent)) {
-      $notes[] = array('kind' => 'danger', 'key' => 'home_n_failing', 'n' => count($recent), 'link' => '/passes?cat=weather');
-    }
     $upd = \Lib\Update::status();
     if ($upd && in_array($upd['status'], array('update', 'install'))) {
       $notes[] = array('kind' => 'info', 'key' => $upd['status'] == 'update' ? 'home_n_update' : 'home_n_install',
@@ -54,18 +48,6 @@ class HomeController extends \Lib\Controller {
     }
     foreach ($this->alerts($now) as $a) { $notes[] = $a; }
     foreach ($this->events($now) as $e) { $notes[] = $e; }
-    # the geostationary dish (receive_geo.sh): a problem, or a receiver that stopped writing its state
-    $geo = CapturesController::geoStatus();
-    if ($geo && (($geo['state'] ?? '') === 'error' || ($geo['state'] ?? '') === 'stopped')) {
-      $notes[] = array('kind' => 'danger', 'key' => 'home_n_geo', 'sat' => $geo['sat'],
-                       'detail' => (string) ($geo['why'] ?? ''), 'link' => '/captures?cat=weather');
-    }
-    foreach ($cap->meteorChannels() as $sat => $ch) {
-      if ($ch !== '' && !preg_match('/[456]/', $ch)) {
-        $notes[] = array('kind' => 'info', 'key' => 'home_n_daylight', 'sat' => $sat,
-                         'channels' => implode(', ', str_split($ch)));
-      }
-    }
 
     View::renderTemplate('Home/index.html', array_merge($args, array(
       'page' => 'home',
@@ -82,22 +64,9 @@ class HomeController extends \Lib\Controller {
     )));
   }
 
-  # today's (else the newest) weather and amateur daily maps
+  # today's (else the newest) amateur daily map
   private function dailyMaps() {
     $out = array();
-    $dir = Config::IMAGE_PATH . '/daily/meteor';
-    $jsons = glob($dir . '/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].json') ?: array();
-    rsort($jsons);
-    foreach (array_slice($jsons, 0, 2) as $j) {
-      $date = basename($j, '.json');
-      foreach (array('day', 'night') as $kind) {
-        $f = $dir . '/thumb/' . $date . '-' . $kind . '.jpg';
-        if (is_file($f)) {
-          $out['weather'] = array('date' => $date, 'kind' => $kind, 'thumb' => $f . '?v=' . filemtime($f));
-          break 2;
-        }
-      }
-    }
     $dir = Config::IMAGE_PATH . '/daily/amateur';
     $thumbs = glob($dir . '/thumb/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].jpg') ?: array();
     rsort($thumbs);

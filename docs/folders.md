@@ -1,34 +1,24 @@
 # Where the station keeps its files
 
-Since v2.8.0 every file has a place by **category** (weather = Meteor, amateur = the ISS and the
-other amateur satellites), then by **satellite** and by **day**, so no folder fills up with
-thousands of pictures and a file browser shows them in order.
+Every file has a place by **satellite** and by **day** (below `amateur/`), so no folder fills up
+with thousands of pictures and a file browser shows them in order. The weather satellites' files
+are Raspberry-SatWX's (`/srv/satwx`) since the split ([two projects](two_projects.md)).
 
 ```
 /srv/images/                              pictures (served by the web panel at /images/)
-├── meteor/
-│   ├── METEOR-M2-3/2026-12-03/            one pass's pictures: METEOR-M2-3-20261203-072921-*.jpg/png
-│   └── METEOR-M2-4/2026-12-03/
 ├── amateur/
 │   ├── ISS/2026-12-03/                    SSTV pictures, APRS map, spectrograms, voice (.m4a/.png/.json)
 │   ├── NO-44/2026-12-03/
 │   └── SONATE-2/…
 ├── thumb/                                 the thumbnails, in the same folders
-│   ├── meteor/METEOR-M2-3/2026-12-03/
 │   └── amateur/ISS/2026-12-03/
 ├── daily/
-│   ├── meteor/                            the weather daily maps (<date>-day.jpg, -night.jpg, .json)
-│   │   ├── thumb/
-│   │   ├── timelapse/                     the daily time-lapses (.webm, .mp4, poster, .json)
-│   │   └── frames/                        time-lapse frames (kept 7 days)
 │   └── amateur/                           the amateur daily maps (<date>.png, .json, thumb/)
 ├── live/                                  small status files the web panel reads while passes run
 │                                          (live.json, iss-live*.json, aprs-live.*, sdr.json, update.json…)
 └── station/                               the station photo (About page)
 
 /srv/audio/                               recordings (download links at /recordings/)
-├── meteor/                                Meteor frames (.cadu, the newest keep_recordings)
-│   └── products/                          what the daily map is drawn from (2 days)
 └── amateur/
     ├── ISS/                               the ISS passes' audio (.wav, the newest keep_recordings)
     │   └── repeater/                      the cross-band repeater channel's audio
@@ -39,7 +29,7 @@ thousands of pictures and a file browser shows them in order.
 ```
 
 The database stores each capture's place as a path below `/srv/images` (for example
-`meteor/METEOR-M2-3/2026-12-03/METEOR-M2-3-20261203-072921`), so moving the files and the
+`amateur/ISS/2026-12-03/ISS-20261203-072921`), so moving the files and the
 captures together keeps every page working.
 
 ## Upgrading from an older version

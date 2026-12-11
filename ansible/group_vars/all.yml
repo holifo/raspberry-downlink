@@ -41,6 +41,8 @@ predict_from_source: "{{ system_architecture == 'amd64' and raspbian_version.std
 
 # the SatDump commit that deb was built from (the SDRplay plugin is built from its source)
 satdump_commit: "0b654b4ec091cae61f357aac3150dd06779d056c"
+# amateur recordings need RTL-SDRs; other receivers are Raspberry-SatWX's (since the split, v1.0.0)
+receiver_type: rtlsdr
 
 # Pictures amateur satellites send as data (ham_sats with a digital downlink, v2.12.0;
 # scripts/image_processors/digital_decode.py): the ssdv tool (Daniel Estévez's fork, which reads the
