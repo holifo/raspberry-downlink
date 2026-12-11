@@ -9,6 +9,15 @@ they are an extra: **the Meteors always come first**.
 
 ## The satellites
 
+Checked 11/12/2026 against AMSAT's live lists, SatNOGS DB and the operators' pages. Nanozond-1 was
+taken out (it re-entered on 20/04/2026); a station whose setting still names it is not refused, the
+name is just left out.
+
+**Six-digit NORAD numbers.** Satellites launched since mid-2026 get numbers above 99999 (SO-131 is
+101101). Their TLEs carry them in Alpha-5 (`A1101`), which `predict` can't read, so `schedule.sh`
+renames them in `tmp/ham.tle` to 90000 plus the last four digits (`91101`) with the checksums
+recomputed (`ham_sats.py tidy`). The pages still show the real number.
+
 | Name in the setting | Satellite (callsign) | NORAD | Sends |
 |---|---|---|---|
 | `UMKA-1` | UmKA-1 (RS40S) | 57172 | SSTV 437.625 MHz, Robot 36; pictures as data (USP) on the same frequency |
@@ -18,8 +27,7 @@ they are an extra: **the Meteors always come first**.
 | `MONITOR-4` | Monitor-4 (RS57S) | 57182 | SSTV 436.080 MHz, Robot 36; USP pictures |
 | `MONITOR-3` | Monitor-3 (RS58S) | 57180 | SSTV 435.290 MHz, Robot 36; USP pictures |
 | `LOBACHEVSKY` | Lobachevsky (RS83S) | 67284 | SSTV 436.320 MHz, Robot 36 |
-| `QMR-KWT-2` | QMR-KWT-2 (RS95S) | 67291 | SSTV 436.950 MHz, Robot 36; USP pictures |
-| `NANOZOND-1` | Nanozond-1 (RS49S) | 57190 | SSTV 437.000 MHz, Robot 36; USP pictures |
+| `QMR-KWT-2` | QMR-KWT-2 (RS95S) | 67291 | SSTV 436.950 MHz, Robot 36; USP pictures; FM repeater on the same frequency when switched on |
 | `GALAPAGOS` | GALAPAGOS-UTE-SWSU (HC1PX) | 67279 | SSTV 437.050 MHz, Robot 36 |
 | `HYPERVIEW-1G` | HyperView-1G (RS66S) | 61772 | USP pictures 436.540 MHz |
 | `LUCA` | Luca (RS90S) | 67287 | USP pictures 437.180 MHz |
@@ -29,6 +37,7 @@ they are an extra: **the Meteors always come first**.
 | `AO-123` | ASRTU-1 (AO-123) | 61781 | FM repeater 435.400 MHz; SSDV 436.210 MHz (9k6 BPSK) |
 | `SO-50` | SaudiSat-1C (SO-50) | 27607 | FM repeater 436.795 MHz |
 | `PO-101` | Diwata-2 (PO-101) | 43678 | FM repeater 145.900 MHz (on by schedule) |
+| `SO-131` | UNNE-1B / HADES-E2 (SO-131) | 101101 | FM repeater 436.888 MHz (also 200 baud telemetry and APRS digipeats on it) |
 | `SONATE-2` | SONATE-2 (DP0SNX) | 59112 | SSTV 145.880 MHz, Martin M1; APRS 145.825 MHz |
 | `NO-44` | NO-44 / PCSat (W3ADO-1) | 26931 | APRS 145.825 MHz |
 | `IO-86` | LAPAN-A2 (YB0X-1) | 40931 | SSTV 435.880 MHz, PD50 (events); APRS 145.825 MHz. **Only within about 30° of the equator** (6° orbit): never above the horizon from Europe |
@@ -69,7 +78,7 @@ SSTV pictures and the USP pictures, an AO-123 pass the repeater's voice and the 
 
 ### FM voice repeaters
 
-SO-50, AO-123 and PO-101: the repeater's output is cleaned like the ISS's voice
+SO-50, AO-123, PO-101, SO-131 and QMR-KWT-2 (when its repeater is on): the repeater's output is cleaned like the ISS's voice
 ([ISS voice](iss_sstv.md)) and only the stretches with someone talking are kept; the page plays them.
 A repeater pass with nobody talking keeps only its spectrogram.
 

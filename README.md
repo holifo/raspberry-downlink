@@ -79,7 +79,7 @@ satellites are **extras**, recorded between Meteor passes (or at the same time o
 | **ISS voice** *(extra)* | ISS | The 2 m FM voice and the cross-band repeater, noise-filtered and playable on the pass's page; every pass listens to both bands for SSTV, APRS and voice at once |
 | **Amateur SSTV** *(extra)* | UmKA-1, VIZARD-meteo, SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2, Nanozond-1, GALAPAGOS, SONATE-2, IO-86 | SSTV pictures |
 | **Pictures as data** *(extra)* | HyperView-1G, Luca, Geoscan-2/4/5, 239Alferov, HADES-SA, AO-123 and the Space-π cubesats | Pictures sent as packets (USP, Geoscan, GENESIS, SSDV) |
-| **Amateur APRS and FM** *(extra)* | NO-44, SONATE-2, IO-86, SO-50, PO-101, AO-123 | APRS stations on a map, FM repeater voice |
+| **Amateur APRS and FM** *(extra)* | NO-44, SONATE-2, IO-86, SO-50, PO-101, AO-123, SO-131, QMR-KWT-2 | APRS stations on a map, FM repeater voice |
 
 Every pass, also one that gave nothing, keeps a spectrogram (waterfall, SNR, decoder lock and
 elevation), a sky track and an elevation/azimuth graph.
@@ -93,6 +93,15 @@ elevation), a sky track and an elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>2.24: satellites re-checked, SO-131</b></summary>
+
+- New amateur satellite **SO-131** (FM repeater 436.888 MHz), and QMR-KWT-2's FM repeater recorded with its SSTV.
+- Six-digit NORAD numbers (new launches) are handled for the pass predictions.
+- Nanozond-1 removed (re-entered); the 2026 ARISS SSTV events brought up to date.
+
+</details>
+
+<details>
 <summary><b>2.23: gain per receiver, the ISS on both bands, Settings in tabs</b></summary>
 
 - **Gain per receiver** (`sdr_gains`, e.g. `meteor=max amateur=30`) and a **gain sweep** on Admin >

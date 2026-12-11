@@ -1,5 +1,22 @@
 # Changelog
 
+## Raspberry-Downlink v2.24.0 (2026-12-11)
+
+Satellites and modes checked again (AMSAT's live lists, SatNOGS DB, ARISS, WMO OSCAR, 11/12/2026).
+
+- **New: SO-131** (UNNE-1B / HADES-E2, AMSAT-EA, launched 01/10/2026): FM repeater on 436.888 MHz,
+  recorded and cleaned like the other repeaters. Add `SO-131` to `ham_sats`.
+- **QMR-KWT-2:** its FM repeater (436.950 MHz, switched on for announced days) is recorded in the same
+  pass as its SSTV and USP pictures.
+- **Six-digit NORAD numbers:** satellites launched since mid-2026 have numbers above 99999 (Alpha-5 in
+  TLEs, `A1101`), which `predict` can't read. The orbit download accepts them and renames them in
+  `tmp/ham.tle` (90000 + the last four digits, checksums recomputed); pages show the real number.
+- **Removed: Nanozond-1** (re-entered 20/04/2026). A setting that still names it is accepted; the
+  name is left out.
+- **ISS SSTV events:** Series 33 (2–6 October) and Series 35 (9–16 November) added; Series 34 was
+  437.550 MHz only (not 145.800).
+- About's Meteor-M facts re-checked (M2-3 and M2-4 operational, M2-5 still planned for 2027 or later).
+
 ## Raspberry-Downlink v2.23.4 (2026-12-11)
 
 ### Changed

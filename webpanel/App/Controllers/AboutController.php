@@ -15,7 +15,7 @@ use Lib\View;
 
 class AboutController extends \Lib\Controller {
   # when the facts below were last checked against the sources
-  const CHECKED = '2026-11-16';
+  const CHECKED = '2026-12-11';
 
   # status: operational, retired, failed (launch), damaged (no LRPT), planned.
   # launch: Y-m-d when it flew; for planned ones a year or a range ('2027–2028').
@@ -60,8 +60,9 @@ class AboutController extends \Lib\Controller {
   const ISS_EVENTS = array(
     array('name' => 'Series 31', 'from' => '2026-04-10', 'to' => '2026-04-14', 'freq' => '437.550', 'mode' => 'Robot 36'),
     array('name' => 'Series 32', 'from' => '2026-05-08', 'to' => '2026-05-12', 'freq' => '437.550', 'mode' => 'Robot 36'),
-    array('name' => 'Series 34', 'from' => '2026-10-22', 'to' => '2026-10-26', 'freq' => '437.550 / 145.800', 'mode' => 'Robot 36',
-          'note' => 'iss_ev_differ'),
+    array('name' => 'Series 33', 'from' => '2026-10-02', 'to' => '2026-10-06', 'freq' => '437.550', 'mode' => 'Robot 36'),
+    array('name' => 'Series 34', 'from' => '2026-10-22', 'to' => '2026-10-26', 'freq' => '437.550', 'mode' => 'Robot 36'),
+    array('name' => 'Series 35', 'from' => '2026-11-09', 'to' => '2026-11-16', 'freq' => '437.550', 'mode' => 'Robot 36'),
   );
   # credits for the Antennas tab's formulas (antennas.js), listed under the tab and in Sources
   const ANT_SOURCES = array(

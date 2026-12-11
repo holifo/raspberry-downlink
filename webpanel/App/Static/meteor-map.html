@@ -154,13 +154,15 @@
   // the ISS stay readable. Their orbits are in the station's TLE file (schedule.sh).
   var HAM = window.RD1_HAM || {};
   Object.keys(HAM).forEach(function (name) {
-    var norad = +(HAM[name] && HAM[name].norad) || 0;
+    // tle: the number in the TLE file (a six-digit NORAD is renamed there for predict)
+    var norad = +(HAM[name] && (HAM[name].tle || HAM[name].norad)) || 0;
     if (!norad) {
       var tl0 = String(window.RD1_TLE || '').split(/\r?\n/).map(function (l) { return l.trim(); }), i0 = tl0.indexOf(name);
       if (i0 >= 0 && /^1 /.test(tl0[i0 + 1] || '')) { norad = parseInt(tl0[i0 + 1].substr(2, 5), 10); }
     }
     if (norad && !SATS.some(function (s) { return s.id === norad; })) {
-      SATS.push({ name: name, short: name, id: norad, color: '#f472b6', alt: 500, optional: true, ham: true });
+      SATS.push({ name: name, short: name, id: norad, real: +(HAM[name] && HAM[name].norad) || norad,
+                  color: '#f472b6', alt: 500, optional: true, ham: true });
     }
   });
   if (LIVE && !SATS.some(function (s) { return s.name === LIVE; })) {
@@ -343,7 +345,7 @@
       cospar = (y < 57 ? 2000 + y : 1900 + y) + '-' + cospar.substr(2);
     }
     return {
-      norad: s.id, cospar: cospar,
+      norad: s.real || s.id, cospar: cospar,
       epoch: Date.UTC(yr, 0, 1) + (r.epochdays - 1) * 86400000,
       revAtEpoch: parseInt(l2.substr(63, 5), 10) || 0,
       period: period, incl: r.inclo / rad, ecc: r.ecco,

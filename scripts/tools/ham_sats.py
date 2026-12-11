@@ -25,6 +25,8 @@ spaces, each either plain or with an event's dates:
     ham_sats.py json [SETTING]                the enabled ones as JSON, for the web panel's map
     ham_sats.py enabled [SETTING]             the satellites the setting names, one a line
     ham_sats.py norad NAME                    its NORAD number
+    ham_sats.py tleid NAME                    its TLE catalogue field (Alpha-5 above 99999)
+    ham_sats.py tidy FILE                     rename six-digit satellites in a TLE file for predict
     ham_sats.py mode NAME EPOCH [SETTING]     sstv / aprs / digital / voice / skip for a pass at EPOCH
     ham_sats.py plan NAME EPOCH [SETTING]     the pass's main downlink and the others recorded with it
                                               (JSON: {"main": {...}, "extras": [...]})
@@ -36,7 +38,8 @@ spaces, each either plain or with an event's dates:
 
 SETTING defaults to $HAM_SATS. Frequencies and NORAD numbers from AMSAT's live image, FM and
 digipeater lists, SatNOGS DB and gr-satellites' SatYAML files (checked 29/11/2026; GALAPAGOS and
-IO-86 01/12/2026, public issue #7; the voice, SSDV and USP downlinks 05/12/2026); keep them in step
+IO-86 01/12/2026, public issue #7; the voice, SSDV and USP downlinks 05/12/2026; checked again
+11/12/2026: NANOZOND-1 re-entered, QMR-KWT-2's FM repeater and SO-131 added); keep them in step
 when one changes.
 """
 import datetime as dt
@@ -90,9 +93,8 @@ SATS = {
                         digital(435.290, 'usp', 'MONITOR-3.yml')),
     'LOBACHEVSKY':  sat(67284, 'Lobachevsky', 'RS83S', sstv(436.320, 'Robot 36')),
     'QMR-KWT-2':    sat(67291, 'QMR-KWT-2', 'RS95S', sstv(436.950, 'Robot 36'),
-                        digital(436.950, 'usp', 'QMR-KWT-2.yml')),
-    'NANOZOND-1':   sat(57190, 'Nanozond-1', 'RS49S', sstv(437.000, 'Robot 36'),
-                        digital(437.000, 'usp', 'NANOZOND-1.yml')),
+                        digital(436.950, 'usp', 'QMR-KWT-2.yml'),
+                        voice(436.950, 'FM repeater, on by schedule')),
     'HYPERVIEW-1G': sat(61772, 'HyperView-1G', 'RS66S', digital(436.540, 'usp', 'HYPERVIEW-1G.yml')),
     'LUCA':         sat(67287, 'Luca', 'RS90S', digital(437.180, 'usp', 'Luca.yml')),
     'GALAPAGOS':    sat(67279, 'GALAPAGOS-UTE-SWSU', 'HC1PX', sstv(437.050, 'Robot 36')),
@@ -109,12 +111,56 @@ SATS = {
     # FM voice repeaters
     'SO-50':        sat(27607, 'SaudiSat-1C', 'SO-50', voice(436.795, 'FM repeater')),
     'PO-101':       sat(43678, 'Diwata-2', 'PO-101', voice(145.900, 'FM repeater, on by schedule')),
+    # AMSAT-EA's UNNE-1B (SO-131, launched 01/10/2026, repeater on since 13/11/2026): FM voice,
+    # with 200 bd FSK telemetry and APRS digipeats on the same downlink. Its NORAD number has six
+    # digits: TLEs give it in Alpha-5 (A1101); tidy_tle() renames it for predict.
+    'SO-131':       sat(101101, 'UNNE-1B (HADES-E2)', 'SO-131', voice(436.888, 'FM repeater')),
     # SSTV and APRS
     'SONATE-2':     sat(59112, 'SONATE-2', 'DP0SNX', sstv(145.880, 'Martin M1'), aprs(145.825)),
     'NO-44':        sat(26931, 'NO-44 (PCSat)', 'W3ADO-1', aprs(145.825)),
     # 6° inclination: only heard within about 30° of the equator (not from Europe)
     'IO-86':        sat(40931, 'LAPAN-A2 (IO-86)', 'YB0X-1', sstv(435.880, 'PD50'), aprs(145.825)),
 }
+
+# Satellites that were in the catalogue and are gone: a setting that still names one is not an
+# error (an upgrade must not fail on it); they are left out and status() says why
+GONE = {
+    'NANOZOND-1': 're-entered on 20/04/2026',
+}
+
+ALPHA5 = 'ABCDEFGHJKLMNPQRSTUVWXYZ'      # Alpha-5 letters (no I, no O) for 100000-339999
+
+
+def tle_id(norad):
+    """The catalogue field of a TLE: the number, or Alpha-5 above 99999 (101101 = 'A1101')."""
+    n = int(norad)
+    return '%05d' % n if n < 100000 else ALPHA5[n // 10000 - 10] + '%04d' % (n % 10000)
+
+
+def placeholder(norad):
+    """A five-digit number for a six-digit satellite, for tools that read the field as a number
+    (predict): 90000 + its last four digits."""
+    n = int(norad)
+    return n if n < 100000 else 90000 + n % 10000
+
+
+def tle_sum(line):
+    return sum(int(c) if c.isdigit() else (1 if c == '-' else 0) for c in line[:68]) % 10
+
+
+def tidy_tle(lines):
+    """TLE lines (name, 1, 2 repeated) with every Alpha-5 catalogue field of a known satellite
+    renamed to its placeholder() number and the checksums put right."""
+    ids = {tle_id(s['norad']): '%05d' % placeholder(s['norad']) for s in SATS.values() if s['norad'] >= 100000}
+    out = []
+    for line in lines:
+        line = line.rstrip('\r\n')
+        if len(line) >= 69 and line[0] in '12' and line[2:7] in ids:
+            line = line[:2] + ids[line[2:7]] + line[7:68]
+            line += str(tle_sum(line))
+        out.append(line)
+    return out
+
 
 KINDS = ('aprs', 'sstv', 'digital', 'voice')         # the main downlink's order of preference
 
@@ -147,6 +193,8 @@ def check(setting):
         m = ENTRY.match(word.upper())
         if not m:
             problems.append(f"'{word}' is not NAME or NAME@YYYY-MM-DD..YYYY-MM-DD")
+        elif m.group(1) in GONE:
+            continue
         elif m.group(1) not in SATS:
             problems.append(f"'{m.group(1)}' is not a satellite this knows ({', '.join(SATS)})")
         elif m.group(2):
@@ -225,6 +273,10 @@ def status(setting):
     lines = []
     today = dt.date.today().isoformat()
     names = enabled(setting)
+    for word in (setting or '').upper().split():
+        g = word.split('@')[0]
+        if g in GONE:
+            lines.append(f"{g}: {GONE[g]}, left out")
     if not names:
         return 'No other amateur satellites are recorded (ham_sats is empty).'
     for name in names:
@@ -246,7 +298,7 @@ def legacy(name):
     """The fields the web panel's map and Satellites page read (ham-sats.json)."""
     s = SATS[name]
     st, ap, vo = down(name, 'sstv'), down(name, 'aprs'), down(name, 'voice')
-    return {'norad': s['norad'], 'sstv': st and st['mhz'], 'sstv_mode': st and st['mode'],
+    return {'norad': s['norad'], 'tle': placeholder(s['norad']), 'sstv': st and st['mhz'], 'sstv_mode': st and st['mode'],
             'aprs': ap and ap['mhz'], 'voice': vo and vo['mhz'],
             'digital': [{'mhz': d['mhz'], 'what': d['what'], 'proto': PROTO_NAMES.get(d['proto'], d['proto'])}
                         for d in s['down'] if d['kind'] == 'digital'],
@@ -267,6 +319,13 @@ def main(argv):
         print(json.dumps({name: legacy(name) for name in enabled(args[0] if args else env)}))
     elif cmd == 'enabled':
         print('\n'.join(enabled(args[0] if args else env)))
+    elif cmd == 'tleid' and args and args[0] in SATS:
+        print(tle_id(SATS[args[0]]['norad']))
+    elif cmd == 'tidy' and args:
+        with open(args[0]) as f:
+            lines = tidy_tle(f.readlines())
+        with open(args[0], 'w') as f:
+            f.write('\n'.join(lines) + '\n')
     elif cmd in ('norad', 'sstv_mode') and args and args[0] in SATS:
         st = down(args[0], 'sstv')
         print(SATS[args[0]]['norad'] if cmd == 'norad' else (st['mode'] if st else ''))

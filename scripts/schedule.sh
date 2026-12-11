@@ -175,8 +175,9 @@ if [ -n "$ham_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(ham_missing)" 
   ham_new=$(mktemp -d)
   for n in $ham_names; do
     norad=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" norad "$n")
+    tleid=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" tleid "$n")   # Alpha-5 above 99999
     if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=${norad}&FORMAT=tle" -O "$ham_new/dl" >> $DOWNLINK_LOG 2>&1 &&
-       sed -n '2p' "$ham_new/dl" | grep -q "^1 ${norad}"; then
+       sed -n '2p' "$ham_new/dl" | grep -q "^1 ${tleid}"; then
       { echo "$n"; sed -n '2,3p' "$ham_new/dl"; } | tr -d '\r' > "$ham_new/$n"
     fi
   done
@@ -202,7 +203,9 @@ if [ -n "$ham_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(ham_missing)" 
     [ -s "$ham_new/$n" ] || grep -x -A2 "$n" "$HAM_TLE" 2>/dev/null | head -3 > "$ham_new/$n"
     [ -s "$ham_new/$n" ] || log "No orbit for ${n} anywhere - its passes are not scheduled" "WARN"
   done
-  for n in $ham_names; do cat "$ham_new/$n" 2>/dev/null; done > "$HAM_TLE.tmp" && mv "$HAM_TLE.tmp" "$HAM_TLE"
+  for n in $ham_names; do cat "$ham_new/$n" 2>/dev/null; done > "$HAM_TLE.tmp" &&
+    python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" tidy "$HAM_TLE.tmp" &&   # six-digit NORADs for predict
+    mv "$HAM_TLE.tmp" "$HAM_TLE"
   rm -rf "$ham_new"
   log "Orbits of the other amateur satellites updated ($(grep -c '^1 ' "$HAM_TLE") of $(echo $ham_names | wc -w))" "INFO"
 fi

@@ -42,9 +42,16 @@ def checksum_ok(line):
     return s % 10 == int(line[68])
 
 
+def tle_id(norad):
+    """The TLE's catalogue field: Alpha-5 above 99999 (101101 = 'A1101', no I or O)."""
+    n = int(norad)
+    return '%05d' % n if n < 100000 else 'ABCDEFGHJKLMNPQRSTUVWXYZ'[n // 10000 - 10] + '%04d' % (n % 10000)
+
+
 def valid(norad, l1, l2):
     l1, l2 = (l1 or '').strip(), (l2 or '').strip()
-    if l1.startswith('1 ' + norad) and l2.startswith('2 ' + norad) and checksum_ok(l1) and checksum_ok(l2):
+    tid = tle_id(norad)
+    if l1.startswith('1 ' + tid) and l2.startswith('2 ' + tid) and checksum_ok(l1) and checksum_ok(l2):
         return l1, l2
     return None
 
@@ -70,7 +77,7 @@ def amsat_lookup():
     lines = [l.strip() for l in get(AMSAT).splitlines()]
     def find(norad):
         for i in range(len(lines) - 1):
-            if lines[i].startswith('1 ' + norad):
+            if lines[i].startswith('1 ' + tle_id(norad)):
                 return valid(norad, lines[i], lines[i + 1])
         return None
     return find
