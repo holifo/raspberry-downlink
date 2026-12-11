@@ -148,7 +148,7 @@
     group: "{{ target_user }}"
     mode: 0755
   loop:
-    - receive_meteor.sh
+    - receive_iss.sh
     - schedule.sh
     - common.sh
     - tools/scratch_perms.sh
