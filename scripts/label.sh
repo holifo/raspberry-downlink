@@ -47,7 +47,7 @@ EOF
 }
 
 preview() {
-  local out="${1:-$DOWNLINK_HOME/tmp/label-preview.png}" sun
+  local out="${1:-$DOWNLINK_HOME/tmp/label-preview.png}"
   mkdir -p "$(dirname "$out")"
   [ -f "$merged" ] || "${tool[@]}" merged "$merged"
   draw() {

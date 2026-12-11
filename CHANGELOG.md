@@ -1,5 +1,19 @@
 # Changelog
 
+## Raspberry-Downlink v2.23.4 (2026-12-11)
+
+### Changed
+- **README and docs refreshed:** the README links to a live station, shows the live decode panel,
+  and "What is new" covers all of 2.23; the docs call the dongles Meteor, Amateur and LRIT
+  throughout, describe Admin > Settings's tabs and the gain sweep's 0.9 dB start, and the
+  screenshots page has Admin > Settings, Admin > Reception and a live decode panel again. A broken
+  link in troubleshooting is fixed.
+- **Screenshots remade** from the current web panel (`make_screenshots.sh` now also takes
+  `live-decode`, `admin-settings` and `admin-reception`).
+- **Code tidied:** unused imports and variables removed (Python checked with ruff, the shell
+  scripts with shellcheck), `validate_yaml.py` rewritten (same output, closes its files),
+  `schedule.sh` explains an unknown option instead of ignoring it.
+
 ## Raspberry-Downlink v2.23.3 (2026-12-10)
 
 ### Fixed

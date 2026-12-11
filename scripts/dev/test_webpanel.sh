@@ -644,14 +644,14 @@ if os.environ.get('TEST_RECEPTION', '1') == '1':
          'expected': 24000000, 'noise_dbfs': -35.0, 'clip_pct': 1.2, 'level_dbfs': -6.1, 'peaks': [[436.8, 38.0], [435.6, 18.5]],
          'centre_mhz': 436.5, 'result': 'warn', 'notes': ['clipping', 'strong_signal']}],
         # a gain sweep (v2.23.0): an LNA'd Meteor dongle and a plain 70 cm one
-        'sweep': {'running': False, 'pid': 1, 'started': now - 200, 'made': now - 120, 'line': 'meteor=25.4 iss=42.1', 'devices': [
+        'sweep': {'running': False, 'pid': 1, 'started': now - 200, 'made': now - 120, 'line': 'meteor=25.4 amateur=42.1', 'devices': [
             {'index': i, 'serial': '0000000%d' % (i + 1), 'role': role, 'name': name, 'centre_mhz': mhz, 'now': now_g,
              'result': 'ok', 'best': best, 'best_rise': rise, 'notes': notes,
              'steps': [dict(gain=g, noise=round(-42.7 + 10 * math.log10(1 + (ext * 10 ** (g / 20)) ** 2 / 0.36), 1),
                             level=round(-42.5 + 10 * math.log10(1 + (ext * 10 ** (g / 20)) ** 2 / 0.36) + 4, 1), clip=0.0,
                             peaks=1, top=30, rise=round(10 * math.log10(1 + (ext * 10 ** (g / 20)) ** 2 / 0.36), 1),
                             over=(ext > 0.05 and g >= 48))
-                       for g in [0.0, 7.7, 14.4, 20.7, 25.4, 29.7, 33.8, 37.2, 40.2, 42.1, 44.5, 48.0, 49.6]]}
+                       for g in [0.9, 7.7, 14.4, 20.7, 25.4, 29.7, 33.8, 37.2, 40.2, 42.1, 44.5, 48.0, 49.6]]}
             for i, role, name, mhz, now_g, ext, best, rise, notes in
             [(0, 'meteor+iss', 'Blog V4', 137.5, '49.6', 0.08, 25.4, 7.7, ['overload_high']),
              (1, 'iss', 'RTL2838UHIDIR', 436.5, '30', 0.01, 42.1, 6.7, [])]]}},

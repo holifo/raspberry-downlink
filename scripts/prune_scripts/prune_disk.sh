@@ -24,7 +24,7 @@ fi
 log "Image disk ${now}% full (limit ${LIMIT}%): deleting the oldest captures" "INFO"
 keep_from=$(( $(date +%s) - 86400 ))
 total=0
-for round in $(seq 1 100); do
+for _ in $(seq 1 100); do
   ids=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start < $keep_from ORDER BY pass_start LIMIT 10;")
   [ -n "$ids" ] || break
   # shellcheck disable=SC2086

@@ -43,8 +43,8 @@ The newest 20 scans are kept. **Delete** removes one at once.
 
 - One scan at a time.
 - A scan is refused while that dongle is recording a pass, or when a pass needs that dongle during
-  the scan (Meteor passes need the Meteors' dongle; ISS passes the ISS's). A pass that starts anyway
-  stops the scan, and what it recorded is still drawn. With two RTL-SDRs, the ISS's dongle is
+  the scan (Meteor passes need the Meteor dongle; ISS passes the Amateur dongle). A pass that starts anyway
+  stops the scan, and what it recorded is still drawn. With two RTL-SDRs, the Amateur dongle is
   usually free.
 - The dongle keeps its gain: the Meteors' gain on theirs, `iss_sstv_gain` on the ISS's.
 - What you see depends on that dongle's antenna and filters. A 137 MHz LNA with a filter (such as

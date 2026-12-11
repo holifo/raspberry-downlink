@@ -25,6 +25,7 @@
 </p>
 
 <p align="center">
+  <a href="https://downlink.sv5qnf.net"><b>See a station live</b></a>&nbsp;·&nbsp;
   <a href="#install"><b>Install</b></a>&nbsp;·&nbsp;
   <a href="docs/USER_GUIDE.md"><b>User guide</b></a>&nbsp;·&nbsp;
   <a href="docs/webpanel_screenshots.md"><b>Screenshots</b></a>&nbsp;·&nbsp;
@@ -44,7 +45,7 @@
 <div align="center">
 <table>
   <tr>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/passes-dark.jpg"><img src="docs/assets/screenshots/passes-dark.jpg" width="300" alt="Passes"></a><br><sub><b>Passes</b>: countdown and live decode</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/live-decode.jpg"><img src="docs/assets/screenshots/live-decode.jpg" width="300" alt="Live decode"></a><br><sub><b>Passes</b>: the live decode while a pass is recorded</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/capture.jpg"><img src="docs/assets/screenshots/capture.jpg" width="300" alt="A capture"></a><br><sub><b>A capture</b>: every image, spectrogram and sky track</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/satellites.jpg"><img src="docs/assets/screenshots/satellites.jpg" width="300" alt="Satellites"></a><br><sub><b>Satellites</b>: live ground-track map</sub></td>
   </tr>
@@ -92,12 +93,16 @@ elevation), a sky track and an elevation/azimuth graph.
 ## What is new
 
 <details open>
-<summary><b>2.23: gain per receiver, the ISS on both bands</b></summary>
+<summary><b>2.23: gain per receiver, the ISS on both bands, Settings in tabs</b></summary>
 
 - **Gain per receiver** (`sdr_gains`, e.g. `meteor=max amateur=30`) and a **gain sweep** on Admin >
   Reception that suggests each RTL-SDR's best gain and saves it with one button ([gain](docs/gain.md)).
+  If you ran the sweep before 2.23.3, run it again: it used to suggest too much gain.
 - **The ISS on both bands at once:** every pass decodes SSTV, APRS and voice on 70 cm and 2 m,
   whatever the date ([ISS](docs/iss_sstv.md)).
+- **Admin > Settings in tabs**, one per section, with a dot on the tabs you changed.
+- The dongles are called **Meteor**, **Amateur** and **LRIT** everywhere; a pass whose dongle another
+  program holds waits for it and names that program in the log.
 
 </details>
 
@@ -238,7 +243,7 @@ It needs Bookworm or Trixie, 64-bit; an older system saves the station to a file
 - **Phone app:** install the panel on a phone's home screen, with notifications before a pass and for new pictures (HTTPS).
 
 **The Admin panel** (`/admin/passes`, behind a sign-in)
-- **Passes** and **Captures** to delete, switches for Meteor and the ISS, and **Settings**: every station setting on one page ([how](docs/admin_settings.md)).
+- **Passes** and **Captures** to delete, switches for Meteor and the ISS, and **Settings**: every station setting, in tabs by section ([how](docs/admin_settings.md)).
 - **Band scan:** a waterfall and spectrum of five bands or a range you set ([how](docs/band_scan.md)).
 - **Reception:** PPM, best gain, a horizon map, a self-test of each RTL-SDR and a gain sweep that
   suggests each receiver's gain ([gain](docs/gain.md)).

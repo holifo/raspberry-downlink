@@ -28,7 +28,6 @@ from math import asin, cos, radians, sin, sqrt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import polar_plot as pp            # palette, TLE reader, card figure, local time
-import ephem
 import matplotlib.patheffects as pe
 
 COAST = '/usr/share/satdump/resources/maps/ne_10m_coastline.shp'

@@ -24,7 +24,6 @@ high or a strong signal is near) and the strongest signals in the 2.4 MHz seen. 
 $STATUS_DIR/selftest.json. A test is refused while that dongle records, a band scan runs, or a pass
 of its starts within 3 minutes; a pass that starts anyway is not delayed (10 s per dongle).
 """
-import datetime
 import json
 import os
 import subprocess

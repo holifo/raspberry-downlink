@@ -995,7 +995,7 @@ return array(
   "geo_geostationary" => "Geostationary",
   "geo_receiving" => "Receiving all day",
   "rx_sw_title" => "Gain sweep",
-  "rx_sw_intro" => "Two seconds at each gain step from 0 to 49.6 dB on every RTL-SDR, on its own band (about 40 s a dongle). At low gain the noise is the dongle's own; once the antenna's noise reaches the dongle the noise rises dB for dB with the gain, and more gain adds nothing but the risk of overload. The suggestion is the lowest gain where the noise stands 6 dB over the dongle's own, never one that clips or comes near full scale. Best run when no satellite is passing over; not while a dongle records.",
+  "rx_sw_intro" => "Two seconds at each gain step from 0.9 to 49.6 dB on every RTL-SDR, on its own band (about 40 s a dongle). At low gain the noise is the dongle's own; once the antenna's noise reaches the dongle the noise rises dB for dB with the gain, and more gain adds nothing but the risk of overload. The suggestion is the lowest gain where the noise stands 6 dB over the dongle's own, never one that clips or comes near full scale. Best run when no satellite is passing over; not while a dongle records.",
   "rx_sw_run" => "Run the gain sweep",
   "rx_sw_running" => "Sweeping…",
   "rx_sw_best" => "Suggested gain",

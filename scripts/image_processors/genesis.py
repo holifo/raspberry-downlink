@@ -256,7 +256,7 @@ def write_pictures(found, prefix, ssdv_bin):
             for k in keys:
                 f.write(found[k])
         jpg = f'{prefix}-SSDV_{n}.jpg'
-        r = subprocess.run([ssdv_bin, '-d', binf, jpg], capture_output=True, text=True)
+        subprocess.run([ssdv_bin, '-d', binf, jpg], capture_output=True, text=True)
         if not os.path.isfile(jpg) or os.path.getsize(jpg) < 100:
             continue
         last = keys[-1][1]

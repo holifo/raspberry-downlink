@@ -1179,7 +1179,7 @@ return array(
   "geo_geostationary" => "Geostazionario",
   "geo_receiving" => "In ricezione tutto il giorno",
   "rx_sw_title" => "Scansione del guadagno",
-  "rx_sw_intro" => "Due secondi a ogni passo di guadagno da 0 a 49,6 dB su ogni RTL-SDR, sulla sua banda (circa 40 s per chiavetta). A guadagno basso il rumore è quello della chiavetta; quando il rumore dell'antenna la raggiunge sale dB per dB con il guadagno, e altro guadagno porta solo il rischio di saturazione. Il suggerimento è il guadagno più basso in cui il rumore supera di 6 dB quello della chiavetta, mai uno che satura o si avvicina al fondo scala. Meglio senza satelliti in passaggio; non mentre una chiavetta registra.",
+  "rx_sw_intro" => "Due secondi a ogni passo di guadagno da 0,9 a 49,6 dB su ogni RTL-SDR, sulla sua banda (circa 40 s per chiavetta). A guadagno basso il rumore è quello della chiavetta; quando il rumore dell'antenna la raggiunge sale dB per dB con il guadagno, e altro guadagno porta solo il rischio di saturazione. Il suggerimento è il guadagno più basso in cui il rumore supera di 6 dB quello della chiavetta, mai uno che satura o si avvicina al fondo scala. Meglio senza satelliti in passaggio; non mentre una chiavetta registra.",
   "rx_sw_run" => "Avvia la scansione",
   "rx_sw_running" => "Scansione…",
   "rx_sw_best" => "Guadagno suggerito",

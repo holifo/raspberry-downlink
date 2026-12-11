@@ -1179,7 +1179,7 @@ return array(
   "geo_geostationary" => "Geostationär",
   "geo_receiving" => "Empfang den ganzen Tag",
   "rx_sw_title" => "Verstärkungs-Durchlauf",
-  "rx_sw_intro" => "Zwei Sekunden auf jeder Verstärkungsstufe von 0 bis 49,6 dB an jedem RTL-SDR, auf seinem eigenen Band (etwa 40 s pro Stick). Bei niedriger Verstärkung ist das Rauschen das eigene des Sticks; sobald das Rauschen der Antenne den Stick erreicht, steigt es dB für dB mit der Verstärkung, und mehr Verstärkung bringt nur noch die Gefahr der Übersteuerung. Vorgeschlagen wird die niedrigste Verstärkung, bei der das Rauschen 6 dB über dem eigenen des Sticks liegt, nie eine, die übersteuert oder nahe an Vollaussteuerung kommt. Am besten ohne Überflug eines Satelliten ausführen; nicht während ein Stick aufnimmt.",
+  "rx_sw_intro" => "Zwei Sekunden auf jeder Verstärkungsstufe von 0,9 bis 49,6 dB an jedem RTL-SDR, auf seinem eigenen Band (etwa 40 s pro Stick). Bei niedriger Verstärkung ist das Rauschen das eigene des Sticks; sobald das Rauschen der Antenne den Stick erreicht, steigt es dB für dB mit der Verstärkung, und mehr Verstärkung bringt nur noch die Gefahr der Übersteuerung. Vorgeschlagen wird die niedrigste Verstärkung, bei der das Rauschen 6 dB über dem eigenen des Sticks liegt, nie eine, die übersteuert oder nahe an Vollaussteuerung kommt. Am besten ohne Überflug eines Satelliten ausführen; nicht während ein Stick aufnimmt.",
   "rx_sw_run" => "Durchlauf starten",
   "rx_sw_running" => "Läuft…",
   "rx_sw_best" => "Vorgeschlagene Verstärkung",

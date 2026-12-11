@@ -85,7 +85,7 @@ the composites those channels allow.
 | **Satellites** | `/satellite` | Live map of both satellites, the selected one's details, the coming passes |
 | **Live log** | `/log` | CPU, temperature, memory, SDR (with two or more RTL-SDRs, each one with what it records), disks, next pass, and the station log live. Since v2.20.0 only after signing in to Admin (setting `live_log_public` opens it to everyone); since v2.20.1 not in the top menu: open it from the Admin tabs |
 | **About** | `/about` | The installed version and the daily update check (up to date, or "update available" with the command to run; the footer shows "vX available" too; `update_check: false` turns it off), credits, a photo of your station if you add one (`./scripts/station_photo.sh`); in tabs: Station (this), Meteor-M (satellites working now, every launch and plan, the LRPT signal, the instruments), ISS as an extra (orbit, amateur radio frequencies, the year's ARISS SSTV events) and Sources. `/about#meteor`, `#iss` and `#sources` open a tab directly |
-| **Admin** | `/admin/passes` (type it) | Delete passes and captures, switch Meteor / the ISS on or off, and **Settings** (`/admin/settings`): every station setting on one page ([how](admin_settings.md)), and **Band scan** (`/admin/scan`): a waterfall and spectrum of one of five bands or a range you set, for up to an hour, shown only there ([how](band_scan.md)), and **Reception** (`/admin/reception`, v2.17.0): the frequency correction (PPM) to set, measured on every Meteor pass, the gain that decodes best per satellite, a horizon map of where across the sky the signal is lost, and a ten-second self-test of each RTL-SDR, **Security** (`/admin/security`, v2.20.0): wrong sign-ins and the addresses banned for them, with a button to lift a ban, and **Analytics** (`/admin/analytics`, v2.18.0): views and visitors of the public pages per day and hour, the pages, the visitors' countries on a world map (looked up on the Pi with DB-IP's free list, downloaded monthly), where visitors came from, devices, browsers and languages, counted in the station's own database with no addresses kept (setting `page_analytics`); needs the admin password, asked on a sign-in page, with **Sign out** at the end of the admin tabs ([change it](admin_settings.md#never-on-the-page)). Use it over HTTPS ([HTTPS done for you](tls_webserver.md)) |
+| **Admin** | `/admin/passes` (type it) | Delete passes and captures, switch Meteor / the ISS on or off, and **Settings** (`/admin/settings`): every station setting, in tabs by section ([how](admin_settings.md)), and **Band scan** (`/admin/scan`): a waterfall and spectrum of one of five bands or a range you set, for up to an hour, shown only there ([how](band_scan.md)), and **Reception** (`/admin/reception`, v2.17.0): the frequency correction (PPM) to set, measured on every Meteor pass, the gain that decodes best per satellite, a horizon map of where across the sky the signal is lost, and a ten-second self-test of each RTL-SDR, **Security** (`/admin/security`, v2.20.0): wrong sign-ins and the addresses banned for them, with a button to lift a ban, and **Analytics** (`/admin/analytics`, v2.18.0): views and visitors of the public pages per day and hour, the pages, the visitors' countries on a world map (looked up on the Pi with DB-IP's free list, downloaded monthly), where visitors came from, devices, browsers and languages, counted in the station's own database with no addresses kept (setting `page_analytics`); needs the admin password, asked on a sign-in page, with **Sign out** at the end of the admin tabs ([change it](admin_settings.md#never-on-the-page)). Use it over HTTPS ([HTTPS done for you](tls_webserver.md)) |
 
 **On every page:** the language menu (flag, top right: English, Deutsch, Français, Italiano,
 Español, Ελληνικά, 中文, हिन्दी, العربية), the moon / sun button for dark mode, and the UTC and local
@@ -97,7 +97,7 @@ version, linked to the project on GitHub, and says "vX available" when an update
 
 - **Each pass** shows, under its times, the frequency and mode it records (e.g. 137.900 LRPT,
   437.825 APRS) and the RTL-SDR it uses (#index and model; an amber chip means it shares the
-  Meteors' dongle, so a Meteor pass comes first).
+  Meteor dongle, so a Meteor pass comes first).
 - **Tap a finished pass** that was captured to open its capture page. **Tap any other pass** to open it on the Satellites tab with its track drawn and a **Pass details** box:
   when, how high, where it rises, its status (with a link to the capture once made), every
   frequency it records or also decodes from the same recording (and which decoder), the receiver
@@ -265,7 +265,7 @@ an RTL-SDR, and a pass where nothing was decoded leaves nothing behind.
 - **Voice** (`iss_voice`): with a second RTL-SDR, every ISS pass also records the ISS's FM voice
   (145.800 MHz). Only the stretches with someone talking are kept, noise-filtered; the pass's page
   plays them, with a switch to hear them unfiltered. The cross-band repeater (437.800 MHz, radio
-  amateurs talking through the ISS) is taken from the ISS dongle's whole-band recording too
+  amateurs talking through the ISS) is taken from the Amateur dongle's whole-band recording too
   (`iss_repeater_frequency`). Turn it on in Admin > Settings ("ISS voice").
 - **Turn it off:** `./scripts/switch.sh iss off`, or the switch on Admin > Passes.
 
@@ -274,7 +274,7 @@ More in [ISS SSTV](iss_sstv.md).
 **Other amateur satellites** (`ham_sats`, none by default): over twenty satellites that send SSTV
 pictures (mostly 70 cm, Robot 36, during announced events), pictures as data (SSDV, USP, Geoscan;
 the USP/Geoscan decoders need `ham_digital`, which installs GNU Radio), carry an APRS digipeater
-(NO-44, SONATE-2) or an FM voice repeater (SO-50, AO-123, PO-101) record the same way on the ISS's RTL-SDR (the 2 m ones on the Meteors' dongle and antenna with
+(NO-44, SONATE-2) or an FM voice repeater (SO-50, AO-123, PO-101) record the same way on the Amateur dongle (the 2 m ones on the Meteor dongle and antenna with
 `sdr_2m: meteor`), in pink on the site. `./scripts/ham_sat.sh list` shows
 them, `./scripts/ham_sat.sh NO-44` records every pass of one,
 `./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` an event's days, `--off NAME` stops one. More

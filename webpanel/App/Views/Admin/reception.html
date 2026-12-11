@@ -233,7 +233,7 @@
               {% for x in d.steps %}
                 <circle class="rx-sw-pt{% if x.over %} is-over{% endif %}{% if x.gain == d.best %} is-best{% endif %}" cx="{{ (20 + x.gain / 49.6 * 470)|round(1) }}" cy="{{ (120 - (x.noise - lo) / span * 100)|round(1) }}" r="{{ x.gain == d.best ? 6 : 3.5 }}"><title>{{ x.gain }} dB: {{ x.noise }} dBFS, +{{ x.rise }} dB{% if x.over %} · {{ lang['rx_sw_over']|default('overload') }}{% endif %}</title></circle>
               {% endfor %}
-              <text class="rx-rl" x="20" y="136">0 dB</text><text class="rx-rl" x="490" y="136" text-anchor="end">49.6 dB</text>
+              <text class="rx-rl" x="20" y="136">{{ d.steps|first.gain }} dB</text><text class="rx-rl" x="490" y="136" text-anchor="end">{{ d.steps|last.gain }} dB</text>
               <text class="rx-rl" x="4" y="14">{{ lang['rx_sw_noise']|default('noise') }} +{{ (hi - lo)|round }} dB</text>
             </svg>
           {% endif %}

@@ -172,7 +172,10 @@ EOF
 
 # ---- serve ---------------------------------------------------------------------------
 PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
-(cd "$WORK/wp" && exec php -d date.timezone=Europe/Athens -S "127.0.0.1:$PORT" -t public router.php >"$WORK/php.log" 2>&1) &
+# the same environment as test_webpanel.sh's server, so the Admin pages find the scans and self-test
+(cd "$WORK/wp" && SCAN_DIR="$WORK/srv/scans" DB_FILE="$WORK/panel.db" IMAGE_OUTPUT="$WORK/srv/images" \
+  RD1_FAKE_RTLSDR="Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002" \
+  exec php -d date.timezone=Europe/Athens -S "127.0.0.1:$PORT" -t public router.php >"$WORK/php.log" 2>&1) &
 PHP_PID=$!
 sleep 1
 
@@ -184,9 +187,12 @@ say "Taking screenshots into ${OUT#$REPO/}"
 # the newest Meteor capture (the sample data's ISS captures come first)
 METEOR_ID=$(sqlite3 "$WORK/panel.db" "SELECT d.id FROM decoded_passes d LEFT JOIN predict_passes p ON p.pass_start = d.pass_start
   WHERE d.sat_type < 3 AND IFNULL(d.decoded, 1) = 1 AND p.fail_reason IS NULL ORDER BY d.pass_start DESC LIMIT 1" 2>/dev/null)
-NODE_PATH="$CACHE/node_modules" node - "http://127.0.0.1:$PORT" "$OUT" "$CHROME" "${METEOR_ID:-3}" <<'EOF'
+# the live decode shot: a pass being recorded now (its row), the picture from the newest capture
+LIVE_PIC=$(find "$SRV/images" -path "*/thumb" -prune -o -name "*-MSU-MR_channel_2.jpg" -print 2>/dev/null | head -1)
+NODE_PATH="$CACHE/node_modules" node - "http://127.0.0.1:$PORT" "$OUT" "$CHROME" "${METEOR_ID:-3}" "$WORK/panel.db" "$LIVE_PIC" <<'EOF'
 const { chromium } = require('playwright-core');
-const [base, out, exe, METEOR_ID] = process.argv.slice(2);
+const { execFileSync } = require('child_process');
+const [base, out, exe, METEOR_ID, DB, LIVE_PIC] = process.argv.slice(2);
 (async () => {
   const browser = await chromium.launch({ executablePath: exe, args: ['--no-sandbox'] });
   async function page(opts) {
@@ -195,6 +201,20 @@ const [base, out, exe, METEOR_ID] = process.argv.slice(2);
     if (opts.lang) { await ctx.addCookies([{ name: 'rd1-lang', value: opts.lang, url: base }]); }
     await ctx.addInitScript(t => { try { localStorage.setItem('rd1-theme', t); } catch (e) {} }, opts.theme || 'dark');
     const p = await ctx.newPage();
+    if (opts.live) {   // SatDump's /api isn't there: a locked pass, as the panel would get it
+      const t0 = Math.floor(Date.now() / 1000);
+      await p.route('**/passes/live', r => {
+        const fft = Array.from({ length: 256 }, (_, i) => {
+          const x = (i - 128) / 48, hump = Math.abs(x) < 1 ? 11 * Math.sqrt(1 - x * x) : 0;
+          return -64 + hump + (Math.random() - 0.5) * 2.2; });
+        r.fulfill({ contentType: 'application/json', body: JSON.stringify({ live: true, time: Math.floor(Date.now() / 1000),
+          sat: 'METEOR-M2 4', start: t0 - 300, end: t0 + 480, frequency: 137.9, samplerate: 1024000, max_elev: 61,
+          preview_on: true, snr: 9.4 + Math.random(), peak_snr: 11.8, freq: -1250, ber: 0.11, viterbi_lock: true,
+          deframer_lock: true, rs_avg: 3, timeout_left: 480, span: 320000, fft,
+          preview: LIVE_PIC ? '/live-shot.jpg' : undefined, preview_channel: 2, preview_lines: 1480 }) });
+      });
+      if (LIVE_PIC) { await p.route('**/live-shot.jpg', r => r.fulfill({ path: LIVE_PIC, contentType: 'image/jpeg' })); }
+    }
     if (opts.stats) {   // a healthy station for the Home tab (the dev machine has no SDR on USB)
       await p.route('**/log/stats', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({
         sdrs: [{ name: 'RTL-SDR Blog V4', serial: '00000001', present: true }, { name: 'Realtek RTL2838', serial: '00000002', present: true }],
@@ -217,6 +237,15 @@ const [base, out, exe, METEOR_ID] = process.argv.slice(2);
   await page({ name: 'language-menu', url: '/passes', before: async p => { await p.click('#lang-btn'); await p.waitForTimeout(400); } });
   await page({ name: 'passes-amateur', url: '/passes?cat=amateur' });
   await page({ name: 'captures-amateur', url: '/captures?cat=amateur' });
+  {   // a Meteor pass recorded right now, so the live decode panel opens
+    const now = Math.floor(Date.now() / 1000);
+    execFileSync('sqlite3', [DB, `INSERT OR REPLACE INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active,
+      pass_start_azimuth, direction, azimuth_at_max) VALUES ('METEOR-M2 4', ${now - 300}, ${now + 480}, 61, 1, 190, 'Southbound', 100)`]);
+    await page({ name: 'live-decode', url: '/passes', live: true, wait: 9000, before: async p => {
+      await p.evaluate(() => { const c = document.getElementById('live-card'); if (c) window.scrollTo(0, c.getBoundingClientRect().top + window.scrollY - 130); });
+      await p.waitForTimeout(500); } });
+    execFileSync('sqlite3', [DB, `DELETE FROM predict_passes WHERE pass_start = ${now - 300}`]);
+  }
   await page({ name: 'passes-phone', url: '/passes', viewport: { width: 390, height: 844 }, scale: 2, mobile: true });
   await page({ name: 'satellites', url: '/satellite', viewport: { width: 1680, height: 900 }, wait: 4000, before: async p => {
     await p.click('.sat-pass >> nth=1'); await p.waitForTimeout(1200); } });
@@ -235,6 +264,10 @@ const [base, out, exe, METEOR_ID] = process.argv.slice(2);
   await page({ name: 'live-log-light', url: '/log', theme: 'light', wait: 4000 });
   await page({ name: 'admin-passes', url: '/admin/passes' });
   await page({ name: 'admin-captures', url: '/admin/captures?page_no=1' });
+  await page({ name: 'admin-settings', url: '/admin/settings#receiver', viewport: { width: 1280, height: 900 } });
+  await page({ name: 'admin-reception', url: '/admin/reception', viewport: { width: 1280, height: 1000 }, before: async p => {
+    await p.evaluate(() => { const s = document.getElementById('sweep'); if (s) window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - 140); });
+    await p.waitForTimeout(300); } });
   await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });
 EOF

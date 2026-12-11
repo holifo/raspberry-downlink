@@ -51,8 +51,7 @@ spectrum and waterfall, the SNR, the Viterbi and frame-sync locks, the BER, the 
 corrections and the frequency offset, updated every second. The constellation is estimated from
 the SNR, because SatDump 1.2.3 does not share its real one. Once frames are coming in, a
 **live picture** of what has been decoded so far appears too, updated about every 45 seconds
-(`live_preview`). (This picture was taken with a test
-signal, which never locks.)
+(`live_preview`). (Taken with sample data: a locked pass and the picture of an earlier one.)
 
 ![Live decode panel](assets/screenshots/live-decode.jpg)
 
@@ -118,8 +117,8 @@ summary and thumbnails.
 
 ## Live log
 
-System dashboard and the station log at `/log` (public, no password). The sample machine has no RTL-SDR and
-no temperature sensor.
+System dashboard and the station log at `/log`, an Admin tab behind the sign-in (`live_log_public`
+opens it to everyone). The sample machine has no RTL-SDR and no temperature sensor.
 
 ![Live log](assets/screenshots/live-log.jpg)
 
@@ -127,8 +126,18 @@ no temperature sensor.
 
 ## Admin
 
-At `/admin/passes` and `/admin/captures`, behind the admin login.
+At `/admin/passes` and the tabs beside it, behind the admin sign-in.
 
 ![Admin, passes](assets/screenshots/admin-passes.jpg)
 
 ![Admin, captures](assets/screenshots/admin-captures.jpg)
+
+**Settings**: every setting of the station, one tab per section; a dot marks a tab with unsaved
+changes, and "Find a setting" searches them all ([how](admin_settings.md)).
+
+![Admin, settings](assets/screenshots/admin-settings.jpg)
+
+**Reception**: the frequency correction, the gain that decodes best, where across the sky the
+signal is lost, the self-test and the gain sweep ([gain](gain.md)).
+
+![Admin, reception](assets/screenshots/admin-reception.jpg)

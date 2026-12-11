@@ -31,7 +31,7 @@ are activated and any other items requiring the reboot are sufficiently "kicked"
 # Reception
 
 The first thing to test is reception, which will validate that the antenna, reception line, reception hardware, and
-software are all working correctly. There is a [scripts/testing/test_reception.sh](scripts/testing/test_reception.sh)
+software are all working correctly. There is a [scripts/testing/test_reception.sh](../scripts/testing/test_reception.sh)
 script that can be used to perform broadcast FM capture, allowing for tuning and adjustments. To use this, SSH to your
 Raspberry Pi and perform the following:
 

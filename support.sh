@@ -14,7 +14,6 @@ CPUS=$(nproc)
 GIT_CHANGES=$(git diff --name-only)
 SDR_INFO=$(rtl_eeprom 2>&1)
 RPI_MODEL=$(cat /proc/device-tree/model | tr -d '\0')
-DISK_LAYOUT=$(lsblk)
 DB_TABLES=$(sqlite3 db/panel.db "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';")
 
 {

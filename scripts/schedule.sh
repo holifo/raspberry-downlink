@@ -40,6 +40,10 @@ while getopts ":tx" opt; do
     x)
       wipe_existing=1
       ;;
+    *)
+      echo "Usage: schedule.sh [-t] [-x]  (-t: download the orbits now, -x: wipe and schedule again)" >&2
+      exit 1
+      ;;
   esac
 done
 

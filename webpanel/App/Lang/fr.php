@@ -1179,7 +1179,7 @@ return array(
   "geo_geostationary" => "Géostationnaire",
   "geo_receiving" => "Reçu toute la journée",
   "rx_sw_title" => "Balayage du gain",
-  "rx_sw_intro" => "Deux secondes à chaque palier de gain de 0 à 49,6 dB sur chaque RTL-SDR, sur sa propre bande (environ 40 s par clé). À faible gain le bruit est celui de la clé ; dès que le bruit de l'antenne l'atteint, il monte dB pour dB avec le gain, et plus de gain n'apporte que le risque de saturation. La suggestion est le gain le plus bas où le bruit dépasse de 6 dB celui de la clé, jamais un gain qui écrête ou approche la pleine échelle. À lancer de préférence sans passage de satellite ; pas pendant qu'une clé enregistre.",
+  "rx_sw_intro" => "Deux secondes à chaque palier de gain de 0,9 à 49,6 dB sur chaque RTL-SDR, sur sa propre bande (environ 40 s par clé). À faible gain le bruit est celui de la clé ; dès que le bruit de l'antenne l'atteint, il monte dB pour dB avec le gain, et plus de gain n'apporte que le risque de saturation. La suggestion est le gain le plus bas où le bruit dépasse de 6 dB celui de la clé, jamais un gain qui écrête ou approche la pleine échelle. À lancer de préférence sans passage de satellite ; pas pendant qu'une clé enregistre.",
   "rx_sw_run" => "Lancer le balayage",
   "rx_sw_running" => "Balayage…",
   "rx_sw_best" => "Gain suggéré",

@@ -33,14 +33,17 @@ The gain used is in the log ("gain 30 dB"), on the Passes page's plan line and o
 
 ## The gain sweep (Admin > Reception)
 
-**Run the gain sweep** records two seconds at each gain step from 0 to 49.6 dB on every RTL-SDR,
-tuned to its own band (137.5 MHz for the Meteors' dongle, 436.5 MHz for the ISS's), about 40
+**Run the gain sweep** records two seconds at each gain step from 0.9 to 49.6 dB on every RTL-SDR,
+tuned to its own band (137.5 MHz for the Meteor dongle, 436.5 MHz for the Amateur dongle), about 40
 seconds a dongle. Run it when no satellite is passing: it waits for nothing, and it is refused
 while a dongle records or a pass of its is due within two minutes.
 
 What it measures, per step: the noise floor (the median of the spectrum), the overall level and
 how many samples clip. How it chooses:
 
+- It starts at 0.9 dB, not 0: for `rtl_sdr` a gain of 0 means *automatic* gain, which made the
+  first sweeps (v2.23.0–v2.23.2) measure the dongle's own noise far too loud and suggest too much
+  gain. Run it again if you used one of those.
 - At low gain the noise you see is the dongle's own (its converter's). Once the antenna's noise
   (the sky, an LNA) reaches the converter, the floor rises dB for dB with the gain. From there on
   more gain makes every signal and the noise louder together: nothing gained, and strong signals

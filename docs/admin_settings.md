@@ -4,7 +4,7 @@
 > the admin login travels with every request, so use it over HTTPS ([TLS](tls_webserver.md)) if the
 > web panel can be reached from the internet, and keep `lock_admin_page: true`.
 
-`/admin/settings` shows every setting of `config/settings.yml` on one page, in ten sections:
+`/admin/settings` shows every setting of `config/settings.yml` in ten tabs, one per section:
 Station, Receiver, Meteor, ISS (extra), Images, Image label, Maps, Web panel, Discord and
 Housekeeping. Each section folds its rarely used settings (test scripts, SDR indexes, frequency
 offsets, ...) under **Advanced**. The search box finds a setting by its name, key or help text.

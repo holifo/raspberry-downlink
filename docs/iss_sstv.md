@@ -29,8 +29,8 @@ takes **all** its downlinks at once, whatever the date:
 
 | Band | Receiver | Frequencies | Decoded |
 |---|---|---|---|
-| 70 cm | the ISS's RTL-SDR (`receive_iss.sh`) | 437.825 APRS · 437.550 SSTV · 437.800 repeater | APRS live (Dire Wolf), SSTV (live picture and after the pass), the repeater's talking (`iss_voice`) |
-| 2 m | the 2 m RTL-SDR (`iss_voice.sh`; `sdr_2m: meteor` = the Meteors' dongle) | 145.800 voice and SSTV · 145.825 APRS | SSTV and APRS after the pass, the voice (`iss_voice`) |
+| 70 cm | the Amateur dongle (`receive_iss.sh`) | 437.825 APRS · 437.550 SSTV · 437.800 repeater | APRS live (Dire Wolf), SSTV (live picture and after the pass), the repeater's talking (`iss_voice`) |
+| 2 m | the 2 m RTL-SDR (`iss_voice.sh`; `sdr_2m: meteor` = the Meteor dongle) | 145.800 voice and SSTV · 145.825 APRS | SSTV and APRS after the pass, the voice (`iss_voice`) |
 
 One recording per band: the 70 cm one is tuned for APRS and takes SSTV and the repeater as
 channels of the same 2.38 MHz; the 2 m one is tuned for 145.800 and takes APRS 25 kHz above. The
@@ -247,8 +247,8 @@ about ten minutes over one area) and when a crew member calls. Only the stretche
 talking are kept, noise-filtered, and the pass's page gets a player.
 
 - **Which RTL-SDR:** the one the frequency's band uses. With `sdr_2m: meteor`, 145.800 goes to the
-  Meteors' dongle and its 137 MHz antenna (which hears 2 m when nothing on it filters 2 m out),
-  while the pass itself records 70 cm on the ISS's dongle. That dongle is shared with the Meteors,
+  Meteor dongle and its 137 MHz antenna (which hears 2 m when nothing on it filters 2 m out),
+  while the pass itself records 70 cm on the Amateur dongle. The Meteor dongle is shared,
   so Meteor passes come first: the voice recording waits for a Meteor capture to finish, ends 20 s
   before the next Meteor pass, and a Meteor pass stops it. When the voice would need the dongle the
   pass itself uses (one RTL-SDR, or SSTV on 145.800), the voice isn't recorded.
@@ -284,7 +284,7 @@ talking are kept, noise-filtered, and the pass's page gets a player.
   picture; a pass without leaves no voice files.
 - **The cross-band repeater** (`iss_repeater_frequency`, 437.800 MHz): radio amateurs talking to
   each other through the ISS (they transmit on 2 m, the ISS repeats them on 70 cm). It needs no
-  dongle of its own: with two RTL-SDRs the ISS's dongle records the whole 70 cm band it sees
+  dongle of its own: with two RTL-SDRs the Amateur dongle records the whole 70 cm band it sees
   (2.38 MHz wide, see [Whole-band spectrogram](#whole-band-spectrogram-two-rtl-sdrs)), and
   `iq_fm.py --extra` demodulates 437.800 from that recording beside the pass's own APRS or SSTV
   frequency (about 13 % more processing; within 40 kHz of the pass's frequency it is taken from an
@@ -333,8 +333,8 @@ scheduled, run `./scripts/schedule.sh -x` afterwards.
 - **Filtered LNA:** a 137 MHz LNA with a filter (such as the Nooelec SAWbird NOAA) on the dongle
   that records the ISS blocks both ISS bands. Give the ISS a dongle and antenna without it.
 - **Two antennas, one per band:** with `sdr_2m: meteor`, 2 m recordings (the ISS on 145.800 /
-  145.825, and the 2 m [amateur satellites](ham_sats.md)) use the Meteors' dongle and 137 MHz
-  antenna, shared with the Meteors (they come first), while 70 cm stays on the ISS's dongle, which
+  145.825, and the 2 m [amateur satellites](ham_sats.md)) use the Meteor dongle and 137 MHz
+  antenna, shared with the Meteors (they come first), while 70 cm stays on the Amateur dongle, which
   can then carry a 70 cm antenna. Each recording goes by its own frequency. When only one of the
   ISS's frequencies is 2 m, its passes are scheduled as 70 cm ones, and a 2 m one that overlaps a
   Meteor pass is cut short or stopped when the Meteor pass starts.

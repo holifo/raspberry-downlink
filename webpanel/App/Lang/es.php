@@ -1179,7 +1179,7 @@ return array(
   "geo_geostationary" => "Geoestacionario",
   "geo_receiving" => "Recibiendo todo el día",
   "rx_sw_title" => "Barrido de ganancia",
-  "rx_sw_intro" => "Dos segundos en cada paso de ganancia de 0 a 49,6 dB en cada RTL-SDR, en su propia banda (unos 40 s por receptor). Con ganancia baja el ruido es el del propio receptor; cuando el ruido de la antena lo alcanza, sube dB a dB con la ganancia, y más ganancia solo añade riesgo de saturación. La sugerencia es la ganancia más baja con el ruido 6 dB por encima del propio, nunca una que recorte o se acerque al fondo de escala. Mejor sin satélites pasando; no mientras un receptor graba.",
+  "rx_sw_intro" => "Dos segundos en cada paso de ganancia de 0,9 a 49,6 dB en cada RTL-SDR, en su propia banda (unos 40 s por receptor). Con ganancia baja el ruido es el del propio receptor; cuando el ruido de la antena lo alcanza, sube dB a dB con la ganancia, y más ganancia solo añade riesgo de saturación. La sugerencia es la ganancia más baja con el ruido 6 dB por encima del propio, nunca una que recorte o se acerque al fondo de escala. Mejor sin satélites pasando; no mientras un receptor graba.",
   "rx_sw_run" => "Iniciar el barrido",
   "rx_sw_running" => "Barriendo…",
   "rx_sw_best" => "Ganancia sugerida",
