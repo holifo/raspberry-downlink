@@ -174,7 +174,14 @@ sys.exit(0 if d.get("meteor_m2_3_schedule") or d.get("meteor_m2_4_schedule") or 
     echo "   and takes the Meteor and geostationary settings, captures and recordings with it."
     if ask "Install Raspberry-SatWX now?"; then
       if [ ! -d "$SATWX/.git" ]; then
-        git clone -q "$satwx_url" "$SATWX" || die "Could not clone $satwx_url"
+        # the same account and way in as this clone; a deploy key only opens its own repository,
+        # so when that fails the public repository is used (its settings come from this station)
+        if ! git clone -q "$satwx_url" "$SATWX" 2>/dev/null; then
+          warn "Could not clone $satwx_url (a deploy key opens one repository only)"
+          git clone -q https://github.com/holifo/raspberry-satwx "$SATWX" ||
+            die "Could not clone Raspberry-SatWX - clone it to ~/raspberry-satwx yourself, then run this again"
+          ok "Cloned the public repository instead"
+        fi
       fi
       ok "Raspberry-SatWX cloned"
       echo "   ${DIM}its own install runs now (it shows its steps; this one goes on after it)${RESET}"
