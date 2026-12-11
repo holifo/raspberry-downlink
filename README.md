@@ -93,6 +93,16 @@ elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>1.1: telemetry from the picture satellites</b></summary>
+
+- The Space-π (USP) and Geoscan cubesats' housekeeping telemetry (power, temperatures, radio) is
+  decoded from the same data channel as their pictures and shown as tables on the pass's page.
+- The upgrade from 2.x no longer stops at step 4, and it can use the public Raspberry-SatWX
+  repository when the private one can't be cloned.
+
+</details>
+
+<details>
 <summary><b>1.0: amateur satellites only (the split)</b></summary>
 
 - The weather satellites (Meteor LRPT, the geostationary dish) moved to their own project,

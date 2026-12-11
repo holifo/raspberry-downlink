@@ -211,7 +211,9 @@ class Capture extends \Lib\Model {
                          'frames' => (int) ($c['frames'] ?? 0), 'pictures' => count($c['pictures'] ?? array()),
                          # genesis (v2.23.0): packets by kind and the baud rate heard
                          'telemetry' => (int) ($c['kinds']['telemetry'] ?? 0), 'ssdv' => (int) ($c['kinds']['ssdv'] ?? 0),
-                         'baud' => (int) ($c['baud'] ?? 0));
+                         'baud' => (int) ($c['baud'] ?? 0),
+                         # usp / geoscan (v1.1.0): the satellite's telemetry, read by SatsDecoder
+                         'tlm' => self::telemetry($c['tlm'] ?? null));
         foreach (array_slice($c['pictures'] ?? array(), 0, 100) as $p) {
           $names['DIGI_' . (int) ($p['n'] ?? 0)] = (string) ($p['what'] ?? '');
         }
@@ -273,6 +275,29 @@ class Capture extends \Lib\Model {
   public $aprs = [];
   public $voices = [];
   public $digital = [];
+
+  # a channel's telemetry summary (digital_decode.py's Telemetry.summary) as plain strings, or null
+  private static function telemetry($t) {
+    if (!is_array($t) || empty($t['types']) || !is_array($t['types'])) { return null; }
+    $text = function ($v) { return is_scalar($v) ? mb_substr((string) $v, 0, 120) : ''; };
+    $types = array();
+    foreach (array_slice($t['types'], 0, 12) as $ty) {
+      if (!is_array($ty)) { continue; }
+      $rows = array();
+      foreach (array_slice(is_array($ty['rows'] ?? null) ? $ty['rows'] : array(), 0, 80) as $r) {
+        if (!is_array($r) || count($r) < 2) { continue; }
+        $rows[] = array('label' => $text($r[0]), 'value' => $text($r[1]),
+                        'min' => isset($r[2]) ? $text($r[2]) : null, 'max' => isset($r[3]) ? $text($r[3]) : null,
+                        'head' => $r[0] === '#');
+      }
+      $types[] = array('title' => $text($ty['title'] ?? ($ty['type'] ?? '')), 'desc' => $text($ty['desc'] ?? ''),
+                       'count' => (int) ($ty['count'] ?? 0), 'first' => $text($ty['first'] ?? ''),
+                       'last' => $text($ty['last'] ?? ''), 'rows' => $rows);
+    }
+    $calls = array();
+    foreach (array_slice(is_array($t['calls'] ?? null) ? $t['calls'] : array(), 0, 8) as $c) { $calls[] = $text($c); }
+    return array('messages' => (int) ($t['messages'] ?? 0), 'calls' => $calls, 'types' => $types);
+  }
   public $img_count = 0;
 
   # get the image path for the specific capture

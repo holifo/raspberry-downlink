@@ -14,7 +14,12 @@ OUT_PREFIX  pictures go to OUT_PREFIX-DIGI_<n>.jpg; OUT_PREFIX-digital.json list
 --kiss      keep the decoded frames (KISS) there, to decode the pass again later
 
 stdout      one JSON line per picture {"file", "what", "bytes"|"packets"}, then a last line
-            {"frames": frames decoded, "pictures": n, "proto": PROTO}
+            {"frames": frames decoded, "pictures": n, "proto": PROTO, "tlm": telemetry messages}
+
+usp and geoscan frames also carry the satellite's telemetry (beacons: power, temperatures, radio
+...): SatsDecoder reads those, and OUT_PREFIX-digital.json gets "tlm" (Telemetry.summary): per
+message type its count, the newest values with SatsDecoder's labels, and each number's range over
+the pass.
 
 The radio side of usp, geoscan and ssdv-ccsds is gr-satellites (Daniel Estévez, GPL-3.0); the
 picture side of usp and geoscan is SatsDecoder's (Alexander Baskikh, github.com/baskiton/SatsDecoder)
@@ -132,8 +137,110 @@ def stub_tkinter():
         setattr(tk, m, sys.modules['tkinter.' + m])
 
 
-def satsdecoder_pictures(frames, proto, outdir):
-    """Feed the frames to SatsDecoder's USP or Geoscan protocol; the JPEG files it assembles."""
+TLM_TYPES = 12                      # message types kept per channel (the most frequent)
+TLM_ROWS = 80                       # values kept per message type
+
+
+def plain(v):
+    """A telemetry value as JSON: numbers kept (floats rounded), the rest as short text."""
+    import datetime
+    if isinstance(v, bool):
+        return int(v)
+    if isinstance(v, int) and type(v) is int:
+        return v
+    if isinstance(v, float):
+        return round(v, 3)
+    if isinstance(v, datetime.datetime):
+        return v.strftime('%Y-%m-%d %H:%M:%S')
+    if isinstance(v, (bytes, bytearray)):
+        return v[:32].hex() + ('…' if len(v) > 32 else '')
+    if isinstance(v, (list, tuple)):
+        return ', '.join(str(plain(i)) for i in v[:16]) + (' …' if len(v) > 16 else '')
+    return str(v)[:120]
+
+
+class Telemetry:
+    """SatsDecoder's telemetry messages of a pass, summed up per type (its labels, as in its window)."""
+
+    def __init__(self, table):
+        self.table = table or {}
+        self.types = {}
+        self.calls = set()
+        self.other = 0
+
+    def labels(self, name):
+        rows, t = [], self.table.get(name) or {}
+        for sec, items in t.items():
+            for key, text in items:
+                if key in ('name', 'desc'):
+                    continue
+                rows.append((key, text if sec == 'table' else f'{sec} · {text}'))
+        return rows
+
+    def flatten(self, tlm, out):
+        """Like SatsDecoder's TlmCommonTable.fill: flags lifted, containers as parent/child."""
+        import construct
+        for k, v in tlm.items():
+            if not isinstance(k, str):
+                continue
+            if k.startswith('flags') and isinstance(v, dict):
+                self.flatten(v, out)
+            elif isinstance(v, construct.ListContainer):
+                out[k] = list(v)
+            elif isinstance(v, construct.Container):
+                self.flatten({k + '/' + kk: vv for kk, vv in v.items() if isinstance(kk, str)}, out)
+            elif not k.startswith('_'):
+                out[k] = v
+        return out
+
+    def add(self, call, tlm):
+        name = getattr(tlm, '_name', None) or 'telemetry'
+        if call:
+            c = str(call).replace('\0', '').strip()
+            self.calls.add(c[:-2] if c.endswith('-0') else c)
+        vals = self.flatten(tlm, {})
+        t = self.types.setdefault(name, {'count': 0, 'title': '', 'desc': '', 'last': {}, 'range': {},
+                                         'first_t': None, 'last_t': None})
+        t['count'] += 1
+        t['title'] = str(vals.get('name') or name)
+        t['desc'] = str(vals.get('desc') or '')
+        when = vals.get('Time')
+        if when is not None:
+            w = plain(when)                      # the satellite's own clock: oldest and newest
+            t['first_t'] = min(t['first_t'] or w, w)
+            t['last_t'] = max(t['last_t'] or w, w)
+        for k, v in vals.items():
+            if k in ('name', 'desc'):
+                continue
+            t['last'][k] = v
+            if isinstance(v, (int, float)) and not isinstance(v, bool) and type(v) in (int, float):
+                lo, hi = t['range'].get(k, (v, v))
+                t['range'][k] = (min(lo, v), max(hi, v))
+
+    def summary(self):
+        if not self.types:
+            return None
+        out = []
+        for name, t in sorted(self.types.items(), key=lambda x: -x[1]['count'])[:TLM_TYPES]:
+            known = self.labels(name)
+            keys = [k for k, _ in known if k in t['last']] or [k for k in t['last'] if k != 'Time']
+            label = dict(known)
+            rows = []
+            for k in keys[:TLM_ROWS]:
+                r = [label.get(k, k), plain(t['last'][k])]
+                lo, hi = t['range'].get(k, (None, None))
+                if lo is not None and lo != hi:
+                    r += [plain(lo), plain(hi)]
+                rows.append(r)
+            out.append({'type': name, 'title': t['title'], 'desc': t['desc'], 'count': t['count'],
+                        'first': t['first_t'], 'last': t['last_t'], 'rows': rows})
+        return {'messages': sum(t['count'] for t in self.types.values()), 'other': self.other,
+                'calls': sorted(c for c in self.calls if c)[:8], 'types': out}
+
+
+def satsdecoder_pictures(frames, proto, outdir, tl=None):
+    """Feed the frames to SatsDecoder's USP or Geoscan protocol; the JPEG files it assembles.
+    Its telemetry messages go to tl (a list that gets one Telemetry) when given."""
     if not os.path.isdir(os.path.join(SATSDEC, 'SatsDecoder')):
         log(f'SatsDecoder is not at {SATSDEC}: no pictures from this channel')
         return []
@@ -148,10 +255,17 @@ def satsdecoder_pictures(frames, proto, outdir):
         log(f'SatsDecoder could not be loaded ({e}): no pictures from this channel')
         return []
     p = P(outdir)
+    tm = Telemetry(getattr(P, 'tlm_table', {}))
+    if tl is not None:
+        tl.append(tm)
     for f in frames:
         try:
-            for _ in p.recognize(f):
-                pass
+            for got in p.recognize(f):
+                if got[0] == 'tlm':
+                    try:
+                        tm.add(got[1], got[-1][-1])
+                    except Exception:                      # noqa: BLE001 (a message it can't list)
+                        tm.other += 1
         except Exception:                                  # noqa: BLE001 (a frame it can't read)
             continue
     try:
@@ -224,9 +338,15 @@ def main(argv):
                 if keep and fr:
                     shutil.copyfile(kss, keep)
                 if fr and proto in ('usp', 'geoscan'):
-                    for p in satsdecoder_pictures(fr, proto, os.path.join(tmp, 'img')):
+                    tl = []
+                    for p in satsdecoder_pictures(fr, proto, os.path.join(tmp, 'img'), tl):
                         pics.append((p, f'{"USP" if proto == "usp" else "Geoscan"} file transfer, '
                                         f'{os.path.getsize(p) // 1024} kB'))
+                    tm = tl[0].summary() if tl else None
+                    if tm:
+                        extra['tlm'] = tm
+                        log(f"{tm['messages']} telemetry message(s): "
+                            + ', '.join(f"{t['title']} ×{t['count']}" for t in tm['types'][:6]))
                 elif fr and proto == 'ssdv-ccsds':
                     os.makedirs(os.path.join(tmp, 'img'), exist_ok=True)
                     for p in ccsds_ssdv_pictures(kss, os.path.join(tmp, 'img')):
@@ -242,7 +362,8 @@ def main(argv):
                 json.dump(summary, f)
         for ln in lines:
             print(json.dumps(ln))
-        print(json.dumps({'frames': frames, 'pictures': len(lines), 'proto': proto}))
+        print(json.dumps({'frames': frames, 'pictures': len(lines), 'proto': proto,
+                          'tlm': (extra.get('tlm') or {}).get('messages', 0)}))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return 0

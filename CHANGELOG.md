@@ -1,5 +1,24 @@
 # Changelog
 
+## Raspberry-Downlink v1.1.0 (2026-12-11)
+
+**Telemetry from the picture satellites.** Tagged `sep-1.1.0`.
+
+### Added
+- The Space-π (USP) and Geoscan cubesats send their housekeeping telemetry in the same data
+  channel as their pictures. The station now reads it with SatsDecoder while it puts the pictures
+  together: power, temperatures, radio, attitude, with SatsDecoder's own labels. A pass's page shows
+  a folded table per message type: the newest values, and the range where a value changed during
+  the pass. The log names how many messages were decoded. Satellites: UMKA-1, VIZARD-METEO,
+  SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3, QMR-KWT-2, HYPERVIEW-1G, LUCA, GEOSCAN-2/4/5, 239ALFEROV.
+- A pass with telemetry and no picture now counts as decoded.
+
+### Fixed
+- The upgrade from 2.x stopped at step 4 ("Script permissions (receive_meteor.sh)"): the task now
+  lists `receive_iss.sh`.
+- The install falls back to the public Raspberry-SatWX repository when the private one can't be
+  cloned (a deploy key opens one repository only).
+
 ## Raspberry-Downlink v1.0.0 (2026-12-11)
 
 **The split: amateur satellites only.** Tagged `sep-1.0.0` (the numbering starts again; the tags

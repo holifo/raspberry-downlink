@@ -131,9 +131,30 @@
     <li><strong>{{ '%.3f'|format(c.mhz) }} MHz</strong> · {{ protos[c.proto]|default(c.proto) }} ·
       {{ (lang['digi_frames']|default('{n} frames'))|replace({'{n}': c.frames}) }}{% if c.telemetry or c.ssdv %} ({{ (lang['digi_kinds']|default('{tm} telemetry, {ss} picture packets'))|replace({'{tm}': c.telemetry, '{ss}': c.ssdv}) }}{% if c.baud %}, {{ c.baud }} baud{% endif %}){% endif %} ·
       {{ (lang['digi_pictures']|default('{n} picture(s)'))|replace({'{n}': c.pictures}) }}
-      {% if c.frames > 0 and c.pictures == 0 %}<span class="voice-kind">{{ lang['digi_none']|default('no picture in them: telemetry, or a format not known yet; the frames are kept with the recording') }}</span>{% endif %}</li>
+      {% if c.frames > 0 and c.pictures == 0 and not c.tlm %}<span class="voice-kind">{{ lang['digi_none']|default('no picture in them: telemetry, or a format not known yet; the frames are kept with the recording') }}</span>{% endif %}</li>
   {% endfor %}
   </ul>
+  {% for c in capture.digital.channels|filter(c => c.tlm) %}
+  <details class="tlm-box"{% if loop.first and capture.digital.names is empty %} open{% endif %}>
+    <summary><i class="fas fa-tachometer-alt"></i> {{ (lang['tlm_title']|default('Telemetry on {mhz} MHz: {n} message(s)'))|replace({'{mhz}': '%.3f'|format(c.mhz), '{n}': c.tlm.messages}) }}{% if c.tlm.calls %} · {{ c.tlm.calls|join(', ') }}{% endif %}</summary>
+    <p class="voice-note">{{ lang['tlm_note']|default('The satellite\'s own housekeeping data (power, temperatures, radio, attitude), decoded with SatsDecoder. Each table shows the newest values of the pass; a range is shown where the value changed during the pass. Values are as the satellite sends them and are not checked by this station.') }}</p>
+    {% for t in c.tlm.types %}
+    <div class="tlm-type">
+      <h3>{{ t.title }} <span class="tlm-n">×{{ t.count }}</span>{% if t.last %} <span class="tlm-t">{{ (lang['tlm_clock']|default('satellite clock {t} UTC'))|replace({'{t}': t.last}) }}</span>{% endif %}</h3>
+      {% if t.desc %}<p class="tlm-desc">{{ t.desc }}</p>{% endif %}
+      <table class="tlm-table">
+        <thead><tr><th>{{ lang['tlm_value_name']|default('Value') }}</th><th>{{ lang['tlm_newest']|default('Newest') }}</th><th>{{ lang['tlm_range']|default('Range in the pass') }}</th></tr></thead>
+        <tbody>
+        {% for r in t.rows %}
+          {% if r.head %}<tr class="tlm-head"><th colspan="3">{{ r.value }}</th></tr>
+          {% else %}<tr><td>{{ r.label }}</td><td>{{ r.value }}</td><td>{% if r.min is not null %}{{ r.min }} … {{ r.max }}{% endif %}</td></tr>{% endif %}
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endfor %}
+  </details>
+  {% endfor %}
 </section>
 {% endif %}
 {% if not geo %}{% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower, amateur: capture.sat_type >= 3} %}{% endif %}

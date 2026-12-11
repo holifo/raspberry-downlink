@@ -203,6 +203,21 @@ db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev
 db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, gain, '
            'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram) '
            'VALUES (?,?,1,3,1,40,0,0,0,0,0)', (ham_ps, 'MONITOR-4-sample'))
+# its USP data channel with telemetry (digital_decode.py's Telemetry.summary, v1.1.0); values made up
+json.dump({'channels': [{'mhz': 436.08, 'proto': 'usp', 'frames': 42, 'pictures': [],
+                         'tlm': {'messages': 37, 'other': 0, 'calls': ['RS15S'], 'types': [
+                             {'type': 'regular_common', 'title': 'Regular common', 'count': 14,
+                              'desc': 'Common current and voltage telemetry', 'first': None, 'last': None,
+                              'rows': [['Current, mA', 212, 186, 240], ['Voltage, mV', 7912, 7894, 7930],
+                                       ['flags · Current invalid', 0], ['flags · Voltage invalid', 0]]},
+                             {'type': 'regular_temperature', 'title': 'Regular temperature', 'count': 12,
+                              'desc': 'Temperature telemetry', 'first': None, 'last': None,
+                              'rows': [['Temperature #0', 18.4, 17.9, 18.6], ['Temperature #1', 21.1],
+                                       ['flags · Temperature #1 invalid', 0], ['flags · Temperature #0 invalid', 0]]},
+                             {'type': 'Info', 'title': 'Info', 'count': 11, 'desc': '', 'first': None, 'last': None,
+                              'rows': [['Firmware version', '0x0105'], ['Board serial number', 3127],
+                                       ['ADC reference value, mV', 3300]]}]}}]},
+          open(os.path.join(srv, 'images', 'MONITOR-4-sample-digital.json'), 'w'))
 if have_im:
     img = os.path.join(srv, 'images', 'MONITOR-4-sample-SSTV_1.jpg')
     subprocess.run(['convert', '-size', '320x240', 'plasma:pink-navy', '-gravity', 'north', '-fill', 'white',

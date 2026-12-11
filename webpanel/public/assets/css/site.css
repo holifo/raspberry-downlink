@@ -408,6 +408,18 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .digi-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-card); }
 .digi-list { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
 .digi-list li { margin: 3px 0; }
+.tlm-box { margin-top: 10px; border-top: 1px solid var(--pl-line); padding-top: 8px; }
+.tlm-box > summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+.tlm-type { margin: 10px 0 0; }
+.tlm-type h3 { font-size: .95rem; margin: 0 0 2px; }
+.tlm-n, .tlm-t { font-weight: 400; font-size: .8rem; color: var(--pl-dim); margin-left: 4px; }
+.tlm-desc { margin: 0 0 4px; font-size: .82rem; color: var(--pl-dim); }
+.tlm-table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: .84rem; table-layout: fixed; }
+.tlm-table th:nth-child(1) { width: 50%; } .tlm-table th:nth-child(2) { width: 20%; }
+.tlm-table th, .tlm-table td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--pl-line); text-align: left; vertical-align: top; }
+.tlm-table td:nth-child(2), .tlm-table td:nth-child(3) { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tlm-table td:nth-child(3) { color: var(--pl-dim); }
+.tlm-head th { padding-top: 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--pl-dim); }
 
 /* ---- geostationary dish (v2.21.0): its colour and its status line ---- */
 .sat-geo .sat-chip, .sat-chip.sat-geo { background: var(--geo-bg); color: var(--geo-text); }

@@ -75,6 +75,14 @@ SSTV pictures and the USP pictures, an AO-123 pass the repeater's voice and the 
   (about 30 minutes on a Pi 4). That part is the setting **`ham_digital`** (on/off; HADES-SA's own
   decoder, ssdv and SatsDecoder are always installed and small). Without it USP, Geoscan and AO-123
   SSDV channels are skipped.
+- **Telemetry** (v1.1.0): the USP and Geoscan frames also carry each satellite's housekeeping data.
+  SatsDecoder reads it during the same run and `<pass>-digital.json` gets a `tlm` part per channel:
+  for each message type its count, the newest values with SatsDecoder's labels, each number's range
+  over the pass, and the satellite's clock when it sends one. The pass's page shows them as tables
+  under "Pictures sent as data". The values are shown as the satellite sends them; the station
+  doesn't check or calibrate them. Telemetry of the other satellites (GALAPAGOS's AX.25, AO-123's
+  BPSK beacon, SONATE-2's on 437.025, HADES-SA's GENESIS telemetry, whose layout is not published)
+  is not decoded.
 
 ### FM voice repeaters
 

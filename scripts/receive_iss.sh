@@ -348,7 +348,7 @@ fi
 # extras_decode: after the recording, the voice and data channels: sets DIGI (pictures from data)
 DIGI=0
 extras_decode() {
-  local e kind f mhz proto grsat out n line kss
+  local e kind f mhz proto grsat out n line kss tm
   for e in "${EXTRA_LIST[@]}"; do
     read -r kind f mhz proto grsat <<< "$e"
     [ -s "$f" ] || continue
@@ -375,9 +375,11 @@ extras_decode() {
             log "${LABEL}: picture ${DIGI} from data on ${mhz} MHz: ${what}" "INFO" ;;
           *'"frames"'*)
             n=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["frames"])' "$line")
-            log "${LABEL}: ${n} data frame(s) decoded on ${mhz} MHz" "INFO"
+            tm=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("tlm", 0))' "$line")
+            log "${LABEL}: ${n} data frame(s) decoded on ${mhz} MHz$([ "${tm:-0}" -gt 0 ] && echo ", ${tm} telemetry message(s)")" "INFO"
             [ -n "$kss" ] && [ -f "$kss" ] && ls -1t "${SAT_AUDIO_DIR}"/*.kss "${SAT_AUDIO_DIR}"/*.ssdv 2>/dev/null | tail -n +$((KEEP_RECORDINGS + 1)) | xargs -r rm -f
-            DIGI_FRAMES=$(( ${DIGI_FRAMES:-0} + n )) ;;
+            DIGI_FRAMES=$(( ${DIGI_FRAMES:-0} + n ))
+            DIGI_TLM=$(( ${DIGI_TLM:-0} + ${tm:-0} )) ;;
         esac
       done <<< "$out"
       # the pass's list of data pictures and frames, for its page
@@ -389,7 +391,7 @@ have = json.load(open(dst)) if os.path.isfile(dst) else {'channels': []}
 first = int(total) - d['pictures'] + 1
 ch = {'mhz': float(mhz), 'proto': d['proto'], 'frames': d['frames'],
       'pictures': [{'n': first + i, 'what': p['what']} for i, p in enumerate(d['list'])]}
-for k in ('kinds', 'baud'):           # genesis: packets by kind (ssdv, telemetry), the baud rate heard
+for k in ('kinds', 'baud', 'tlm'):    # genesis: packets by kind, the baud rate; usp/geoscan: telemetry
     if d.get(k):
         ch[k] = d[k]
 have['channels'].append(ch)
@@ -692,7 +694,7 @@ if [ "$mode" == "voice" ] || [ "$mode" == "digital" ]; then
   [ "$mode" == "voice" ] && [ -s "$RAW" ] && voice_channel "$RAW" "$REC_FREQ"
   { [ -s "${IMAGE_FILE_BASE}-voice.json" ]; } && VOICE=1
   iss_spectrogram "$([ "$mode" == voice ] && echo "FM voice" || echo "Data")"
-  if [ "$DIGI" -eq 0 ] && [ "$VOICE" -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
+  if [ "$DIGI" -eq 0 ] && [ "${DIGI_TLM:-0}" -eq 0 ] && [ "$VOICE" -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
     log "Nothing decoded in this ${LABEL} pass" "INFO"
     forget_pass
     exit 0
@@ -715,10 +717,10 @@ if [ "$mode" == "voice" ] || [ "$mode" == "digital" ]; then
   [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
   # sat_type 3: pictures (here from data) or voice, like an SSTV pass
   $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $DIGI, $(( DIGI > 0 || VOICE > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
+                       VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $DIGI, $(( DIGI > 0 || VOICE > 0 || ${DIGI_TLM:-0} > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
   pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
   $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
-  log "${LABEL} pass added to the site: ${DIGI} picture(s) from data$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
+  log "${LABEL} pass added to the site: ${DIGI} picture(s) from data$([ "${DIGI_TLM:-0}" -gt 0 ] && echo ", ${DIGI_TLM} telemetry message(s)")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
   amateur_day_later "$EPOCH_START"
   [ "$DIGI" -gt 0 ] && { discord_pass "$PASS_REL" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" \
                "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true; }
@@ -798,7 +800,7 @@ daylight=0
 
 # sat_type 3 = SSTV, of the ISS or another amateur satellite (0 = Meteor)
 $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
-                     VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $((n + DIGI)), $(( n + DIGI > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
+                     VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $((n + DIGI)), $(( n + DIGI > 0 || ${DIGI_TLM:-0} > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
 $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
 log "${LABEL} pass added to the site with ${n} SSTV picture(s)$([ "$DIGI" -gt 0 ] && echo ", ${DIGI} from data")$([ "$has_spectrogram" -eq 1 ] && echo " and its spectrogram")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
