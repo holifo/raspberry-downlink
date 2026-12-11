@@ -5,7 +5,7 @@
 .sat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px 290px;
   grid-template-areas: "map info side"; gap: 14px;
   height: max(440px, calc(100vh - 150px)); height: max(440px, calc(100dvh - 150px)); margin-bottom: 14px; }
-div#meteor-map.sat-map { grid-area: map; width: 100%; height: 100%; min-height: 0; background: #0a1220; }
+div#sat-map.sat-map { grid-area: map; width: 100%; height: 100%; min-height: 0; background: #0a1220; }
 .sat-side { grid-area: side; }
 
 /* ---- the selected satellite's details ---- */
@@ -19,7 +19,6 @@ div#meteor-map.sat-map { grid-area: map; width: 100%; height: 100%; min-height: 
 .si-tab:focus { outline: none; }
 .si-tab:focus-visible { box-shadow: inset 0 0 0 2px var(--pl-dim); }
 .si-tab.active { color: inherit; border-bottom-color: var(--m23); }
-.si-tab.sat-m24.active { border-bottom-color: var(--m24); }
 /* the other amateur satellites: one list (ham_sats can name a dozen) */
 select.si-ham { flex: 1.3; min-width: 0; appearance: auto; cursor: pointer; text-align: center; text-overflow: ellipsis; }
 select.si-ham option { color: initial; background: initial; font-weight: 400; }
@@ -40,7 +39,7 @@ select.si-ham option { color: initial; background: initial; font-weight: 400; }
 .sat-info dd.si-warn { color: #d08a16; }
 .sat-info dd.si-dim { color: var(--pl-dim); }
 .sat-info .dn { width: 1em; }
-div#meteor-map iframe { border: 0; width: 100%; height: 100%; display: block; }
+div#sat-map iframe { border: 0; width: 100%; height: 100%; display: block; }
 
 .sat-side { display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--pl-line);
   background: var(--pl-card); }
@@ -58,7 +57,6 @@ div#meteor-map iframe { border: 0; width: 100%; height: 100%; display: block; }
 .sat-pass:focus { outline: none; }
 .sat-pass:focus-visible { box-shadow: inset 0 0 0 2px var(--m23); }
 .sat-pass.selected { background: var(--pl-hover); box-shadow: inset 3px 0 0 var(--m23); }
-.sat-pass.sat-m24.selected { box-shadow: inset 3px 0 0 var(--m24); }
 .sat-pass.skipped { opacity: 0.55; }
 .sp-top, .sp-bottom { display: flex; align-items: center; gap: 8px; }
 .sp-top .sat-dot { margin-right: 0; }
@@ -95,7 +93,7 @@ div#meteor-map iframe { border: 0; width: 100%; height: 100%; display: block; }
   @media (min-width: 640px) {
     .sat-info dl { grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 14px; }
   }
-  div#meteor-map.sat-map { height: clamp(340px, 56vw, 70vh); }
+  div#sat-map.sat-map { height: clamp(340px, 56vw, 70vh); }
   .sat-passes { overflow: visible; }
 }
 

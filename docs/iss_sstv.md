@@ -1,7 +1,8 @@
-# Extra: ISS SSTV pictures and APRS
+# The ISS: SSTV pictures, APRS, voice and its repeater
 
-The station is a METEOR-M2 LRPT station; the ISS is an extra that uses the receiver between Meteor
-passes and never takes a Meteor pass's place.
+The International Space Station is this station's main satellite: every pass it records the APRS
+packets its digipeater relays, the SSTV pictures it sends during ARISS events, and (with
+`iss_voice`) the crew's voice and its cross-band repeater.
 
 A few times a year, during **ARISS** events, the International Space Station sends slow-scan TV
 (SSTV) pictures, usually a series of twelve, one every few minutes:
@@ -10,8 +11,7 @@ A few times a year, during **ARISS** events, the International Space Station sen
 - **145.800 MHz FM in PD120** (2 m; sometimes PD180 or PD90): the events before 2026
 
 Set `iss_sstv_frequency` to the event's frequency (437.550 by default); the decoder finds the mode
-itself. Between Meteor passes the station records the ISS's
-passes and decodes those pictures. ARISS announces the events on [ariss.org](https://www.ariss.org/)
+itself. The station records the ISS's passes and decodes those pictures. ARISS announces the events on [ariss.org](https://www.ariss.org/)
 and on the [ARISS SSTV blog](https://ariss-sstv.blogspot.com/).
 
 It is **off by default**; turn it on with the switch on Admin > Passes or
@@ -47,44 +47,25 @@ The 70 cm SSTV and APRS channels are `iss_sstv_frequency` and `iss_aprs_frequenc
 
 ## How it works
 
-1. **Orbit:** `schedule.sh` downloads the ISS's orbit from CelesTrak (NORAD 25544; if CelesTrak fails, the TLE API, then AMSAT, then the SatNOGS DB) with the Meteor
-   orbits, into `tmp/iss.tle`. A failed download keeps the previous one.
+1. **Orbit:** `schedule.sh` downloads the ISS's orbit from CelesTrak (NORAD 25544; if CelesTrak fails, the TLE API, then AMSAT, then the SatNOGS DB) into
+   `tmp/iss.tle`. A failed download keeps the previous one.
 2. **Scheduling:** every ISS pass whose highest point is above `iss_sstv_min_elevation` (20°) is
-   scheduled with `at`, like the Meteor passes, and shows in the pass list in violet. With
+   scheduled with `at` and shows in the pass list in violet. With
    `iss_aprs: false` and `iss_sstv_dates` set, only the passes between those dates are (with APRS
    on, every pass is, and the dates decide SSTV or APRS).
-3. **One RTL-SDR or two** (`iss_sdr_device`, chosen automatically): the ISS records with an
-   RTL-SDR. When the station has **two or more**, the ISS gets one the Meteors don't use and
-   **both record at the same time**: overlapping passes are all kept and nothing is cut short.
-   When there is **only one**, it is shared and **Meteor has priority**, at every step:
-   - **Scheduling:** when an ISS pass overlaps a Meteor pass, the Meteor pass is kept and the ISS
-     pass dropped, however high the ISS pass is (`select_best_overlapping_passes.py`).
-   - **Before recording:** an ISS recording ends 20 s before the next Meteor pass starts; with
-     less than a minute left it is skipped. It also waits up to a minute for a Meteor capture
-     that is still running, then gives up.
-   - **During recording:** a Meteor pass that starts while the ISS is still being recorded stops
-     that recording and takes the SDR (the pictures received so far are still decoded).
+3. **Which RTL-SDR** (`iss_sdr_device`, chosen automatically): the ISS records with an RTL-SDR,
+   by default the first one [Raspberry-SatWX](https://github.com/holifo/raspberry-satwx) doesn't use
+   when it runs on the same Pi. When the only dongle there is Raspberry-SatWX's Meteor dongle, the
+   ISS shares it and **Meteor passes come first**: an overlapping ISS pass is not scheduled, an ISS
+   recording ends 20 s before the next Meteor pass (skipped with under a minute left), waits up to
+   a minute for a Meteor recording to finish, and is stopped when a Meteor pass starts (what it
+   received so far is still decoded). With a dongle of its own nothing is cut short.
 
-   The choice is made when passes are scheduled and again when each ISS pass starts, so an
-   unplugged second dongle simply falls back to the shared rules. `scripts/switch.sh iss` lists
-   the connected RTL-SDRs (index, maker, model, serial) and says which one the ISS uses.
-
-   **Which dongle the Meteors use.** By default the Meteors take the first RTL-SDR (index 0) and
-   the ISS another one. The order is the order the Pi finds them in, so to tie the Meteors to one
-   dongle (the one on the QFH) use its serial number (since v1.40.1):
-
-   ```bash
-   cd ~/raspberry-downlink
-   python3 scripts/tools/settings.py set use_device_string true
-   python3 scripts/tools/settings.py set meteor_m2_3_sdr_device_id 00000004   # the serial
-   python3 scripts/tools/settings.py set meteor_m2_4_sdr_device_id 00000004   #   switch.sh shows
-   ./install_and_upgrade.sh
-   ```
-
-   Raspberry-SatWX's SatDump then opens that dongle by its serial, and the ISS automatically takes the other one.
-   The two dongles need different serials (`rtl_eeprom -d N -s NEWSERIAL` can change one).
-   A serial can be written short: `1` finds `00000001` (since v1.41.1; the station turns it into
-   the full serial before starting SatDump). A number that is no dongle's serial is read as an index.
+   The choice is made when passes are scheduled and again when each ISS pass starts.
+   `scripts/switch.sh iss` lists the connected RTL-SDRs (index, maker, model, serial) and says
+   which one the ISS uses. To tie it to one dongle, give `iss_sdr_device` its serial
+   (`rtl_eeprom -d N -s NEWSERIAL` gives two identical dongles different ones); `1` finds
+   `00000001`.
 4. **Recording** (SSTV; APRS is below): `receive_iss.sh` records the pass on `iss_sstv_frequency` with `rtl_fm`
    (48 kHz wide, which covers the ISS's Doppler shift: about ±3.5 kHz on 2 m, ±10 kHz on 70 cm)
    as audio at 11025 Hz, with the gain `iss_sstv_gain`.
@@ -97,19 +78,18 @@ The 70 cm SSTV and APRS channels are `iss_sstv_frequency` and `iss_aprs_frequenc
    go to the `sstv` Python package, which the install adds on 64-bit systems.
 6. **On the site:** a pass with pictures becomes a capture (violet **ISS** card on the Captures
    page, with a filter chip), its pictures as `SSTV 1`, `SSTV 2`, … and the sky track, plus the
-   recording (`.wav` in `/srv/audio/amateur/ISS`, kept like the Meteor recordings) for decoding again with any SSTV program.
+   recording (`.wav` in `/srv/audio/amateur/ISS`, `keep_recordings`) for decoding again with any SSTV program.
    The Satellites tab shows the ISS on the map and has an ISS tab with its position and next pass.
    With Discord set up, the pictures are posted too.
 
 ## Turning it on or off
 
-The ISS is an extra and is off by default. Switch it (or the Meteor captures) any time, without
-running the whole install:
+Switch the ISS on or off any time, without running the whole install:
 
-- **On the website:** Admin > Passes (`/admin/passes`, behind the admin login) has a Meteor and an
-  ISS switch at the top. A change is refused while a pass is being recorded and for two minutes
+- **On the website:** Admin > Passes (`/admin/passes`, behind the admin login) has the ISS switch
+  at the top. A change is refused while a pass is being recorded and for two minutes
   after the last change, only clicks made on the station's own pages count, and each change is
-  written to the Live log. The web server may run only `switch.sh --web meteor|iss on|off`, as
+  written to the Live log. The web server may run only `switch.sh --web iss on|off`, as
   the station's user (`/etc/sudoers.d/030_www-data-switch`). While the site has no HTTPS, the admin
   password travels unencrypted; see [tls_webserver.md](tls_webserver.md).
 - **On the Pi:**
@@ -118,7 +98,6 @@ running the whole install:
   ~/raspberry-downlink/scripts/switch.sh iss on       # schedule the ISS's passes
   ~/raspberry-downlink/scripts/switch.sh iss          # its status and the connected RTL-SDRs
   ~/raspberry-downlink/scripts/switch.sh iss off      # no ISS passes, the ISS leaves the web panel
-  ~/raspberry-downlink/scripts/switch.sh meteor off   # no Meteor passes (both satellites)
   ~/raspberry-downlink/scripts/switch.sh              # what is on
   ```
 
@@ -226,16 +205,15 @@ times, the Doppler track); `/passes/isslive` serves both, and `assets/js/iss_liv
 sits beside the APRS list, or on an SSTV pass beside the picture being received:
 `scripts/live_sstv.sh` decodes the last 4 minutes of the audio recorded so far about every 30
 seconds (`sstv_decode.py --no-fallback`, PD and Robot 36, at the lowest priority) and shows the
-newest picture, growing line by line, with its mode and line count. Like the Meteor live picture
-it needs a Pi with 4 or more cores; the finished pictures still come after the pass.
+newest picture, growing line by line, with its mode and line count. It needs a Pi with 4 or more
+cores; the finished pictures still come after the pass.
 
 **Every pass keeps its spectrogram**, even when nothing was decoded: the pass then stays on the
 Captures page with the spectrogram as its picture and a note that nothing was decoded (with one
 dongle, an ISS pass without pictures or packets is still left out). Discord posts only passes
 that decoded something.
 
-With one RTL-SDR (shared with the Meteors) nothing changes: the ISS records with `rtl_fm` and has
-no spectrogram. The wide recording needs `python3-scipy` (the install adds it); without it the
+The wide recording needs `python3-scipy` (the install adds it); without it the
 station falls back to `rtl_fm`. On a Pi 4 the processing takes well under half of one core.
 
 ## Voice
@@ -311,30 +289,27 @@ talking are kept, noise-filtered, and the pass's page gets a player.
 | `iss_voice_frequency` | 145.800 | The voice downlink (MHz): 145.800 (crew and school contacts) |
 | `iss_repeater_frequency` | 437.800 | The cross-band repeater's downlink (MHz), taken from the whole-band recording; 0 = not recorded |
 | `iss_sdr_device` | "" | Which RTL-SDR records the ISS: empty = automatic (a second one if there is one), or an index, a serial or part of the model name |
-| `iss_bias_tee` | false | Bias tee on the ISS's own RTL-SDR (with a shared one the Meteor M2 3 setting is used) |
+| `iss_bias_tee` | false | Bias tee on the ISS's RTL-SDR (a borrowed Meteor dongle keeps Raspberry-SatWX's setting) |
 
 Change them in `config/settings.yml` and run `./install_and_upgrade.sh`; to drop passes already
 scheduled, run `./scripts/schedule.sh -x` afterwards.
 
 ## Notes
 
-- **Which SDR:** the recording uses `rtl_fm`, so it needs an RTL-SDR. It can be a second dongle
-  beside an Airspy, HackRF or SDRplay that records the Meteors; with no RTL-SDR connected the
-  ISS isn't scheduled (the log says so).
+- **Which SDR:** the recordings use `rtl_sdr` / `rtl_fm`, so they need an RTL-SDR; with none
+  connected the ISS isn't scheduled (the log says so).
 - **Choosing the dongle** (`iss_sdr_device`): leave it empty to choose automatically, or give an
   index (`1`), a serial number (`00000002`; set one with `rtl_eeprom -s 00000002` so two
-  identical dongles can be told apart) or part of the model name (`Blog V4`). The ISS's own
-  dongle has its own bias tee setting, `iss_bias_tee`; a shared one uses the Meteor M2 3 settings.
-  Give the second dongle its own antenna for the ISS (2 m or 70 cm), or a splitter if both share one.
+  identical dongles can be told apart) or part of the model name (`Blog V4`).
 - **Antenna:** a **2 m QFH** (cut for 145.8 MHz) is the antenna this documentation assumes for the
-  ISS: right for 2 m events, and it still receives the Meteors at 137.9 MHz. A QFH cut for
+  ISS: right for 2 m events. A QFH cut for
   137 MHz also hears 145.8 MHz, a little weaker. On 437.55 MHz (70 cm) either QFH is much weaker,
   so a 70 cm event may only decode on high passes, unless you add a 70 cm antenna.
-- **Filtered LNA:** a 137 MHz LNA with a filter (such as the Nooelec SAWbird NOAA) on the dongle
-  that records the ISS blocks both ISS bands. Give the ISS a dongle and antenna without it.
+- **Filtered LNA:** a 137 MHz LNA with a filter (such as the Nooelec SAWbird NOAA, for the
+  Meteors) blocks both ISS bands. Give the ISS a dongle and antenna without it.
 - **Two antennas, one per band:** with `sdr_2m: meteor`, 2 m recordings (the ISS on 145.800 /
-  145.825, and the 2 m [amateur satellites](ham_sats.md)) use the Meteor dongle and 137 MHz
-  antenna, shared with the Meteors (they come first), while 70 cm stays on the Amateur dongle, which
+  145.825, and the 2 m [amateur satellites](ham_sats.md)) borrow Raspberry-SatWX's Meteor dongle
+  and 137 MHz antenna on the same Pi (its Meteor passes come first), while 70 cm stays on the Amateur dongle, which
   can then carry a 70 cm antenna. Each recording goes by its own frequency. When only one of the
   ISS's frequencies is 2 m, its passes are scheduled as 70 cm ones, and a 2 m one that overlaps a
   Meteor pass is cut short or stopped when the Meteor pass starts.
@@ -342,7 +317,7 @@ scheduled, run `./scripts/schedule.sh -x` afterwards.
 - **Which frequency:** ARISS announces each event on [ariss.org](https://www.ariss.org/), the
   [ARISS SSTV gallery](https://ariss-usa.org/ARISS_SSTV/) and its social media. Set it with
   `scripts/iss_event.sh FROM TO 2m|70cm` ([above](#an-sstv-event-in-one-command)).
-- **With one SDR, every pass costs SDR time,** about ten minutes, but never a Meteor pass. If you'd rather record
-  only during announced events, put the event's dates in `iss_sstv_dates`.
+- **Only during events:** to record SSTV only during announced events, put the event's dates in
+  `iss_sstv_dates`.
 - **Decode a recording again:** `python3 scripts/image_processors/sstv_decode.py
   /srv/audio/amateur/ISS/ISS-<date>.wav /tmp/sstv` writes `/tmp/sstv-1.png`, `-2.png`, …

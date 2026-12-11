@@ -4,7 +4,7 @@
 // details from the map's 'rd1-sat-state' messages.
 (function () {
   'use strict';
-  var frame = document.getElementById('meteor-map-frame');
+  var frame = document.getElementById('sat-map-frame');
   if (!frame) { return; }
   var layout = document.querySelector('.sat-layout');
   var TZ = (layout && layout.dataset.tz) || undefined;
@@ -63,7 +63,7 @@
     var p = sel ? PASSES[String(Math.round(sel.aos / 1000))] : null;
     if (!p) { passEl.hidden = true; passEl.innerHTML = ''; return; }
     var now = Date.now(), aos = p.start * 1000, los = p.end * 1000, h = '';
-    var colour = /^METEOR-M2 3/.test(p.sat) ? 'm23' : (/^METEOR-M2 4/.test(p.sat) ? 'm24' : (p.sat === 'ISS' ? 'iss' : 'ham'));
+    var colour = p.sat === 'ISS' ? 'iss' : 'ham';
     h += '<div class="pp-head sat-' + colour + '"><span class="sat-dot"></span><b>' + pesc(p.sat) + '</b> · ' +
          pesc(PT.title || 'Pass details') + '<button type="button" class="pp-close" aria-label="' + pesc(PT.close || 'Clear track') + '">&times;</button></div>';
     h += '<dl>';
@@ -77,7 +77,7 @@
     // status
     var st;
     if (now >= aos && now <= los && p.active) { st = '<span class="pp-live">' + pesc(PT.st_now || 'Recording now') + '</span>'; }
-    else if (p.id && !p.fail) { st = pesc(PT.st_done || 'Captured') + (p.quality != null ? ' · ' + pesc(PT.quality || 'Quality') + ' ' + p.quality + ' %' : '') +
+    else if (p.id && !p.fail) { st = pesc(PT.st_done || 'Captured') +
                                      ' · <a href="/captures/listImages?pass_id=' + p.id + '">' + pesc(PT.open || 'Open the capture') + ' &rsaquo;</a>'; }
     else if (p.fail) { st = '<span class="pp-fail">' + pesc(FAIL[p.fail] || p.fail) + '</span>' +
                             (p.id ? ' · <a href="/captures/listImages?pass_id=' + p.id + '">' + pesc(PT.open || 'Open the capture') + ' &rsaquo;</a>' : ''); }
@@ -100,17 +100,14 @@
       if (sd.type === 'rtlsdr' && sd.index != null) {
         sdrTxt = 'RTL-SDR #' + sd.index + (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
                  (sd.serial ? ' · ' + pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '');
-        if (!/^METEOR/.test(p.sat)) { sdrTxt += '<span class="pp-note">' + pesc(sd.shared ? PT.shared : PT.own) + '</span>'; }
-      } else if (sd.type === 'rtltcp') { sdrTxt = 'rtl_tcp ' + pesc(sd.addr || ''); }
-      else if (sd.type) { sdrTxt = pesc(sd.type); }
-      if (sdrTxt) { h += prow(PT.sdr || 'Receiver', sdrTxt); }
+        sdrTxt += '<span class="pp-note">' + pesc(sd.shared ? PT.shared : PT.own) + '</span>';
+      } else if (sd.type) { sdrTxt = pesc(sd.type); }
       var g = [];
       if (plan.gain !== undefined && plan.gain !== '') { g.push(pesc(plan.gain) + ' dB'); }
       if (plan.bias !== undefined) { g.push(pesc(PT.bias || 'Bias tee') + ' ' + pesc(plan.bias ? PT.yes || 'on' : PT.no || 'off')); }
       if (g.length) { h += prow(PT.gain || 'Gain', g.join(' · ')); }
-      var rec = plan.rec === 'satdump' ? fill(PT.rec_satdump || 'SatDump live, {rate} MS/s', { rate: plan.rate }) :
-                (plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }) :
-                (plan.rec === 'rtl_fm' ? PT.rec_fm || 'FM audio (rtl_fm)' : ''));
+      var rec = plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }) :
+                (plan.rec === 'rtl_fm' ? PT.rec_fm || 'FM audio (rtl_fm)' : '');
       if (rec) { h += prow(PT.rec || 'Recording', pesc(rec)); }
       if (plan.doppler) { h += prow(PT.doppler || 'Doppler', pesc(fill(PT.doppler_v || 'up to about ±{khz} kHz', { khz: plan.doppler }))); }
     } else {
@@ -182,10 +179,9 @@
   var tr = window.tr || function (k, d) { return d; };
   var infoBody = document.getElementById('si-body');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.si-tab'));
-  var DOWNLINK = { 'METEOR-M2 3': '137.900 MHz LRPT', 'METEOR-M2 4': '137.900 MHz LRPT',
-                   'ISS': (window.RD1_ISS_APRS ? (window.RD1_ISS_APRS_FREQ || '437.825') + ' MHz APRS · ' : '') +                  // iss_aprs
+  var DOWNLINK = { 'ISS': (window.RD1_ISS_APRS ? (window.RD1_ISS_APRS_FREQ || '437.825') + ' MHz APRS · ' : '') +                  // iss_aprs
                           (window.RD1_ISS_FREQ || '437.550') + ' MHz FM (SSTV, ARISS events)' };  // iss_sstv_frequency
-  var COLOUR = { 'M2 3': 'm23', 'M2 4': 'm24', 'ISS': 'iss' };
+  var COLOUR = { 'ISS': 'iss' };
   // the other amateur satellites (ham_sats, window.RD1_HAM from SatelliteController): downlinks
   var HAM = window.RD1_HAM || {};
   Object.keys(HAM).forEach(function (n) {
@@ -255,7 +251,7 @@
       var r = sats.filter(function (x) { return x.name === rec.dataset.sat; })[0];
       if (r) { return r; }
     }
-    // otherwise the Meteors and the ISS: an amateur satellite only when picked or being recorded
+    // otherwise the ISS: another amateur satellite only when picked or being recorded
     var main = sats.filter(function (x) { return !x.ham; });
     if (main.length) { sats = main; }
     var live = sats.filter(function (x) { return x.inRange; })[0];
@@ -280,7 +276,7 @@
     });
     if (!s) { return; }
     var o = s.orbit, html = '';
-    html += '<div class="si-name sat-' + (s.ham ? 'ham' : (COLOUR[s.short] || 'm23')) + '"><span class="sat-dot"></span>' + esc(s.name) +
+    html += '<div class="si-name sat-' + (s.ham ? 'ham' : (COLOUR[s.short] || 'iss')) + '"><span class="sat-dot"></span>' + esc(s.name) +
       (s.inRange ? '<span class="si-badge on">' + esc(T.in_range || 'In range') + '</span>'
                  : '<span class="si-badge">' + esc(T.below || 'Below the horizon') + '</span>') + '</div>';
     html += '<dl>';
@@ -314,7 +310,7 @@
     html += row(T.incl || 'Inclination', '<span title="' + esc(T.sso || 'sun-synchronous') + '">' + num(o.incl, 2) + '°</span>');
     html += row(T.height || 'Perigee / apogee', num(o.perigee, 0) + ' / ' + num(o.apogee, 0) + ' km');
     html += row(T.ids || 'NORAD / COSPAR', o.norad + ' / ' + esc(o.cospar));
-    html += row(T.downlink || 'Downlink', esc(DOWNLINK[s.name] || '137.900 MHz LRPT'));
+    html += row(T.downlink || 'Downlink', esc(DOWNLINK[s.name] || '–'));
     var days = (now - o.epoch) / 86400000;
     html += row(T.tle_age || 'Orbit data age', (days < 1 ? span(now - o.epoch) : num(days, 1) + ' d'),
                 days > 4 ? 'si-warn' : '');

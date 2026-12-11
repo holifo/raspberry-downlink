@@ -113,7 +113,7 @@ if [ "$SDR_MODE" == "none" ]; then
   pass_skipped no_sdr
   exit 0
 fi
-log "${LABEL} records on RTL-SDR #${SDR_INDEX} ($([ "$SDR_MODE" == dedicated ] && echo "its own, alongside the Meteors" || echo "shared with the Meteors, which come first"))" "INFO"
+log "${LABEL} records on RTL-SDR #${SDR_INDEX} ($([ "$SDR_MODE" == dedicated ] && echo "its own" || echo "shared with Raspberry-SatWX's Meteors, which come first"))" "INFO"
 
 if [ "$SDR_MODE" == "shared" ]; then
   # a Meteor pass that is still being decoded keeps the SDR busy: wait up to a minute, then give up
@@ -170,9 +170,8 @@ fi
 
 # Every pass records the whole band the dongle sees (2.38 MS/s) with rtl_sdr: iq_fm.py demodulates
 # the satellite's frequency on the way (audio at 22 050 Hz) and keeps a spectrum a second for the
-# pass's spectrogram and the live panel. On the Meteors' dongle (a 2 m satellite with sdr_2m, or
-# one RTL-SDR for everything) too since v1.55.0: receive_meteor.sh stops rtl_sdr there like it
-# stopped rtl_fm. Without rtl_sdr or scipy it falls back to the plain rtl_fm recording.
+# pass's spectrogram and the live panel. On Raspberry-SatWX's Meteor dongle (a 2 m satellite with
+# sdr_2m) too: its Meteor pass stops the recording there (holds/, common.sh). Without rtl_sdr or scipy it falls back to the plain rtl_fm recording.
 WIDE=false
 SPEC_NPZ="$WORK_DIR/iss-spectrum.npz"
 if command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null; then
@@ -572,7 +571,7 @@ if [ "$mode" == "all" ]; then
       polar_direction=1
   fi
   daylight=0
-  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
+  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt 0 ] && daylight=1
   # sat_type 3 (pictures) unless only APRS was heard (4); img_count the pictures (4: the stations),
   # stations the APRS stations either way
   if [ "$n" -eq 0 ] && [ "$stations" -gt 0 ]; then st=4; cnt=$stations; else st=3; cnt=$n; fi
@@ -652,7 +651,7 @@ if [ "$mode" == "aprs" ]; then
   fi
 
   daylight=0
-  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
+  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt 0 ] && daylight=1
   # sat_type 4 = APRS (the ISS or another amateur satellite); img_count = stations heard
   $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
                        VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 4, $stations, $(( stations > 0 )), $has_spectrogram, 0, 0, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
@@ -714,7 +713,7 @@ if [ "$mode" == "voice" ] || [ "$mode" == "digital" ]; then
       polar_direction=1
   fi
   daylight=0
-  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
+  [ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt 0 ] && daylight=1
   # sat_type 3: pictures (here from data) or voice, like an SSTV pass
   $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
                        VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $DIGI, $(( DIGI > 0 || VOICE > 0 || ${DIGI_TLM:-0} > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
@@ -779,7 +778,7 @@ else
   cp "${IMAGE_THUMB_BASE}-SSTV_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
 fi
 
-# the recording, for decoding again later (the same keep_recordings count as the Meteor frames)
+# the recording, for decoding again later (keep_recordings)
 if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
   mkdir -p "$SAT_AUDIO_DIR"
   $SOX -t raw -r $RATE -e signed -b 16 -c 1 "$RAW" "${AUDIO_FILE_BASE}.wav" >> "$DOWNLINK_LOG" 2>&1 &&
@@ -796,9 +795,9 @@ if [[ "${PRODUCE_POLAR_DIRECTION}" == "true" ]]; then
 fi
 
 daylight=0
-[ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt "${METEOR_M2_3_SUN_MIN_ELEV:-0}" ] && daylight=1
+[ "$(python3 "$SCRIPTS_DIR/tools/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt 0 ] && daylight=1
 
-# sat_type 3 = SSTV, of the ISS or another amateur satellite (0 = Meteor)
+# sat_type 3 = SSTV, of the ISS or another amateur satellite
 $SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
                      VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, 3, $((n + DIGI)), $(( n + DIGI > 0 || ${DIGI_TLM:-0} > 0 )), $has_spectrogram, 0, $polar_direction, $GAIN_DB);" >> "$DOWNLINK_LOG" 2>&1
 pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")

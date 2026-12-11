@@ -33,9 +33,6 @@ class Config {
 
   # location of thumbnails
   const THUMB_PATH = '{{ images_output }}/thumb';
-
-  # decoded frames (.cadu) kept for offline re-processing, served at /recordings/
-  const RECORDING_PATH = '{{ audio_output }}/meteor';
   # the ISS's and amateur satellites' .wav recordings, one folder per satellite, at /recordings/amateur/
   const AMATEUR_RECORDING_PATH = '{{ audio_output }}/amateur';
   # ISS SSTV (ARISS events): record and show the ISS's passes
@@ -54,22 +51,10 @@ class Config {
   const ISS_APRS_FREQ = '{{ '%.3f'|format(iss_aprs_frequency|default(437.825)|float) }}';
   # other amateur satellites (ham_sats, scripts/tools/ham_sats.py): "NAME NAME@from..to …"
   const HAM_SATS = '{{ ham_sats|default('')|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
-  # weather satellites are Raspberry-SatWX's since v1.0.0 (the split): these stay off here
-  const GEO_SAT = '';
-  const GEO_MODE = 'lrit';
-  const METEOR_ON = false;
-  # the web switches run DOWNLINK_HOME/scripts/switch.sh --web meteor|iss on|off
+  # the web switch runs DOWNLINK_HOME/scripts/switch.sh --web iss on|off
   const DOWNLINK_HOME = '{{ downlink_home }}';
-  # amateur recordings use RTL-SDRs (rtl_sdr / rtl_fm)
-  const RECEIVER_TYPE = 'rtlsdr';
-  const RTLTCP_ADDRESS = '';
   const ISS_SSTV_FREQ = '{{ '%.3f'|format(iss_sstv_frequency|default(437.55)|float) }}';
 
-
-  const ENABLE_ANIMATION = 'false';
-
-  # Daily map page (the amateur day map, scripts/amateur_day.sh)
-  const ENABLE_DAILY_MAP = 'true';
 
   # Passes page: station bar title, day/night threshold (sun elevation) and the
   # satellites' minimum elevation, as used by the scheduler
@@ -83,9 +68,6 @@ class Config {
 
   # how many captures to list on admin page for management
   const ADMIN_CAPTURES_PER_PAGE = 100;
-
-  const METEOR_DAY_ENHANCEMENTS = '';
-  const METEOR_NIGHT_ENHANCEMENTS = '';
 
   # the station log (/var/log/raspberry-downlink/output.log), shown live on the Live log page
   const LOG_FILE = '{{ log_file }}';

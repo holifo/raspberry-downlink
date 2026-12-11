@@ -45,7 +45,6 @@ class Analytics {
       if ($action === 'listImages' && isset($params['pass_id']) && ctype_digit((string)$params['pass_id'])) {
         $path .= '?pass_id=' . $params['pass_id'];
       }
-      $cat = (isset($params['cat']) && in_array($params['cat'], ['weather', 'amateur'], true)) ? $params['cat'] : null;
 
       $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
       $lan = ($ip === '' || filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) ? 1 : 0;
@@ -71,7 +70,7 @@ class Analytics {
       $st->bindValue(':day', $day);
       $st->bindValue(':hour', (int)date('G'), SQLITE3_INTEGER);
       $st->bindValue(':path', $path);
-      $st->bindValue(':cat', $cat);
+      $st->bindValue(':cat', null);     # the site's half before the split; one half now
       $st->bindValue(':v', $visitor);
       $st->bindValue(':dev', self::device($ua));
       $st->bindValue(':br', self::browser($ua));

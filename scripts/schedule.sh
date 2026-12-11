@@ -156,7 +156,7 @@ if [ -d "${WEB_HOME}/App/Static" ]; then
   # that was logged as a failed copy although the file was written)
   { if [ "$ISS_SSTV" == "true" ] && [ -s "$ISS_TLE" ]; then cat "$ISS_TLE"; fi
     if [ -n "$ham_names" ] && [ -s "$HAM_TLE" ]; then cat "$HAM_TLE"; fi; } \
-    > "${WEB_HOME}/App/Static/meteor.tle" 2>> $DOWNLINK_LOG ||
+    > "${WEB_HOME}/App/Static/orbits.tle" 2>> $DOWNLINK_LOG ||
     log "Could not copy TLE file for the web panel map" "WARN"
 fi
 
@@ -284,7 +284,7 @@ echo "$sched_sig" > "$SCHED_SIG_FILE" 2>/dev/null
 # Check if the variable is set and true
 if [ "$SELECT_BEST_OVERLAPPING_PASSES" == true ]; then
     log "Program automatically selected the best pass!" "INFO"
-    $DOWNLINK_HOME/scripts/select_best_overlapping_passes.py $DB_FILE true $iss_own_sdr "${on_meteor#,}"
+    $DOWNLINK_HOME/scripts/select_best_overlapping_passes.py $DB_FILE $iss_own_sdr "${on_meteor#,}"
 else
     log "You should manually remove overlapping passes." "INFO"
 fi

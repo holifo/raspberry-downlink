@@ -4,7 +4,6 @@ DOWNLINK_HOME={{ downlink_home }}
 DB_FILE={{ db_file }}
 WEB_HOME={{ web_home }}
 IMAGE_OUTPUT={{ images_output }}
-METEOR_AUDIO_OUTPUT={{ audio_output }}/meteor
 AMATEUR_AUDIO_OUTPUT={{ audio_output }}/amateur
 STATION_TITLE={{ station_title | quote }}
 RAMFS_AUDIO={{ ramfs_path }}
@@ -29,7 +28,7 @@ SELECT_BEST_OVERLAPPING_PASSES={{ select_best_overlapping_passes|lower }}
 STORAGE={{ storage }}
 KEEP_RECORDINGS={{ keep_recordings }}
 
-# ISS SSTV (ARISS events)
+# ISS and the other amateur satellites
 ISS_SSTV={{ iss_sstv|default(false)|lower }}
 ISS_SSTV_DATES={{ iss_sstv_dates|default('')|string|quote }}
 ISS_SSTV_MIN_ELEV={{ iss_sstv_min_elevation|default(20)|int }}
@@ -73,9 +72,6 @@ PRODUCE_POLAR_DIRECTION={{ produce_polar_direction_graph|lower }}
 PRUNE_OLDER_THAN={{ delete_older_than_n }}
 PRUNE_OLDEST={{ delete_oldest_n }}
 
-# Receiver (RTL-SDR; Raspberry-SatWX on the same Pi lends its Meteor dongle: common.sh)
-RECEIVER_TYPE={{ receiver_type|default('rtlsdr') }}
-
 # Discord (empty webhook = don't post)
 DISCORD_WEBHOOK={{ discord_webhook|default('') | quote }}
 DISCORD_SITE_URL={{ discord_site_url|default('') | quote }}
@@ -89,6 +85,5 @@ NTP_SERVER={{ ntp_server|string|quote }}
 WEB_SERVER_NAME={{ web_server_name|string|quote }}
 WEBPANEL_PORT={{ web_port }}
 WEBPANEL_TLS_PORT={{ web_tls_port }}
-WEB_SERVER_NAME={{ web_server_name|string|quote }}
 ENABLE_TLS={{ enable_tls|lower }}
 ENABLE_NON_TLS={{ enable_non_tls|lower }}

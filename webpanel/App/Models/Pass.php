@@ -6,7 +6,8 @@ class Pass extends \Lib\Model {
   public $travel_direction;
   public $at_job_id;
 
-  # get a list of passes
+  # get a list of passes (Meteor rows left from before the split, on a station that kept its weather
+  # captures here, are Raspberry-SatWX's business and stay out of every list)
   public function getList() {
     $today = strtotime(date('d.m.Y.', time()));
     $query = $this->db_conn->query("SELECT predict_passes.sat_name,
@@ -25,7 +26,8 @@ class Pass extends \Lib\Model {
                                     FROM predict_passes
                                     LEFT JOIN decoded_passes
                                       ON predict_passes.pass_start = decoded_passes.pass_start
-                                    WHERE (predict_passes.pass_start > $today)
+                                    WHERE predict_passes.pass_start > $today
+                                      AND predict_passes.sat_name NOT LIKE 'METEOR%'
                                     ORDER BY predict_passes.pass_start ASC;");
 
     $passes = [];
@@ -39,27 +41,6 @@ class Pass extends \Lib\Model {
     }
 
     $this->list = $passes;
-  }
-
-  # the station's health: the newest finished Meteor passes (scheduled ones only, newest first)
-  # and whether each made a capture, so the Passes page can warn after several failures in a row
-  public function recentResults($count = 3) {
-    $cutoff = time() - 20 * 60;       # a pass is processed within about 20 minutes of its end
-    $result = $this->db_conn->query("SELECT predict_passes.pass_start, predict_passes.sat_name,
-                                            predict_passes.fail_reason, decoded_passes.id
-                                     FROM predict_passes
-                                     LEFT JOIN decoded_passes ON predict_passes.pass_start = decoded_passes.pass_start
-                                     WHERE predict_passes.sat_name LIKE 'METEOR%'
-                                       AND predict_passes.pass_end < $cutoff
-                                       AND IFNULL(predict_passes.fail_reason, '') != 'daylight_only'
-                                       AND (predict_passes.is_active = 1 OR decoded_passes.id IS NOT NULL)
-                                     ORDER BY predict_passes.pass_start DESC
-                                     LIMIT " . intval($count) . ";");
-    $out = [];
-    while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
-      $out[] = $row;
-    }
-    return $out;
   }
 
   # Home tab (v2.15.0): the next $n scheduled passes that haven't ended, with their plan
@@ -94,27 +75,27 @@ class Pass extends \Lib\Model {
                                        IFNULL(decoded_passes.decoded, 1) AS decoded
                                 FROM predict_passes LEFT JOIN decoded_passes ON predict_passes.pass_start = decoded_passes.pass_start
                                 WHERE predict_passes.pass_start >= " . intval($since) . " AND predict_passes.pass_end < $cut
+                                  AND predict_passes.sat_name NOT LIKE 'METEOR%'
                                   AND (predict_passes.is_active = 1 OR decoded_passes.id IS NOT NULL);");
     $out = [];
     while ($q && ($row = $q->fetchArray(SQLITE3_ASSOC))) { $out[] = $row; }
     return $out;
   }
 
-  # get a list of active/remaining passes
-  # the ISS on its own RTL-SDR records alongside the Meteors (schedule.sh writes iss-sdr.json):
-  # an ISS pass during a Meteor pass is then no conflict (Passes and Admin > Passes)
+  # the ISS on its own RTL-SDR (schedule.sh writes iss-sdr.json): its passes don't compete with the
+  # satellites recorded on the other dongle (Passes and Admin > Passes)
   public static function issOwnSdr() {
     $sdr = @json_decode((string) @file_get_contents(\Config\Config::IMAGE_PATH . '/live/iss-sdr.json'), true);
     return is_array($sdr) && ($sdr['mode'] ?? '') === 'dedicated';
   }
 
-  # the 2 m satellites that record on the Meteors' dongle (sdr_2m: meteor): their passes compete
-  # with the Meteor passes even when the ISS has its own dongle
+  # the 2 m satellites recorded on Raspberry-SatWX's Meteor dongle (sdr_2m: meteor)
   public static function onMeteorSdr() {
     $sdr = @json_decode((string) @file_get_contents(\Config\Config::IMAGE_PATH . '/live/iss-sdr.json'), true);
     return is_array($sdr) && is_array($sdr['on_meteor'] ?? null) ? array_values(array_filter($sdr['on_meteor'], 'is_string')) : [];
   }
 
+  # get a list of active/remaining passes
   public function getActiveList() {
     $today = time();
     $query = $this->db_conn->query("SELECT sat_name,
@@ -127,7 +108,7 @@ class Pass extends \Lib\Model {
                                            direction,
                                            at_job_id
                                     FROM predict_passes
-                                    WHERE (pass_start > $today)
+                                    WHERE pass_start > $today AND sat_name NOT LIKE 'METEOR%'
                                     ORDER BY pass_start ASC;");
 
     $passes = [];

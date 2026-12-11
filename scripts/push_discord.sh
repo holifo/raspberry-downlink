@@ -1,7 +1,7 @@
 #!/bin/bash
 #
 # Posts a message with images to a Discord channel through a webhook (settings: discord_webhook,
-# discord_site_url, discord_images, discord_sky_track). Called by receive_meteor.sh after each
+# discord_site_url, discord_images, discord_sky_track). Called by receive_iss.sh after each
 # pass that made images. Does nothing when discord_webhook is empty.
 #
 #   push_discord.sh MESSAGE [IMAGE ...]    post MESSAGE with up to 10 images

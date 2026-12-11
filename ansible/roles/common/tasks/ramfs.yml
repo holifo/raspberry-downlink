@@ -1,5 +1,5 @@
 ---
-# RAM disk for SatDump's working folder, only when the Pi runs from an SD card (storage: sd).
+# RAM disk for the recordings' working folders (work_dir in common.sh), only when the Pi runs from an SD card (storage: sd).
 # tmpfs takes memory only for what is in it; the receive scripts check there is room first.
 - name: RAM disk folder
   become: yes

@@ -11,7 +11,7 @@
   var days = Array.prototype.slice.call(root.querySelectorAll('.cap-day'));
   var tools = document.getElementById('cap-tools');
   var foldAll = document.getElementById('cap-fold-all');
-  var KEY_DAYS = root.dataset.store || 'rd1-cap-days', KEY_FILTER = 'rd1-cap-filter-' + (root.dataset.cat || 'weather');
+  var KEY_DAYS = root.dataset.store || 'rd1-cap-days', KEY_FILTER = 'rd1-cap-filter-amateur';
 
   function load(key, fallback) {
     try { var v = JSON.parse(sessionStorage.getItem(key)); return v === null ? fallback : v; } catch (e) { return fallback; }

@@ -10,8 +10,9 @@ which loads the station's settings into the environment.
                                  "auto") for a manual range
   band_scan.py stop              stop the scan running (what it recorded is still drawn)
   band_scan.py delete < JSON     {"id": "..."}: delete a kept scan
-  band_scan.py yield ROLE        stop a scan on the dongle a pass needs (ROLE meteor or iss);
-                                 receive_iss.sh and iss_voice.sh call it, so passes come first
+  band_scan.py yield ROLE        stop a scan on the dongle a pass needs (ROLE iss, or meteor for
+                                 Raspberry-SatWX's dongle, never scanned here); receive_iss.sh and
+                                 iss_voice.sh call it, so passes come first
   band_scan.py run ID            (internal) record and draw one scan
   band_scan.py render CSV OUT_PREFIX PRESET [TITLE]
                                  draw a CSV again (tests)
@@ -39,12 +40,9 @@ KEEP = 20                                   # scans kept; older ones are deleted
 LIVE_EVERY = 15                             # seconds between live previews (longer when drawing is slow)
 RTL_POWER = os.environ.get('RTL_POWER', 'rtl_power')
 
-# The five presets: what a weather and ISS station most often needs to look at.
+# The presets: what an amateur satellite station most often needs to look at.
 # start/stop in MHz, bin in Hz, wide = many tuner hops (rtl_power covers ~2 MHz per hop).
 PRESETS = [
-    {'id': 'meteor', 'name': 'Meteor band', 'start': 136.9, 'stop': 138.1, 'bin': 600, 'wide': False,
-     'what': 'METEOR-M2 LRPT at 137.900 and 137.100 MHz: check the signal, its width and any interference next to it',
-     'marks': [(137.1, '137.100'), (137.9, 'Meteor 137.900')]},
     {'id': '2m', 'name': '2 m amateur band', 'start': 144.0, 'stop': 146.0, 'bin': 1000, 'wide': False,
      'what': 'The ISS on 2 m (145.800 voice/SSTV, 145.825 APRS) and other amateur satellites',
      'marks': [(145.8, 'ISS 145.800'), (145.825, 'APRS 145.825')]},
@@ -147,8 +145,6 @@ def running():
 def conflicts(role, start, end):
     """Scheduled passes on this dongle between start and end (epoch), as 'sat hh:mm' texts."""
     sats = []
-    if 'meteor' in role:
-        sats.append("sat_name LIKE 'METEOR%'")
     if 'iss' in role:          # the ISS, and the other amateur satellites on its dongle (ham_sats)
         sats.append("sat_name NOT LIKE 'METEOR%'")
     if not sats:
@@ -165,19 +161,8 @@ def conflicts(role, start, end):
 
 
 def recording(role):
-    pats = []
-    if 'meteor' in role:
-        pats.append(r'/receive_meteor\.sh ')
-    if 'iss' in role:
-        pats.append(r'/receive_iss\.sh ')
-    for pat in pats:
-        if subprocess.run(['pgrep', '-f', '^(/usr)?/bin/bash [^ ]*' + pat], capture_output=True).returncode == 0:
-            return True
-    # the geostationary dish's dongle is in use all day while receive_geo.sh runs SatDump
-    if 'geo' in role and subprocess.run(['pgrep', '-f', r'(^|/)satdump live (elektro|gk2a|goes|fengyun4)_'],
-                                        capture_output=True).returncode == 0:
-        return True
-    return False
+    return 'iss' in role and subprocess.run(['pgrep', '-f', r'^(/usr)?/bin/bash [^ ]*/receive_iss\.sh '],
+                                             capture_output=True).returncode == 0
 
 
 def kept():
@@ -325,8 +310,6 @@ def run(sid):
     if p['wide']:
         cmd += ['-c', '25%']
     if info['role'] == 'iss' and env('ISS_BIAS_TEE') == 'true':
-        cmd += ['-T']
-    elif 'meteor' in info['role'] and env('METEOR_M2_3_ENABLE_BIAS_TEE') == '-T':
         cmd += ['-T']
     cmd.append(csv)
     log('Band scan {} ({}-{} MHz) for {} min on RTL-SDR #{}'.format(p['name'], p['start'], p['stop'], info['minutes'],

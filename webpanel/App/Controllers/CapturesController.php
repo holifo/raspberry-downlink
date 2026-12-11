@@ -6,43 +6,25 @@ use Lib\View;
 use Config\Config;
 
 class CapturesController extends \Lib\Controller {
-  # two halves (v1.57.0; site-wide since v2.0.0, Lib\Cat): weather (the Meteors) and amateur
-  # (the ISS and the other amateur satellites), each with its own pages, a 30-day overview and filters
-  const HISTORY_DAYS = 30;
+  const HISTORY_DAYS = 30;     # the overview's chart and figures
 
   public function indexAction($args) {
     $capture = $this->loadModel('Capture');
-    # the half of the site shown (Lib\Cat, the bar under the menu; v2.0.0)
-    $cat = \Lib\Cat::current();
-    $total_pages = $capture->totalPages(Config::CAPTURES_PER_PAGE, $cat);
+    $total_pages = $capture->totalPages(Config::CAPTURES_PER_PAGE);
 
     # pagination - and check for sanity
     $page_number = 1;
     if (array_key_exists('page_no', $args) and $args['page_no'] > 0) $page_number = (int) $args['page_no'];
     if ($page_number > $total_pages) $page_number = $total_pages;
 
-    $capture->getList($page_number, Config::CAPTURES_PER_PAGE, $cat);
-    $capture->getHistory($cat, self::HISTORY_DAYS);
+    $capture->getList($page_number, Config::CAPTURES_PER_PAGE);
+    $capture->getHistory(self::HISTORY_DAYS);
     $args = array_merge($args, array('page' => 'captures', 'capture' => $capture,
-                                     'cat' => $cat,
-                                     # the geostationary dish's state line (weather half)
-                                     'geo' => $cat === 'weather' ? self::geoStatus() : null,
                                      'history_days' => self::HISTORY_DAYS,
                                      'cur_page' => $page_number,
                                      'page_count' => $total_pages));
 
     View::renderTemplate('Captures/index.html', $args);
-  }
-
-  # the dish's state for the Captures page and the Home tab (receive_geo.sh writes geo.json)
-  public static function geoStatus() {
-    $g = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/geo.json'), true);
-    if (!is_array($g) || empty($g['sat'])) {
-      return (defined('Config\\Config::GEO_SAT') && Config::GEO_SAT !== '') ? array('sat' => Config::GEO_SAT, 'state' => 'starting') : null;
-    }
-    $g['fresh'] = (time() - intval($g['made'] ?? 0)) < 120;
-    if (!$g['fresh'] && ($g['state'] ?? '') === 'receiving') { $g['state'] = 'stopped'; }
-    return $g;
   }
 
   public function listImagesAction($args) {

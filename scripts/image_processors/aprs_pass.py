@@ -14,7 +14,7 @@ data file and map picture.
   OUT_PREFIX writes OUT_PREFIX-aprs.json and OUT_PREFIX-aprs-map.png
 
 Prints the number of stations heard (0 = nothing decoded; no files are written then).
-The map uses SatDump's Natural Earth coastline when it is installed.
+The map uses Natural Earth's coastline (maps/ne_coastline.shp).
 '''
 
 import csv

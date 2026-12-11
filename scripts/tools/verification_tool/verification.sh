@@ -217,30 +217,16 @@ while IFS= read -r line; do
   fi
 done < ${PACKAGE_LIST}
 
-# the receiver's own drivers (receiver_type in settings.yml)
-RECEIVER_SETTING=$(grep -E "^RECEIVER_TYPE=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
+# the RTL-SDR drivers (the amateur recordings use RTL-SDRs only)
 loggit "INFO" ""
-loggit "INFO" "*** Checking drivers for the receiver: ${RECEIVER_SETTING:-unknown} ***"
-receiver_packages=""
-case "$RECEIVER_SETTING" in
-  rtlsdr)
-    receiver_packages="rtl-sdr librtlsdr0"
-    perms file 644 root root /etc/modprobe.d/rtlsdr.conf
-    if dpkg-query -W -f='${Version}' librtlsdr0 2>/dev/null | grep -q "rtlsdrblog"; then
-      loggit "PASS" "librtlsdr0 is the RTL-SDR Blog driver ($(dpkg-query -W -f='${Version}' librtlsdr0))"; PASSES=$(expr ${PASSES} + 1)
-    else
-      loggit "FAIL" "librtlsdr0 is not the RTL-SDR Blog driver (run ./install_and_upgrade.sh)"; FAILURES=$(expr ${FAILURES} + 1)
-    fi ;;
-  airspy_mini|airspy_r2|airspy_hf_plus_discovery)
-    [ "$RECEIVER_SETTING" == "airspy_hf_plus_discovery" ] && receiver_packages="airspyhf" || receiver_packages="airspy"
-    perms file 644 root root /etc/modprobe.d/airspy-blacklist.conf
-    perms file 644 root root /etc/udev/rules.d/52-airspy.rules ;;
-  hackrf)
-    receiver_packages="hackrf" ;;
-  mirisdr)
-    perms file 644 root root /etc/modprobe.d/blacklist-msi.conf
-    perms file 644 root root /etc/udev/rules.d/66-mirisdr.rules ;;
-esac
+loggit "INFO" "*** Checking the RTL-SDR drivers ***"
+receiver_packages="rtl-sdr librtlsdr0"
+perms file 644 root root /etc/modprobe.d/rtlsdr.conf
+if dpkg-query -W -f='${Version}' librtlsdr0 2>/dev/null | grep -q "rtlsdrblog"; then
+  loggit "PASS" "librtlsdr0 is the RTL-SDR Blog driver ($(dpkg-query -W -f='${Version}' librtlsdr0))"; PASSES=$(expr ${PASSES} + 1)
+else
+  loggit "FAIL" "librtlsdr0 is not the RTL-SDR Blog driver (run ./install_and_upgrade.sh)"; FAILURES=$(expr ${FAILURES} + 1)
+fi
 for line in $receiver_packages; do
   if found=$(pkg_installed "${line}"); then
     loggit "PASS" "${found}"
@@ -356,7 +342,7 @@ loggit "INFO" "************** Ending Validation ****************"
 ##################################################
 
 if [[ -f  ${BIN_SCRIPT} ]]; then
-  \rm -f ${BIN_SCRIPT} ${PIP_LOG} raw_*.png product.cbor dataset.json ${TEST_FILES}/tmp/*.bmp ${TEST_FILES}/tmp/*.dat 2>/dev/null
+  \rm -f ${BIN_SCRIPT} ${PIP_LOG} ${TEST_FILES}/tmp/*.bmp ${TEST_FILES}/tmp/*.dat 2>/dev/null
 fi
 
 secs_to_human "$(($(date +%s) - ${start}))"

@@ -75,9 +75,9 @@ class AdminController extends \Lib\Controller {
   public function passesAction($args) {
     $pass = $this->loadModel('Pass');
     $pass->getActiveList();
-    # ?sw=<meteor|iss>-<result> from switchAction
+    # ?sw=iss-<result> from switchAction
     $sw = null;
-    if (isset($args['sw']) && preg_match('/^(meteor|iss)-([a-z]+)$/', $args['sw'], $m)
+    if (isset($args['sw']) && preg_match('/^(iss)-([a-z]+)$/', $args['sw'], $m)
         && in_array($m[2], self::SWITCH_RESULTS, true)) {
       $sw = array('what' => $m[1], 'result' => $m[2]);
     }
@@ -85,15 +85,14 @@ class AdminController extends \Lib\Controller {
                                      'sw' => $sw,
                                      'iss_own_sdr' => \App\Models\Pass::issOwnSdr(),
                                      'on_meteor_sdr' => \App\Models\Pass::onMeteorSdr(),
-                                     'iss_switchable' => true,     # switch.sh refuses when no RTL-SDR is connected
                                      'admin_action' => 'passes'));
     View::renderTemplate('Admin/passes.html', $args);
   }
 
-  # Meteor and ISS switches (Admin > Passes): POST what=meteor|iss, state=on|off from this site's
-  # own page. It runs scripts/switch.sh --web as the station user (sudo rule 030_www-data-switch:
-  # those four commands only); the script refuses while a pass is recording or within 2 minutes
-  # of the last change. Results go back as /admin/passes?sw=<what>-<result>.
+  # The ISS switch (Admin > Passes): POST what=iss, state=on|off from this site's own page. It runs
+  # scripts/switch.sh --web as the station user (sudo rule 030_www-data-switch); the script refuses
+  # while a pass is recording or within 2 minutes of the last change. Results go back as
+  # /admin/passes?sw=iss-<result>.
   const SWITCH_RESULTS = ['on', 'off', 'busy', 'wait', 'fail'];
   public function switchAction($args) {
     $what = $_POST['what'] ?? '';
@@ -286,7 +285,7 @@ class AdminController extends \Lib\Controller {
     View::renderTemplate('Admin/scan.html', $args);
   }
 
-  # Admin > Reception (v2.17.0): the PPM, gain and horizon advisors (App\Models\Reception) and the
+  # Admin > Reception (v2.17.0): the gains each satellite decoded at (App\Models\Reception), the
   # receiver self-test (scripts/selftest.sh status|start as the station user, sudo rule
   # 030_www-data-switch). POST act=selftest starts one, then back to /admin/reception?r=<result>.
   const RECEPTION_RESULTS = ['started', 'running', 'scan', 'no_device', 'fail', 'gains_saved', 'gains_busy', 'gains_fail', 'sweep_started'];
@@ -323,11 +322,8 @@ class AdminController extends \Lib\Controller {
     }
     $rec = $this->loadModel('Reception');
     list($test, $code) = $this->stationRun('selftest.sh', 'status');
-    $args = array_merge($args, array('ppm' => $rec->ppm(),
-                                     'gains' => $rec->gains(),
-                                     'horizon' => $rec->horizon(),
+    $args = array_merge($args, array('gains' => $rec->gains(),
                                      'selftest' => is_array($test) ? $test : null,
-                                     'receiver' => Config::RECEIVER_TYPE,
                                      'result' => (isset($args['r']) && in_array($args['r'], self::RECEPTION_RESULTS, true)) ? $args['r'] : null,
                                      'admin_action' => 'reception'));
     View::renderTemplate('Admin/reception.html', $args);
@@ -443,7 +439,8 @@ class AdminController extends \Lib\Controller {
     View::renderTemplate('Admin/passes.html', $args);
   }
 
-  # Admin > Captures: every capture, or one half (?show=weather|amateur), with delete buttons
+  # Admin > Captures: every capture, with delete buttons (weather captures left from before the
+  # split too, which no other page shows)
   public function capturesAction($args) {
     $this->capturesPage($args);
   }
@@ -451,23 +448,17 @@ class AdminController extends \Lib\Controller {
   # the list page, after a delete too ($status_msg)
   private function capturesPage($args, $status_msg = null) {
     $capture = $this->loadModel('Capture');
-    $show = $args['show'] ?? 'all';
-    if (!in_array($show, ['all', 'weather', 'amateur'], true)) $show = 'all';
-    $total_pages = $capture->totalPages(Config::ADMIN_CAPTURES_PER_PAGE, $show);
+    $total_pages = $capture->totalPages(Config::ADMIN_CAPTURES_PER_PAGE, true);
 
     # pagination - and check for sanity
     $page_number = 1;
     if (array_key_exists('page_no', $args) and $args['page_no'] > 0) $page_number = intval($args['page_no']);
     if ($page_number > $total_pages) $page_number = $total_pages;
 
-    $capture->getList($page_number, Config::ADMIN_CAPTURES_PER_PAGE, $show);
-    $counts = [];
-    foreach (['all', 'weather', 'amateur'] as $c) { $counts[$c] = $capture->countOf($c); }
+    $capture->getList($page_number, Config::ADMIN_CAPTURES_PER_PAGE, true);
     $args = array_merge($args, array('capture' => $capture,
                                      'cur_page' => $page_number,
                                      'page_count' => $total_pages,
-                                     'show' => $show,
-                                     'show_counts' => $counts,
                                      'admin_action' => 'captures'));
     if ($status_msg !== null) $args['status_msg'] = $status_msg;
 
@@ -500,7 +491,6 @@ class AdminController extends \Lib\Controller {
       $status_msg = $this->deleteStatus($this->deleteCaptures([$_POST['id']]), true);
     }
     if (isset($_POST['page_no']) && is_numeric($_POST['page_no'])) $args['page_no'] = intval($_POST['page_no']);
-    if (isset($_POST['show']) && is_string($_POST['show'])) $args['show'] = $_POST['show'];
     $this->capturesPage($args, $status_msg);
   }
 
@@ -570,7 +560,6 @@ class AdminController extends \Lib\Controller {
 
     # keep the page and the filter the admin was on (hidden form fields)
     if (isset($_POST['page_no']) && is_numeric($_POST['page_no'])) $args['page_no'] = intval($_POST['page_no']);
-    if (isset($_POST['show']) && is_string($_POST['show'])) $args['show'] = $_POST['show'];
     $this->capturesPage($args, $status_msg);
   }
 

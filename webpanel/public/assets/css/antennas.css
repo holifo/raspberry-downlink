@@ -56,7 +56,6 @@
 html[data-theme="dark"] .ant-exp { color: #f2c46d; border-color: #f2b33d; }
 .cx-phase { fill: none; stroke: #4fa3c7; stroke-width: 4; stroke-dasharray: 7 4; }
 
-
 /* ---- feed line & front end (#ant-fe) ---- */
 .ant-fe { margin-top: 26px; padding-top: 6px; border-top: 1px solid var(--pl-line); }
 .ant-fe .mi-h3 { font-size: 1.1rem; font-weight: 700; }
@@ -86,7 +85,6 @@ html[data-theme="dark"] .ant-exp { color: #f2c46d; border-color: #f2b33d; }
 .fe-bar { fill: var(--pl-low); }
 .fe-bar.is-on { fill: var(--m24); }
 
-
 /* ---- gain and direction (#ant-pat) ---- */
 .ant-pat { margin-top: 26px; padding-top: 6px; border-top: 1px solid var(--pl-line); }
 .ant-pat .mi-h3 { font-size: 1.1rem; font-weight: 700; }
@@ -112,7 +110,6 @@ html[data-theme="dark"] .ant-exp { color: #f2c46d; border-color: #f2b33d; }
 .pat-key { display: inline-block; width: 16px; height: 3px; vertical-align: middle; border-radius: 2px; }
 .pat-key-rh { background: var(--m24); }
 .pat-key-tot { background: var(--iss); }
-
 
 /* ---- connecting the coax (#ant-coax) ---- */
 .ant-coax { margin-top: 26px; padding-top: 6px; border-top: 1px solid var(--pl-line); }

@@ -33,9 +33,9 @@ for _ in $(seq 1 100); do
   now=$(used)
   [ "$now" -gt "$LIMIT" ] || break
 done
-# old recordings beyond the captures (frames, .wav) go too when still over
+# old recordings beyond the captures (.wav, data) go too when still over
 if [ "$now" -gt "$LIMIT" ]; then
-  find "$(dirname "$METEOR_AUDIO_OUTPUT")" -type f \( -name '*.cadu' -o -name '*.wav' -o -name '*.kss' -o -name '*.ssdv' \) -mtime +1 -delete 2>/dev/null
+  find "$AMATEUR_AUDIO_OUTPUT" -type f \( -name '*.wav' -o -name '*.kss' -o -name '*.ssdv' \) -mtime +1 -delete 2>/dev/null
   now=$(used)
 fi
 if [ "$now" -gt "$LIMIT" ]; then

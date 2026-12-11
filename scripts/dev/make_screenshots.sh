@@ -89,7 +89,7 @@ const [base, out, exe] = process.argv.slice(2);
     await p.click('.sat-pass >> nth=1'); await p.waitForTimeout(1200); } });
   await page({ name: 'satellites-phone', url: '/satellite', viewport: { width: 390, height: 844 }, scale: 2, mobile: true, wait: 4000 });
   await page({ name: 'map-fullscreen', url: '/satellite', before: async p => {
-    await p.frameLocator('#meteor-map-frame').locator('#fullscreen').click(); await p.waitForTimeout(1500); } });
+    await p.frameLocator('#sat-map-frame').locator('#fullscreen').click(); await p.waitForTimeout(1500); } });
   await page({ name: 'captures', url: '/captures?page_no=1' });
   await page({ name: 'capture', url: '/captures/listImages?pass_id=2', full: true });
   await page({ name: 'image-viewer', url: '/captures/listImages?pass_id=2', before: async p => {

@@ -5,12 +5,12 @@
 # /etc/sudoers.d/030_www-data-switch (these four commands only):
 #
 #   scripts/band_scan.sh status          the presets, dongles, the scan running and the kept scans (JSON)
-#   scripts/band_scan.sh start  < JSON   {"preset": "meteor|2m|70cm|vhf|fm", "minutes": 2|5|10|30|60, "device": N}
+#   scripts/band_scan.sh start  < JSON   {"preset": "2m|70cm|vhf|fm|custom", "minutes": 2|5|10|30|60, "device": N}
 #   scripts/band_scan.sh stop            stop the scan running; what it recorded is still drawn
 #   scripts/band_scan.sh delete < JSON   {"id": "..."}
 #
 # A scan is refused while a pass is recording on that dongle or would start during the scan, and
-# a pass that starts anyway stops it (receive_meteor.sh / receive_iss.sh). The pictures are kept in
+# a pass that starts anyway stops it (receive_iss.sh, iss_voice.sh). The pictures are kept in
 # /srv/scans, which the web server does not serve: only the admin page shows them.
 
 set -a

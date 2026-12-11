@@ -27,10 +27,10 @@ case "${OS}" in
 esac
 WEB_PACKAGES="nginx php${PHP}-intl php${PHP}-sqlite3 php${PHP}-mbstring php${PHP}-fpm"
 WEB_SERVICES="phpsessionclean.service phpsessionclean.timer nginx.service"
-PATHS="/srv/audio /srv/videos /srv/images $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.raspberry-downlink.conf $HOME/.raspberry-lrpt.conf /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /usr/local/share/raspberry-downlink /usr/local/share/raspberry-lrpt /usr/local/bin/ssdv /var/log/raspberry-downlink /etc/logrotate.d/raspberry-downlink /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rd1-sdrplay-restart /etc/sudoers.d/050_rd1-maintenance-reboot /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /usr/share/satdump/resources/lut/cal/rd1_rain.png /usr/share/satdump/resources/lut/cal/rl1_rain.png $HOME/.rl1_utils /usr/local/sbin/rd1-tls /etc/rd1-tls $HOME/.ground-station/claims-downlink.json $HOME/.ground-station/downlink-passes.json"
+PATHS="/srv/audio /srv/images $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.raspberry-downlink.conf $HOME/.raspberry-lrpt.conf /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /usr/local/share/raspberry-downlink /usr/local/share/raspberry-lrpt /usr/local/bin/ssdv /var/log/raspberry-downlink /etc/logrotate.d/raspberry-downlink /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rd1-sdrplay-restart /etc/sudoers.d/050_rd1-maintenance-reboot /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /usr/share/satdump/resources/lut/cal/rd1_rain.png /usr/share/satdump/resources/lut/cal/rl1_rain.png $HOME/.rl1_utils /usr/local/sbin/rd1-tls /etc/rd1-tls $HOME/.ground-station/claims-downlink.json $HOME/.ground-station/downlink-passes.json"
 # software and folders Raspberry-SatWX (the weather satellites) also uses: only removed when it
 # isn't on this Pi (docs/two_projects.md)
-SHARED_PATHS="$HOME/.config/composer $HOME/.config/gmic $HOME/.config/matplotlib $HOME/.config/satdump $HOME/.predict /usr/local/bin/rtl_* /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf"
+SHARED_PATHS="$HOME/.config/composer $HOME/.config/matplotlib $HOME/.config/satdump $HOME/.predict /usr/local/bin/rtl_* /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf"
 SATWX=false
 [ -f "$HOME/.raspberry-satwx.conf" ] && SATWX=true
 if $SATWX; then

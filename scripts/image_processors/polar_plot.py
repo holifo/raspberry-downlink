@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 #
-# Purpose: Draw pass graphs for a Meteor pass, in the dark style of the web panel
+# Purpose: Draw pass graphs for a satellite pass, in the dark style of the web panel
 #          (same colours as the Passes map, so they suit dark mode and still look
 #          like a self-contained card in light mode).
 #
@@ -20,7 +20,7 @@
 #        'azel'      - elevation and azimuth against time for the whole pass
 #
 # Example:
-#   ./scripts/image_processors/polar_plot.py "METEOR-M2 3" ~/raspberry-downlink/tmp/orbit.tle \
+#   ./scripts/image_processors/polar_plot.py ISS ~/raspberry-downlink/tmp/iss.tle \
 #     1794467850 1794468810 37.98 23.73 15 Southbound /tmp/sky.png direction
 
 import datetime
@@ -44,7 +44,7 @@ TEXT = '#dbe4ee'
 DIM = '#8fa3b8'
 AOS_C = '#5fd38a'
 LOS_C = '#ff6b6b'
-SAT_COLOURS = {'METEOR-M2 3': '#f2b33d', 'METEOR-M2 4': '#4fd1c5', 'ISS': '#a78bfa'}
+SAT_COLOURS = {'ISS': '#a78bfa'}
 HAM_C = '#f472b6'          # the other amateur satellites (ham_sats), pink like the web panel
 DEFAULT_C = '#9fd3ff'
 

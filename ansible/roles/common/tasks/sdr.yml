@@ -1,17 +1,7 @@
 ---
-# Drivers for the receiver (receiver_type: rtlsdr since the split, v1.0.0; the other families'
-# tasks stay for Raspberry-SatWX's sake on a shared Pi only through its own install): udev rules (so
-# the station user can open it), kernel drivers kept off it, tools.
-- name: Receiver family
-  set_fact:
-    sdr_family: >-
-      {{ 'airspy' if receiver_type in ['airspy_mini', 'airspy_r2']
-         else ('airspyhf' if receiver_type == 'airspy_hf_plus_discovery'
-         else ('rtlsdr' if receiver_type == 'rtltcp' else receiver_type)) }}
-
-# ---- RTL-SDR -------------------------------------------------------------------------------
+# The RTL-SDR drivers (the amateur recordings use RTL-SDRs only since the split, v1.0.0; the other
+# receivers' drivers are Raspberry-SatWX's, set up by its own install and left alone here).
 - name: RTL-SDR
-  when: sdr_family == 'rtlsdr'
   block:
     - name: RTL-SDR kernel driver blacklisted
       become: yes
@@ -24,8 +14,8 @@
       register: rtlsdr_blacklist
 
     # The blacklist only stops the DVB-T driver at the next boot (and an initramfs, as on Trixie,
-    # can still load it early). A dongle that driver holds streams no samples: SatDump then runs a
-    # whole pass on a flat spectrum. So unload it now, and rebuild the initramfs when there is one.
+    # can still load it early). A dongle that driver holds streams no samples: a whole pass is
+    # then recorded as a flat spectrum. So unload it now, and rebuild the initramfs when there is one.
     - name: RTL-SDR kernel driver unloaded
       become: yes
       shell: |
@@ -48,8 +38,7 @@
 
     # The RTL-SDR Blog driver (it supports the RTL-SDR Blog V4), built with its own Debian
     # packaging into librtlsdr0 and rtl-sdr packages. The epoch in the version (1:) keeps them
-    # ahead of Debian's own librtlsdr, so apt never swaps them back. SatDump's RTL-SDR plugin
-    # uses this librtlsdr.so.0.
+    # ahead of Debian's own librtlsdr, so apt never swaps them back.
     - name: RTL-SDR Blog driver check
       command: dpkg-query -W -f=${Version} librtlsdr0
       register: librtlsdr_version
@@ -109,73 +98,6 @@
         [ $found -eq 1 ] && ldconfig && echo removed || true
       register: old_rtlsdr
       changed_when: "'removed' in old_rtlsdr.stdout"
-
-# ---- Airspy (Mini, R2) and Airspy HF+ Discovery --------------------------------------------
-- name: Airspy tools
-  become: yes
-  apt:
-    name: "{{ 'airspy' if sdr_family == 'airspy' else 'airspyhf' }}"
-    state: present
-  when: sdr_family in ['airspy', 'airspyhf']
-
-- name: Airspy kernel driver blacklisted and udev rules
-  become: yes
-  copy:
-    src: "{{ item.src }}"
-    dest: "{{ item.dest }}"
-    owner: root
-    group: root
-    mode: 0644
-  loop:
-    - { src: airspy-blacklist.conf, dest: /etc/modprobe.d/airspy-blacklist.conf }
-    - { src: 52-airspy.rules, dest: /etc/udev/rules.d/52-airspy.rules }
-  loop_control:
-    label: "{{ item.dest }}"
-  when: sdr_family in ['airspy', 'airspyhf']
-
-# ---- HackRF ---------------------------------------------------------------------------------
-# the package brings the hackrf_* tools and libhackrf0's udev rules
-- name: HackRF tools
-  become: yes
-  apt:
-    name: hackrf
-    state: present
-  when: sdr_family == 'hackrf'
-
-# ---- MiriSDR and SDRplay: both are Mirics chips (USB vendor 1df7) ------------------------------
-- name: Mirics kernel drivers blacklisted (MiriSDR, SDRplay)
-  become: yes
-  copy:
-    src: blacklist-msi.conf
-    dest: /etc/modprobe.d/blacklist-msi.conf
-    owner: root
-    group: root
-    mode: 0644
-  when: sdr_family in ['mirisdr', 'sdrplay']
-
-- name: Mirics kernel blacklist removed (other receivers)
-  become: yes
-  file:
-    path: /etc/modprobe.d/blacklist-msi.conf
-    state: absent
-  when: sdr_family not in ['mirisdr', 'sdrplay']
-
-- name: Mirics kernel drivers unloaded
-  become: yes
-  command: modprobe -r msi2500 msi001
-  changed_when: false
-  failed_when: false
-  when: sdr_family in ['mirisdr', 'sdrplay']
-
-- name: MiriSDR udev rules
-  become: yes
-  copy:
-    src: 66-mirisdr.rules
-    dest: /etc/udev/rules.d/66-mirisdr.rules
-    owner: root
-    group: root
-    mode: 0644
-  when: sdr_family == 'mirisdr'
 
 # SDRplay (its API and SatDump's plugin) is Raspberry-SatWX's since the split; a 2.x station's
 # restart rule for it goes

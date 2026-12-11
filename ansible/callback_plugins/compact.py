@@ -26,7 +26,6 @@ PARTS = {
     'configs.yml': 'Settings and config',
     'ntp.yml': 'Time (NTP)',
     'sdr.yml': 'SDR drivers',
-    'sdrplay.yml': 'SDRplay API and plugin',
     'decoders.yml': 'Amateur picture decoders',
     'tools.yml': 'Scheduler and folders',
     'ramfs.yml': 'RAM disk',

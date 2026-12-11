@@ -92,6 +92,14 @@ elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>1.3: a clean-up after the split</b></summary>
+
+- One switch for the ISS, Admin > Reception and Settings without the Meteors, RTL-SDR drivers only,
+  and the weather leftovers gone from the pages, the install and the docs.
+
+</details>
+
+<details>
 <summary><b>1.2: no more SatDump</b></summary>
 
 - Raspberry-Downlink no longer installs SatDump: the maps' coastline comes with the project, and a

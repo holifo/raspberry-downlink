@@ -2,8 +2,7 @@
 
 {% block body %}
 {% set info = capture.info %}
-{% set geo = capture.sat_type == 2 %}
-{% set colour = geo ? 'geo' : {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'}[info.sat_name|default('')]|default('ham') %}
+{% set colour = {'ISS': 'iss'}[info.sat_name|default('')]|default('ham') %}
 {% set names = {
   'polar-direction': lang['sky_track']|default('Sky track'),
   'polar-azel': lang['elevation_azimuth']|default('Elevation & azimuth'),
@@ -13,7 +12,6 @@
   'spectrogram-2m': lang['spectrogram_2m']|default('2 m band (ISS voice): spectrogram'),
   'spectrogram-2m-full': lang['spectrogram_2m_full']|default('2 m band, full resolution'),
   'spectrogram-2m-channel': lang['spectrogram_2m_channel']|default('ISS voice channel, Doppler removed'),
-  'histogram': lang['histogram']|default('Histogram'),
   'aprs-map': lang['aprs_map']|default('APRS stations heard'),
   'voice': lang['voice_card']|default('Voice: the pass and its spectrogram'),
   'repeater': lang['repeater_card']|default('Repeater: the pass and its spectrogram')
@@ -21,9 +19,9 @@
 
 <div class="page-head sat-{{ colour }}">
   <div>
-    <a class="back-link" href="/captures?cat={{ capture.sat_type >= 3 ? 'amateur' : 'weather' }}">&lsaquo; {{ lang['captures'] }}</a>
+    <a class="back-link" href="/captures">&lsaquo; {{ lang['captures'] }}</a>
     <h1 class="page-title">
-      {% if info.sat_name is defined %}<span class="sat-chip">{{ info.sat_name|replace({'METEOR-': ''}) }}</span>{% endif %}
+      {% if info.sat_name is defined %}<span class="sat-chip">{{ info.sat_name }}</span>{% endif %}
       {% if info.pass_start is defined %}
         {{ info.pass_start|weekday }} {{ info.pass_start|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}
         <span class="page-sub">{{ info.pass_start|date('H:i') }}{% if info.pass_end %}&ndash;{{ info.pass_end|date('H:i') }}{% endif %}</span>
@@ -31,34 +29,21 @@
     </h1>
   </div>
   <div class="page-meta">
-    {% if info.max_elev is defined and info.max_elev != '' %}<span>{{ info.max_elev }}&deg; {{ geo ? lang['geo_aim']|default('dish') : lang['max']|default('max') }}</span>{% endif %}
+    {% if info.max_elev is defined and info.max_elev != '' %}<span>{{ info.max_elev }}&deg; {{ lang['max']|default('max') }}</span>{% endif %}
     {% if info.direction is defined and info.direction %}
       <span><i class="fas fa-arrow-{{ info.direction == 'Northbound' ? 'up' : 'down' }}"></i> {{ info.direction == 'Northbound' ? lang['northbound']|default('Northbound') : (info.direction == 'Southbound' ? lang['southbound']|default('Southbound') : info.direction) }}</span>
     {% endif %}
-    {% if info.daylight_pass is defined %}
-      <span><i class="fas fa-{{ info.daylight_pass == 1 ? 'sun' : 'moon' }} dn"></i> {{ info.daylight_pass == 1 ? lang['day']|default('day') : lang['night']|default('night') }}</span>
-    {% endif %}
-    {% if info.channel_list is defined and info.channel_list %}
-      <span class="ch-list" title="{{ lang['channels_hint']|default('MSU-MR channels this pass sent: 1 0.6 µm, 2 0.9 µm, 3 1.7 µm (daylight); 4 3.8 µm, 5 10.8 µm, 6 12 µm (day and night)') }}">{{ lang['channels']|default('Channels') }} {% for c in info.channel_list %}<span class="ch-n{{ c <= 3 ? ' ch-vis' : ' ch-ir' }}">{{ c }}</span>{% endfor %}</span>
-    {% endif %}
-    {% if not geo %}<span>{{ lang['gain'] }} {{ capture.gain == '0' ? lang['auto']|default('auto') : (capture.gain == '' ? '?' : capture.gain) }}</span>{% endif %}
-    {% if info.quality is defined and info.quality is not null %}
-      <span title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ lang['quality']|default('Quality') }}
-        <span class="q-val q-{{ info.quality >= 70 ? 'good' : (info.quality >= 40 ? 'fair' : 'poor') }}">{{ info.quality }} %</span>{% if info.snr_peak is not null %} · {{ lang['peak_snr']|default('peak SNR') }} {{ info.snr_peak }} dB{% endif %}{% if info.locked_s %} · {{ lang['locked_for']|default('locked') }} {{ (info.locked_s // 60) }}:{{ '%02d'|format(info.locked_s % 60) }}{% endif %}</span>
-    {% endif %}
+    <span>{{ lang['gain'] }} {{ capture.gain == '0' ? lang['auto']|default('auto') : (capture.gain == '' ? '?' : capture.gain) }}</span>
     {% if capture.recording %}
-      {% set ext = capture.recording.name|split('.')|last %}
       <a class="rec-link" href="{{ capture.recording.url }}" download
-         title="{{ ext == 'wav' ? lang['recording_hint_wav']|default('FM audio of the pass, for decoding again with any SSTV program') : lang['recording_hint']|default('Decoded frames for offline re-processing: satdump meteor_m2-x_lrpt cadu <file> <output folder>') }}">
-        <i class="fas fa-download"></i> {{ lang['recording']|default('Recording') }} .{{ ext }} &middot; {{ capture.recording.size }} MB
+         title="{{ lang['recording_hint_wav']|default('FM audio of the pass, for decoding again with any SSTV program') }}">
+        <i class="fas fa-download"></i> {{ lang['recording']|default('Recording') }} .wav &middot; {{ capture.recording.size }} MB
       </a>
     {% endif %}
   </div>
 </div>
 
-{% if geo %}
-<p class="sstv-note geo-note"><i class="fas fa-globe-europe"></i> {{ (lang['geo_note']|default('A full-disk picture set from {sat}, a geostationary weather satellite: it stays over one point of the equator, so the station\'s dish receives it all day. Each set holds the channels that came in and the colour composites SatDump made of them; the time is the satellite\'s scan time.'))|replace({'{sat}': info.sat_name|default('')})|e }}</p>
-{% elseif capture.sat_type >= 3 and info.sat_name|default('ISS') != 'ISS' %}
+{% if info.sat_name|default('ISS') != 'ISS' %}
 <p class="sstv-note ham-note"><i class="fas fa-satellite"></i> {{ (lang['ham_note']|default('{sat} is an amateur radio satellite. What it sends (SSTV or pictures as data, APRS, an FM repeater) is switched on by its operators, often for events announced on the Libre Space community forum and in AMSAT\'s news.'))|replace({'{sat}': info.sat_name})|e }}
   <a href="https://community.libre.space/" target="_blank" rel="noopener">Libre Space</a></p>
 {% else %}
@@ -71,25 +56,7 @@
   <a href="https://www.ariss.org/" target="_blank" rel="noopener">ARISS</a></p>
 {% endif %}
 {% endif %}
-{% if capture.sat_type < 3 and info.decoded is defined and not info.decoded %}
-{% set fail_text = {
-  'receiver': lang['fail_receiver']|default('Receiver problem: SatDump stopped early'),
-  'no_samples': lang['fail_no_samples']|default('Receiver problem: no samples from the SDR (unplug and replug it, or reboot)'),
-  'no_signal': lang['fail_no_signal']|default('No signal heard'),
-  'no_lock': lang['fail_no_lock']|default('Signal too weak to decode'),
-  'too_short': lang['fail_too_short']|default('Decoded too briefly for a picture'),
-  'daylight_only': lang['fail_daylight_only']|default('Night pass: the satellite sends only daylight channels'),
-  'no_images': lang['fail_no_images']|default('No images made'),
-} %}
-{% if info.fail_reason == 'daylight_only' %}
-<p class="sstv-note"><i class="fas fa-moon"></i> <strong>{{ fail_text['daylight_only'] }}.</strong>
-  {{ lang['meteor_daylight_only']|default('The pass was received and decoded, but the satellite is sending only its daylight channels (1 to 3), which are black at night, so there is no picture. The spectrogram shows the signal.') }}</p>
-{% else %}
-<p class="sstv-note fail-note"><i class="fas fa-stream"></i> <strong>{{ info.fail_reason ? fail_text[info.fail_reason]|default(info.fail_reason) : lang['fail_no_images']|default('No images made') }}.</strong>
-  {{ lang['meteor_nothing']|default('This pass gave no images. The spectrogram shows what the receiver heard, and the sky track where the satellite was.') }}</p>
-{% endif %}
-{% endif %}
-{% if capture.sat_type >= 3 and capture.img_count == 0 and not capture.voices %}
+{% if capture.img_count == 0 and not capture.voices %}
 <p class="sstv-note"><i class="fas fa-stream"></i> {% if info.sat_name|default('ISS') == 'ISS' %}{{ lang['iss_nothing']|default('Nothing was decoded in this pass. The spectrogram shows the whole band the ISS\'s receiver heard.') }}{% else %}{{ lang['ham_nothing']|default('Nothing was decoded in this pass. The spectrogram shows the whole band the receiver heard around {sat}\'s frequency.')|replace({'{sat}': info.sat_name}) }}{% endif %}</p>
 {% endif %}
 {% for v in capture.voices %}
@@ -157,12 +124,12 @@
   {% endfor %}
 </section>
 {% endif %}
-{% if not geo %}{% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower, amateur: capture.sat_type >= 3} %}{% endif %}
+{% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower} %}
 
 <div class="cap-grid" data-viewer>
   {% for enhancement in capture.enhancements %}
     {% set key = enhancement|trim('-', side='left')|split('.')|slice(0, -1)|join('.') %}
-    {% set graph = key starts with 'polar' or key in ['spectrogram', 'spectrogram-full', 'spectrogram-channel', 'spectrogram-2m', 'spectrogram-2m-full', 'spectrogram-2m-channel', 'histogram', 'aprs-map', 'voice', 'repeater'] %}
+    {% set graph = key starts with 'polar' or key in ['spectrogram', 'spectrogram-full', 'spectrogram-channel', 'spectrogram-2m', 'spectrogram-2m-full', 'spectrogram-2m-channel', 'aprs-map', 'voice', 'repeater'] %}
     <a class="cap-card sat-{{ colour }}" href="/images/{{ capture.image_path }}{{ enhancement }}">
       <div class="cap-img{% if graph %} contain{% endif %}">
         <img src="{{ constant('Config\\Config::THUMB_PATH') }}/{{ capture.image_path }}{{ enhancement }}" alt="{{ key }}" loading="lazy">

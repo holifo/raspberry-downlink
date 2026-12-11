@@ -62,7 +62,6 @@ class LogController extends \Lib\Controller {
         $text = $nl === false ? '' : substr($text, $nl + 1);
       }
     }
-    $text = $this->dropNoise($text);
     if ($out['reset']) {                             # the first view only needs the newest lines
       $lines = explode("\n", $text);
       if (count($lines) > self::FIRST_LINES) {
@@ -77,51 +76,8 @@ class LogController extends \Lib\Controller {
 
   const FIRST_LINES = 2000;
 
-  # Every SatDump run starts with ~1,300 lines of start-up chatter: the banner, each plugin and
-  # pipeline file it loads, and lists of its plugins, modules and pipelines. It also fails to load
-  # the drivers of SDRs this station doesn't have, which it reports as errors. None of it says
-  # anything about a pass, so it isn't sent to the browser ("Starting SatDump vX" stays).
-  # The last, unfinished line is left alone; the browser keeps it for the next poll.
-  const NOISE = '/^\\[\\d\\d:\\d\\d:\\d\\d - [\\d\\/]+\\] (?:'
-    . '\\([DT]\\) (?:Loading plugin |Plugin .* loaded!|Loaded plugins|Registered (?:modules|pipelines)| - |Found system pipeline file)'
-    . '|\\(I\\) (?:Loading pipelines from file|Loading plugins from|Loading system pipelines|Loading config|Loading user settings|[ _\\/\\\\|.,`]*$)'
-    . ')/';
-
-  # SatDump tries every SDR driver at start and logs "Error loading …" for the ones a station
-  # doesn't use. Those lines are dropped, except for the station's own receiver's driver.
-  const LOAD_ERROR = '/^\\[\\d\\d:\\d\\d:\\d\\d - [\\d\\/]+\\] \\(E\\) Error loading .*(?:\\.so|dynload)/';
-  const DRIVER = array('rtlsdr' => '/rtl/i', 'airspy_mini' => '/airspy(?!hf)/i', 'airspy_r2' => '/airspy(?!hf)/i',
-                       'airspy_hf_plus_discovery' => '/airspyhf/i', 'hackrf' => '/hackrf/i',
-                       'sdrplay' => '/sdrplay/i', 'mirisdr' => '/mirisdr/i', 'rtltcp' => '/rtl_?tcp/i');
-
-  # USB ids of each receiver type (vendor, products; null = any product), as the install checks them
-  const SDR_USB = array(
-    'rtlsdr' => array(array('0bda', array('2832', '2838'), 'RTL-SDR')),
-    'airspy_mini' => array(array('1d50', array('60a1'), 'Airspy')),
-    'airspy_r2' => array(array('1d50', array('60a1'), 'Airspy')),
-    'airspy_hf_plus_discovery' => array(array('03eb', array('800c'), 'Airspy HF+')),
-    'hackrf' => array(array('1d50', array('6089', 'cc15'), 'HackRF')),
-    'sdrplay' => array(array('1df7', null, 'SDRplay')),
-    'mirisdr' => array(array('1df7', null, 'MiriSDR'), array('2040', array('d300'), 'MiriSDR')));
-
-  private static function receiver() {
-    $r = defined('Config\\Config::RECEIVER_TYPE') ? Config::RECEIVER_TYPE : 'rtlsdr';
-    return isset(self::SDR_USB[$r]) ? $r : 'rtlsdr';
-  }
-
-  private function dropNoise($text) {
-    $lines = explode("\n", $text);
-    $last = array_pop($lines);
-    $keep = array();
-    foreach ($lines as $line) {
-      $plain = preg_replace('/\\x1b?\\[[0-9;]*m/', '', $line);
-      if (preg_match(self::NOISE, $plain)) continue;
-      if (preg_match(self::LOAD_ERROR, $plain) && !preg_match(self::DRIVER[self::receiver()], $plain)) continue;
-      $keep[] = $line;
-    }
-    $keep[] = $last;
-    return implode("\n", $keep);
-  }
+  # USB ids of an RTL-SDR (vendor, products)
+  const RTL_USB = array('0bda', array('2832', '2838'));
 
   # system status snapshot as JSON
   public function statsAction($args) {
@@ -166,49 +122,29 @@ class LogController extends \Lib\Controller {
     if ($model !== false) { $s['model'] = trim($model, "\0\n "); }
     $s['host'] = gethostname();
 
-    # SDR: the station's own receiver on USB (receiver_type), and whether a capture is running
+    # SDR: an RTL-SDR on USB, and whether this station is recording (rtl_fm, or rtl_sdr for the
+    # whole band); SatDump is Raspberry-SatWX recording a Meteor pass on its own dongle
     $s['sdr'] = false;
     foreach (glob('/sys/bus/usb/devices/*/idVendor') ?: array() as $vf) {
       $dir = dirname($vf);
       $vendor = strtolower(trim(@file_get_contents($vf)));
       $product = strtolower(trim(@file_get_contents($dir . '/idProduct')));
-      foreach (self::SDR_USB[self::receiver()] as $id) {
-        if ($vendor == $id[0] && ($id[1] === null || in_array($product, $id[1]))) {
-          $s['sdr'] = trim(@file_get_contents($dir . '/product')) ?: $id[2];
-          break 2;
-        }
+      if ($vendor == self::RTL_USB[0] && in_array($product, self::RTL_USB[1])) {
+        $s['sdr'] = trim(@file_get_contents($dir . '/product')) ?: 'RTL-SDR';
+        break;
       }
     }
-    $s['capturing'] = false;
-    $busy = array('satdump' => false, 'rtl_fm' => false, 'rtl_sdr' => false, 'geo' => false);
+    $busy = array('satdump' => false, 'rtl_fm' => false, 'rtl_sdr' => false);
     foreach (glob('/proc/[0-9]*/comm') ?: array() as $cf) {
       $comm = trim(@file_get_contents($cf));
-      if (!isset($busy[$comm])) { continue; }
-      # the geostationary dish's SatDump runs all day (receive_geo.sh, v2.21.0): not a pass
-      if ($comm === 'satdump') {
-        $cmd = str_replace("\0", ' ', (string) @file_get_contents(dirname($cf) . '/cmdline'));
-        if (preg_match('/ live (elektro|gk2a|goes|fengyun4)_/', $cmd)) { $busy['geo'] = true; continue; }
-      }
-      $busy[$comm] = true; $s['capturing'] = true;
+      if (isset($busy[$comm])) { $busy[$comm] = true; }
     }
-    # rtltcp: the receiver is on another computer; "connected" when its rtl_tcp server answers
-    # (not asked while SatDump records from it: rtl_tcp serves one client at a time)
-    if ((defined('Config\\Config::RECEIVER_TYPE') ? Config::RECEIVER_TYPE : '') === 'rtltcp') {
-      $addr = defined('Config\\Config::RTLTCP_ADDRESS') ? Config::RTLTCP_ADDRESS : '127.0.0.1:1234';
-      $parts = explode(':', $addr, 2);
-      $port = isset($parts[1]) ? intval($parts[1]) : 1234;
-      $up = $busy['satdump'];
-      if (!$up) {
-        $fp = @fsockopen($parts[0], $port, $errno, $errstr, 0.8);
-        if ($fp) { $up = true; fclose($fp); }
-      }
-      $s['sdr'] = $up ? 'rtl_tcp ' . $addr : false;
-    }
-    $busy['rtl_fm'] = $busy['rtl_fm'] || $busy['rtl_sdr'];   # the ISS's wide recording (v1.42.0)
+    $rtl = $busy['rtl_fm'] || $busy['rtl_sdr'];
+    $s['capturing'] = $rtl;
 
-    # two or more RTL-SDRs: each with its role (schedule.sh writes sdr.json), whether it is still
-    # on USB (its serial in /sys) and whether its recorder is running (SatDump for the Meteors,
-    # rtl_fm or rtl_sdr for the ISS)
+    # two or more RTL-SDRs: each with its role (schedule.sh writes sdr.json; "meteor" is
+    # Raspberry-SatWX's dongle), whether it is still on USB (its serial in /sys) and whether its
+    # recorder is running (SatDump: Raspberry-SatWX's Meteor pass; rtl_fm or rtl_sdr here)
     $list = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/sdr.json'), true);
     if (is_array($list) && count($list) > 1) {
       $serials = array();
@@ -224,8 +160,7 @@ class LogController extends \Lib\Controller {
           'role' => $role,
           'present' => ($d['serial'] ?? '') === '' || in_array((string) $d['serial'], $serials, true),
           'busy' => (strpos($role, 'meteor') !== false && $busy['satdump'])
-                    || (strpos($role, 'iss') !== false && $busy['rtl_fm'])
-                    || (strpos($role, 'geo') !== false && $busy['geo']),
+                    || (strpos($role, 'iss') !== false && $rtl),
         );
       }
     }
@@ -233,25 +168,16 @@ class LogController extends \Lib\Controller {
     # schedule: next pass, passes left today, last decoded capture
     $now = time();
     $row = $this->db_conn->querySingle("SELECT sat_name, pass_start, pass_end, max_elev FROM predict_passes
-                                         WHERE is_active = 1 AND pass_end > $now
+                                         WHERE is_active = 1 AND pass_end > $now AND sat_name NOT LIKE 'METEOR%'
                                          ORDER BY pass_start ASC LIMIT 1", true);
     if ($row) { $s['next_pass'] = $row; }
     $s['scheduled'] = intval($this->db_conn->querySingle("SELECT COUNT(*) FROM predict_passes
-                                                           WHERE is_active = 1 AND pass_start > $now"));
+                                                           WHERE is_active = 1 AND pass_start > $now AND sat_name NOT LIKE 'METEOR%'"));
     $row = $this->db_conn->querySingle("SELECT decoded_passes.pass_start, predict_passes.sat_name, predict_passes.max_elev
                                          FROM decoded_passes LEFT JOIN predict_passes
                                            ON predict_passes.pass_start = decoded_passes.pass_start
-                                         WHERE IFNULL(decoded_passes.sat_type, 0) != 2
+                                         WHERE decoded_passes.sat_type >= 3
                                          ORDER BY decoded_passes.pass_start DESC LIMIT 1", true);
-    if ($row) { $s['last_capture'] = $row; }
-    $row = null;
-    # the geostationary dish (receive_geo.sh writes geo.json every 30 s while it receives)
-    $geo = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/geo.json'), true);
-    if (is_array($geo) && !empty($geo['sat'])) {
-      $geo['running'] = $busy['geo'];
-      $geo['fresh'] = (time() - intval($geo['made'] ?? 0)) < 120;
-      $s['geo'] = $geo;
-    }
     if ($row) { $s['last_capture'] = $row; }
 
     $this->json($s);

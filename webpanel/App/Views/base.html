@@ -75,11 +75,9 @@
           <li class="nav-item {% if page == 'captures' or page == 'capture'  %} active {% endif %}">
             <a class="nav-link" href="/captures?page_no=1" title="{{ lang['captures'] }}" aria-label="{{ lang['captures'] }}"><i class="fas fa-images nav-ic" aria-hidden="true"></i><span class="nav-long">{{ lang['captures'] }}</span></a>
           </li>
-          {% if constant('Config\\Config::ENABLE_DAILY_MAP') is defined and constant('Config\\Config::ENABLE_DAILY_MAP') == 'true' %}
           <li class="nav-item {% if page == 'daily' %} active {% endif %}">
             <a class="nav-link" href="/daily" title="{{ lang['daily_map']|default('Daily map') }}" aria-label="{{ lang['daily_map']|default('Daily map') }}"><i class="fas fa-globe-europe nav-ic" aria-hidden="true"></i><span class="nav-long">{{ lang['daily_map']|default('Daily map') }}</span></a>
           </li>
-          {% endif %}
           <li class="nav-item {% if page == 'satellite' %} active {% endif %}">
             <a class="nav-link" href="/satellite" title="{{ lang['nav_satellites']|default('Satellites') }}" aria-label="{{ lang['nav_satellites']|default('Satellites') }}"><i class="fas fa-satellite nav-ic" aria-hidden="true"></i><span class="nav-long">{{ lang['nav_satellites']|default('Satellites') }}</span></a>
           </li>
@@ -121,18 +119,6 @@
           <i class="fas fa-moon" aria-hidden="true"></i>
         </button>
       </div>
-      {# the site's two halves (Lib\Cat): weather satellites or amateur ones; the pages that show
-         satellites follow the choice, which is kept in the rd1-cat cookie #}
-      {% if cat_on and page in ['passes', 'captures', 'daily', 'satellite', 'about'] %}
-      <nav class="cat-bar" aria-label="{{ lang['cat_bar']|default('Satellites shown') }}">
-        <a class="cat-tab cat-weather{% if cat == 'weather' %} is-on{% endif %}" href="{{ cat_url('weather') }}"{% if cat == 'weather' %} aria-current="true"{% endif %}>
-          <i class="fas fa-cloud-sun" aria-hidden="true"></i><span>{{ lang['cat_weather']|default('Weather') }}</span><small>METEOR-M2{% if constant('Config\\Config::GEO_SAT') is defined and constant('Config\\Config::GEO_SAT') %} · {{ constant('Config\\Config::GEO_SAT') }}{% endif %}</small>
-        </a>
-        <a class="cat-tab cat-amateur{% if cat == 'amateur' %} is-on{% endif %}" href="{{ cat_url('amateur') }}"{% if cat == 'amateur' %} aria-current="true"{% endif %}>
-          <i class="fas fa-satellite" aria-hidden="true"></i><span>{{ lang['cat_amateur']|default('Amateur') }}</span><small>{{ lang['cat_amateur_sub']|default('ISS and amateur satellites') }}</small>
-        </a>
-      </nav>
-      {% endif %}
     </header>
     {% block full_width %}
     {% endblock %}

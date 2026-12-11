@@ -1,16 +1,9 @@
 {% extends "base.html" %}
 
-{# why a pass gave no images (receive_meteor.sh, pass_fail_reason in common.sh); outside the
-   blocks so both pre_body (health warning) and body (the rows) see it #}
+{# why a pass was not recorded (pass_skipped in receive_iss.sh); outside the blocks so every block
+   sees it #}
 {% set fail_text = {
-  'receiver': lang['fail_receiver']|default('Receiver problem: SatDump stopped early'),
-  'no_samples': lang['fail_no_samples']|default('Receiver problem: no samples from the SDR (unplug and replug it, or reboot)'),
-  'no_signal': lang['fail_no_signal']|default('No signal heard'),
-  'no_lock': lang['fail_no_lock']|default('Signal too weak to decode'),
-  'too_short': lang['fail_too_short']|default('Decoded too briefly for a picture'),
-  'daylight_only': lang['fail_daylight_only']|default('Night pass: the satellite sends only daylight channels'),
-  'no_images': lang['fail_no_images']|default('No images made'),
-  'sdr_busy': lang['fail_sdr_busy']|default('Not recorded: the Meteor recording still had the SDR'),
+  'sdr_busy': lang['fail_sdr_busy']|default('Not recorded: the receiver was busy'),
   'no_sdr': lang['fail_no_sdr']|default('Not recorded: no RTL-SDR found'),
 } %}
 
@@ -20,8 +13,6 @@
 {% endblock %}
 
 {% block pre_body %}
-  {# the half of the site shown (Lib\Cat): weather = the Meteors, amateur = the ISS and the others #}
-  {% set weather = cat != 'amateur' %}
   {# station bar: replaces the big page title #}
   <div class="station-bar">
     <div class="station-name">
@@ -30,22 +21,6 @@
     </div>
     <div class="station-state" id="station-state"><span class="state-dot"></span><span>&nbsp;</span></div>
   </div>
-
-  {# station health: the last passes all gave nothing (PassesController::HEALTH_PASSES) #}
-  {% if health and weather %}
-    <div class="health-warn" role="alert">
-      <i class="fas fa-exclamation-triangle"></i>
-      <div>
-        <strong>{{ lang['health_title']|default('The last {n} passes gave no pictures')|replace({'{n}': health|length}) }}</strong>
-        <span class="health-why">
-          {% for h in health %}{{ h.pass_start|date('d/m H:i') }} {{ h.sat_name|replace({'METEOR-': ''}) }}: {{ h.fail_reason ? fail_text[h.fail_reason]|default(h.fail_reason) : lang['fail_no_record']|default('not recorded') }}{% if not loop.last %} · {% endif %}{% endfor %}
-        </span>
-        <span class="health-hint">{{ lang['health_hint']|default('Check that the receiver is plugged in and the antenna cable is connected. The Live log shows the details.') }}</span>
-      </div>
-    </div>
-  {% endif %}
-
-  {% if weather %}{% include "geo_status.html" %}{% endif %}
 
   {# next pass / recording now - filled in by the script below #}
   <div class="next-card" id="next-card" hidden>
@@ -62,63 +37,9 @@
     <div class="next-bar"><div class="next-bar-fill" id="next-bar"></div></div>
   </div>
 
-  {# live decode while a pass is recorded: SatDump's spectrum, demodulator and decoder figures
-     from /passes/live (PassesController::liveAction), drawn by assets/js/live.js #}
-  {% if weather %}
-  <section class="live-card" id="live-card" hidden aria-live="off">
-    <div class="live-head">
-      <span class="live-dot"></span>
-      <span class="live-title">{{ lang['lv_title']|default('Live decode') }}</span>
-      <span class="sat-chip" id="live-sat"></span>
-      <span class="live-state" id="live-state">{{ lang['lv_wait']|default('Waiting for SatDump…') }}</span>
-      <span class="live-left" id="live-left"></span>
-    </div>
-    <div class="live-grid">
-      <div class="live-box live-spec">
-        <div class="live-cap"><span>{{ lang['lv_spectrum']|default('Spectrum and waterfall') }}</span><span class="live-dim" id="live-span"></span></div>
-        <canvas id="live-fft" width="640" height="150"></canvas>
-        <canvas id="live-wf" width="640" height="150"></canvas>
-      </div>
-      <div class="live-box live-const">
-        <div class="live-cap"><span>{{ lang['lv_const']|default('Constellation') }}</span><span class="live-dim">QPSK</span></div>
-        <canvas id="live-iq" width="300" height="300"></canvas>
-        <div class="live-note">{{ lang['lv_const_note']|default('Estimated from the SNR: SatDump 1.2.3 does not share the real one.') }}</div>
-      </div>
-      <div class="live-box live-stats">
-        <div class="live-snr">
-          <div class="live-cap"><span>SNR</span><span class="live-dim" id="live-peak"></span></div>
-          <div class="live-big" id="live-snr">–</div>
-          <div class="live-bar"><span id="live-snr-bar"></span></div>
-        </div>
-        <dl class="live-dl">
-          <dt>{{ lang['lv_viterbi']|default('Viterbi') }}</dt><dd><span class="live-lamp" id="live-vit"></span><span id="live-vit-t"></span></dd>
-          <dt>{{ lang['lv_sync']|default('Frame sync') }}</dt><dd><span class="live-lamp" id="live-sync"></span><span id="live-sync-t"></span></dd>
-          <dt>{{ lang['lv_ber']|default('Viterbi BER') }}</dt><dd id="live-ber">–</dd>
-          <dt>{{ lang['lv_rs']|default('RS corrections') }}</dt><dd id="live-rs">–</dd>
-          <dt>{{ lang['lv_offset']|default('Frequency offset') }}</dt><dd id="live-freq">–</dd>
-        </dl>
-        <div class="live-cap"><span>{{ lang['lv_history']|default('SNR during the pass') }}</span></div>
-        <canvas id="live-hist" width="300" height="70"></canvas>
-      </div>
-      {# the satellite on a live map (/satellite/map?live=…) beside the picture decoded so far #}
-      <div class="live-split" id="live-split">
-        <div class="live-box live-map">
-          <div class="live-cap"><span>{{ lang['lv_map']|default('Live map') }}</span><span class="live-dim" id="live-map-info"></span></div>
-          <iframe id="live-map" class="live-map-frame" title="{{ lang['lv_map']|default('Live map') }}"></iframe>
-        </div>
-        <div class="live-box live-pic" id="live-pic" hidden>
-          <div class="live-cap"><span>{{ lang['lv_picture']|default('Live picture') }}</span><span class="live-dim" id="live-pic-info"></span></div>
-          <img id="live-pic-img" alt="{{ lang['lv_picture']|default('Live picture') }}" hidden>
-          <div class="live-pic-wait" id="live-pic-wait">{{ lang['lv_picture_wait']|default('The first picture comes about a minute after the start of the pass.') }}</div>
-          <div class="live-note">{{ lang['lv_picture_note']|default('Decoded from the frames received so far, about every 45 seconds. The finished images come after the pass.') }}</div>
-        </div>
-      </div>
-    </div>
-  </section>
-  {% endif %}
-  {# the ISS on its own RTL-SDR: the whole band, the ISS channel and what it carries, live from
-     /passes/isslive (PassesController::issliveAction), drawn by assets/js/iss_live.js #}
-  {% if not weather and (constant('Config\\Config::ISS_SSTV') or constant('Config\\Config::HAM_SATS')) %}
+  {# the pass being recorded: the whole band, the satellite's channel and what it carries, live
+     from /passes/isslive (PassesController::issliveAction), drawn by assets/js/iss_live.js #}
+  {% if constant('Config\\Config::ISS_SSTV') or constant('Config\\Config::HAM_SATS') %}
   <section class="live-card iss-live" id="iss-card" hidden aria-live="off">
     <div class="live-head">
       <span class="live-dot"></span>
@@ -182,8 +103,8 @@
       </div>
       {# the ISS on a live map (with the APRS stations heard) beside the stations list, or beside
          the SSTV picture decoded so far (live_sstv.sh) #}
-      {# an rtl_fm recording (a 2 m satellite on the Meteors' dongle): no spectra, the rest still live #}
-      <div class="live-note il-lite-note" id="il-lite-note" hidden>{{ lang['il_lite']|default('This satellite is recorded on the Meteor receiver, which has no spectrum to show: the map, the packets and the pictures still come in live.') }}</div>
+      {# an rtl_fm recording (no rtl_sdr or SciPy for the whole band): no spectra, the rest still live #}
+      <div class="live-note il-lite-note" id="il-lite-note" hidden>{{ lang['il_lite']|default('This pass is recorded with rtl_fm, which has no spectrum to show: the map, the packets and the pictures still come in live.') }}</div>
       <div class="live-split" id="il-split">
         <div class="live-box live-map">
           <div class="live-cap"><span>{{ lang['lv_map']|default('Live map') }}</span><span class="live-dim" id="il-map-info"></span></div>
@@ -211,8 +132,7 @@
 {% endblock %}
 
 {% block body %}
-{% set weather = cat != 'amateur' %}
-{% set sat_colours = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'} %}
+{% set sat_colours = {'ISS': 'iss'} %}
 {% set now_s = 'now'|date('U') %}
 {% set today = now_s|date('Y-m-d') %}
 {% set tomorrow = (now_s + 86400)|date('Y-m-d') %}
@@ -229,17 +149,16 @@
       {{ lang['times_local']|default('Times in local time') }}
       &middot; {{ constant('Config\\Config::TIMEZONE') }} (UTC{{ 'now'|date('P') }})
     </div>
-    {% set shown = pass.list|filter(p => (p.sat_name starts with 'METEOR') == weather) %}
-    {% if shown|length <= 0 %}
+    {% if pass.list|length <= 0 %}
       <div class="no-passes">{{ lang['no_passes']|default('No passes scheduled') }}</div>
     {% else %}
       {% set last_day = '' %}
       {% set prev_end = 0 %}{% set prev_end_iss = 0 %}
       {% for p in pass.list %}
-        {% set own = iss_own_sdr and p.sat_name[:6] != 'METEOR' and p.sat_name not in on_meteor_sdr|default([]) %}
+        {# two dongles: the passes on each one only compete with the others on the same dongle #}
+        {% set own = iss_own_sdr and p.sat_name not in on_meteor_sdr|default([]) %}
         {% set conflict = (own ? prev_end_iss : prev_end) >= p.pass_start %}
         {% if own %}{% set prev_end_iss = p.pass_end %}{% else %}{% set prev_end = p.pass_end %}{% endif %}
-        {% if (p.sat_name starts with 'METEOR') == weather %}
         {% set day = p.pass_start|date('Y-m-d') %}
         {% if day != last_day %}
           {% if last_day != '' %}</div>{% endif %}
@@ -259,22 +178,19 @@
         {% endif %}
 
         {% set colour = sat_colours[p.sat_name]|default('ham') %}
-        {% set short = p.sat_name|replace({'METEOR-': ''}) %}
         {% set mins = ((p.pass_end - p.pass_start) / 60)|round %}
         {% set az = p.pass_start_azimuth %}
         {% set why = p.fail_reason ? fail_text[p.fail_reason]|default(p.fail_reason) : '' %}
-        {% set dark_only = p.fail_reason == 'daylight_only' %}
-        <div class="pass-row sat-{{ colour }}{% if p.is_active == false %} skipped{% endif %}{% if conflict %} conflict{% endif %}{% if why and not dark_only %} failed{% endif %}"{% if why %} data-fail="{{ why }}"{% endif %}
+        <div class="pass-row sat-{{ colour }}{% if p.is_active == false %} skipped{% endif %}{% if conflict %} conflict{% endif %}{% if why %} failed{% endif %}"{% if why %} data-fail="{{ why }}"{% endif %}
              data-sat="{{ p.sat_name }}" data-start="{{ p.pass_start }}" data-end="{{ p.pass_end }}"
              data-elev="{{ p.max_elev }}" data-dir="{{ p.direction }}"
              {% if p.id %}data-capture="/captures/listImages?pass_id={{ p.id }}"{% endif %}
              tabindex="0" role="button" title="{{ p.id ? lang['open_capture']|default('Open this capture') : lang['show_on_map']|default('Show this pass on the map') }}">
           <span class="c-status">
             {% if p.id and why %}
-              {# a pass that gave no images keeps its spectrogram page (v1.57.0) #}
-              <a href="/captures/listImages?pass_id={{ p.id }}" class="{{ dark_only ? 'st-dark' : 'st-fail' }}" title="{{ why }}"><i class="fas {{ dark_only ? 'fa-moon' : 'fa-times' }}"></i></a>
+              <a href="/captures/listImages?pass_id={{ p.id }}" class="st-fail" title="{{ why }}"><i class="fas fa-times"></i></a>
             {% elseif p.id %}
-              <a href="/captures/listImages?pass_id={{ p.id }}" class="st-done" title="{{ lang['completed_pass'] }}{% if p.quality is not null %} · {{ lang['quality']|default('Quality') }} {{ p.quality }} %{% endif %}"><i class="fas fa-check"></i></a>
+              <a href="/captures/listImages?pass_id={{ p.id }}" class="st-done" title="{{ lang['completed_pass'] }}"><i class="fas fa-check"></i></a>
             {% elseif conflict %}
               <i class="fas fa-exclamation-triangle st-conflict" title="{{ lang['conflicting_pass'] }}"></i>
             {% elseif p.is_active == false %}
@@ -283,10 +199,10 @@
               <i class="st-live"></i>
             {% endif %}
           </span>
-          <span class="c-sat{% if short|length > 6 %} long{% endif %}" title="{{ p.sat_name }}"><span class="sat-dot"></span>{% if short != p.sat_name %}<span class="sat-prefix">METEOR-</span>{% endif %}{{ short }}</span>
+          <span class="c-sat{% if p.sat_name|length > 6 %} long{% endif %}" title="{{ p.sat_name }}"><span class="sat-dot"></span>{{ p.sat_name }}</span>
           <span class="c-time">
             <span class="t-main">{{ p.pass_start|date('H:i') }}<span class="t-end">&ndash;{{ p.pass_end|date('H:i') }}</span></span>
-            <span class="t-dur">{{ mins }} {{ lang['unit_min']|default('min') }}{% if p.id and not why and p.quality is not null %} · <span class="q-val q-{{ p.quality >= 70 ? 'good' : (p.quality >= 40 ? 'fair' : 'poor') }}" title="{{ lang['quality_hint']|default('Quality: how much of the time the satellite was above the minimum elevation the decoder was locked') }}">{{ p.quality }} %</span>{% endif %}</span>
+            <span class="t-dur">{{ mins }} {{ lang['unit_min']|default('min') }}</span>
             {% if p.plan %}
               {# what the pass records (pass_plan.py, v2.13.0): main frequency and mode, then the RTL-SDR #}
               {% set pm = p.plan.down|default([])|filter(d => d.use == 'main')|first %}
@@ -303,7 +219,7 @@
                 {% endif %}
               </span>
             {% endif %}
-            {% if why %}<span class="t-fail{% if dark_only %} t-dark{% endif %}"><i class="fas {{ dark_only ? 'fa-moon' : 'fa-times' }}"></i> {{ why }}</span>{% endif %}
+            {% if why %}<span class="t-fail"><i class="fas fa-times"></i> {{ why }}</span>{% endif %}
           </span>
           <span class="c-elev">
             <span class="elev-bar{% if p.max_elev < 30 %} low{% endif %}"><span style="width: {{ (p.max_elev / 90 * 100)|round }}%"></span></span>
@@ -316,45 +232,22 @@
             {% if az != '' %}<span class="dir-from" data-az="{{ az }}"></span>{% endif %}
           </span>
         </div>
-        {% endif %}
       {% endfor %}
       </div>
     {% endif %}
   </div>
 
   <div class="pass-legend">
-    {% if weather %}
-    <span><span class="sat-dot sat-m23"></span>M2 3</span>
-    <span><span class="sat-dot sat-m24"></span>M2 4</span>
-    {% else %}
     {% if constant('Config\\Config::ISS_SSTV') %}<span title="{{ lang['iss_sstv_hint']|default('ISS slow-scan TV pictures, ' ~ constant('Config\\Config::ISS_SSTV_FREQ') ~ ' MHz FM (ARISS events)') }}"><span class="sat-dot sat-iss"></span>ISS SSTV{% if constant('Config\\Config::ISS_APRS') %} · APRS{% endif %}</span>{% endif %}
     {% if constant('Config\\Config::HAM_SATS') %}<span title="{{ lang['ham_hint']|default('Other amateur satellites: SSTV, pictures as data, APRS and FM repeaters, recorded like the ISS') }}"><span class="sat-dot sat-ham"></span>{{ lang['ham_legend']|default('Other amateur sats') }}</span>{% endif %}
-    {% endif %}
     <span><span class="elev-bar low mini"><span style="width:60%"></span></span>{{ lang['low_pass']|default('under 30°') }}</span>
-    {% if weather %}<span><i class="fas fa-sun"></i> / <i class="fas fa-moon"></i> {{ lang['day_night']|default('day / night images') }}</span>{% endif %}
     <span class="legend-tip">{{ lang['tap_pass_hint']|default('Tap a pass to show it on the map') }}</span>
   </div>
 
 {% endblock %}
 
 {% block js_includes %}
-  <script>
-    window.RD1_LIVE_TEXT = {
-      wait: {{ (lang['lv_wait']|default('Waiting for SatDump…'))|json_encode|raw }},
-      done: {{ (lang['lv_done']|default('Recording finished: decoding the images'))|json_encode|raw }},
-      locked: {{ (lang['lv_locked']|default('locked'))|json_encode|raw }},
-      searching: {{ (lang['lv_searching']|default('searching'))|json_encode|raw }},
-      left: {{ (lang['lv_left']|default('left'))|json_encode|raw }},
-      decoding: {{ (lang['lv_decoding']|default('Decoding'))|json_encode|raw }},
-      channel: {{ (lang['lv_channel']|default('channel'))|json_encode|raw }},
-      lines: {{ (lang['lv_lines']|default('lines'))|json_encode|raw }},
-      no_signal: {{ (lang['lv_no_signal']|default('No lock yet'))|json_encode|raw }},
-      max: {{ (lang['max']|default('max'))|json_encode|raw }},
-      peak: {{ (lang['lv_peak']|default('peak'))|json_encode|raw }}
-    };
-  </script>
-  <script src="{{ asset('/assets/js/live.js') }}"></script>
-  {% if cat == 'amateur' and (constant('Config\\Config::ISS_SSTV') or constant('Config\\Config::HAM_SATS')) %}
+  {% if (constant('Config\\Config::ISS_SSTV') or constant('Config\\Config::HAM_SATS')) %}
   <script>
     window.RD1_ISS_LIVE_TEXT = {
       title_other: {{ (lang['il_title_other']|default('Amateur satellite live'))|json_encode|raw }},

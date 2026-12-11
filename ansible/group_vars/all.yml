@@ -11,21 +11,16 @@ db_file: "{{ downlink_home }}/db/panel.db"
 # website content directory
 web_home: "/var/www/wx-new"
 
-# output root directories for images, audio, and video
+# output root directories for images and audio
 output_root: /srv
 images_output: "{{ output_root }}/images"
 audio_output: "{{ output_root }}/audio"
-videos_output: "{{ output_root }}/videos"
-
-# file used for the rolling animation
-animation_output: "{{ videos_output }}/RollingAnimation.webm"
 
 # ramfs location
 ramfs_path: "/var/ramfs"
 
 # package names that differ between Debian releases (raspbian_version is the codename)
 php_version: "{{ {'bookworm': '8.2', 'trixie': '8.4'}[raspbian_version.stdout] | default('8.2') }}"
-volk_dev_package: "{{ 'libvolk2-dev' if raspbian_version.stdout == 'bookworm' else 'libvolk-dev' }}"
 
 # the RTL-SDR Blog driver (RTL-SDR Blog V4 support), built as .deb packages on the station
 rtlsdr_blog_commit: "aed0ea19f3a273370a13c9009b96313c75d54c7b"
@@ -37,8 +32,6 @@ predict_commit: "517fccf421909b4974151b6ca30810586ca658a3"
 predict_build_version: "2.2.5+kd2bd.{{ predict_commit[:7] }}-1"
 predict_from_source: "{{ system_architecture == 'amd64' and raspbian_version.stdout != 'bookworm' }}"
 
-# amateur recordings need RTL-SDRs; other receivers are Raspberry-SatWX's (since the split, v1.0.0)
-receiver_type: rtlsdr
 
 # Pictures amateur satellites send as data (ham_sats with a digital downlink, v2.12.0;
 # scripts/image_processors/digital_decode.py): the ssdv tool (Daniel Estévez's fork, which reads the

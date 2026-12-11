@@ -35,21 +35,13 @@
 
   <p class="note"><i class="fas fa-exclamation-triangle"></i>{{ lang['admin_capture_delete_warning'] }}</p>
 
-  {% set sat_colours = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'} %}
-
-  {# every capture, or the weather or the amateur ones (ISS and other amateur satellites) #}
-  <nav class="cap-filters admin-show" aria-label="{{ lang['cat_bar']|default('Satellites shown') }}">
-    {% for c, label in {'all': lang['all']|default('All'), 'weather': lang['cat_weather']|default('Weather'), 'amateur': lang['cat_amateur']|default('Amateur')} %}
-      <a class="cap-f{% if show == c %} is-on{% endif %}" href="/admin/captures?show={{ c }}">{{ label }} <span class="cf-n">{{ show_counts[c] }}</span></a>
-    {% endfor %}
-  </nav>
+  {% set sat_colours = {'ISS': 'iss'} %}
 
   {# bulk selection form: the row checkboxes submit to /admin/deleteSelectedCaptures;
      page_no keeps the admin on the same page after deleting #}
   <form method="post" action="/admin/deleteSelectedCaptures"
         onsubmit="return confirm('{{ lang['admin_bulk_delete_confirm']|default('Are you sure you want to delete all selected items? This action is irreversible!')|e('js') }}');"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
     <input type="hidden" name="page_no" value="{{ cur_page }}">
-    <input type="hidden" name="show" value="{{ show }}">
     <div class="admin-toolbar">
       <label class="select-all"><input type="checkbox" id="bulk-select-all"> {{ lang['select_all']|default('Select all') }}</label>
       <span class="toolbar-page">{{ lang['page'] }} {{ cur_page }} {{ lang['of'] }} {{ page_count }}</span>
@@ -58,10 +50,10 @@
       </button>
     </div>
 
-    <div class="admin-list" id="admin-capture-list" data-ret="&amp;show={{ show|url_encode }}&amp;page_no={{ cur_page }}">
+    <div class="admin-list" id="admin-capture-list" data-ret="&amp;page_no={{ cur_page }}">
       {% for capture in capture.list %}
         {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ capture.file_path ~ '-website-thumbnail.jpg' %}
-        <div class="admin-row capture sat-{{ capture.sat_type == 2 ? 'geo' : sat_colours[capture.sat_name]|default('ham') }}">
+        <div class="admin-row capture sat-{{ capture.sat_type < 3 ? 'old' : sat_colours[capture.sat_name]|default('ham') }}">
           <input type="checkbox" class="bulk-select-item" name="capture_ids[]" value="{{ capture.id }}" aria-label="{{ lang['select']|default('Select') }}">
           <button type="button" class="btn-icon delete-capture" data-toggle="modal"
                   data-capture-id="{{ capture.id }}"
@@ -70,7 +62,7 @@
                   data-pass-start="{{ capture.pass_start|date(constant('Config\\Config::DATETIME_FORMAT')) }}"
                   data-target="#confirmDeleteCapture" title="{{ lang['delete']|default('Delete') }}"><i class="fa fa-trash"></i></button>
           <a class="a-thumb" href="/captures/listImages?pass_id={{ capture.id }}"><img src="{{ thumb }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></a>
-          <span class="a-sat" title="{{ capture.sat_name }}"><span class="sat-dot"></span><span class="a-name">{{ capture.sat_name|replace({'METEOR-': ''}) }}</span>{% if capture.sat_type == 3 %} <span class="a-kind">SSTV</span>{% elseif capture.sat_type == 4 %} <span class="a-kind">APRS</span>{% endif %}</span>
+          <span class="a-sat" title="{{ capture.sat_name }}"><span class="sat-dot"></span><span class="a-name">{{ capture.sat_name }}</span>{% if capture.sat_type < 3 %} <span class="a-kind" title="{{ lang['admin_old_weather']|default('A weather capture from before the split: Raspberry-SatWX shows these') }}">{{ lang['cat_weather']|default('Weather') }}</span>{% elseif capture.sat_type == 3 %} <span class="a-kind">SSTV</span>{% elseif capture.sat_type == 4 %} <span class="a-kind">APRS</span>{% endif %}</span>
           <span class="a-time">{{ capture.pass_start|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }} <span class="t-end">{{ capture.pass_start|date('H:i') }}</span></span>
           <span class="c-elev"><span class="elev-bar{% if capture.max_elev < 30 %} low{% endif %}"><span style="width: {{ (capture.max_elev / 90 * 100)|round }}%"></span></span><span class="elev-val">{{ capture.max_elev }}&deg;</span></span>
         </div>
@@ -100,7 +92,7 @@
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-dismiss="modal">{{ lang['cancel'] }}</button>
-          <form method="post" action="/admin/deleteCapture" id="confirmDeletionForm" class="d-inline"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value=""><input type="hidden" name="page_no" value="{{ cur_page }}"><input type="hidden" name="show" value="{{ show }}"><button type="submit" class="btn btn-danger">{{ lang['confirm'] }}</button></form>
+          <form method="post" action="/admin/deleteCapture" id="confirmDeletionForm" class="d-inline"><input type="hidden" name="rd1_csrf" value="{{ csrf_token }}"><input type="hidden" name="id" value=""><input type="hidden" name="page_no" value="{{ cur_page }}"><button type="submit" class="btn btn-danger">{{ lang['confirm'] }}</button></form>
         </div>
       </div>
     </div>

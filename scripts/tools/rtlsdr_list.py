@@ -27,9 +27,9 @@
                                        for the other project on the same Pi
 
 WANT is iss_sdr_device: empty = choose automatically, else an index, a serial number, or part of
-the serial or of the maker/model text (e.g. "Blog V4"). METEOR is the index the Meteors record on
-(meteor_m2_3_sdr_device_id with use_device_string, else 0); RX is receiver_type: with any other
-receiver than rtlsdr the Meteors use no RTL-SDR, so every dongle is free for the ISS.
+the serial or of the maker/model text (e.g. "Blog V4"). METEOR is the RTL-SDR Raspberry-SatWX
+records the Meteors with on this Pi (its serial, from ~/.ground-station: common.sh); RX is rtlsdr
+when there is one, else none, and then every dongle is free for the amateur satellites.
 
 The names come from librtlsdr without opening the dongle, so a dongle that is recording is listed
 too. RD1_FAKE_RTLSDR="maker|model|serial;..." replaces the hardware (tests).
@@ -246,7 +246,7 @@ def main():
         print('{} {}'.format('-' if idx is None else idx, mode))
         return 0
     if sys.argv[1] == 'serial' and len(sys.argv) == 3:
-        # the serial number SatDump's --source_id needs for a setting ("1", "00000001", an index,
+        # the full serial number for a setting ("1", "00000001", an index,
         # part of the model name); prints nothing when no connected RTL-SDR matches
         idx = resolve(sys.argv[2], devs)
         if idx is not None and devs[idx][2]:

@@ -11,35 +11,25 @@ class Capture extends \Lib\Model {
   public $gain;
   public $info = [];
 
-  # the two kinds of capture (v1.57.0): weather (the Meteors, sat_type 0, and the geostationary
-  # dish's full disks, sat_type 2, v2.21.0) and amateur (the ISS and the other amateur satellites,
-  # sat_type 3 SSTV and 4 APRS); the site's two halves show one each
-  const CATEGORIES = array('weather' => 'decoded_passes.sat_type < 3',
-                           'amateur' => 'decoded_passes.sat_type >= 3');
-  # a geostationary set has no predicted pass: its row carries the satellite and the dish's elevation
+  # the amateur captures: sat_type 3 (pictures) and 4 (APRS stations only). Weather captures left
+  # from before the split (sat_type 0-2, on a station that kept them here) are Raspberry-SatWX's
+  # business: only Admin > Captures lists them, so they can be deleted.
+  const AMATEUR = 'decoded_passes.sat_type >= 3';
+  # rows from before the split may carry the satellite in decoded_passes only
   const SAT_NAME = 'COALESCE(decoded_passes.sat_name, predict_passes.sat_name)';
   const MAX_ELEV = 'COALESCE(predict_passes.max_elev, decoded_passes.elev)';
 
-  # 'all' is for Admin > Captures only (v2.14.0)
-  public static function categoryWhere($cat) {
-    if ($cat === 'all') return '1';
-    return self::CATEGORIES[$cat] ?? self::CATEGORIES['weather'];
-  }
-
-  # get a list of captures of one category for the given page and number per page
-  public function getList($page, $img_per_page, $cat = 'weather') {
-    $where = self::categoryWhere($cat);
+  # get a list of captures for the given page and number per page ($all: the old weather rows too)
+  public function getList($page, $img_per_page, $all = false) {
+    $where = $all ? '1' : self::AMATEUR;
     $query = $this->db_conn->prepare("SELECT decoded_passes.id,
                                              decoded_passes.pass_start,
                                              file_path,
-                                             daylight_pass,
                                              sat_type,
                                              img_count,
                                              IFNULL(decoded_passes.stations, CASE WHEN sat_type = 4 THEN img_count ELSE 0 END) AS stations,
                                              IFNULL(decoded, 1) AS decoded,
                                              gain,
-                                             quality,
-                                             snr_peak,
                                              " . self::SAT_NAME . " AS sat_name,
                                              " . self::MAX_ELEV . " AS max_elev,
                                              predict_passes.pass_start_azimuth,
@@ -66,75 +56,44 @@ class Capture extends \Lib\Model {
     $this->list = $captures;
   }
 
-  # number of pages of one category
-  public function totalPages($images_per_page, $cat = 'weather') {
-    $n = $this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";");
+  # number of pages ($all as for getList)
+  public function totalPages($images_per_page, $all = false) {
+    $n = $this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . ($all ? '1' : self::AMATEUR) . ";");
     return max(1, ceil($n / $images_per_page));
   }
 
-  # how many captures one category has (Admin > Captures' filter)
-  public function countOf($cat) {
-    return intval($this->db_conn->querySingle("SELECT count() FROM decoded_passes WHERE " . self::categoryWhere($cat) . ";"));
-  }
-
-  # Home tab (v2.15.0): the newest decoded capture of a half, with its satellite and elevation;
-  # $geo (v2.21.0): in the weather half, only the dish's full disks (true) or only passes (false)
-  public function latest($cat, $geo = null) {
-    $only = $geo === null ? '' : ($geo ? ' AND decoded_passes.sat_type = 2' : ' AND decoded_passes.sat_type != 2');
+  # Home tab (v2.15.0): the newest decoded capture, with its satellite and elevation
+  public function latest() {
     $row = $this->db_conn->querySingle("SELECT decoded_passes.id, decoded_passes.pass_start, decoded_passes.file_path,
-                                               decoded_passes.sat_type, decoded_passes.img_count, decoded_passes.daylight_pass,
+                                               decoded_passes.sat_type, decoded_passes.img_count,
                                                " . self::SAT_NAME . " AS sat_name, " . self::MAX_ELEV . " AS max_elev
                                         FROM decoded_passes LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
-                                        WHERE " . self::categoryWhere($cat) . $only . " AND IFNULL(decoded_passes.decoded, 1) = 1
+                                        WHERE " . self::AMATEUR . " AND IFNULL(decoded_passes.decoded, 1) = 1
                                         ORDER BY decoded_passes.pass_start DESC LIMIT 1", true);
     if (!$row) return null;
     if (empty($row['sat_name'])) $row['sat_name'] = preg_replace('/-\d{8}-\d{6}$/', '', basename($row['file_path']));
     return $row;
   }
 
-  # the Meteor passes' average signal quality over the last $days days (null with none)
-  public function averageQuality($days) {
-    $since = time() - intval($days) * 86400;
-    $row = $this->db_conn->querySingle("SELECT AVG(quality) AS q, COUNT(quality) AS n FROM decoded_passes
-                                        WHERE sat_type < 2 AND quality IS NOT NULL AND pass_start > $since", true);
-    return ($row && $row['n'] > 0) ? array('q' => (int) round($row['q']), 'n' => (int) $row['n']) : null;
-  }
-
-  # the channels each Meteor sent in its newest pass that had any (decoded_passes.channels, v2.11.0)
-  public function meteorChannels() {
-    $out = array();
-    $q = $this->db_conn->query("SELECT predict_passes.sat_name, decoded_passes.channels FROM decoded_passes
-                                JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
-                                WHERE decoded_passes.sat_type < 2 AND IFNULL(decoded_passes.channels, '') != ''
-                                ORDER BY decoded_passes.pass_start DESC LIMIT 40;");
-    while ($q && ($row = $q->fetchArray(SQLITE3_ASSOC))) {
-      if (!isset($out[$row['sat_name']])) $out[$row['sat_name']] = preg_replace('/\D/', '', (string) $row['channels']);
-    }
-    ksort($out);
-    return $out;
-  }
-
-  # every capture of one category since $days days ago, oldest first, for the page's overview
-  # (KPIs and the pass chart): pass_start, sat_name, sat_type, img_count, decoded, quality,
-  # max_elev, daylight_pass
+  # every capture since $days days ago, oldest first, for the page's overview (KPIs and the pass
+  # chart): pass_start, sat_name, sat_type, img_count, stations, decoded, max_elev, voice
   public $history = [];
-  public function getHistory($cat = 'weather', $days = 30) {
+  public function getHistory($days = 30) {
     $since = time() - $days * 86400;
     $result = $this->db_conn->query("SELECT decoded_passes.id, decoded_passes.pass_start, decoded_passes.sat_type,
                                             IFNULL(decoded_passes.img_count, 0) AS img_count,
                                             IFNULL(decoded_passes.stations, CASE WHEN decoded_passes.sat_type = 4 THEN decoded_passes.img_count ELSE 0 END) AS stations,
                                             IFNULL(decoded_passes.decoded, 1) AS decoded,
-                                            decoded_passes.quality, decoded_passes.daylight_pass,
                                             decoded_passes.file_path,
                                             " . self::SAT_NAME . " AS sat_name, " . self::MAX_ELEV . " AS max_elev
                                      FROM decoded_passes
                                      LEFT JOIN predict_passes ON predict_passes.pass_start = decoded_passes.pass_start
-                                     WHERE " . self::categoryWhere($cat) . " AND decoded_passes.pass_start > $since
+                                     WHERE " . self::AMATEUR . " AND decoded_passes.pass_start > $since
                                      ORDER BY decoded_passes.pass_start ASC;");
     $out = [];
     while ($result && ($row = $result->fetchArray(SQLITE3_ASSOC))) {
-      $row['voice'] = $row['sat_type'] >= 3 && (is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-voice.json')
-                      || is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-repeater.json'));
+      $row['voice'] = is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-voice.json')
+                      || is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-repeater.json');
       $out[] = $row;
     }
     $this->history = $out;
@@ -144,33 +103,22 @@ class Capture extends \Lib\Model {
 
   # get the enhancements for the particular capture
   public function getEnhancements($id) {
-    $query = $this->db_conn->prepare('SELECT daylight_pass,
-                                             sat_type,
+    $query = $this->db_conn->prepare('SELECT sat_type,
                                              file_path,
                                              img_count,
                                              has_spectrogram,
                                              has_polar_az_el,
-                                             has_polar_direction,
-                                             has_pristine,
-                                             has_histogram
+                                             has_polar_direction
                                       FROM decoded_passes
                                       WHERE id = ?;');
     $query->bindValue(1, $id);
     $result = $query->execute();
     $pass = $result->fetchArray();
 
-    # the settings list for a day or night pass comes first, in its order; every other image
-    # this pass made follows, so new SatDump composites show up without a settings change
-    $list = ($pass['daylight_pass'] == 1) ? Config::METEOR_DAY_ENHANCEMENTS : Config::METEOR_NIGHT_ENHANCEMENTS;
     $enhancements = [];
-    foreach (preg_split('/\s+/', trim($list)) as $name) {
-      if ($name !== '' && file_exists(Config::IMAGE_PATH . '/' . $pass['file_path'] . '-' . $name . '.jpg')) {
-        $enhancements[] = '-' . $name . '.jpg';
-      }
-    }
     $prefix = Config::IMAGE_PATH . '/' . $pass['file_path'] . '-';
-    # ISS APRS pass (sat_type 4): the map of the stations heard comes first, and the pass's data
-    # file (aprs_pass.py) gives the station and packet lists
+    # APRS (sat_type 4, or a pass with pictures and stations): the map of the stations heard comes
+    # first, and the pass's data file (aprs_pass.py) gives the station and packet lists
     $this->sat_type = (int) $pass['sat_type'];
     $this->img_count = (int) $pass['img_count'];
     if ($this->sat_type == 4) {
@@ -223,19 +171,12 @@ class Capture extends \Lib\Model {
     $others = [];
     foreach (glob(addcslashes($prefix, '*?[') . '*.jpg') ?: [] as $file) {
       $e = '-' . substr($file, strlen($prefix));
-      if (in_array($e, $enhancements) || in_array($e, ['-website-thumbnail.jpg', '-polar-azel.jpg', '-histogram.jpg',
+      if (in_array($e, $enhancements) || in_array($e, ['-website-thumbnail.jpg', '-polar-azel.jpg',
                                                          '-spectrogram-full.jpg', '-spectrogram-channel.jpg',
                                                          '-spectrogram-2m-full.jpg', '-spectrogram-2m-channel.jpg'])) { continue; }
       $others[] = $e;
     }
     sort($others, SORT_NATURAL);    # SSTV_2 before SSTV_10
-    # a geostationary set (v2.21.0): the colour composites before the single channels
-    if ($this->sat_type == 2) {
-      usort($others, function ($a, $b) {
-        $ca = strncmp($a, '-Channel_', 9) === 0; $cb = strncmp($b, '-Channel_', 9) === 0;
-        return $ca === $cb ? strnatcmp($a, $b) : ($ca ? 1 : -1);
-      });
-    }
     $enhancements = array_merge($enhancements, $others);
 
     # capture spectrogram if one exists
@@ -259,13 +200,6 @@ class Capture extends \Lib\Model {
     # capture polar direction graph if one exists
     if ($pass['has_polar_direction'] == '1') {
       array_push($enhancements, '-polar-direction.png');
-    }
-    # capture pristine if one exists
-    if ($pass['has_pristine'] == '1') {
-      array_push($enhancements, '-pristine.png');
-    }
-    if ($pass['has_histogram'] == '1') {
-      array_push($enhancements, '-histogram.jpg');
     }
 
     $this->enhancements = $enhancements;
@@ -323,12 +257,6 @@ class Capture extends \Lib\Model {
   # pass details for the page head of one capture (satellite, times, elevation, direction)
   public function getPassInfo($id) {
     $query = $this->db_conn->prepare('SELECT decoded_passes.pass_start,
-                                             decoded_passes.daylight_pass,
-                                             decoded_passes.quality,
-                                             decoded_passes.snr_peak,
-                                             decoded_passes.snr_avg,
-                                             decoded_passes.locked_s,
-                                             decoded_passes.channels,
                                              decoded_passes.file_path,
                                              decoded_passes.sat_type,
                                              IFNULL(decoded_passes.decoded, 1) AS decoded,
@@ -344,36 +272,17 @@ class Capture extends \Lib\Model {
     $query->bindValue(1, $id);
     $result = $query->execute();
     $this->info = $result->fetchArray() ?: [];
-    # the MSU-MR channels the pass sent (v2.11.0); older Meteor passes: from the grey channel
-    # images still there (those with a picture)
-    $ch = (string)($this->info['channels'] ?? '');
-    if ($ch === '' && isset($this->info['file_path']) && intval($this->info['sat_type'] ?? 0) < 3) {
-      foreach (glob(Config::IMAGE_PATH . '/' . $this->info['file_path'] . '-MSU-MR_Channel_[1-6]_corrected.jpg') ?: [] as $f) {
-        if (preg_match('/_Channel_([1-6])_corrected\.jpg$/', $f, $m)) $ch .= $m[1];
-      }
-      $ch = implode('', array_unique(str_split($ch)));
-      if ($ch !== '') { $c = str_split($ch); sort($c); $ch = implode('', $c); }
-    }
-    $this->info['channel_list'] = $ch === '' ? [] : str_split($ch);
   }
 
-  # the decoded frames (.cadu) kept for this capture, if any: name, size in MB
+  # the pass's FM audio (.wav) kept for this capture, if any (keep_recordings, one folder per
+  # satellite): name, address, size in MB
   public $recording = [];
   public function getRecording() {
     $base = basename((string)$this->image_path);
     if ($base === '') return;
-    $file = Config::RECORDING_PATH . '/' . $base . '.cadu';
-    $url = '/recordings/' . rawurlencode($base . '.cadu');
-    if (!is_file($file)) {      # the ISS and amateur satellites keep their FM audio, per satellite (v2.7.2)
-      $sat = preg_replace('/-\d{8}-\d{6}$/', '', $base);
-      $root = defined('Config\Config::AMATEUR_RECORDING_PATH') ? Config::AMATEUR_RECORDING_PATH : dirname(Config::RECORDING_PATH) . '/amateur';
-      $file = $root . '/' . $sat . '/' . $base . '.wav';
-      $url = '/recordings/amateur/' . rawurlencode($sat) . '/' . rawurlencode($base . '.wav');
-      if (!is_file($file)) {    # recorded before v2.7.2 and not moved yet
-        $file = Config::RECORDING_PATH . '/' . $base . '.wav';
-        $url = '/recordings/' . rawurlencode($base . '.wav');
-      }
-    }
+    $sat = preg_replace('/-\d{8}-\d{6}$/', '', $base);
+    $file = Config::AMATEUR_RECORDING_PATH . '/' . $sat . '/' . $base . '.wav';
+    $url = '/recordings/amateur/' . rawurlencode($sat) . '/' . rawurlencode($base . '.wav');
     if (is_file($file)) {
       $this->recording = ['name' => basename($file), 'url' => $url, 'size' => round(filesize($file) / 1048576, 1)];
     }

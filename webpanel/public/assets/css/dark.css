@@ -123,16 +123,5 @@ html[data-theme="dark"] .sw-track { background: #34475f; }
 html[data-theme="dark"] .set-tabs a { color: var(--pl-dim); }
 html[data-theme="dark"] .set-tabs a.active, html[data-theme="dark"] .set-tabs a:hover { color: #dbe4ee; }
 
-/* pass quality, failure reasons, station warning (v1.40.0) */
-html[data-theme="dark"] .q-good { color: #4cd38a; }
-html[data-theme="dark"] .q-fair { color: #f2c14e; }
-html[data-theme="dark"] .q-poor { color: #ff7b6e; }
+/* pass quality, failure reasons { color: #4cd38a; }
 html[data-theme="dark"] .t-fail { color: #ff8b7e; }
-html[data-theme="dark"] .t-fail.t-dark, html[data-theme="dark"] .st-dark { color: #9fb0d0; }
-html[data-theme="dark"] .health-warn { background: #3a1714; border-color: #6e2a23; color: #ffd6d0; }
-html[data-theme="dark"] .health-warn .fa-exclamation-triangle { color: #ff7b6e; }
-html[data-theme="dark"] .ch-list .ch-vis { background: #4a3a12; color: #f7d27a; }
-html[data-theme="dark"] .ch-list .ch-ir { background: #4a1f18; color: #ff9f8a; }
-
-/* geostationary dish (v2.21.0) */
-html[data-theme="dark"] .geo-status.gs-bad { background: rgba(248,113,113,0.15); color: #fca5a5; }

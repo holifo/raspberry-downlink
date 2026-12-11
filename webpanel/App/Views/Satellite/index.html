@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {#
-  Satellites tab (/satellite): the live Meteor map (/satellite/map) framed to fill the window,
+  Satellites tab (/satellite): the live map (/satellite/map) framed to fill the window,
   with the pass in progress and the next ones beside it. Tapping a pass sends it to the map
   (postMessage 'rd1-pass'), which draws its track with AOS/LOS markers. The Passes page links
   here with #pass=<satellite>|<aos>|<los> (Unix seconds) to show one of its passes. Between the
@@ -15,7 +15,7 @@
 {% endblock %}
 
 {% block body %}
-{% set sat_colours = {'METEOR-M2 3': 'm23', 'METEOR-M2 4': 'm24', 'ISS': 'iss'} %}
+{% set sat_colours = {'ISS': 'iss'} %}
 {# the other amateur satellites (ham_sats): pink, picked from a list beside the tabs #}
 {% set now_s = 'now'|date('U') %}
 {% set today = now_s|date('Y-m-d') %}
@@ -25,11 +25,10 @@
   <h1 class="page-title">{{ lang['sat_title']|default('Live satellite tracking') }}</h1>
   <div class="page-meta">{{ lang['sat_hint']|default('Live positions, coverage at 15° and day/night') }}</div>
 </div>
-{% include "geo_status.html" %}
 
 <div class="sat-layout" data-tz="{{ constant('Config\\Config::TIMEZONE') }}">
-  <div id="meteor-map" class="sat-map">
-    <iframe id="meteor-map-frame" src="/satellite/map?cat={{ cat }}" title="{{ lang['map_title']|default('Satellite ground tracks') }}"></iframe>
+  <div id="sat-map" class="sat-map">
+    <iframe id="sat-map-frame" src="/satellite/map" title="{{ lang['map_title']|default('Satellite ground tracks') }}"></iframe>
   </div>
 
   {# the selected satellite's details, filled in by satellite.js from the map's 'rd1-sat-state' messages #}
@@ -37,17 +36,12 @@
     {# the pass picked in the list or linked from the Passes page: what it records (v2.13.0) #}
     <div class="si-pass" id="si-pass" hidden></div>
     <div class="si-tabs" role="tablist">
-      {% if cat != 'amateur' %}
-      <button type="button" class="si-tab sat-m23" data-sat="METEOR-M2 3" role="tab"><span class="sat-dot"></span>M2 3</button>
-      <button type="button" class="si-tab sat-m24" data-sat="METEOR-M2 4" role="tab"><span class="sat-dot"></span>M2 4</button>
-      {% else %}
       {% if constant('Config\\Config::ISS_SSTV') %}<button type="button" class="si-tab sat-iss" data-sat="ISS" role="tab"><span class="sat-dot"></span>ISS</button>{% endif %}
       {% if ham|length %}
       <select class="si-tab si-ham sat-ham" id="si-ham" aria-label="{{ lang['ham_legend']|default('Other amateur sats') }}">
         <option value="">{{ lang['ham_short']|default('Other sats') }}</option>
         {% for n in ham|keys %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
       </select>
-      {% endif %}
       {% endif %}
     </div>
     <div class="si-body" id="si-body">
@@ -74,7 +68,7 @@
                   title="{{ lang['show_on_map']|default('Show this pass on the map') }}">
             <span class="sp-top">
               <span class="sat-dot"></span>
-              <span class="sp-sat">{{ p.sat_name|replace({'METEOR-': ''}) }}</span>
+              <span class="sp-sat">{{ p.sat_name }}</span>
               <span class="sp-day">
                 {% if day == today %}{{ lang['today']|default('Today') }}
                 {% elseif day == tomorrow %}{{ lang['tomorrow']|default('Tomorrow') }}
@@ -99,7 +93,7 @@
     {% endif %}
     <div class="sat-side-foot">
       <span><i class="far fa-clock" aria-hidden="true"></i> {{ lang['times_local']|default('Times in local time') }}</span>
-      <a href="/passes?cat={{ cat }}">{{ lang['all_passes']|default('All passes') }} &rsaquo;</a>
+      <a href="/passes">{{ lang['all_passes']|default('All passes') }} &rsaquo;</a>
     </div>
   </aside>
 </div>
@@ -113,7 +107,7 @@
     window.RD1_ISS_APRS_FREQ = '{{ constant('Config\\Config::ISS_APRS_FREQ') }}';
     window.RD1_PASSES = {{ (pass_info ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
     window.RD1_FAIL_TEXT = {
-      {% for k in ['receiver', 'no_samples', 'no_signal', 'no_lock', 'too_short', 'daylight_only', 'no_images', 'sdr_busy', 'no_sdr'] %}
+      {% for k in ['sdr_busy', 'no_sdr'] %}
       {{ k|json_encode|raw }}: {{ (lang['fail_' ~ k]|default(k))|json_encode|raw }}{% if not loop.last %},{% endif %}
       {% endfor %}
     };
@@ -135,13 +129,12 @@
       sdr: {{ (lang['pp_sdr']|default('Receiver'))|json_encode|raw }},
       serial: {{ (lang['serial']|default('serial'))|json_encode|raw }},
       shared: {{ (lang['pp_shared']|default('shared with the Meteors (Meteor passes come first)'))|json_encode|raw }},
-      own: {{ (lang['pp_own']|default('its own, alongside the Meteors'))|json_encode|raw }},
+      own: {{ (lang['pp_own']|default('its own'))|json_encode|raw }},
       gain: {{ (lang['pp_gain']|default('Gain'))|json_encode|raw }},
       bias: {{ (lang['pp_bias']|default('Bias tee'))|json_encode|raw }},
       yes: {{ (lang['pp_on']|default('on'))|json_encode|raw }},
       no: {{ (lang['pp_off']|default('off'))|json_encode|raw }},
       rec: {{ (lang['pp_rec']|default('Recording'))|json_encode|raw }},
-      rec_satdump: {{ (lang['pp_rec_satdump']|default('SatDump live, {rate} MS/s'))|json_encode|raw }},
       rec_wide: {{ (lang['pp_rec_wide']|default('whole band, {rate} MS/s (rtl_sdr)'))|json_encode|raw }},
       rec_fm: {{ (lang['pp_rec_fm']|default('FM audio (rtl_fm)'))|json_encode|raw }},
       doppler: {{ (lang['pp_doppler']|default('Doppler'))|json_encode|raw }},
@@ -152,7 +145,6 @@
       st_now: {{ (lang['recording_now']|default('Recording now'))|json_encode|raw }},
       st_done: {{ (lang['pp_st_done']|default('Captured'))|json_encode|raw }},
       st_missed: {{ (lang['pp_st_missed']|default('Not recorded'))|json_encode|raw }},
-      quality: {{ (lang['quality']|default('Quality'))|json_encode|raw }},
       open: {{ (lang['pp_open']|default('Open the capture'))|json_encode|raw }},
       no_plan: {{ (lang['pp_no_plan']|default('Frequencies and receiver appear after the next scheduling.'))|json_encode|raw }},
       close: {{ (lang['clear_track']|default('Clear track'))|json_encode|raw }},

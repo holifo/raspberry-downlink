@@ -65,7 +65,7 @@ Replace 97.3 with a strong local FM station. If you have an FM trap or LNA you m
 
 If you experience strange interference patterns or otherwise a bad reception, it may come from strong FM radio stations,
 PC switch-mode power supplies, or nearly anything else. **Admin > Band scan** looks at a band for 2 to 60 minutes with
-`rtl_power` and draws a waterfall and an average/peak spectrum with the strongest signals named, on the Meteor band, 2 m,
+`rtl_power` and draws a waterfall and an average/peak spectrum with the strongest signals named, on 2 m,
 70 cm, the whole VHF range, FM broadcast or a range you set ([how](band_scan.md)). It never runs over a scheduled pass:
 a pass that starts stops it, and the partial scan is still drawn.
 

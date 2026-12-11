@@ -77,7 +77,6 @@
   .sl-line.ERROR .l, .sl-line.ERROR .m { color: #ff8a8a; }
   .sl-line.WARN .l { color: #f2b33d; } .sl-line.WARN .m { color: #f5d38f; }
   .sl-line.INFO .l { color: #5aa9ff; } .sl-line.INFO .m { color: #d6e6f7; }
-  .sl-line .s.satdump { color: #b48cff; }
   .sl-line.DEBUG .l, .sl-line.DEBUG .m { color: #6f8399; }
   .sl-line.OTHER .m { color: #9fb1c4; }
   .sl-line.new { animation: sl-new 1.2s ease-out; }
@@ -258,7 +257,7 @@
     if (s.sdrs && s.sdrs.length > 1) {
       // two or more RTL-SDRs: one line each, with what it records and its state
       var roleName = { meteor: tr('sdr_role_meteor', 'Meteor'), iss: tr('sdr_role_iss', 'Amateur'),
-                       geo: tr('sdr_role_geo', 'LRIT'), spare: tr('sdr_role_spare', 'Not used') };
+                       spare: tr('sdr_role_spare', 'Not used') };
       var roles = {};
       s.sdrs.forEach(function (d) {
         roles[d.role] = String(d.role).split('+').map(function (r) { return roleName[r] || r; }).join(' + ');
@@ -304,7 +303,7 @@
     if (s.uptime != null) { $('sl-uptime').textContent = tr('uptime', 'Up') + ' ' + dur(s.uptime); }
     if (s.next_pass) {
       var np = s.next_pass, now = s.time;
-      $('sl-next').textContent = np.sat_name.replace('METEOR-', '');
+      $('sl-next').textContent = np.sat_name;
       if (np.pass_start <= now) {
         $('sl-next-in').innerHTML = '<span class="sl-pill warn">' + tr('now', 'Now') + '</span>';
       } else {
@@ -317,7 +316,7 @@
     }
     if (s.last_capture) {
       var lc = s.last_capture;
-      $('sl-last').textContent = (lc.sat_name || tr('capture', 'Capture')).replace('METEOR-', '');
+      $('sl-last').textContent = lc.sat_name || tr('capture', 'Capture');
       $('sl-last-sub').textContent = dayhm(lc.pass_start) + (lc.max_elev ? ' · ' + tr('max', 'max') + ' ' + Math.round(lc.max_elev) + '°' : '');
     }
   }
@@ -337,31 +336,12 @@
   // ---- log -------------------------------------------------------------------
   // "11-11-2026 20:41 /home/pi/raspberry-downlink/scripts/schedule.sh INFO : message"
   var RE = /^(\d{2}-\d{2}-\d{4} \d{2}:\d{2}) (\S+) (ERROR|WARN|INFO|DEBUG) : ?(.*)$/;
-  // SatDump: "[07:33:17 - 12/11/2026] (I) message", (T)race (D)ebug (I)nfo (W)arn (E)rror (C)ritical
-  // SatDump stamps its lines in UTC; they are shown in the station's time zone like the scripts' lines
-  var RE_SD = /^\[(\d{2}):(\d{2}):(\d{2}) - (\d{2})\/(\d{2})\/(\d{4})\] \(([TDIWEC])\) ?(.*)$/;
-  var clocks = document.getElementById('clocks');
-  var sdFmt = null;
-  try {
-    sdFmt = new Intl.DateTimeFormat('en-GB', { timeZone: (clocks && clocks.getAttribute('data-tz')) || undefined,
-      day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-  } catch (e) {}
-  function sdTime(m) {
-    if (!sdFmt) { return m[4] + '-' + m[5] + ' ' + m[1] + ':' + m[2]; }
-    var p = {};
-    sdFmt.formatToParts(new Date(Date.UTC(+m[6], m[5] - 1, +m[4], +m[1], +m[2], +m[3])))
-      .forEach(function (x) { p[x.type] = x.value; });
-    return p.day + '-' + p.month + ' ' + p.hour + ':' + p.minute;
-  }
-  var SD_LEVEL = { T: 'DEBUG', D: 'DEBUG', I: 'INFO', W: 'WARN', E: 'ERROR', C: 'ERROR' };
-  // terminal colour codes ("\x1b[32m ... \x1b[m") that SatDump writes into the log
+  // terminal colour codes ("\x1b[32m ... \x1b[m") some tools write into the log
   var ANSI = /\x1b?\[[0-9;]*m/g;
   function parse(text) {
     text = text.replace(ANSI, '');
     var m = RE.exec(text);
     if (m) { return { t: m[1].slice(0, 5) + ' ' + m[1].slice(11), s: m[2].split('/').pop(), l: m[3], m: m[4] }; }
-    m = RE_SD.exec(text);
-    if (m) { return { t: sdTime(m), s: 'satdump', l: SD_LEVEL[m[7]], m: m[8] }; }
     // other tools' output: Python tracebacks and errors, warnings
     var l = /^(Traceback|\S*(Error|Exception):|E: |ERROR)/.test(text) ? 'ERROR' : /\bwarning\b/i.test(text) ? 'WARN' : 'OTHER';
     return { t: '', s: '', l: l, m: text };
@@ -374,7 +354,7 @@
     var d = document.createElement('div');
     d.className = 'sl-line ' + o.l + (isNew ? ' new' : '');
     d.innerHTML = (o.t ? '<span class="t">' + esc(o.t) + '</span>' : '') +
-      (o.s ? '<span class="s' + (o.s === 'satdump' ? ' satdump' : '') + '">' + esc(o.s) + '</span>' : '') +
+      (o.s ? '<span class="s">' + esc(o.s) + '</span>' : '') +
       (o.l !== 'OTHER' && (o.t || o.s) ? '<span class="l">' + o.l + '</span>' : '') +
       '<span class="m">' + esc(o.m) + '</span>';
     o.el = d;

@@ -105,7 +105,6 @@ class Analytics extends \Lib\Model {
       'devices' => $count('device', 4),
       'browsers' => $count('browser', 8),
       'langs' => $count('lang', 10),
-      'halves' => $count('cat', 3),
       'hours' => $hours,
       'hours_max' => max(1, max($hours)),
       'lan' => $lanv,

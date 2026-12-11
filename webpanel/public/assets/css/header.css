@@ -37,7 +37,7 @@ header #lang-btn { display: flex; align-items: center; gap: 0.4rem; font-size: 0
 html[dir="rtl"] header ul.navbar-nav li a { margin-right: 0; margin-left: 1.25rem; }
 html[dir="rtl"] header .clocks { margin-right: 0; margin-left: 0.9rem; align-items: flex-start; }
 html[dir="rtl"] header #theme-toggle { margin-right: 0 !important; margin-left: 1rem !important; }
-html[dir="rtl"] #meteor-map, html[dir="rtl"] .sl-log, html[dir="rtl"] .clock-time { direction: ltr; }
+html[dir="rtl"] #sat-map, html[dir="rtl"] .sl-log, html[dir="rtl"] .clock-time { direction: ltr; }
 
 /* menu icons: beside the label on wide screens, alone on phones (the label is the link's title
    and aria-label) */
@@ -89,23 +89,5 @@ header { position: sticky; top: 0; z-index: 1020; box-shadow: 0 2px 6px rgba(0, 
 html { scroll-padding-top: 4rem; }
 
 /* the site's two halves (v2.0.0, Lib\Cat): weather satellites / amateur satellites. Part of the
-   sticky header, always dark like the menu; the chosen half is underlined in its satellites' colours */
-header .cat-bar { display: flex; gap: 0.25rem; padding: 0 1rem; background: #23272b;
+   sticky header { display: flex; gap: 0.25rem; padding: 0 1rem; background: #23272b;
   border-top: 1px solid rgba(255,255,255,0.08); }
-header .cat-bar a.cat-tab { display: flex; align-items: baseline; gap: 0.45rem; padding: 0.45rem 0.9rem 0.4rem;
-  color: rgba(255,255,255,0.62); font-weight: 600; font-size: 0.9rem; position: relative; white-space: nowrap; }
-header .cat-bar a.cat-tab:hover { color: #fff; text-decoration: none; }
-header .cat-bar a.cat-tab i { font-size: 0.95rem; }
-header .cat-bar a.cat-tab small { font-weight: 500; font-size: 0.72rem; color: rgba(255,255,255,0.45); }
-header .cat-bar a.cat-tab.is-on { color: #fff; }
-header .cat-tab::after { content: ""; position: absolute; left: 0.6rem; right: 0.6rem; bottom: 0; height: 3px;
-  border-radius: 3px 3px 0 0; background: transparent; }
-header .cat-tab.cat-weather.is-on::after { background: linear-gradient(90deg, #f2b33d, #4fd1c5); }
-header .cat-tab.cat-amateur.is-on::after { background: linear-gradient(90deg, #a78bfa, #f472b6); }
-header .cat-tab.cat-weather.is-on i { color: #f2b33d; }
-header .cat-tab.cat-amateur.is-on i { color: #a78bfa; }
-@media (max-width: 575.98px) {
-  header .cat-bar { padding: 0 0.5rem; }
-  header .cat-tab { flex: 1; justify-content: center; padding: 0.45rem 0.4rem 0.4rem; }
-  header .cat-tab small { display: none; }
-}

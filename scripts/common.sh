@@ -31,10 +31,9 @@ fi
 
 # binary helpers
 CONVERT="/usr/bin/convert"
-FFMPEG="/usr/bin/ffmpeg"
-# v2.7.2: the ISS's and amateur satellites' recordings live apart from the Meteor ones, one folder
-# per satellite (/srv/audio/amateur/<SAT>/, the ISS repeater in ISS/repeater/)
-AMATEUR_AUDIO_OUTPUT="${AMATEUR_AUDIO_OUTPUT:-$(dirname "${METEOR_AUDIO_OUTPUT:-/srv/audio/meteor}")/amateur}"
+# the recordings: one folder per satellite (/srv/audio/amateur/<SAT>/, the ISS repeater in
+# ISS/repeater/)
+AMATEUR_AUDIO_OUTPUT="${AMATEUR_AUDIO_OUTPUT:-/srv/audio/amateur}"
 # v2.8.0: every file has its place (docs/folders.md). A pass's pictures go to
 #   $IMAGE_OUTPUT/amateur/<SAT>/<YYYY-MM-DD>/<base>-*  (thumbnails the same under thumb/)
 # and decoded_passes.file_path holds that relative path, so the web panel finds them as before.
@@ -50,16 +49,12 @@ pass_dirs() { mkdir -p "$(dirname "$IMAGE_OUTPUT/$1")" "$(dirname "$IMAGE_OUTPUT
 STATUS_DIR="${IMAGE_OUTPUT:-/srv/images}/live"
 [ -d "$STATUS_DIR" ] || mkdir -p "$STATUS_DIR" 2>/dev/null
 SOX="/usr/bin/sox"
-GMIC="/usr/bin/gmic"
-IDENTIFY="/usr/bin/identify"
 PREDICT="/usr/bin/predict"
 RTL_FM="$(command -v rtl_fm || echo /usr/bin/rtl_fm)"
 SQLITE3="/usr/bin/sqlite3"
-SATDUMP="/usr/bin/satdump"
 
 # base directories for scripts
 SCRIPTS_DIR="${DOWNLINK_HOME}/scripts"
-AUDIO_PROC_DIR="${SCRIPTS_DIR}/audio_processors"
 IMAGE_PROC_DIR="${SCRIPTS_DIR}/image_processors"
 
 # The weather satellites are Raspberry-SatWX's since the split (v1.0.0, docs/two_projects.md). Both
@@ -87,6 +82,7 @@ if [ -n "$SATWX_METEOR_SERIAL" ]; then
 else
   USE_DEVICE_STRING=false; METEOR_M2_3_SDR_DEVICE_ID=0; RECEIVER_TYPE=none
 fi
+export USE_DEVICE_STRING METEOR_M2_3_SDR_DEVICE_ID RECEIVER_TYPE   # tools/pass_plan.py reads them
 
 # a capture script that is running (its process, not an editor or a shell that mentions it)
 ISS_RUNNING='^(/usr)?/bin/bash [^ ]*/receive_iss\.sh '
@@ -123,8 +119,8 @@ ISS_APRS_70=$(iss_70 "$ISS_APRS_FREQ" 437.825)
 ISS_APRS_2M="${ISS_APRS_2M_FREQ:-145.825}"
 ISS_SDR_MARK="${DOWNLINK_HOME}/tmp/iss-sdr"    # while the ISS records: "<index> <dedicated|shared>"
 
-# the RTL-SDR the ISS records with: prints "<index> <mode>", mode dedicated (its own dongle, records
-# alongside the Meteors), shared (the Meteors' dongle: Meteor passes come first) or none ("- none")
+# the RTL-SDR the ISS records with: prints "<index> <mode>", mode dedicated (its own dongle), shared
+# (Raspberry-SatWX's Meteor dongle: Meteor passes come first) or none ("- none")
 iss_sdr() {
   local meteor=0
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
@@ -149,8 +145,9 @@ sdr_wait_free() {
 }
 
 # sdr_gain WHICH: the gain sdr_gains sets for one receiver (v2.23.0), or nothing: WHICH is an
-# RTL-SDR's index, or meteor / iss / geo. Entries name a role, a serial or an index: "meteor=max
-# iss=30" (max = 49.6 dB); an entry naming the dongle itself wins over its role's.
+# RTL-SDR's index, or amateur (iss) / meteor (Raspberry-SatWX's, when 2 m passes borrow it). Entries
+# name a role, a serial or an index: "amateur=30 meteor=max" (max = 49.6 dB); an entry naming the
+# dongle itself wins over its role's.
 sdr_gain() {
   [ -n "${SDR_GAINS:-}" ] || return 0
   local meteor=0 geo=-
@@ -284,7 +281,7 @@ work_dir() {
 # starts within SECONDS (Raspberry-SatWX's included). The maintenance reboot waits for it.
 pass_clear() {
   local now; now=$(date +%s)
-  pgrep -f "^(/usr)?/bin/bash [^ ]*/receive_(meteor|iss)\.sh " >/dev/null 2>&1 && return 1
+  pgrep -f "^(/usr)?/bin/bash [^ ]*/receive_iss\.sh " >/dev/null 2>&1 && return 1
   [ -n "$($SQLITE3 "$DB_FILE" "SELECT 1 FROM predict_passes WHERE is_active = 1
         AND pass_start < $((now + ${1:-900})) AND pass_end > $now LIMIT 1;" 2>/dev/null)" ] && return 1
   # Raspberry-SatWX's Meteor passes on the same Pi count too (its shared list)

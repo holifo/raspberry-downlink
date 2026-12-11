@@ -7,8 +7,8 @@
 #      with config/settings.yml and ansible/group_vars/all.yml (strict: a missing
 #      setting is an error). The admin login is switched off for the test.
 #   3. Seeds a SQLite database from db_migrations/ with sample passes and captures,
-#      writes a sample output.log and sample images, and copies the Meteor orbits
-#      from scripts/dev/fixtures/meteor.tle.
+#      writes a sample output.log and sample images, and copies sample orbits
+#      from scripts/dev/fixtures/orbits.tle.
 #   4. Points the CDN links (Bootstrap, Font Awesome, jQuery, d3, topojson,
 #      satellite.js, world-atlas) at local npm copies, because a sandbox or an
 #      offline machine can't reach the CDNs.
@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=245 /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
+PAGES="/ /home /passes /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -143,8 +143,8 @@ for f in glob.glob(os.path.join(wp, 'App/Views/**/*.html'), recursive=True) + gl
     if s != o:
         open(f, 'w', encoding='utf-8').write(s)
 
-# Meteor orbits for the live map (a fixed sample: the map propagates it to now)
-shutil.copy(os.path.join(repo, 'scripts/dev/fixtures/meteor.tle'), os.path.join(wp, 'App/Static/meteor.tle'))
+# orbits for the live map (a fixed sample: the map propagates it to now)
+shutil.copy(os.path.join(repo, 'scripts/dev/fixtures/orbits.tle'), os.path.join(wp, 'App/Static/orbits.tle'))
 
 # database: schema from the migrations, then sample passes and captures
 db = sqlite3.connect(v['db_file'])
@@ -152,21 +152,6 @@ for f in sorted(glob.glob(os.path.join(repo, 'db_migrations/*.sql'))):
     db.executescript(open(f).read())
 now = int(time.time())
 start = now - 3 * 3600
-for i in range(10):
-    sat = 'METEOR-M2 3' if i % 2 == 0 else 'METEOR-M2 4'
-    s = start + i * 5400
-    db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
-               'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
-               (sat, s, s + 780, [34, 61, 22, 47, 18, 72, 29, 55, 40, 25][i], 1,
-                [12, 190, 340, 165, 20, 200, 350, 170, 15, 185][i], ['Southbound', 'Northbound'][i % 2], [101, 260][i % 2]))
-# why today's two finished passes gave nothing (receive_meteor.sh's pass_fail_reason)
-db.execute("UPDATE predict_passes SET fail_reason = 'no_signal', fail_detail = '1.4|0|900' WHERE pass_start = ?", (start,))
-db.execute("UPDATE predict_passes SET fail_reason = 'no_lock', fail_detail = '4.6|0|900' WHERE pass_start = ?", (start + 5400,))
-# TEST_HEALTH=1: a third failed pass before them, so the Passes page shows the station warning
-if os.environ.get('TEST_HEALTH') == '1':
-    db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
-               'pass_start_azimuth, direction, azimuth_at_max, fail_reason, fail_detail) VALUES (?,?,?,?,?,?,?,?,?,?)',
-               ('METEOR-M2 4', start - 5400, start - 4620, 44, 1, 20, 'Northbound', 100, 'receiver', 'NULL|NULL|12'))
 # ISS SSTV (iss_sstv): two coming ISS passes, and yesterday's pass with two SSTV pictures
 for k, s in enumerate((now + 2 * 3600 + 1200, now + 26 * 3600)):
     db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
@@ -246,7 +231,7 @@ def aprs_csv(path, t0, n):
 aprs_ps = now - 86400 - 20000
 try:   # a real ISS pass over the sample station, so the map's track crosses the stations
     import ephem, datetime
-    l = [x for x in open(os.path.join(wp, 'App/Static/meteor.tle')).read().split('\n') if x.strip()]
+    l = [x for x in open(os.path.join(wp, 'App/Static/orbits.tle')).read().split('\n') if x.strip()]
     k = [x.strip() for x in l].index('ISS')
     o = ephem.Observer(); o.lat, o.lon, o.horizon = '37.983810', '23.727539', '10'
     o.date = datetime.datetime.fromtimestamp(aprs_ps, datetime.timezone.utc).replace(tzinfo=None)
@@ -269,7 +254,7 @@ db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sa
 aprs_tmp = os.path.join(work, 'aprs-sample.csv')
 aprs_csv(aprs_tmp, aprs_ps + 60, len(aprs_st))
 r = subprocess.run([sys.executable, '-I', os.path.join(repo, 'scripts/image_processors/aprs_pass.py'),
-                    aprs_tmp, '', os.path.join(wp, 'App/Static/meteor.tle'), 'ISS', str(aprs_ps),
+                    aprs_tmp, '', os.path.join(wp, 'App/Static/orbits.tle'), 'ISS', str(aprs_ps),
                     str(aprs_ps + 600), '37.983810', '23.727539',
                     os.path.join(srv, 'images', 'ISS-aprs-sample'), '437.825'], capture_output=True, text=True)
 if r.returncode != 0:
@@ -306,23 +291,6 @@ if os.environ.get('TEST_VOICE', '1') == '1':
 json.dump({'base': 'ISS-live', 'start': now - 200, 'end': now + 400, 'frequency': '437.825'},
           open(os.path.join(srv, 'images', 'live', 'aprs-live.json'), 'w'))
 aprs_csv(os.path.join(srv, 'images', 'live', 'aprs-live.csv'), now - 180, 5)
-# TEST_LIVE_METEOR=1: a Meteor pass being recorded now, with its live picture (live_preview.sh),
-# so the live decode panel shows the picture box (SatDump's /api is absent: "Waiting for SatDump")
-if os.environ.get('TEST_LIVE_METEOR') == '1':
-    db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
-               'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
-               ('METEOR-M2 4', now - 240, now + 540, 61, 1, 190, 'Southbound', 100))
-    json.dump({'sat': 'METEOR-M2 4', 'start': now - 230, 'end': now + 530, 'samplerate': 1024000,
-               'frequency': 137.9, 'max_elev': 61, 'port': 9, 'preview': True},
-              open(os.path.join(srv, 'images', 'live', 'live.json'), 'w'))
-    pic = os.environ.get('TEST_LIVE_PICTURE', '')
-    if pic and os.path.isfile(pic):
-        shutil.copy(pic, os.path.join(srv, 'images', 'live', 'live-preview.jpg'))
-    elif have_im:
-        subprocess.run(['convert', '-size', '480x620', 'plasma:gray20-white', '-colorspace', 'Gray',
-                        os.path.join(srv, 'images', 'live', 'live-preview.jpg')], check=False)
-    json.dump({'start': now - 230, 'made': now - 20, 'channel': 2, 'lines': 1640},
-              open(os.path.join(srv, 'images', 'live', 'live-preview.json'), 'w'))
 # TEST_LIVE_ISS=aprs|sstv: an ISS pass on its own RTL-SDR being recorded now, for the live ISS
 # panel (iss-live-info.json from receive_iss.sh, iss-live.json from iq_fm.py; 't' is set ahead so
 # the panel counts it as fresh however long the screenshots take)
@@ -418,79 +386,22 @@ if sp:
         im.save(out, quality=85)
     json.dump({'caption': 'QFH antenna on the roof (test picture)', 'made': now},
               open(os.path.join(srv, 'images', 'station', 'photo.json'), 'w'))
+# weather captures left from before the split (v1.0.0), on a station that kept them: only
+# Admin > Captures lists them (marked Weather), to delete
 for i in range(6):
     fp = 'METEOR-M2-%d-sample%d' % (3 + i % 2, i)
     ps = now - 86400 * (i + 1)
-    # the capture lists join decoded_passes to predict_passes on pass_start
     db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '
                'pass_start_azimuth, direction, azimuth_at_max) VALUES (?,?,?,?,?,?,?,?)',
                ('METEOR-M2 %d' % (3 + i % 2), ps, ps + 780, 30 + 7 * i, 0, 15, 'Northbound', 100))
     db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, gain, '
-               'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, '
-               'quality, snr_peak, snr_avg, locked_s) '
-               'VALUES (?,?,?,?,?,?,?,0,?,?,0,?,?,?,?)', (ps, fp, i % 2, 0, 3, 48, int(i == 0), int(i == 0), int(i == 0),
-               [86, 64, 91, 35, 72, 58][i], [9.8, 7.1, 10.4, 4.2, 8.3, 6.6][i], [6.2, 4.9, 7.0, 3.1, 5.5, 4.4][i],
-               [612, 455, 640, 210, 520, 401][i]))
+               'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram) '
+               'VALUES (?,?,?,?,?,?,0,0,0,0,0)', (ps, fp, i % 2, 0, 3, 48))
     if have_im:
-        for suffix in ('-website-thumbnail.jpg', '-MSA_corrected.jpg', '-MCIR_corrected.jpg',
-                       '-AVHRR_221_False_Color_corrected.jpg', '-3.9_um_Shortwave_IR_(Calibrated)_corrected.jpg'):
-            for d in ('images', 'images/thumb'):
-                subprocess.run(['convert', '-size', '300x300',
-                                'plasma:' + ('steelblue-white' if i % 2 else 'navy-gray'),
-                                os.path.join(srv, d, fp + suffix)], check=False)
-    # the first capture also gets a kept recording and the pass graphs, drawn by the station's own script
-    if i == 0:
-        os.makedirs(os.path.join(srv, 'audio/meteor'), exist_ok=True)
-        open(os.path.join(srv, 'audio/meteor', fp + '.cadu'), 'wb').write(os.urandom(3 * 1048576))
-        tle = os.path.join(wp, 'App/Static/meteor.tle')
-        g0, g1 = now - 1800, now - 600
-        try:   # use a real pass over the station when ephem is available
-            import ephem, datetime
-            l = open(tle).read().split('\n')
-            o = ephem.Observer(); o.lat, o.lon, o.horizon = '37.983810', '23.727539', '0'
-            o.date = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) - datetime.timedelta(hours=12)
-            best = None
-            for _ in range(8):
-                p = o.next_pass(ephem.readtle(*l[:3]))
-                if best is None or p[3] > best[3]: best = p
-                o.date = p[4] + ephem.minute
-            g0 = int(ephem.Date(best[0]).datetime().replace(tzinfo=datetime.timezone.utc).timestamp())
-            g1 = int(ephem.Date(best[4]).datetime().replace(tzinfo=datetime.timezone.utc).timestamp())
-        except Exception:
-            pass
-        for kind, suffix in (('azel', '-polar-azel.jpg'), ('direction', '-polar-direction.png')):
-            out = os.path.join(srv, 'images', fp + suffix)
-            r = subprocess.run([sys.executable, '-I', os.path.join(repo, 'scripts/image_processors/polar_plot.py'),
-                                'METEOR-M2 3', tle, str(g0), str(g1), '37.983810', '23.727539',
-                                '15', 'Southbound', out, kind], capture_output=True, text=True)
-            if r.returncode == 0 and have_im:
-                subprocess.run(['convert', out, '-resize', '300x', os.path.join(srv, 'images/thumb', fp + suffix)])
-            elif r.returncode:
-                print('  (pass graph skipped: %s)' % (r.stderr.strip().splitlines() or ['error'])[-1])
-        # spectrogram from a made-up pass (signal rising and setting, Doppler drift, decoder lock)
-        import numpy as np
-        rng = np.random.default_rng(3); fs = 1.024e6; nb = 4096; T = 2 * max(60, g1 - g0)   # a row every 0.5 s
-        fr = (np.arange(nb) - nb / 2) * fs / nb
-        x = np.arange(T) / T; amp = np.sin(np.pi * x) ** 1.5
-        fft = (-50 + rng.normal(0, 1.2, (T, nb)) + (amp * 16)[:, None]
-               * np.exp(-((fr[None, :] - (3200 * np.cos(np.pi * x))[:, None]) / 48e3) ** 8)).astype(np.float32)
-        snr = np.maximum(0, amp * 11 + rng.normal(0, 0.4, T)); lock = (snr > 3.5).astype(int)
-        npz = os.path.join(work, 'spectro.npz')
-        np.savez_compressed(npz, t=g0 + np.arange(T) * 0.5, fft=fft, snr=snr, freq=np.zeros(T), ber=np.zeros(T),
-                            vlock=lock, dlock=lock, samplerate=fs)
-        out = os.path.join(srv, 'images', fp + '-spectrogram.png')
-        r = subprocess.run([sys.executable, '-I', os.path.join(repo, 'scripts/image_processors/spectrogram.py'), 'render',
-                            npz, out, 'METEOR-M2 3', tle, '37.983810', '23.727539', '15'], capture_output=True, text=True)
-        if r.returncode == 0 and have_im:
-            subprocess.run(['convert', out, '-resize', '300x', os.path.join(srv, 'images/thumb', fp + '-spectrogram.png')])
-            full = out[:-4] + '-full.jpg'
-            if os.path.exists(full):
-                subprocess.run(['convert', full, '-resize', '300x220!', os.path.join(srv, 'images/thumb', fp + '-spectrogram-full.jpg')])
-        elif r.returncode:
-            print('  (spectrogram skipped: %s)' % (r.stderr.strip().splitlines() or ['error'])[-1])
+        subprocess.run(['convert', '-size', '300x300', 'plasma:' + ('steelblue-white' if i % 2 else 'navy-gray'),
+                        os.path.join(srv, 'images/thumb', fp + '-website-thumbnail.jpg')], check=False)
 
-# every pass keeps its page (v1.57.0): today's two failed Meteor passes, and a month of history
-# for the Captures overview (TEST_HISTORY=0 leaves the month out). Passes that gave nothing show
+# every pass keeps its page (v1.57.0): a month of history for the Captures overview (TEST_HISTORY=0 leaves the month out). Passes that gave nothing show
 # a spectrogram-like thumbnail.
 import random
 rnd = random.Random(7)
@@ -512,38 +423,10 @@ def history_pass(sat, ps, elev, decoded, quality=None, sat_type=0, img_count=0, 
                'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) '
                'VALUES (?,?,?,?,?,?,40,1,0,0,0,0,?)', (ps, fp, int((ps // 3600) % 24 in range(6, 18)), sat_type, img_count,
                                                      int(decoded), quality))
-    if decoded:
-        src = os.path.join(srv, 'images/thumb', 'METEOR-M2-3-sample0-website-thumbnail.jpg')
-        if have_im and sat_type == 0 and os.path.exists(src):
-            shutil.copy(os.path.join(srv, 'images/thumb', 'METEOR-M2-3-sample0-website-thumbnail.jpg'),
-                        os.path.join(srv, 'images/thumb', fp + '-website-thumbnail.jpg'))
-    else:
+    if not decoded:
         spectro_thumb(fp)
-for ps, q in ((start, 3), (start + 5400, 12)):
-    db.execute("INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, gain, "
-               "has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) "
-               "VALUES (?,?,1,0,0,0,40,1,0,0,0,0,?)", (ps, 'METEOR-failed-%d' % ps, q))
-    spectro_thumb('METEOR-failed-%d' % ps)
-# a night pass that sent only daylight channels (v2.10.0): decoded but black, shown with a moon
-dk = start - 2700
-db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, pass_start_azimuth, '
-           "direction, azimuth_at_max, fail_reason, fail_detail) VALUES (?,?,?,?,1,?,?,?,'daylight_only','11.2|540|900')",
-           ('METEOR-M2 3', dk, dk + 780, 38, 200, 'Northbound', 260))
-db.execute("INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, gain, "
-           "has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram, quality) "
-           "VALUES (?,?,0,0,0,0,40,1,0,0,0,0,86)", (dk, 'METEOR-dark-%d' % dk))
-spectro_thumb('METEOR-dark-%d' % dk)
-db.execute("UPDATE decoded_passes SET channels = '123' WHERE file_path = ?", ('METEOR-dark-%d' % dk,))
-# the channels each sample Meteor pass sent (v2.11.0): M2-3 1, 2, 3 now, M2-4 1, 2, 4
-db.execute("UPDATE decoded_passes SET channels = '123' WHERE file_path LIKE 'METEOR-M2-3-sample%'")
-db.execute("UPDATE decoded_passes SET channels = '124' WHERE file_path LIKE 'METEOR-M2-4-sample%'")
 if os.environ.get('TEST_HISTORY', '1') == '1':
     for day in range(7, 30):
-        for k in range(rnd.randint(3, 6)):
-            ps = now - day * 86400 + k * 5800 + rnd.randint(0, 900)
-            q = rnd.choice([0, 5, 18, 35, 52, 64, 71, 78, 84, 90, 93])
-            history_pass('METEOR-M2 %d' % (3 + k % 2), ps, rnd.randint(16, 85), q >= 30, q,
-                         fail=None if q >= 30 else rnd.choice(['no_signal', 'no_lock', 'too_short']))
         for k in range(rnd.randint(4, 9)):
             ps = now - day * 86400 + 1700 + k * 4100 + rnd.randint(0, 600)
             sat = rnd.choice(['ISS', 'MONITOR-4', 'UMKA-1', 'NO-44', 'SAKHACUBE'])
@@ -554,17 +437,17 @@ if os.environ.get('TEST_HISTORY', '1') == '1':
     for k, sat in enumerate(('UMKA-1', 'SAKHACUBE', 'NO-44', 'MONITOR-3')):
         history_pass(sat, now - 86400 - 30000 + k * 3000, 20 + 9 * k, False, None, 4 if sat == 'NO-44' else 3, 0)
 # what each pass records (pass_plan.py, v2.13.0), from a small station conf and two fake
-# RTL-SDRs like the owner's: Meteors on #0, the amateur satellites on #1 (2 m ones on #0, shared)
+# RTL-SDRs like the owner's: Raspberry-SatWX's Meteors on #0, the amateur satellites on #1 (2 m ones
+# borrow #0)
 plan_conf = os.path.join(work, 'plan.conf')
-open(plan_conf, 'w').write('RECEIVER_TYPE=rtlsdr\nMETEOR_M2_3_GAIN=49.6\nMETEOR_M2_4_GAIN=49.6\n'
-    'ISS_SSTV_GAIN=40\nISS_APRS=true\nISS_APRS_FREQ=437.825\nISS_SSTV_FREQ=437.55\n'
+open(plan_conf, 'w').write('ISS_SSTV_GAIN=40\nISS_APRS=true\nISS_APRS_FREQ=437.825\nISS_SSTV_FREQ=437.55\n'
     "ISS_SSTV_DATES=''\nISS_VOICE=true\nISS_VOICE_FREQ=145.8\nISS_REPEATER_FREQ=437.8\n"
     "HAM_SATS='MONITOR-4 NO-44 UMKA-1'\n")
 penv = dict(os.environ, RD1_CONF=plan_conf, RD1_FAKE_RTLSDR='Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002')
-for sat_name, ps in db.execute('SELECT sat_name, pass_start FROM predict_passes').fetchall():
-    if sat_name == 'METEOR-M2 4' and ps % 2:
+for sat_name, ps in db.execute("SELECT sat_name, pass_start FROM predict_passes WHERE sat_name NOT LIKE 'METEOR%'").fetchall():
+    if sat_name == 'UMKA-1' and ps % 2:
         continue                     # some passes without a plan (scheduled before v2.13.0)
-    two = sat_name.startswith('METEOR') or sat_name == 'NO-44'
+    two = sat_name == 'NO-44'
     penv['PLAN_SHARED'] = 'true' if sat_name == 'NO-44' else 'false'
     r = subprocess.run(['python3', os.path.join(repo, 'scripts/tools/pass_plan.py'), sat_name, str(ps),
                         '0' if two else '1', 'true', 'false'], capture_output=True, text=True, env=penv)
@@ -588,23 +471,10 @@ if have_im:
                     '-pointsize', '22', '-annotate', '+0+12', 'SO-127 SSDV', img], check=False)
     for suffix in ('-DIGI_1.jpg', '-website-thumbnail.jpg'):
         subprocess.run(['convert', img, '-resize', '300x', os.path.join(srv, 'images/thumb', 'HADES-SA-sample' + suffix)], check=False)
-# Admin > Reception (v2.17.0): a frequency error, gains and a track across the sky for the Meteor
-# passes (a dongle about 2.5 ppm fast, worse to the south-west), TEST_RECEPTION=0 leaves them out
+# Admin > Reception (v2.17.0): a self-test and a gain sweep, TEST_RECEPTION=0 leaves them out
 if os.environ.get('TEST_RECEPTION', '1') == '1':
     import math, random
     rnd = random.Random(7)
-    rows = db.execute('SELECT id, pass_start FROM decoded_passes WHERE sat_type < 3 ORDER BY pass_start').fetchall()
-    for k, (cid, ps) in enumerate(rows):
-        az0 = rnd.choice([10, 35, 160, 200, 230, 340]); top = rnd.randint(18, 85)
-        sky = []
-        for m in range(0, 80):
-            f = m / 79.0
-            el = int(top * math.sin(math.pi * f)); az = int(az0 + 170 * f) % 360
-            south_west = 190 <= az <= 260
-            lock = 0 if el < (25 if south_west else 9) else min(100, 40 + 2 * el)
-            sky.append([az, el, lock, max(0, int(el / 6 + rnd.uniform(-1, 1)))])
-        db.execute('UPDATE decoded_passes SET freq_offset = ?, ppm = 0, gain = ?, sky = ? WHERE id = ?',
-                   (int(345 + rnd.gauss(0, 40)), [40, 44, 48][k % 3], json.dumps(sky, separators=(',', ':')), cid))
     json.dump({'running': False, 'pid': 1, 'started': now - 300, 'made': now - 280, 'devices': [
         {'index': 0, 'serial': '00000001', 'name': 'RTL2838UHIDIR', 'role': 'meteor', 'gain': '30', 'samples': 24000000,
          'expected': 24000000, 'noise_dbfs': -42.1, 'clip_pct': 0.0, 'level_dbfs': -28.4, 'peaks': [[137.1, 14.2]],
@@ -669,7 +539,7 @@ try:
     scans = os.path.join(srv, 'scans')
     os.makedirs(scans, exist_ok=True)
     rnd = random.Random(5)
-    for back, pid, sigs in ((7200, 'meteor', [(137.9e6, 60e3, 18)]), (3 * 86400, '70cm', [(437.8e6, 8e3, 22), (437.825e6, 6e3, 14)])):
+    for back, pid, sigs in ((7200, '2m', [(145.8e6, 12e3, 18), (145.825e6, 8e3, 12)]), (3 * 86400, '70cm', [(437.8e6, 8e3, 22), (437.825e6, 6e3, 14)])):
         p = bs.preset(pid)
         sid = time.strftime('%Y%m%d-%H%M%S', time.localtime(now - back)) + '-' + pid
         csv = os.path.join(scans, sid + '.csv')
@@ -698,68 +568,25 @@ try:
 except Exception as e:
     print('  (band scans skipped: %s)' % e)
 
-# daily maps (scripts/daily_map.sh): two days of day and night maps over the sample captures
-daily = os.path.join(srv, 'images/daily/meteor')
-os.makedirs(os.path.join(daily, 'thumb'), exist_ok=True)
-for back in (1, 2):
-    day = time.strftime('%Y-%m-%d', time.localtime(now - 86400 * back))
-    caps = ['METEOR-M2-%d-sample%d' % (3 + j % 2, j) for j in range(6)]
-    json.dump({'date': day, 'day': caps[1::2], 'night': caps[0::2], 'bounds': [-6.9, 61.1, 63.1, 11.1],
-               'size': [2800, 2000], 'deg_per_px': 0.025, 'made': now - 86400 * back + 3600,
-               'composites': {'day': {'name': 'AVHRR 221', 'channels': [2, 2, 1], 'wavelengths': '0.8, 0.8, 0.6 µm'},
-                              'night': {'name': '3.9 µm Shortwave IR', 'channels': [4], 'wavelengths': '3.8 µm, inverted'}},
-               'projection': 'equal_earth', 'decoder': 'SatDump v1.2.3'},
-              open(os.path.join(daily, day + '.json'), 'w'))
-    if have_im:
-        for kind, fill in (('day', 'steelblue-white'), ('night', 'gray20-gray80')):
-            out = os.path.join(daily, '%s-%s.jpg' % (day, kind))
-            subprocess.run(['convert', '-size', '1400x1000', 'plasma:' + fill, out], check=False)
-            subprocess.run(['convert', out, '-resize', '700x', os.path.join(daily, 'thumb', os.path.basename(out))], check=False)
-
-# time-lapse (scripts/animation.sh): one per daily-map day, a few made-up frames over Greece
-tl = os.path.join(daily, 'timelapse')
-os.makedirs(tl, exist_ok=True)
-if have_im and shutil.which('ffmpeg'):
-    tmpf = os.path.join(tl, 'frames')
-    os.makedirs(tmpf, exist_ok=True)
-    for j, fill in enumerate(('gray10-gray70', 'gray20-gray80', 'gray15-gray90')):
-        subprocess.run(['convert', '-size', '1100x1030', 'plasma:' + fill, os.path.join(tmpf, '%04d.jpg' % j)], check=False)
-    for back in (1, 2):
-        day = time.strftime('%Y-%m-%d', time.localtime(now - 86400 * back))
-        for ext, codec in (('webm', ['-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8']),
-                           ('mp4', ['-c:v', 'libx264', '-preset', 'veryfast'])):
-            subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-framerate', '2', '-i', os.path.join(tmpf, '%04d.jpg')]
-                           + codec + ['-pix_fmt', 'yuv420p', os.path.join(tl, day + '.' + ext)], check=False)
-        subprocess.run(['convert', os.path.join(tmpf, '0002.jpg'), '-resize', '640x640>', os.path.join(tl, day + '.jpg')], check=False)
-        start = int(time.mktime(time.strptime(day, '%Y-%m-%d')))
-        json.dump({'date': day, 'bounds': [19, 42, 30, 34], 'size': [1100, 1030], 'made': now - 600,
-                   'projection': 'equal_earth', 'composite': '3.9 µm Shortwave IR',
-                   'passes': [time.strftime('METEOR-M2-3-%Y%m%d-%H%M%S', time.gmtime(start + 3600 * h)) for h in (2, 9, 13, 21)]},
-                  open(os.path.join(tl, day + '.json'), 'w'))
-    shutil.rmtree(tmpf)
-
 # sample log for Admin > Live log
 open(v['log_file'], 'w').write(
   '11-11-2026 18:01 %s/scripts/schedule.sh INFO : Downloading new TLE files from source\n'
-  '11-11-2026 18:40 %s/scripts/receive_meteor.sh INFO : Starting capture of METEOR-M2 3\n'
-  '11-11-2026 18:40 %s/scripts/receive_meteor.sh DEBUG : Gain 48, bias tee off\n'
-  '\x1b[32m[18:40:05 - 11/11/2026] (I) Loading pipelines from /usr/share/satdump/pipelines\x1b[m\n'
-  '\x1b[36m[18:40:06 - 11/11/2026] (D) Starting meteor_m2-x_lrpt\x1b[m\n'
-  '\x1b[33m\x1b[1m[18:52:41 - 11/11/2026] (W) Viterbi lost lock\x1b[m\n'
-  '\x1b[31m\x1b[1m[18:54:02 - 11/11/2026] (E) Error loading plugin librtlsdr_sdr_support.so\x1b[m\n'
-  '11-11-2026 18:53 %s/scripts/receive_meteor.sh WARN : Low SNR during part of the pass\n'
-  '11-11-2026 18:55 %s/scripts/receive_meteor.sh ERROR : Example error line\n' % ((v['downlink_home'],) * 5))
+  '11-11-2026 18:40 %s/scripts/receive_iss.sh INFO : Starting capture of ISS\n'
+  '11-11-2026 18:40 %s/scripts/receive_iss.sh DEBUG : Gain 40, bias tee off\n'
+  '11-11-2026 18:41 %s/scripts/receive_iss.sh INFO : APRS heard SV1ABC-7 via RS0ISS · 37.9 23.7\n'
+  '11-11-2026 18:47 %s/scripts/receive_iss.sh WARN : Weak signal during part of the pass\n'
+  '11-11-2026 18:51 %s/scripts/receive_iss.sh ERROR : Example error line\n' % ((v['downlink_home'],) * 6))
 PY
 
 # ---- the folders of a v2.8.0 station: sort what was seeded flat (pictures per satellite and day,
-# daily maps into daily/meteor, status files into live/), as step 5 of the install does
+# status files into live/), as step 5 of the install does
 python3 "$REPO/scripts/tools/sort_files.py" "$WORK/srv/images" "$WORK/panel.db" | sed 's/^/  sorted: /'
 
 # the amateur satellites' daily maps (scripts/amateur_day.sh, v2.1.0) from the sample ISS and
 # amateur captures; their tracks from the test copy's orbits
 mkdir -p "$WORK/tle"
-awk '/^ISS$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/meteor.tle" > "$WORK/tle/iss.tle"
-awk '/^(MONITOR-4|NO-44|SONATE-2|UMKA-1)$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/meteor.tle" > "$WORK/tle/ham.tle"
+awk '/^ISS$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/orbits.tle" > "$WORK/tle/iss.tle"
+awk '/^(MONITOR-4|NO-44|SONATE-2|UMKA-1)$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/orbits.tle" > "$WORK/tle/ham.tle"
 python3 "$REPO/scripts/image_processors/amateur_day.py" "$WORK/panel.db" "$WORK/srv/images" "$WORK/tle" 37.98 23.73 --all \
   || echo "  (amateur daily maps not drawn: needs ephem, matplotlib and Pillow)"
 
@@ -784,15 +611,10 @@ if (preg_match('#^/recordings/amateur/([^/]+)/([^/]+)\$#', \$u, \$m)) {
   if (is_file(\$f)) { header('Content-Type: application/octet-stream'); header('Content-Disposition: attachment'); readfile(\$f); return true; }
   http_response_code(404); return true;
 }
-if (preg_match('#^/recordings/(.*)\$#', \$u, \$m)) {
-  \$f = '$WORK/srv/audio/meteor/' . basename(urldecode(\$m[1]));
-  if (is_file(\$f)) { header('Content-Type: application/octet-stream'); header('Content-Disposition: attachment'); readfile(\$f); return true; }
-  http_response_code(404); return true;
-}
 if (\$u !== '/' && is_file(__DIR__ . '/public' . \$u)) return false;
 \$_SERVER['REQUEST_SCHEME'] = 'http';
 # like nginx on the Pi (try_files … /index.php): the page gets no query string in \$_GET, only in
-# REQUEST_URI (v2.0.1: Lib\\Cat read \$_GET and ?cat= did nothing on the Pi)
+# REQUEST_URI (v2.0.1: reading \$_GET did nothing on the Pi)
 if (\$_SERVER['REQUEST_METHOD'] === 'GET') { \$_GET = []; }
 chdir(__DIR__ . '/public');
 require __DIR__ . '/public/index.php';
@@ -811,6 +633,9 @@ for _ in $(seq 1 50); do curl -s -o /dev/null "http://127.0.0.1:$PORT/passes" &&
 mkdir -p "$OUT"
 FAILED=0
 say "Checking pages on http://127.0.0.1:$PORT"
+# the HADES-SA sample is seeded last: its id depends on how many captures came before it
+hades=$(python3 -c 'import sqlite3,sys; r=sqlite3.connect(sys.argv[1]).execute("SELECT id FROM decoded_passes WHERE file_path LIKE \"%HADES-SA-sample\" LIMIT 1").fetchone(); print(r[0] if r else "")' "$WORK/panel.db" 2>/dev/null)
+PAGES=${PAGES//pass_id=HADES/pass_id=${hades:-1}}
 for page in $PAGES; do
   code=$(curl -s -o "$WORK/page.html" -w '%{http_code}' "http://127.0.0.1:$PORT$page")
   # PHP writes "<b>Deprecated</b>:", so the tags go before the search
@@ -833,14 +658,6 @@ for page in $PAGES; do
       "http://127.0.0.1:$PORT$page" >/dev/null 2>&1
   done
 done
-
-# /meteor (the old Sat info tab) must send old links to /about
-loc=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/meteor")
-if [ "$loc" == "301 http://127.0.0.1:$PORT/about" ]; then
-  printf "  \033[32mPASS\033[0m  %-36s\n" "/meteor -> /about"
-else
-  printf "  \033[31mFAIL\033[0m  %-36s %s\n" "/meteor -> /about" "$loc"; FAILED=1
-fi
 
 if grep -q -i -E "PHP (Fatal|Warning|Parse)" "$WORK/php.log"; then
   echo "PHP server log errors:"; grep -i -E "PHP (Fatal|Warning|Parse)" "$WORK/php.log" | head -5

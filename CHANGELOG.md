@@ -1,5 +1,35 @@
 # Changelog
 
+## Raspberry-Downlink v1.3.0 (2026-12-11)
+
+**A clean-up after the split.** Tagged `sep-1.3.0`.
+
+### Changed
+- Admin > Passes has one switch, the ISS ("Records every ISS pass: SSTV pictures during ARISS
+  events, the APRS stations it relays, the crew's voice and its cross-band repeater"); it no longer
+  speaks of Meteor passes. In Admin > Settings it is "Record the ISS", and the gain and minimum
+  elevation settings say they are for every amateur satellite.
+- Admin > Reception shows the gains each satellite decoded at, the self-test and the gain sweep.
+  The frequency correction and horizon map, which were worked out from Meteor passes, are gone.
+- Every page is the amateur half only: the Weather / Amateur bar code, the Meteor live panel, the
+  weather daily maps and time-lapses, the Meteor-M tab, the station warning for failed Meteor passes
+  and the weather image legend are gone from the web panel. Weather captures left from before the
+  split are listed only on Admin > Captures (marked Weather), to delete.
+- The map page is `sat-map.html` and its orbit file `orbits.tle` (the install moves the old one).
+- Only the RTL-SDR drivers are installed: the Airspy, HackRF, MiriSDR and SDRplay tasks are gone,
+  and the install no longer removes Raspberry-SatWX's Mirics blacklist on a shared Pi. The setup
+  questions, the install summary and the verification tool know RTL-SDRs only.
+- Packages that were only for SatDump or the weather images are no longer installed (gmic, jq, the
+  GL, Fortran, OpenBLAS, TIFF, Xft, VOLK development packages, pyproj); already installed ones stay.
+- Band scan: the Meteor band preset is gone (Raspberry-SatWX's dongle is never scanned here).
+- Station alerts no longer have an empty "failed passes" check; the overlap selector compares
+  amateur passes only; the spectrogram script keeps only the whole-band drawing.
+- About 380 unused language strings and the weather CSS are removed; the docs no longer describe
+  the Meteors as this station's own.
+
+### Updating
+- Nothing to do: run the install as usual. The ISS switch's sudo rule loses its Meteor commands.
+
 ## Raspberry-Downlink v1.2.0 (2026-12-11)
 
 **No more SatDump.** Tagged `sep-1.2.0`.

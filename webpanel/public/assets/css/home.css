@@ -25,8 +25,7 @@
 
 /* satellite dots */
 .hm-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; flex: none; background: var(--ham); }
-.hm-dot.c-m23 { background: var(--m23); } .hm-dot.c-m24 { background: var(--m24); }
-.hm-dot.c-iss { background: var(--iss); } .hm-dot.c-ham { background: var(--ham); } .hm-dot.c-geo { background: var(--geo); }
+.hm-dot.c-iss { background: var(--iss); } .hm-dot.c-ham { background: var(--ham); }
 
 /* status line */
 .hm-status { display: flex; align-items: center; gap: 12px; }

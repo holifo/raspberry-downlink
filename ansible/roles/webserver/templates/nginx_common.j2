@@ -34,23 +34,8 @@
     alias /srv/images/;
   }
 
-  location ^~ /videos/ {
-    alias /srv/videos/;
-  }
-
-  location ^~ /srv/videos/ {
-    alias /srv/videos/;
-  }
-
   location ^~ /recordings/amateur/ {
     alias /srv/audio/amateur/;
-    default_type application/octet-stream;
-    add_header Content-Disposition "attachment";
-    add_header X-Content-Type-Options nosniff always;
-  }
-
-  location ^~ /recordings/ {
-    alias /srv/audio/meteor/;
     default_type application/octet-stream;
     add_header Content-Disposition "attachment";
     add_header X-Content-Type-Options nosniff always;

@@ -4,8 +4,8 @@ Besides the ISS, many amateur satellites send pictures (as SSTV, or as data pack
 digipeater or an FM voice repeater. The station can record them the same way as the ISS: the same
 recording (the whole-band recording with `rtl_sdr`, else `rtl_fm`), the same SSTV decoder, Dire
 Wolf for APRS, the ISS voice filter for FM repeaters, and data decoders for pictures sent as
-packets (below), on the Amateur dongle (2 m ones optionally on the Meteor dongle, below). Like the ISS,
-they are an extra: **the Meteors always come first**.
+packets (below), on the Amateur dongle (2 m ones optionally on Raspberry-SatWX's Meteor dongle,
+below). The ISS wins over them when passes overlap on one dongle.
 
 ## The satellites
 
@@ -98,11 +98,10 @@ some are switched off for months. Events are announced on
 ## Antenna and receiver
 
 - **70 cm** satellites (435–438 MHz) record on the Amateur dongle (`iss_sdr_device`,
-  see [ISS SSTV](iss_sstv.md)), which wants a 70 cm antenna. With a second RTL-SDR they record
-  alongside the Meteors; with one, an overlapping Meteor pass wins.
+  see [ISS SSTV](iss_sstv.md)), which wants a 70 cm antenna.
 - **2 m** satellites (SONATE-2, NO-44, and the ISS when its frequencies are 2 m) follow `sdr_2m`:
   - `iss` (the default): the Amateur dongle too.
-  - `meteor`: the **Meteors' RTL-SDR and antenna**. A 137 MHz QFH hears 145 MHz well, as long as
+  - `meteor`: **Raspberry-SatWX's Meteor RTL-SDR and antenna**, when it runs on the same Pi. A 137 MHz QFH hears 145 MHz well, as long as
     nothing on that dongle filters it out (a SAW filter or a 137 MHz LNA such as the SAWbird NOAA
     blocks 2 m). The dongle is shared: a 2 m pass overlapping a Meteor pass is not scheduled, a 2 m
     recording ends 20 s before the next Meteor pass, and a Meteor pass stops one still running.
@@ -173,14 +172,13 @@ are scheduled again. It refuses while a pass is being recorded.
 2. **Scheduling:** `schedule_captures.sh NAME receive_iss.sh tmp/ham.tle` for each one; passes
    outside their dates (or with nothing to record) are skipped. A pass that starts the same second
    as another pass is skipped too (the database keys passes by their start).
-3. **Overlaps:** passes are compared per dongle. On the Meteor dongle (one RTL-SDR, or 2 m with
-   `sdr_2m: meteor`) Meteor passes win. Among the others, the ISS wins over another satellite,
-   then the higher pass wins.
+3. **Overlaps:** passes are compared per dongle (Raspberry-SatWX's Meteor passes always win on its
+   dongle). The ISS wins over another satellite, then the higher pass wins.
 4. **Recording and decoding:** `receive_iss.sh` tunes the satellite's main downlink and decodes
    like an ISS pass, plus the other downlinks in the band (above). Every pass records the whole band the dongle sees (2.38 MHz, with
-   `rtl_sdr`), on the Meteor dongle too, so each one gets a spectrum: live on the Passes page and
-   as the pass's spectrogram. A Meteor pass that starts stops a recording on its dongle, which is
-   then decoded up to that point. Robot 36 (and PD) pictures show live on the Passes page; Martin
+   `rtl_sdr`), on a borrowed Meteor dongle too, so each one gets a spectrum: live on the Passes
+   page and as the pass's spectrogram. A Meteor pass that starts stops a recording on its dongle,
+   which is then decoded up to that point. Robot 36 (and PD) pictures show live on the Passes page; Martin
    M1 (SONATE-2) is decoded only after the pass. Without `rtl_sdr` or scipy the recording falls
    back to `rtl_fm`: the live panel then has the map and the packets or picture, no spectrum.
 5. **Nothing decoded:** the pass is forgotten (no row, no files), so a quiet satellite leaves no

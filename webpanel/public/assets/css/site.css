@@ -48,16 +48,13 @@
 /* ---- satellite colour pieces ---- */
 .sat-chip { border-radius: 4px; padding: 1px 8px; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
   background: var(--m23-bg); color: var(--m23-text); }
-.sat-m24 .sat-chip, .sat-chip.sat-m24 { background: var(--m24-bg); color: var(--m24-text); }
 .sat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px;
   background: var(--m23); vertical-align: 0; }
-.sat-m24 .sat-dot, .sat-dot.sat-m24 { background: var(--m24); }
 
 .c-elev { display: flex; align-items: center; gap: 8px; }
 .elev-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--pl-track); overflow: hidden; display: inline-block; }
 .elev-bar span { display: block; height: 100%; border-radius: 3px; background: var(--m23); }
-.sat-m24 .elev-bar span { background: var(--m24); }
-.elev-bar.low span, .sat-m24 .elev-bar.low span { background: var(--pl-low); }
+.elev-bar.low span { background: var(--pl-low); }
 .elev-val { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 .fa-sun.dn { color: #e0a412; }
 .fa-moon.dn { color: var(--pl-dim); }
@@ -67,7 +64,6 @@
 .cap-card { display: flex; flex-direction: column; border: 1px solid var(--pl-line); border-radius: 8px; overflow: hidden;
   background: var(--pl-card); color: inherit; transition: border-color 0.15s, transform 0.15s; }
 a.cap-card:hover { color: inherit; text-decoration: none; border-color: var(--m23); transform: translateY(-1px); }
-a.cap-card.sat-m24:hover { border-color: var(--m24); }
 .cap-img { background: var(--pl-img); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .cap-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cap-img.contain img { object-fit: contain; }
@@ -85,10 +81,7 @@ a.cap-card.sat-m24:hover { border-color: var(--m24); }
 .daily-card .cap-top { justify-content: flex-start; }
 .daily-card .daily-count { margin-left: auto; }
 .daily-passes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 14px; }
-.daily-passes .daily-kind { margin-left: 6px; }
-.daily-passes .daily-kind:first-child { margin-left: 0; }
 a.sat-chip:hover { text-decoration: none; filter: brightness(1.1); }
-.daily-area { margin-left: auto; color: var(--pl-dim); font-size: 0.8rem; text-align: right; }
 .daily-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--pl-dim); font-size: 0.8rem; }
 .daily-about { margin: 0 0 12px; font-size: 0.9rem; }
 .daily-about summary { cursor: pointer; color: var(--pl-dim); font-weight: 600; }
@@ -97,7 +90,6 @@ a.sat-chip:hover { text-decoration: none; filter: brightness(1.1); }
 .daily-about dt:first-child { margin-top: 0; }
 .daily-about dd { margin: 2px 0 0; color: var(--pl-dim); }
 .day-head { flex-wrap: wrap; }
-@media (max-width: 575.98px) { .daily-area { flex-basis: 100%; text-align: left; margin-left: 0; } }
 
 /* ---- pager ---- */
 .pager { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 0 6px; color: var(--pl-dim); font-size: 0.9rem; }
@@ -142,8 +134,8 @@ a.sat-chip:hover { text-decoration: none; filter: brightness(1.1); }
   height: auto !important; max-width: none !important; max-height: none !important; margin: 0 !important;
   border-radius: 0 !important; }
 html.fs-lock, html.fs-lock body { overflow: hidden; }
-#meteor-map:fullscreen { width: 100%; height: 100%; max-height: none; background: #0a1220; }
-#meteor-map.fs-on { background: #0a1220; }
+#sat-map:fullscreen { width: 100%; height: 100%; max-height: none; background: #0a1220; }
+#sat-map.fs-on { background: #0a1220; }
 
 /* ---- image viewer on a capture's page (assets/js/viewer.js); always dark ---- */
 .iv { position: fixed; inset: 0; z-index: 2100; background: rgba(5,10,18,0.96); color: #dbe4ee; }
@@ -184,40 +176,17 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .img-legend .lg-box { margin: 8px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--pl-card); border: 1px solid var(--pl-line); }
 .img-legend .lg-intro { margin: 0 0 8px; color: var(--pl-dim); }
 .img-legend h3 { font-size: 0.95rem; font-weight: 700; margin: 12px 0 4px; }
-.img-legend .lg-table { width: 100%; border-collapse: collapse; }
-.img-legend .lg-table th { font-weight: 600; color: var(--pl-dim); font-size: 0.8rem; text-align: start; padding: 2px 8px 4px 0; }
-.img-legend .lg-table td { padding: 4px 8px 4px 0; border-top: 1px solid var(--pl-line); vertical-align: top; }
-.img-legend .lg-table td:last-child { color: var(--pl-dim); }
-.img-legend .lg-ch, .img-legend .lg-name { font-weight: 600; }
-.img-legend .lg-nowrap { white-space: nowrap; }
 .img-legend .lg-here td:first-child { box-shadow: inset 3px 0 0 var(--m24); padding-inline-start: 8px; }
-.img-legend .lg-tag { display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 0 6px; border-radius: 8px; background: var(--m24); color: #06221f; margin-inline-start: 4px; }
 .img-legend .lg-list { margin: 0; padding-inline-start: 18px; color: var(--pl-dim); }
 .img-legend .lg-list li.lg-here { color: inherit; }
-@media (max-width: 575.98px) { .img-legend .lg-table td { font-size: 0.82rem; } .img-legend .lg-nowrap { white-space: normal; } }
 
-/* ---- Daily map: foldable days (captures.js), each day's time-lapse card (scripts/animation.sh) ---- */
-.daily-day > .daily-area { margin: 6px 0 0; text-align: start; }
-.js-fold .cap-day.is-closed .daily-area, .js-fold .cap-day.is-closed .daily-passes { display: none; }
-.daily-tools-hint { color: var(--pl-dim); font-size: .85rem; }
+/* ---- Daily map: foldable days (captures.js) { margin: 6px 0 0; text-align: start; }
+ .js-fold .cap-day.is-closed .daily-passes { display: none; }
 .sum-dn { display: inline-flex; align-items: center; gap: 4px; }
-.anim-box { background: #0b1220; }
-.anim-video { display: block; width: 100%; height: 100%; object-fit: contain; background: #0b1220; }
 
-/* ---- projection comparison (Daily map, About these maps) ---- */
-.proj-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
-.proj-opt { border: 1px solid var(--pl-line); border-radius: 10px; padding: 8px 10px; background: var(--pl-card); }
-.proj-opt.is-used { border-color: var(--m24); box-shadow: inset 3px 0 0 var(--m24); }
-.proj-opt svg { display: block; width: 120px; height: 70px; margin-bottom: 4px; }
-.proj-opt svg path { fill: rgba(79, 209, 197, .12); stroke: var(--m24); stroke-width: 1.5; }
-.proj-opt svg path.g { fill: none; stroke: var(--pl-dim); stroke-width: .8; }
-.proj-opt p { margin: 4px 0 0; color: var(--pl-dim); font-size: .88rem; }
-.proj-opt .lg-tag { display: inline-block; font-size: .7rem; font-weight: 600; padding: 0 6px; border-radius: 8px; background: var(--m24); color: #06221f; }
-@media (max-width: 575.98px) { .proj-cmp { grid-template-columns: 1fr; } }
+/* ---- projection comparison (Daily map { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
 
-/* ---- Captures: filters, foldable days, best pass (assets/js/captures.js) ---- */
-.sat-dot.m23 { background: var(--m23); }
-.sat-dot.m24 { background: var(--m24); }
+/* ---- Captures: filters, foldable days { background: var(--m23); }
 .cap-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 2px; }
 .cap-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .cap-f, .cap-fold-all { border: 1px solid var(--pl-line); background: var(--pl-card); color: inherit;
@@ -234,7 +203,6 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .cap-sum { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-inline-start: auto;
   color: var(--pl-dim); font-size: .82rem; }
 .cap-sum .sat-dot { margin-right: 4px; }
-.sum-best .fa-star { color: #e0a526; }
 .cap-peek { display: none; width: 100%; gap: 4px; padding: 6px 0 2px 20px; overflow: hidden; }
 .cap-peek img { height: 44px; width: 60px; object-fit: cover; object-position: center 30%; border-radius: 4px; background: var(--pl-img); }
 .js-fold .cap-day.is-closed .cap-peek { display: flex; }
@@ -243,8 +211,6 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .cap-day.is-filtered-out .cap-peek { opacity: .35; }
 .cap-none { color: var(--pl-dim); font-size: .88rem; padding: 10px 4px; }
 .cap-img { position: relative; }
-.best-tag { position: absolute; top: 6px; inset-inline-start: 6px; font-size: .72rem; font-weight: 600;
-  background: rgba(11, 18, 32, .78); color: #f2c45a; padding: 1px 7px; border-radius: 999px; }
 .cap-card.is-best { box-shadow: 0 0 0 1px #e0a526 inset; }
 @media (max-width: 575.98px) {
   .cap-sum { width: 100%; margin-inline-start: 20px; gap: 10px; }
@@ -303,12 +269,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .aprs-raw pre { margin: 6px 0 0; padding: 8px 10px; max-height: 320px; overflow: auto; font-size: .78rem;
   background: var(--pl-img); color: #cfd9e4; border-radius: 8px; white-space: pre-wrap; word-break: break-all; }
 
-/* pass quality (v1.40.0): share of the pass the decoder was locked, on the Passes and Captures
-   pages and the quality chart */
-.q-val { font-weight: 600; font-variant-numeric: tabular-nums; }
-.q-good { color: #23955a; }
-.q-fair { color: #b7791f; }
-.q-poor { color: #c0392b; }
+/* pass quality (v1.40.0): share of the pass the decoder was locked { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 /* ---- Captures (v1.57.0): Weather / Amateur tabs, the overview, results and empty passes ---- */
 
@@ -317,20 +278,16 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .ov-head h2 { font-size: 1rem; font-weight: 700; margin: 0; }
 .ov-sub { font-size: .8rem; color: var(--pl-faint); }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
-.cat-amateur .ov-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .kpi { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--pl-hover); min-width: 0; }
 .kpi-v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
 .kpi-v small { font-size: .8rem; font-weight: 600; color: var(--pl-dim); }
 .kpi-v .fas { font-size: .95rem; color: var(--pl-faint); margin-right: 2px; }
 .kpi-l { font-size: .76rem; color: var(--pl-dim); }
-.kpi-bar { height: 4px; border-radius: 2px; background: var(--pl-track); overflow: hidden; margin-top: 3px; }
-.kpi-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--m23), var(--m24)); }
 .ov-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
   font-size: .85rem; color: var(--pl-dim); margin-bottom: 6px; }
 .ov-chart-head strong { color: inherit; font-size: .9rem; }
 .ov-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: .76rem; }
 .ov-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-.sw.m23 { background: var(--m23); } .sw.m24 { background: var(--m24); }
 .sw.iss { background: var(--iss); } .sw.ham { background: var(--ham); } .sw.ham.aprs { opacity: .5; }
 .sw.avg { height: 0; border-top: 2px dashed var(--pl-dim); border-radius: 0; vertical-align: 3px; }
 .sw.voice { border-radius: 50%; background: #e0a526; }
@@ -340,13 +297,10 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .ov-day { fill: var(--pl-hover); }
 .ov-grid { stroke: var(--pl-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ov-axis { stroke: var(--pl-low); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.ov-avg { stroke: var(--pl-dim); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
-.ov-bar.m23 { fill: var(--m23); } .ov-bar.m24 { fill: var(--m24); }
 .ov-bar.iss { fill: var(--iss); } .ov-bar.ham { fill: var(--ham); }
 .ov-bar.aprs { fill-opacity: .55; }
 .ov-voice { fill: #e0a526; }
 .ov-empty { fill: var(--rec); fill-opacity: .5; }
-.cat-amateur .ov-empty { fill: var(--pl-low); fill-opacity: .8; }
 .ov-mark:hover .ov-bar, .ov-mark:hover .ov-empty { fill-opacity: 1; filter: brightness(1.2); }
 .ov-y { position: absolute; left: 0; top: 0; height: 120px; width: 30px; display: flex; flex-direction: column;
   justify-content: space-between; font-size: .68rem; color: var(--pl-faint); text-align: right; line-height: 1; white-space: nowrap; }
@@ -382,7 +336,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .fail-note { background: var(--pl-hover); color: inherit; border-left: 3px solid var(--rec); }
 
 @media (max-width: 767.98px) {
-  .ov-kpis, .cat-amateur .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ov-plot svg { height: 110px; }
   .ov-y { height: 98px; }
 }
@@ -390,7 +344,6 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
   .cap-grid.mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-v { font-size: 1.15rem; }
 }
-.cat-amateur .sw.empty { background: var(--pl-low); opacity: 1; }
 .sw.ham.aprs { background: linear-gradient(90deg, var(--iss), var(--ham)); opacity: .5; }
 
 /* Daily map, Amateur half (v2.1.0, Daily/amateur.html): the pass chips carry their SSTV / APRS /
@@ -398,11 +351,8 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .daily-passes .sat-chip i { margin: 0 2px 0 6px; font-size: .78em; opacity: .85; }
 .daily-passes .sat-chip.amday-empty { opacity: .55; }
 
-/* the channels a Meteor pass sent (capture head, v2.11.0): visible ones amber, infrared ones red */
-.ch-list .ch-n { display: inline-block; min-width: 1.25em; padding: 0 .3em; margin-inline-start: .15em; border-radius: 4px;
+/* the channels a Meteor pass sent (capture head, v2.11.0): visible ones amber { display: inline-block; min-width: 1.25em; padding: 0 .3em; margin-inline-start: .15em; border-radius: 4px;
   font-size: .82em; font-weight: 600; text-align: center; line-height: 1.45; }
-.ch-list .ch-vis { background: #fde9b8; color: #7a5200; }
-.ch-list .ch-ir { background: #f8d0c8; color: #8a2414; }
 
 /* pictures sent as data (SSDV, file transfers) on an amateur capture's page (v2.12.0) */
 .digi-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-card); }
@@ -420,20 +370,5 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .tlm-table td:nth-child(2), .tlm-table td:nth-child(3) { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tlm-table td:nth-child(3) { color: var(--pl-dim); }
 .tlm-head th { padding-top: 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--pl-dim); }
-
-/* ---- geostationary dish (v2.21.0): its colour and its status line ---- */
-.sat-geo .sat-chip, .sat-chip.sat-geo { background: var(--geo-bg); color: var(--geo-text); }
-.sat-geo .sat-dot, .sat-dot.sat-geo, .sat-dot.geo { background: var(--geo); }
-.sat-geo .elev-bar span { background: var(--geo); }
-a.cap-card.sat-geo:hover { border-color: var(--geo); }
+ .sat-dot.geo { background: var(--geo); }
 .sw.geo { background: var(--geo); }
-.geo-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 12px; padding: 8px 12px;
-  border-radius: 8px; background: var(--geo-bg); color: var(--geo-text); font-size: .9rem; }
-.geo-status .fa-satellite-dish { margin-inline-end: 2px; }
-.geo-status.gs-good .fa-satellite-dish { color: #1f9d55; }
-.geo-status.gs-warn .fa-satellite-dish { color: #d97706; }
-.geo-status.gs-bad { background: #fde8e8; color: #9b1c1c; }
-.geo-status .geo-aim { margin-inline-start: auto; font-variant-numeric: tabular-nums; opacity: .85; }
-.geo-note { background: var(--geo-bg); color: var(--geo-text); }
-.ov-geo { fill: var(--geo); opacity: .7; }
-.geo-status .sat-dot { margin-inline-end: 2px; }

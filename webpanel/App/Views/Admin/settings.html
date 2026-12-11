@@ -85,9 +85,8 @@
 
     <p class="set-intro">{{ lang['set_intro']|default('Every setting of config/settings.yml. Changes are kept in config/settings.local.yml on the Pi, so updates keep them. Most take effect at once.') }}</p>
 
-    {% set icons = {'station': 'fa-map-marker-alt', 'receiver': 'fa-broadcast-tower', 'weather': 'fa-cloud-sun',
-         'amateur': 'fa-satellite', 'images': 'fa-image', 'label': 'fa-tag', 'maps': 'fa-globe-europe',
-         'web': 'fa-desktop', 'discord': 'fa-comments', 'housekeeping': 'fa-broom'} %}
+    {% set icons = {'station': 'fa-map-marker-alt', 'receiver': 'fa-broadcast-tower', 'amateur': 'fa-satellite',
+         'images': 'fa-image', 'web': 'fa-desktop', 'discord': 'fa-comments', 'housekeeping': 'fa-broom'} %}
     <div class="set-tools">
       <input type="search" id="set-find" class="form-control form-control-sm" placeholder="{{ lang['set_find']|default('Find a setting') }}" aria-label="{{ lang['set_find']|default('Find a setting') }}">
     </div>

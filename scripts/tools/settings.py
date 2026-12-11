@@ -49,22 +49,6 @@ QUESTIONS = [
     ('cloudflare_token',        'The tunnel\'s token (Zero Trust > Networks > Tunnels > your tunnel)', 'secret'),
 ]
 
-# receivers: setting -> (name in the menu, gain range or None (automatic gain), suggested gain,
-# what the gain number means)
-RECEIVERS = {
-    'rtlsdr':                   ('RTL-SDR (RTL-SDR Blog V3/V4, Nooelec and other RTL2832U sticks)', (0, 49.6), 40, 'dB'),
-    'airspy_mini':              ('Airspy Mini', (0, 21), 15, 'linearity gain step'),
-    'airspy_r2':                ('Airspy R2', (0, 21), 15, 'linearity gain step'),
-    'airspy_hf_plus_discovery': ('Airspy HF+ Discovery', None, None, ''),
-    'hackrf':                   ('HackRF One', (0, 102), 56, 'dB, LNA first, then VGA'),
-    'sdrplay':                  ('SDRplay RSP1/RSP1A/RSP1B/RSP2/RSPduo/RSPdx (installs SDRplay\'s API)', (20, 59), 40, 'IF gain'),
-    'mirisdr':                  ('MSi2500/MSi001 receiver (MiriSDR, "SDRplay clones")', (0, 100), 60, 'dB, 10 dB steps'),
-    'rtltcp':                   ('rtl_tcp server on the network (an RTL-SDR on another computer)', (0, 49), 40, 'dB'),
-}
-SDRPLAY_LICENCE = ('SDRplay\'s API is closed source. The install downloads it from sdrplay.com and\n'
-                   '     installs it under SDRplay\'s licence (https://www.sdrplay.com/api/ - the text is\n'
-                   '     also kept in /usr/local/share/doc/sdrplay_api/ after the install).')
-
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
 NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'iss_sstv',
                  'tls_auto', 'web_server_name', 'letsencrypt_email', 'duckdns_token',
@@ -111,15 +95,13 @@ def current(data, key):
 def shown(key, kind, value):
     if kind in ('password', 'secret_url', 'secret'):
         return '(set)' if value else '(not set)'
-    if kind in ('bool', 'licence'):
+    if kind == 'bool':
         return 'yes' if value else 'no'
-    if kind == 'receiver' and value in RECEIVERS:
-        return RECEIVERS[value][0].split(' (')[0]
     return '' if value is None else str(value)
 
 
 def skip(key, data):
-    """Questions that don't apply to this station's receiver."""
+    """Questions that don't apply (HTTPS and tunnel details asked only when they are on)."""
     if key in TLS_KEYS:
         return not data.get('tls_auto')
     if key in CF_KEYS:
@@ -219,18 +201,10 @@ def setup(only=None):
                     if key == 'web_port' and (view.get('tls_auto') or view.get('enable_tls')) \
                             and value == int(view.get('web_tls_port') or 443):
                         raise ValueError('not %d: that is the HTTPS port (web_tls_port); 80 is usual' % value)
-                elif kind in ('bool', 'licence'):
+                elif kind == 'bool':
                     if raw.lower() not in ('y', 'yes', 'n', 'no'):
                         raise ValueError('yes or no')
                     value = raw.lower().startswith('y')
-                elif kind == 'receiver':
-                    names = list(RECEIVERS)
-                    if raw.isdigit() and 1 <= int(raw) <= len(names):
-                        value = names[int(raw) - 1]
-                    elif raw in names:
-                        value = raw
-                    else:
-                        raise ValueError('a number from 1 to %d' % len(names))
                 elif kind in ('url', 'secret_url'):
                     if not re.match(props[key]['pattern'], raw):
                         raise ValueError('a webhook URL from Discord (https://discord.com/api/webhooks/...)'
@@ -258,10 +232,6 @@ def setup(only=None):
                     if not DUCKDNS.match(name):
                         raise ValueError('your DuckDNS name, like mystation.duckdns.org')
                     value = name
-                elif kind == 'host':
-                    if not re.match(props[key]['pattern'], raw):
-                        raise ValueError('a host name or IP address, with :port if not 1234')
-                    value = raw
                 elif kind == 'choice':
                     if raw not in props[key]['enum']:
                         raise ValueError('one of: ' + ', '.join(props[key]['enum']))
@@ -299,7 +269,7 @@ def check_value(key, raw):
         raise ValueError('Unknown setting: ' + key)
     kind = prop.get('type')
     if isinstance(kind, list) and 'string' in kind:
-        # an index or a serial number (the Meteors' SDR): kept as typed, so "00000004" stays a serial
+        # an index or a serial number (an RTL-SDR): kept as typed, so "00000004" stays a serial
         raw = str(raw).strip()
         value = int(raw) if raw.isdigit() and not (len(raw) > 1 and raw.startswith('0')) else raw
     elif kind == 'string':
@@ -376,7 +346,7 @@ if __name__ == '__main__':
         missing = [k for k in NEW_QUESTIONS if k not in local]
         if 'discord_webhook' not in missing and not merged().get('discord_webhook'):
             missing = [k for k in missing if k != 'discord_site_url']    # asked only with a webhook
-        # not for this receiver; the Let's Encrypt questions only follow a "yes" to tls_auto
+        # the HTTPS and tunnel details only follow; the Let's Encrypt questions only follow a "yes" to tls_auto
         missing = [k for k in missing if not skip(k, merged())
                    or (k in TLS_KEYS and 'tls_auto' in missing)
                    or (k in CF_KEYS and 'cloudflare_tunnel' in missing)]

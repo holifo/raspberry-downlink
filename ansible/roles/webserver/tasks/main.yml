@@ -71,7 +71,7 @@
     mode: 0440
     validate: visudo -cf %s
 
-- name: www-data may switch Meteor and the ISS on or off (switch.sh --web)
+- name: www-data may switch the ISS on or off (switch.sh --web)
   become: yes
   template:
     src: 030_www-data-switch.j2

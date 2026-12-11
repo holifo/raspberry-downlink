@@ -6,37 +6,31 @@ import os
 import sys
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (3, 4, 5):
-        print("Usage: {} <database_path> <prefer_meteor: true|false> [iss_own_sdr: true|false [ON_METEOR_SDR]]".format(sys.argv[0]))
+    if len(sys.argv) not in (2, 3, 4):
+        print("Usage: {} <database_path> [own_sdr: true|false [ON_SHARED_SDR]]".format(sys.argv[0]))
         sys.exit(1)
 
     database_path = os.path.expanduser(sys.argv[1])
-    prefer_meteor = sys.argv[2].lower() == "true"
     conn = sqlite3.connect(database_path)
     cursor = conn.cursor()
 
-    cursor.execute("SELECT sat_name, pass_start, pass_end, max_elev, is_active, pass_start_azimuth, direction, azimuth_at_max, at_job_id FROM predict_passes ORDER BY pass_start")
+    # Meteor rows left from before the split (v1.0.0) are Raspberry-SatWX's business, not compared
+    cursor.execute("SELECT sat_name, pass_start, pass_end, max_elev, is_active, pass_start_azimuth, direction, azimuth_at_max, at_job_id "
+                   "FROM predict_passes WHERE sat_name NOT LIKE 'METEOR%' ORDER BY pass_start")
     passes = cursor.fetchall()
-    # the ISS on its own RTL-SDR (iss_sdr_device) records alongside the Meteors, and so do the
-    # other amateur satellites (ham_sats), which use the ISS's dongle: then the Meteors are
-    # compared among themselves and the ISS's dongle's satellites among themselves; with one RTL-SDR all of them compete for it. ON_METEOR_SDR
-    # (comma-separated names) are satellites that record on the Meteors' dongle anyway (sdr_2m:
-    # meteor, the 2 m ones): they go with the Meteors
-    own_sdr = len(sys.argv) >= 4 and sys.argv[3].lower() == "true"
-    on_meteor = set(n for n in (sys.argv[4] if len(sys.argv) == 5 else "").split(",") if n)
+    # own_sdr: the satellites in ON_SHARED_SDR (comma-separated names: the 2 m ones that borrow
+    # Raspberry-SatWX's Meteor dongle, sdr_2m: meteor) record on another RTL-SDR than the rest, so
+    # each group is compared on its own; otherwise all of them compete for the one dongle
+    own_sdr = len(sys.argv) >= 3 and sys.argv[2].lower() == "true"
+    shared = set(n for n in (sys.argv[3] if len(sys.argv) == 4 else "").split(",") if n)
     if own_sdr:
-        mine = lambda p: "METEOR" in p[0] or p[0] in on_meteor
-        groups = [[p for p in passes if mine(p)], [p for p in passes if not mine(p)]]
+        groups = [[p for p in passes if p[0] in shared], [p for p in passes if p[0] not in shared]]
     else:
         groups = [passes]
 
     def loser(a, b):
-        """Of two overlapping passes (a starts first), the one to drop: Meteor wins over any other
-        satellite when prefer_meteor, then the ISS over the other amateur satellites, otherwise
-        the lower maximum elevation loses."""
-        meteor_a, meteor_b = "METEOR" in a[0], "METEOR" in b[0]
-        if prefer_meteor and meteor_a != meteor_b:
-            return b if meteor_a else a
+        """Of two overlapping passes (a starts first), the one to drop: the ISS wins over the other
+        amateur satellites, otherwise the lower maximum elevation loses."""
         iss_a, iss_b = a[0] == "ISS", b[0] == "ISS"
         if iss_a != iss_b:
             return b if iss_a else a
@@ -51,8 +45,8 @@ if __name__ == "__main__":
         cursor.execute("DELETE FROM predict_passes WHERE pass_start = ? AND sat_name = ?", (p[1], p[0]))
         conn.commit()
 
-    # each pass is compared with the last pass that was kept, not just its neighbour: with an ISS
-    # pass between two overlapping Meteor passes, dropping the ISS pass used to leave both Meteors
+    # each pass is compared with the last pass that was kept, not just its neighbour: with a short
+    # pass between two overlapping long ones, dropping the short one used to leave both long ones
     for group in groups:
         kept = None
         for p in group:

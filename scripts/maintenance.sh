@@ -47,8 +47,8 @@ if [ $(( (hour - start + 24) % 24 )) -ge 6 ]; then
 fi
 
 busy=""
-pgrep -f "^(/usr)?/bin/bash [^ ]*/(receive_(meteor|iss)|reprocess_meteor|daily_map|animation)\.sh" >/dev/null && busy="a capture or a map is being made"
-[ -z "$busy" ] && pgrep -f "(^|/)satdump live meteor_" >/dev/null && busy="SatDump is running"
+pgrep -f "^(/usr)?/bin/bash [^ ]*/(receive_iss|iss_voice|amateur_day)\.sh" >/dev/null && busy="a capture or a map is being made"
+[ -z "$busy" ] && pgrep -f "(^|/)satdump live" >/dev/null && busy="Raspberry-SatWX is recording"
 [ -z "$busy" ] && [ -e /tmp/rd1-install.lock ] && ! flock -n /tmp/rd1-install.lock true 2>/dev/null && busy="the install is running"
 [ -z "$busy" ] && pgrep -x rtl_power >/dev/null && busy="a band scan is running"
 if [ -z "$busy" ] && ! pass_clear 1200; then busy="a pass is under way or starts within 20 minutes"; fi

@@ -279,8 +279,12 @@ fi
 
 step "Updating the web panel"
 # mirror webpanel/ into the web root; keep the generated Config.php, the composer
-# packages and the map's orbit file, which are not in the repo
-rsync -a --delete --exclude /Config/ --exclude /vendor/ --exclude /App/Static/meteor.tle \
+# packages and the map's orbit file, which are not in the repo (orbits.tle since v1.3.0;
+# meteor.tle before)
+if [ -f "$WEB_HOME/App/Static/meteor.tle" ] && [ ! -f "$WEB_HOME/App/Static/orbits.tle" ]; then
+  mv "$WEB_HOME/App/Static/meteor.tle" "$WEB_HOME/App/Static/orbits.tle"
+fi
+rsync -a --delete --exclude /Config/ --exclude /vendor/ --exclude /App/Static/orbits.tle \
   "$DOWNLINK_HOME"/webpanel/ "$WEB_HOME"/ || die "Copying the web panel failed"
 cp -f "$DOWNLINK_HOME"/VERSION "$WEB_HOME"/VERSION || die "Copying VERSION failed"   # shown in the footer
 cp -f "$DOWNLINK_HOME"/CHANGELOG.md "$WEB_HOME"/CHANGELOG.md || warn "Copying CHANGELOG.md failed"   # About > Changes
@@ -333,22 +337,8 @@ next=$(sqlite3 "$DB_FILE" "SELECT sat_name || ' at ' || strftime('%d/%m %H:%M', 
                                    || ', max ' || max_elev || '°'
                             FROM predict_passes WHERE pass_start > strftime('%s','now') AND is_active = 1
                             ORDER BY pass_start LIMIT 1;" 2>/dev/null)
-# the station's receiver on USB (receiver_type in the settings)
-receiver=$(grep -E "^RECEIVER_TYPE=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2 | tr -d "'\"")
-case "$receiver" in
-  airspy_mini|airspy_r2)    usb_id="1d50:60a1";          sdr_name="Airspy" ;;
-  airspy_hf_plus_discovery) usb_id="03eb:800c";          sdr_name="Airspy HF+" ;;
-  hackrf)                   usb_id="1d50:6089|1d50:cc15"; sdr_name="HackRF" ;;
-  sdrplay|mirisdr)          usb_id="1df7:|2040:d300";    sdr_name="Mirics/SDRplay" ;;
-  *)                        usb_id="RTL28|0bda:28";      sdr_name="RTL-SDR" ;;
-esac
-sdr=$(lsusb 2>/dev/null | grep -iE "$usb_id" | head -1)
-if [ "$receiver" == "rtltcp" ]; then         # an RTL-SDR on another computer: does its rtl_tcp answer?
-  tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
-  tcp=${tcp:-127.0.0.1:1234}; [[ "$tcp" == *:* ]] || tcp="$tcp:1234"
-  sdr=""; sdr_name="rtl_tcp server at $tcp"
-  timeout 3 bash -c "exec 3<>/dev/tcp/${tcp%%:*}/${tcp##*:}" 2>/dev/null && sdr="ID rtl_tcp server at $tcp"
-fi
+# the RTL-SDRs on USB
+sdr_count=$(lsusb 2>/dev/null | grep -ciE "RTL28|0bda:28")
 secs=$(( $(date +%s) - START ))
 
 echo ""
@@ -365,16 +355,14 @@ elif [ "${TLS_AUTO:-false}" == "true" ] || [ "${ENABLE_TLS:-false}" == "true" ];
 fi
 if [ -n "$next" ]; then echo "   Next pass : $next"
 else echo "   Next pass : ${YELLOW}none scheduled${RESET} - run ${BOLD}./scripts/schedule.sh -t${RESET} and see /log (it also retries at boot and at 00:01)"; fi
-if [ -n "$sdr" ]; then echo "   SDR       : ${GREEN}found${RESET} ${DIM}${sdr#*ID }${RESET}"
-elif [ "$receiver" == "rtltcp" ]; then echo "   SDR       : ${YELLOW}no answer from the ${sdr_name}${RESET} (is rtl_tcp running there?)"
-else echo "   SDR       : ${YELLOW}no ${sdr_name} found on USB${RESET}"; fi
+if [ "${sdr_count:-0}" -gt 0 ]; then echo "   SDR       : ${GREEN}found${RESET} ${DIM}${sdr_count} RTL-SDR(s) on USB${RESET}"
+else echo "   SDR       : ${YELLOW}no RTL-SDR found on USB${RESET}"; fi
 php_fpm=$(systemctl list-unit-files --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}' | sort -V | tail -1)
 php_fpm=${php_fpm%.service}
-[ "$receiver" == "sdrplay" ] && sdrplay_svc=" $(svc sdrplay)"
 # the time service: ntpsec, or the Pi's own chrony / openntpd, which the install leaves alone
 timed=ntpsec
 for t in chrony openntpd; do systemctl list-unit-files --no-legend "$t.service" 2>/dev/null | grep -q . && timed=$t && break; done
-echo "   Services  : $(svc nginx) $(svc "${php_fpm:-php-fpm}") $(svc atd) $(svc $timed)${sdrplay_svc}"
+echo "   Services  : $(svc nginx) $(svc "${php_fpm:-php-fpm}") $(svc atd) $(svc $timed)"
 echo "   Log       : $LOG"
 
 if [ "$install_type" == 'install' ]; then

@@ -9,7 +9,7 @@
   var KEY = 'rd1-notify', SEEN = 'rd1-notified';
   function load(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
-  var cfg = load(KEY, { on: false, lead: 10, weather: true, amateur: true, pictures: true });
+  var cfg = load(KEY, { on: false, lead: 10, passes: true, pictures: true });
   var canNotify = window.isSecureContext && 'Notification' in window && 'serviceWorker' in navigator;
 
   if (window.isSecureContext && 'serviceWorker' in navigator) {
@@ -28,35 +28,32 @@
   function poll() {
     if (!cfg.on || !canNotify || Notification.permission !== 'granted') return;
     fetch('/home/upcoming', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
-      var seen = load(SEEN, { passes: [], latest: {} });
+      var seen = load(SEEN, { passes: [], latest: 0 });
       timers.forEach(clearTimeout); timers = [];
       var now = Date.now() / 1000, lead = (cfg.lead || 10) * 60;
       (d.passes || []).forEach(function (p) {
-        if (!cfg[p.cat] || seen.passes.indexOf(p.start) >= 0) return;
+        if (cfg.passes === false || seen.passes.indexOf(p.start) >= 0) return;
         var wait = (p.start - lead - now) * 1000;
         var fire = function () {
-          var s = load(SEEN, { passes: [], latest: {} });
+          var s = load(SEEN, { passes: [], latest: 0 });
           if (s.passes.indexOf(p.start) >= 0) return;            // another tab was first
           s.passes = s.passes.concat([p.start]).slice(-60); save(SEEN, s);
           var mins = Math.max(1, Math.round((p.start - Date.now() / 1000) / 60));
           show(tr('nt_pass', '{sat} in {m} min').replace('{sat}', p.sat).replace('{m}', mins),
                tr('nt_pass_body', 'Starts {time}, up to {el}°').replace('{time}', hhmm(p.start)).replace('{el}', p.el),
-               '/passes?cat=' + p.cat, 'pass-' + p.start);
+               '/passes', 'pass-' + p.start);
         };
         if (p.start > now && wait <= 0) fire();
         else if (wait > 0 && wait < 3 * 3600 * 1000) timers.push(setTimeout(fire, wait));
       });
-      if (cfg.pictures) {
-        ['weather', 'amateur'].forEach(function (c) {
-          var l = d.latest && d.latest[c];
-          if (!l || !cfg[c]) return;
-          var old = seen.latest[c];
-          seen.latest[c] = l.id;
-          if (old && l.id > old && l.count > 0) {
-            show(tr('nt_pics', 'New pictures: {sat}').replace('{sat}', l.sat), hhmm(l.start),
-                 '/captures/listImages?pass_id=' + l.id, 'cap-' + l.id, l.thumb);
-          }
-        });
+      var l = d.latest;
+      if (cfg.pictures && l) {
+        var old = typeof seen.latest === 'number' ? seen.latest : 0;     // an object before v1.3.0
+        seen.latest = l.id;
+        if (old && l.id > old && l.count > 0) {
+          show(tr('nt_pics', 'New pictures: {sat}').replace('{sat}', l.sat), hhmm(l.start),
+               '/captures/listImages?pass_id=' + l.id, 'cap-' + l.id, l.thumb);
+        }
       }
       save(SEEN, seen);
     }).catch(function () { /* offline: next time */ });
@@ -89,10 +86,9 @@
     var granted = Notification.permission === 'granted';
     $('nt-on').checked = cfg.on && granted;
     $('nt-denied').hidden = Notification.permission !== 'denied';
-    ['nt-lead', 'nt-weather', 'nt-amateur', 'nt-pictures'].forEach(function (id) { $(id).disabled = !(cfg.on && granted); });
+    ['nt-lead', 'nt-passes', 'nt-pictures'].forEach(function (id) { $(id).disabled = !(cfg.on && granted); });
     $('nt-lead').value = String(cfg.lead || 10);
-    $('nt-weather').checked = cfg.weather !== false;
-    $('nt-amateur').checked = cfg.amateur !== false;
+    $('nt-passes').checked = cfg.passes !== false;
     $('nt-pictures').checked = cfg.pictures !== false;
   }
   $('nt-on').addEventListener('change', function () {
@@ -106,7 +102,7 @@
     });
   });
   $('nt-lead').addEventListener('change', function () { cfg.lead = parseInt(this.value, 10) || 10; save(KEY, cfg); poll(); });
-  ['weather', 'amateur', 'pictures'].forEach(function (k) {
+  ['passes', 'pictures'].forEach(function (k) {
     $('nt-' + k).addEventListener('change', function () { cfg[k] = this.checked; save(KEY, cfg); poll(); });
   });
   paint();

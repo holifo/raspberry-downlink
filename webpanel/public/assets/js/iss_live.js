@@ -7,7 +7,7 @@
 //   - APRS: the stations Dire Wolf has decoded so far; SSTV: the FM audio 0-3 kHz as a waterfall
 //   - the ISS on a live map (/satellite/map?live=ISS, with the APRS stations heard) beside the
 //     stations list, or beside the newest SSTV picture live_sstv.sh has decoded
-// An rtl_fm recording (a 2 m satellite on the Meteors' dongle, or one shared RTL-SDR) has no
+// An rtl_fm recording (without rtl_sdr or scipy) has no
 // spectra: then only the map, the APRS stations or the SSTV picture show (.il-lite).
 // The ISS's 2 m voice band, recorded at the same time on the other receiver (iss_voice.sh, v2.6.0),
 // comes as d.voice and gets its own row (#il-2m): band, voice channel with its Doppler, level.
@@ -44,7 +44,7 @@
       if (keep) { c.getContext('2d').putImageData(keep, 0, 0); }
     }
   }
-  function colour(v) {                   // the Meteor panel's palette, violet-tinted top for the ISS
+  function colour(v) {                   // a dark palette, violet-tinted top for the ISS
     var stops = [[11, 18, 32], [24, 50, 100], [60, 120, 170], [167, 139, 250], [250, 245, 255]];
     v = Math.max(0, Math.min(1, v)) * (stops.length - 1);
     var i = Math.min(stops.length - 2, Math.floor(v)), f = v - i, a = stops[i], b = stops[i + 1];
@@ -249,7 +249,7 @@
     if (sstv) { showPicture(d); }
     $('il-count-t').textContent = aprs ? (T.stations || 'Stations heard') : 'SSTV';
     if (aprs) { showAprs(d.stations); } else { $('il-count').textContent = '–'; }
-    // an rtl_fm recording (a 2 m satellite on the Meteors' dongle): no spectra, the rest live
+    // an rtl_fm recording: no spectra, the rest live
     var lite = d.spectra === false;
     card.classList.toggle('il-lite', lite);
     $('il-lite-note').hidden = !lite;

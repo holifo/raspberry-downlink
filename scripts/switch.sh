@@ -2,7 +2,7 @@
 #
 # Turn the station's captures on or off without running the whole install.
 #
-#   scripts/switch.sh iss on|off      the ISS SSTV extra (RTL-SDR only)
+#   scripts/switch.sh iss on|off      the ISS: SSTV, APRS, voice and its repeater (RTL-SDR only)
 #   scripts/switch.sh                 show what is on
 #   scripts/switch.sh --web …         from the web panel's switches (Admin > Passes): refused while
 #                                     a pass is recording or within 2 minutes of the last change,
@@ -49,7 +49,7 @@ sdr_report() {
 }
 
 if [ -z "$what" ] || [ "$what $state" == "iss " ]; then
-  echo "ISS SSTV: $(onoff "$iss_now")   (change with: $0 iss on|off)"
+  echo "ISS: $(onoff "$iss_now")   (change with: $0 iss on|off)"
   sdr_report
   exit 0
 fi
@@ -99,7 +99,7 @@ for v in $vars; do
   grep -q "^${v}=" "$conf" || echo "${v}=${want}" >> "$conf"
 done
 [ -f "$config_php" ] && sed -i "s/const ${const} = [a-z]*;/const ${const} = ${want};/" "$config_php"
-log "ISS SSTV turned ${state}$([ "$web" == "1" ] && echo " from the web panel")" "INFO"
+log "ISS recording turned ${state}$([ "$web" == "1" ] && echo " from the web panel")" "INFO"
 
 if [ "$want" == "false" ]; then
   # drop its scheduled jobs and future passes; the other satellites' stay
@@ -113,10 +113,10 @@ if [ "$want" == "false" ]; then
     # the Live log's dongle list: the ISS's dongle is free again
     ISS_SSTV=false sdr_roles > "$STATUS_DIR/sdr.json.tmp" 2>/dev/null && mv "$STATUS_DIR/sdr.json.tmp" "$STATUS_DIR/sdr.json"
     # the web map's orbit copy without the ISS (the other amateur satellites stay on it)
-    { if [ -n "$HAM_SATS" ] && [ -s "$DOWNLINK_HOME/tmp/ham.tle" ]; then cat "$DOWNLINK_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/meteor.tle"
+    { if [ -n "$HAM_SATS" ] && [ -s "$DOWNLINK_HOME/tmp/ham.tle" ]; then cat "$DOWNLINK_HOME/tmp/ham.tle"; fi; } > "$WEB_HOME/App/Static/orbits.tle"
     shared_claims
   fi
-  echo "ISS SSTV is off."
+  echo "The ISS is off."
   exit 0
 fi
 
@@ -130,4 +130,4 @@ fi
 echo "Scheduling the passes again..."
 "$DOWNLINK_HOME/scripts/schedule.sh" -t -x
 n=$($SQLITE3 "$DB_FILE" "SELECT COUNT(*) FROM predict_passes WHERE $sat AND is_active = 1 AND pass_start > $(date +%s);")
-echo "ISS SSTV is on: ${n:-0} passes scheduled."
+echo "The ISS is on: ${n:-0} passes scheduled."

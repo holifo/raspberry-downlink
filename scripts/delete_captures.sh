@@ -7,16 +7,15 @@
 #   scripts/delete_captures.sh --web      capture ids on stdin, one per line
 #   scripts/delete_captures.sh ID…        the same from SSH
 #
-# Per capture: its images and thumbnails ($IMAGE_OUTPUT/<file_path>-*), its recordings (Meteor
-# .cadu, the ISS's and amateur satellites' .wav, repeater .wav, .kss/.ssdv data), its kept Meteor
-# product and time-lapse frame, the decoded_passes row and its predict_passes row. The day's daily
-# map (weather or amateur) is then redrawn in the background. Prints one JSON line:
+# Per capture: its images and thumbnails ($IMAGE_OUTPUT/<file_path>-*), its recordings (.wav,
+# repeater .wav, .kss/.ssdv data), the decoded_passes row and its predict_passes row. The day's
+# daily map is then redrawn in the background. A weather capture from before the split loses its
+# pictures and rows (its old recordings went to Raspberry-SatWX, or stay in /srv/audio/meteor). Prints one JSON line:
 # {"ok": true, "deleted": N, "files": N}.
 
 . "${RD1_CONF:-$HOME/.raspberry-downlink.conf}"
 . "$DOWNLINK_HOME/scripts/common.sh"
 
-AMATEUR_AUDIO_OUTPUT="${AMATEUR_AUDIO_OUTPUT:-$(dirname "$METEOR_AUDIO_OUTPUT")/amateur}"
 FROM=""
 if [ "${1:-}" = "--web" ]; then
   FROM=" from the web panel"
@@ -27,7 +26,6 @@ fi
 
 deleted=0
 files=0
-meteor_days=""
 amateur_days=""
 
 # rm_count FILE…: removes the files that exist and adds them to the count

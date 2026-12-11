@@ -4,7 +4,7 @@
     alerts.py check     run the checks; print the Discord message to send (nothing when nothing
                         changed) and write $STATUS_DIR/alerts.json (the problems now)
 
-Problems: the last three Meteor passes failed, an RTL-SDR from sdr.json missing on USB, a disk 95 %
+Problems: an RTL-SDR from sdr.json missing on USB, a disk 95 %
 full, the Pi at 80 °C or more, under-voltage now, orbits (tmp/orbit.tle) older than two days, the
 HTTPS certificate (tls_auto) running out within ten days. Each new problem is posted once and
 again every 24 hours while it lasts; a message says when it is fixed. State in tmp/alerts-state.json.
@@ -14,7 +14,6 @@ import glob
 import json
 import os
 import shutil
-import sqlite3
 import subprocess
 import sys
 import time
@@ -26,12 +25,6 @@ STATUS = os.path.join(IMAGES, 'live')
 STATE = os.path.join(HOME, 'tmp', 'alerts-state.json')
 REPEAT = 24 * 3600
 NOW = int(time.time())
-
-
-def failed_passes():
-    # the Meteors' check (3 failed passes in a row) is Raspberry-SatWX's since the split; most
-    # amateur passes carry nothing, so a run of empty ones says nothing about the station
-    return None
 
 
 def sdr_missing():
@@ -112,7 +105,7 @@ def certificate():
     return None if out.returncode == 0 else 'The HTTPS certificate runs out within 10 days: renewal is failing (see the Live log).'
 
 
-CHECKS = [('passes', failed_passes), ('sdr', sdr_missing), ('disk', disk_full), ('hot', hot),
+CHECKS = [('sdr', sdr_missing), ('disk', disk_full), ('hot', hot),
           ('power', power), ('orbits', orbits), ('cert', certificate)]
 
 

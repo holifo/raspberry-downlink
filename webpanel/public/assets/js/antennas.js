@@ -872,7 +872,7 @@
     if (c.coaxDb > 3 && (fe.lna === 'none' || c.pos === 'sdr')) a.push(T('fe_a_coax', 'The coax loses {db} here. An LNA at the antenna would hide most of that loss.').replace('{db}', dB(c.coaxDb)));
     if (fe.lna !== 'none' && c.pos === 'sdr') a.push(T('fe_a_pos', 'An LNA at the SDR end cannot recover the coax loss in front of it; move it to the antenna.'));
     if (c.gain > 45) a.push(T('fe_a_gain', 'Over 45 dB of gain reaches the SDR: lower the SDR\'s gain, or strong signals will overload it.'));
-    if (fe.lna !== 'none' && fe.power === 'bt') a.push(T('fe_a_bt', 'Bias tee: RTL-SDR Blog V3/V4 dongles give 4.5 V on the antenna socket. Anything between the SDR and the LNA must pass DC. In this station\'s settings: meteor_m2_3_enable_bias_tee / meteor_m2_4_enable_bias_tee, or iss_bias_tee for the ISS dongle.'));
+    if (fe.lna !== 'none' && fe.power === 'bt') a.push(T('fe_a_bt', 'Bias tee: RTL-SDR Blog V3/V4 dongles give 4.5 V on the antenna socket. Anything between the SDR and the LNA must pass DC. In this station\'s settings: iss_bias_tee for the ISS dongle.'));
     if (fe.lna !== 'none' && fe.power !== 'bt') a.push(T('fe_a_usb', 'Powered on its own: keep the SDR\'s bias tee off, so two supplies never meet on the coax.'));
     if (fe.conn === 'uhf' && f > 300) a.push(T('fe_a_uhf', 'UHF (PL-259) plugs are not constant-impedance: fine on 2 m, but prefer N or SMA at 70 cm.'));
     if (fe.conn === 'f') a.push(T('fe_a_f', 'F connectors are 75 Ω TV fittings: the mismatch to 50 Ω costs about 0.2 dB, and they let water in.'));

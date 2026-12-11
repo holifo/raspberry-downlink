@@ -8,7 +8,6 @@ SSH. It is behind the admin login, and its pictures are shown **only** there: th
 
 | Band | Range | What it is for |
 |---|---|---|
-| **Meteor band** | 136.9–138.1 MHz, 600 Hz a point | METEOR-M2 LRPT at 137.900 and 137.100 MHz: the signal, its width and anything next to it |
 | **2 m amateur band** | 144–146 MHz, 1 kHz | The ISS on 2 m (145.800 voice/SSTV, 145.825 APRS) and other amateur satellites |
 | **70 cm satellite band** | 435–438 MHz, 1 kHz | The ISS on 70 cm (437.550 SSTV, 437.800 repeater, 437.825 APRS) and CubeSats |
 | **VHF overview** | 108–175 MHz, 25 kHz | Airband, weather satellites, 2 m, marine and AIS at once: find what disturbs reception |
@@ -43,10 +42,9 @@ The newest 20 scans are kept. **Delete** removes one at once.
 
 - One scan at a time.
 - A scan is refused while that dongle is recording a pass, or when a pass needs that dongle during
-  the scan (Meteor passes need the Meteor dongle; ISS passes the Amateur dongle). A pass that starts anyway
-  stops the scan, and what it recorded is still drawn. With two RTL-SDRs, the Amateur dongle is
-  usually free.
-- The dongle keeps its gain: the Meteors' gain on theirs, `iss_sstv_gain` on the ISS's.
+  the scan. A pass that starts anyway stops the scan, and what it recorded is still drawn.
+  Raspberry-SatWX's Meteor dongle on the same Pi is never offered: its own Band scan page scans it.
+- The dongle keeps its gain (Gain per receiver, else `iss_sstv_gain`).
 - What you see depends on that dongle's antenna and filters. A 137 MHz LNA with a filter (such as
   the Nooelec SAWbird NOAA) hides every other band.
 
