@@ -169,8 +169,8 @@ iss_repeater_frequency: 437.800
 # Other amateur satellites (docs/ham_sats.md), recorded like the ISS on the ISS's RTL-SDR: names
 # separated by spaces, each plain (every pass) or with an event's dates, NAME@YYYY-MM-DD..YYYY-MM-DD
 # (only those days). SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3,
-# LOBACHEVSKY, QMR-KWT-2, NANOZOND-1, GALAPAGOS, SONATE-2 (2 m, Martin M1); APRS: SONATE-2, NO-44;
-# FM voice repeaters: SO-50, AO-123, PO-101; pictures as data: HADES-SA and AO-123 (SSDV), the
+# LOBACHEVSKY, QMR-KWT-2, GALAPAGOS, SONATE-2 (2 m, Martin M1); APRS: SONATE-2, NO-44;
+# FM voice repeaters: SO-50, AO-123, PO-101, SO-131; pictures as data: HADES-SA and AO-123 (SSDV), the
 # Space-pi satellites, HYPERVIEW-1G and LUCA (USP), GEOSCAN-2/4/5 and 239ALFEROV (Geoscan). A
 # satellite with SSTV and APRS records SSTV on its event's days and APRS on its plain passes; every
 # pass also records the satellite's other downlinks that fit in the band (scripts/tools/ham_sats.py).
