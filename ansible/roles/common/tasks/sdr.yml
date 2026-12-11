@@ -1,14 +1,13 @@
 ---
-# Drivers for the receiver chosen at setup (receiver_type). SatDump's own plugins talk to the
-# receivers; this adds what each one needs around them: udev rules (so the station user can open
-# it), kernel drivers kept off it, tools and, for SDRplay, SDRplay's API and SatDump's plugin.
+# Drivers for the receiver (receiver_type: rtlsdr since the split, v1.0.0; the other families'
+# tasks stay for Raspberry-SatWX's sake on a shared Pi only through its own install): udev rules (so
+# the station user can open it), kernel drivers kept off it, tools.
 - name: Receiver family
   set_fact:
     sdr_family: >-
       {{ 'airspy' if receiver_type in ['airspy_mini', 'airspy_r2']
          else ('airspyhf' if receiver_type == 'airspy_hf_plus_discovery'
          else ('rtlsdr' if receiver_type == 'rtltcp' else receiver_type)) }}
-    satdump_plugins: "/usr/lib/{{ 'aarch64-linux-gnu' if system_architecture == 'arm64' else 'x86_64-linux-gnu' }}/satdump/plugins"
 
 # ---- RTL-SDR -------------------------------------------------------------------------------
 - name: RTL-SDR
@@ -178,16 +177,13 @@
     mode: 0644
   when: sdr_family == 'mirisdr'
 
-# ---- SDRplay: SDRplay's own API (closed source) and SatDump's plugin for it --------------------
-- import_tasks: sdrplay.yml
-  when: sdr_family == 'sdrplay'
-
-- name: SDRplay service restart rule removed (other receivers)
+# SDRplay (its API and SatDump's plugin) is Raspberry-SatWX's since the split; a 2.x station's
+# restart rule for it goes
+- name: SDRplay service restart rule removed
   become: yes
   file:
     path: /etc/sudoers.d/040_rd1-sdrplay-restart
     state: absent
-  when: sdr_family != 'sdrplay'
 
 - name: Udev rules reloaded
   become: yes

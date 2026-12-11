@@ -30,7 +30,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import polar_plot as pp            # palette, TLE reader, card figure, local time
 import matplotlib.patheffects as pe
 
-COAST = '/usr/share/satdump/resources/maps/ne_10m_coastline.shp'
+# Natural Earth's coastline, simplified, kept with the project (maps/README.md); SatDump's full copy
+# is only a fallback (Raspberry-Downlink no longer installs SatDump, v1.2.0)
+COAST = next((p for p in (os.path.join(os.path.dirname(os.path.abspath(__file__)), 'maps', 'ne_coastline.shp'),
+                          '/usr/share/satdump/resources/maps/ne_10m_coastline.shp') if os.path.isfile(p)),
+             'maps/ne_coastline.shp')
 # the satellites' own digipeater calls: the ISS's, NO-44's (W3ADO-1, PCSAT), SONATE-2's and IO-86's (YB0X-1); a
 # packet relayed by one of them was "heard through the satellite" (the field keeps its old name)
 ISS_DIGI = re.compile(r'(RS0ISS|NA1SS|ARISS|W3ADO|PCSAT|DP0SNX|SONATE|YB0X)', re.I)

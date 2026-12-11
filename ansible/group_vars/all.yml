@@ -23,8 +23,6 @@ animation_output: "{{ videos_output }}/RollingAnimation.webm"
 # ramfs location
 ramfs_path: "/var/ramfs"
 
-# SatDump package bundled in software/ (satdump_<version>_<codename>_<arch>.deb)
-satdump_version: "1.2.3-0b654b4ec"
 # package names that differ between Debian releases (raspbian_version is the codename)
 php_version: "{{ {'bookworm': '8.2', 'trixie': '8.4'}[raspbian_version.stdout] | default('8.2') }}"
 volk_dev_package: "{{ 'libvolk2-dev' if raspbian_version.stdout == 'bookworm' else 'libvolk-dev' }}"
@@ -39,8 +37,6 @@ predict_commit: "517fccf421909b4974151b6ca30810586ca658a3"
 predict_build_version: "2.2.5+kd2bd.{{ predict_commit[:7] }}-1"
 predict_from_source: "{{ system_architecture == 'amd64' and raspbian_version.stdout != 'bookworm' }}"
 
-# the SatDump commit that deb was built from (the SDRplay plugin is built from its source)
-satdump_commit: "0b654b4ec091cae61f357aac3150dd06779d056c"
 # amateur recordings need RTL-SDRs; other receivers are Raspberry-SatWX's (since the split, v1.0.0)
 receiver_type: rtlsdr
 
@@ -53,12 +49,6 @@ ssdv_commit: "8c726f57ec60b1f35ee32d72b4c3ce2c790a41fa"
 satsdecoder_commit: "57fe55d2aab8d458b7f77bb8752551fd4543ceaf"
 gr_satellites_commit: "ce0571b0efa6b5d76951c55a0300af81cd518600"
 
-# SDRplay's API (closed source), installed only for receiver_type: sdrplay
-sdrplay_api_version: "3.15.2"
-# our fixes to SatDump's SDRplay plugin (files/rd1_sdrplay_plugin.patch); a new value rebuilds it
-sdrplay_plugin_patch: "rd1.1"
-sdrplay_api_url: "https://www.sdrplay.com/software/SDRplay_RSP_API-Linux-{{ sdrplay_api_version }}.run"
-sdrplay_api_sha256: "3a97ca764263bbe76fb0f2220e6408942357e8864c19e1408a6d6987af382fe3"
 
 # log output file
 log_file: "/var/log/raspberry-downlink/output.log"

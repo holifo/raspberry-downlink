@@ -18,7 +18,6 @@
   <a href="https://github.com/holifo/raspberry-downlink/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/holifo/raspberry-downlink/checks.yml?branch=main&label=checks" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/holifo/raspberry-downlink?color=5fd38a" alt="Licence GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Raspberry%20Pi%20OS-Bookworm%20%7C%20Trixie-c51a4a?logo=raspberrypi&logoColor=white" alt="Raspberry Pi OS Bookworm or Trixie">
-  <img src="https://img.shields.io/badge/decoder-SatDump%201.2.3-f2b33d" alt="SatDump 1.2.3">
   <img src="https://img.shields.io/badge/web%20panel-9%20languages-7c5cd6" alt="9 languages">
   <a href="https://github.com/holifo/raspberry-downlink/stargazers"><img src="https://img.shields.io/github/stars/holifo/raspberry-downlink?style=flat&color=f472b6" alt="Stars"></a>
   <img src="https://img.shields.io/github/last-commit/holifo/raspberry-downlink?color=4fd1c5" alt="Last commit">
@@ -93,6 +92,14 @@ elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>1.2: no more SatDump</b></summary>
+
+- Raspberry-Downlink no longer installs SatDump: the maps' coastline comes with the project, and a
+  new install is about 130 MB smaller. Raspberry-SatWX keeps SatDump on a Pi that runs both.
+
+</details>
+
+<details>
 <summary><b>1.1: telemetry from the picture satellites</b></summary>
 
 - The Space-π (USP) and Geoscan cubesats' housekeeping telemetry (power, temperatures, radio) is
@@ -241,7 +248,7 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 | Receiver | Amateur satellites | Notes |
 |---|:---:|---|
 | RTL-SDR (Blog V3/V4, Nooelec and others) | ✅ | The install builds the RTL-SDR Blog drivers; two dongles are told apart by serial |
-| Airspy, HackRF, SDRplay, MiriSDR | ❌ | Used by [Raspberry-SatWX](https://github.com/holifo/raspberry-satwx) for the weather satellites |
+| Airspy, HackRF, SDRplay, MiriSDR | ❌ | Not for amateur recordings yet (they need an RTL-SDR); [Raspberry-SatWX](https://github.com/holifo/raspberry-satwx) uses them for the weather satellites |
 
 ✅ works · ❌ not used here. More in [two RTL-SDRs](docs/two_rtlsdrs.md) and [hardware](docs/hardware.md).
 
@@ -303,7 +310,7 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 <details>
 <summary><b>Software it uses</b></summary>
 
-* **[SatDump](https://github.com/SatDump/SatDump)**: its Natural Earth map data draws the APRS and daily maps.
+* **[Natural Earth](https://www.naturalearthdata.com/)** (public domain): the coastline on the APRS and daily maps.
 * **Backup orbit (TLE) sources** when CelesTrak can't be reached, tried in this order: the
   **[TLE API](https://tle.ivanstanojevic.me)** (in NASA's API catalogue), **[AMSAT](https://www.amsat.org/keplerian-elements-res)**'s
   daily file, and the **[SatNOGS DB](https://db.satnogs.org)** (Libre Space Foundation).

@@ -10,31 +10,14 @@ install picks the right package names for each:
 | ncurses headers | `libncurses-dev` | `libncurses-dev` |
 | RTL-SDR driver | RTL-SDR Blog packages | RTL-SDR Blog packages |
 | Image label | Pillow | Pillow |
-| SatDump 1.2.3 | in `software/` | in `software/` (Pi arm64 and PC amd64) |
 | predict | in `software/` | in `software/` on a Pi; built from source on a 64-bit PC |
 
-## SatDump on Trixie
+## SatDump
 
-The station uses SatDump 1.2.3 from a fixed commit (the same on both releases), as a package in
-`software/` named `satdump_<version>_<release>_<arch>.deb`. When there is none for Trixie yet, the
-install stops at step 1 and says so. Packages for Trixie on a Pi (arm64) and on a 64-bit PC (amd64)
-are in `software/`, so a Trixie station installs straight away. To build one yourself (another
-SatDump commit, or a new release), run:
-
-```bash
-cd ~ && git clone https://github.com/holifo/raspberry-downlink raspberry-downlink
-~/raspberry-downlink/scripts/tools/build_satdump_deb.sh
-cd ~/raspberry-downlink && ./install_and_upgrade.sh
-```
-
-`build_satdump_deb.sh` installs the build tools, builds and installs the RTL-SDR Blog driver
-packages, then builds SatDump the way SatDump's own CI does, fixes the package's dependency list
-for the release it was built on (`fix_satdump_deb_depends.sh`: SatDump's own list names older HDF5
-packages, which apt refuses on Trixie) and writes
-`software/satdump_1.2.3-0b654b4ec_trixie_arm64.deb`. It takes about an hour on a Raspberry Pi 4 or
-5 and needs about 4 GB of free disk. It builds in `/tmp`, or in `~/.cache` when `/tmp` is a small RAM
-disk (set `TMPDIR` to choose another folder). With less than 8 GB of RAM it builds with 2 jobs; if
-the compiler is killed, add swap or run it with `-j 1`.
+Raspberry-Downlink doesn't install SatDump since v1.2.0: it records with the RTL-SDR tools and
+decodes with its own scripts, and the maps' coastline is kept with the project
+(`scripts/image_processors/maps/`). Raspberry-SatWX, the weather half, brings SatDump and its
+packages for both releases when it is installed.
 
 Systems built on Debian, such as Linux Mint Debian Edition 7 ("Gigi", on Trixie), count as their
 Debian release: every check uses `DEBIAN_CODENAME` from `/etc/os-release` when it is there.

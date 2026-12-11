@@ -16,7 +16,9 @@
 start=$(date +%s)
 
 UNINSTALL_LOG=/tmp/uninstall.log
-PACKAGES="satdump predict"
+PACKAGES="predict"
+# SatDump: installed by Raspberry-Downlink 2.x, not since v1.2.0; removed when it is still there
+dpkg -s satdump >/dev/null 2>&1 && PACKAGES="satdump $PACKAGES"
 OS=$(. /etc/os-release && echo "${DEBIAN_CODENAME:-$VERSION_CODENAME}")
 case "${OS}" in
   trixie)   PHP=8.4 ;;

@@ -1,9 +1,9 @@
 # Compact Ansible output for install_and_upgrade.sh: one line per part of the install, the
 # tasks that changed something listed under it, and full details only when a task fails.
 #
-#     Packages and SatDump ............ ✓ 9 tasks · 1 changed · 41 s
+#     Packages ........................ ✓ 9 tasks · 1 changed · 41 s
 #         ~ Python packages (pip)
-#     Settings and SatDump config ..... ✓ 15 tasks · 0 changed · 3 s
+#     Settings and config ............. ✓ 15 tasks · 0 changed · 3 s
 #
 # The part is named after the task file (see PARTS). Skipped tasks are not counted.
 # Turned on by install_and_upgrade.sh with ANSIBLE_STDOUT_CALLBACK=compact.
@@ -22,8 +22,8 @@ DOCUMENTATION = '''
 
 PARTS = {
     'core.yml': 'Checks',
-    'dependencies.yml': 'Packages and SatDump',
-    'configs.yml': 'Settings and SatDump config',
+    'dependencies.yml': 'Packages',
+    'configs.yml': 'Settings and config',
     'ntp.yml': 'Time (NTP)',
     'sdr.yml': 'SDR drivers',
     'sdrplay.yml': 'SDRplay API and plugin',

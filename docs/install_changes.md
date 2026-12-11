@@ -8,7 +8,6 @@ check it before you run it. Each line says when it happens.
 
 | What | When |
 |---|---|
-| Any other SatDump package (Debian's own `satdump` / `satdump-data`, SatDump 2.x), replaced by SatDump 1.2.3 from `software/` | Always |
 | Debian's `librtlsdr0` and `rtl-sdr` packages, replaced by the RTL-SDR Blog build of the same packages (it supports the RTL-SDR Blog V4) | RTL-SDR receiver |
 | An old hand-built RTL-SDR driver in `/usr/local` (`rtl_*`, `librtlsdr*`, its headers) and `/etc/udev/rules.d/rtl-sdr.rules` | RTL-SDR receiver, if present |
 | nginx's `default` site, replaced by the web panel. **If it is your own site, the install asks first** (default no) and keeps a copy as `default.before-raspberry-downlink-<date>`; no stops the install before anything changes | Always (asks only for your own site) |
@@ -18,7 +17,7 @@ check it before you run it. Each line says when it happens.
 
 ## Kernel drivers blocked
 
-These stop the Linux drivers from taking the receiver, so SatDump can use it. They also mean the
+These stop the Linux drivers from taking the receiver, so the station can record with it. They also mean the
 dongle can't be used as a TV tuner.
 
 | What | When |
@@ -31,7 +30,7 @@ dongle can't be used as a TV tuner.
 
 | What | Where |
 |---|---|
-| Packages: SatDump (for its map data), predict, nginx, PHP-FPM, ImageMagick, ffmpeg, sox, Direwolf, Python libraries and build tools (the full list is in `ansible/roles/common/tasks/dependencies.yml`); `sstv` from pip | apt, pip |
+| Packages: predict, nginx, PHP-FPM, ImageMagick, ffmpeg, sox, Direwolf, Python libraries and build tools (the full list is in `ansible/roles/common/tasks/dependencies.yml`); `sstv` from pip | apt, pip |
 | Amateur picture decoders: [ssdv](https://github.com/daniestevez/ssdv) built into `/usr/local/bin`, [SatsDecoder](https://github.com/baskiton/SatsDecoder) in `/usr/local/share/raspberry-downlink/SatsDecoder`, `python3-construct`; with `ham_digital: true` also GNU Radio (apt, about 700 MB with the build tools) and [gr-satellites](https://github.com/daniestevez/gr-satellites) built into `/usr/local` | apt, `/usr/local` |
 | Cron jobs: schedule passes daily at 00:01 and after a reboot, check for a new version daily, fix `/run/user` permissions after a reboot, and every 15 minutes the maintenance-reboot check (it does nothing unless `maintenance_reboot` is set), every hour the space-weather fetch for the Home tab (it fetches nothing unless `space_weather` is on: then it downloads NOAA SWPC's Kp index from services.swpc.noaa.gov), the nightly backup at 02:47 (nothing unless `backup_dir` is set), the station alerts every 10 minutes (Discord only with a webhook and `discord_alerts`), every hour the disk-space pruning (`prune_disk_percent`) and on the 4th of each month the country table for Admin > Analytics (only with `page_analytics`: it downloads DB-IP's free IP to Country Lite list, about 20 MB, from download.db-ip.com, else jsDelivr, into `db/geoip.sqlite`; no visitor address is sent anywhere) | your user's crontab |
 | sudo rules so the web panel can remove scheduled passes, use the ISS switch, the settings page, the band scan, capture deletion and the receiver self-test (only those commands: `atrm`, `switch.sh --web …`, `settings_web.sh show` / `apply`, `band_scan.sh status` / `start` / `stop` / `delete`, `delete_captures.sh --web` and `selftest.sh status` / `start` / `sweep`, all as the station user, never as root) | `/etc/sudoers.d/020_*`, `030_*` |
@@ -44,7 +43,7 @@ dongle can't be used as a TV tuner.
 | A service that switches Wi-Fi power saving off | With `disable_wifi_power_mgmt: true` |
 | Logs in `/var/log/raspberry-downlink` and their logrotate file | |
 | Images and recordings in `/srv`, sorted by satellite and day (`/srv/images/amateur/<SAT>/<date>/`, `/srv/audio/amateur/<SAT>/`); an upgrade moves older files there once and fixes their database rows ([folders](folders.md)) | |
-| Settings for the scripts (`~/.raspberry-downlink.conf`), predict (`~/.predict`) and SatDump (`~/.config/satdump`: its own TLE download off) | |
+| Settings for the scripts (`~/.raspberry-downlink.conf`), predict (`~/.predict`) | |
 
 A first install reboots at the end, after asking (`--no-reboot` skips it).
 
@@ -57,8 +56,8 @@ A first install reboots at the end, after asking (`--no-reboot` skips it).
 ## Taking it off again
 
 `~/.rd1_utils/rd1_uninstall.sh` removes what the install added: the station's folders and
-settings, its cron jobs (your other cron jobs stay), its sudo rules, and the SatDump and predict
-packages. It **asks** before removing software other programs may use, and Enter keeps it:
+settings, its cron jobs (your other cron jobs stay), its sudo rules, and the predict package
+(and SatDump, which 2.x installed, when it is still there). It **asks** before removing software other programs may use, and Enter keeps it:
 
 - **the web server (nginx and PHP).** If you keep it, the web panel's site is taken out and
   your own site comes back if the install saved a copy (`default.before-raspberry-downlink-<date>`);

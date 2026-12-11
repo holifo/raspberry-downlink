@@ -100,9 +100,6 @@ case "$codename" in
 esac
 arch=$(dpkg --print-architecture)
 case "$arch" in arm64|armhf|amd64) ;; *) die "Unsupported architecture: $arch" ;; esac
-satdump_deb=$(ls software/satdump_*_"${codename}"_"${arch}".deb 2>/dev/null | head -1)
-[ -n "$satdump_deb" ] || die "No SatDump package for ${codename} ${arch} in software/.
-      Build it once on this Pi with scripts/tools/build_satdump_deb.sh (about an hour), then run this again."
 ok "OS: ${codename^} ($arch)"
 
 free_mb=$(df -Pm / | awk 'NR==2 {print $4}')
@@ -134,12 +131,14 @@ if [ -n "$changed" ]; then
   warn "Undo with: git checkout -- <file>"
 fi
 
-# don't restart services or swap libraries in the middle of a pass
-if pgrep -f "satdump live" >/dev/null; then
+# don't restart services or swap libraries in the middle of a pass: ours, or Raspberry-SatWX's
+# Meteor pass on the same Pi (the RTL-SDR driver is shared)
+recording() { pgrep -f '^(/usr)?/bin/bash [^ ]*/receive_iss\.sh ' >/dev/null || pgrep -f "satdump live" >/dev/null; }
+if recording; then
   warn "A pass is being recorded right now."
   if ask "Wait for it to finish before installing?"; then
     echo -n "   waiting"
-    while pgrep -f "satdump live" >/dev/null; do echo -n "."; sleep 15; done
+    while recording; do echo -n "."; sleep 15; done
     echo " done"
   else
     die "Stopped - run the install again after the pass"
@@ -252,7 +251,7 @@ if ! command -v ansible-playbook >/dev/null; then
 fi
 ok "$(ansible --version | head -1)"
 
-step "Running Ansible (packages, SatDump, settings, web server)"
+step "Running Ansible (packages, settings, web server)"
 echo "   ${DIM}a few minutes on an upgrade, much longer on a first install${RESET}"
 # compact output (ansible/callback_plugins/compact.py): one line per part, the tasks that changed
 # something under it, and details only when a task fails

@@ -1,5 +1,26 @@
 # Changelog
 
+## Raspberry-Downlink v1.2.0 (2026-12-11)
+
+**No more SatDump.** Tagged `sep-1.2.0`.
+
+### Changed
+- Raspberry-Downlink doesn't install SatDump any more. It records with the RTL-SDR tools and decodes
+  with its own scripts; SatDump was only there for the coastline on the APRS and daily maps. That
+  coastline (Natural Earth, public domain, simplified to about 1 km: 2.6 MB) now comes with the
+  project (`scripts/image_processors/maps/`). A new install is about 130 MB smaller and needs no
+  SatDump package or build for its release.
+- Gone with it: the SatDump packages in `software/`, the SatDump build scripts, SatDump's settings,
+  the SDRplay API and plugin tasks, and the SatDump checks of the verification tool.
+- The install waits for a running ISS or amateur pass (and Raspberry-SatWX's Meteor pass on the
+  same Pi) before it starts.
+- The receivers table says the other receivers are not supported for amateur recordings yet.
+
+### Updating
+- A Pi with Raspberry-SatWX: nothing changes, SatWX keeps SatDump.
+- A Pi with only Raspberry-Downlink keeps the SatDump it installed before; remove it with
+  `sudo apt remove satdump && rm -rf ~/.config/satdump` if you like. The uninstall removes it too.
+
 ## Raspberry-Downlink v1.1.0 (2026-12-11)
 
 **Telemetry from the picture satellites.** Tagged `sep-1.1.0`.

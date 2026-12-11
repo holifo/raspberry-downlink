@@ -81,7 +81,7 @@ The 70 cm SSTV and APRS channels are `iss_sstv_frequency` and `iss_aprs_frequenc
    ./install_and_upgrade.sh
    ```
 
-   SatDump then opens that dongle by its serial, and the ISS automatically takes the other one.
+   Raspberry-SatWX's SatDump then opens that dongle by its serial, and the ISS automatically takes the other one.
    The two dongles need different serials (`rtl_eeprom -d N -s NEWSERIAL` can change one).
    A serial can be written short: `1` finds `00000001` (since v1.41.1; the station turns it into
    the full serial before starting SatDump). A number that is no dongle's serial is read as an index.

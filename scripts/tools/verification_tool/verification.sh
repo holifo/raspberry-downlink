@@ -2,7 +2,7 @@
 #
 # Purpose: The purpose of this verification script is to attempt to verify the RD1 environment 
 #          is installed and configured correctly. It checks permissions, file/directory ownership,
-#          group permissions, package dependencies are met, key programs like satdump and nginx
+#          group permissions, package dependencies are met, key programs like nginx
 #          are linked and execute without error during a dry run.
 #
 # Author:  Richard Creasey (AI4Y)
@@ -157,10 +157,6 @@ if [ $EUID -eq 0 ]; then
   exit 1
 fi
 
-# There is a chance that this verification script is being executed after a fresh install of OS/RD1, so execute dryrun of satdump to precreate satdump configuration directories/files
-CMD="/usr/bin/satdump live meteor_m2-x_lrpt . --source rtlsdr --samplerate 1.024e6 --frequency 137.1e6 --gain 49.6 --timeout 1"
-echo ${CMD} > ${BIN_SCRIPT};chmod +x ${BIN_SCRIPT}
-${BIN_SCRIPT} > ${TEST_LOG} 2>&1
 
 loggit "INFO" ""
 loggit "INFO" ""
@@ -241,37 +237,9 @@ case "$RECEIVER_SETTING" in
     perms file 644 root root /etc/udev/rules.d/52-airspy.rules ;;
   hackrf)
     receiver_packages="hackrf" ;;
-  rtltcp)
-    # an RTL-SDR on another computer: SatDump's rtltcp plugin, and the server answering
-    tcp=$(grep -E "^RTLTCP_ADDRESS=" "$HOME/.raspberry-downlink.conf" 2>/dev/null | cut -d= -f2- | tr -d "'\"")
-    tcp=${tcp:-127.0.0.1:1234}; [[ "$tcp" == *:* ]] || tcp="$tcp:1234"
-    if ls /usr/lib/*/satdump/plugins/librtltcp_support.so > /dev/null 2>&1; then
-      loggit "PASS" "SatDump's rtl_tcp plugin is installed"; PASSES=$(expr ${PASSES} + 1)
-    else
-      loggit "FAIL" "SatDump's rtl_tcp plugin is missing"; FAILURES=$(expr ${FAILURES} + 1)
-    fi
-    if pgrep -x satdump > /dev/null || timeout 3 bash -c "exec 3<>/dev/tcp/${tcp%%:*}/${tcp##*:}" 2>/dev/null; then
-      loggit "PASS" "the rtl_tcp server at $tcp answers"; PASSES=$(expr ${PASSES} + 1)
-    else
-      loggit "FAIL" "no answer from the rtl_tcp server at $tcp (start rtl_tcp -a <its address> there)"; FAILURES=$(expr ${FAILURES} + 1)
-    fi ;;
   mirisdr)
     perms file 644 root root /etc/modprobe.d/blacklist-msi.conf
     perms file 644 root root /etc/udev/rules.d/66-mirisdr.rules ;;
-  sdrplay)
-    perms file 644 root root /etc/modprobe.d/blacklist-msi.conf
-    perms file 644 root root /etc/udev/rules.d/66-sdrplay.rules
-    perms file 755 root root /usr/local/bin/sdrplay_apiService
-    if systemctl is-active --quiet sdrplay; then
-      loggit "PASS" "sdrplay service is running"; PASSES=$(expr ${PASSES} + 1)
-    else
-      loggit "FAIL" "sdrplay service is not running (sudo systemctl status sdrplay)"; FAILURES=$(expr ${FAILURES} + 1)
-    fi
-    if ls /usr/lib/*/satdump/plugins/libsdrplay_sdr_support.so > /dev/null 2>&1; then
-      loggit "PASS" "SatDump's SDRplay plugin is installed"; PASSES=$(expr ${PASSES} + 1)
-    else
-      loggit "FAIL" "SatDump's SDRplay plugin is missing (run ./install_and_upgrade.sh)"; FAILURES=$(expr ${FAILURES} + 1)
-    fi ;;
 esac
 for line in $receiver_packages; do
   if found=$(pkg_installed "${line}"); then
@@ -334,10 +302,7 @@ WEB_PORT=$(grep -E "^WEBPANEL_PORT=" "$HOME/.raspberry-downlink.conf" 2>/dev/nul
 if grep -qE "^ENABLE_TLS=true" "$HOME/.raspberry-downlink.conf" 2>/dev/null; then WEB_URL="https://127.0.0.1"; else WEB_URL="http://127.0.0.1:${WEB_PORT:-80}"; fi
 NGINX_CMD="code=\$(curl -sk -o /dev/null -w '%{http_code}' ${WEB_URL}/passes); echo \"web panel at ${WEB_URL}/passes answered HTTP \$code\"; [ \"\$code\" = 200 ]"
 
-SATDUMP="/usr/bin/satdump"
-SATDUMP_CMD="${SATDUMP} live meteor_m2-x_lrpt . --source rtlsdr --samplerate 1.024e6 --frequency 137.9e6 --fill_missing --gain 48 --timeout 1"
-
-BINS="${NGINX} ${SATDUMP}"
+BINS="${NGINX}"
 for BIN in ${BINS} ;
 do 
   BINNAME=$(echo ${BIN} | awk -F"/" '{print $NF}' | tr '[:lower:]' '[:upper:]')
