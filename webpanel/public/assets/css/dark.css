@@ -123,5 +123,9 @@ html[data-theme="dark"] .sw-track { background: #34475f; }
 html[data-theme="dark"] .set-tabs a { color: var(--pl-dim); }
 html[data-theme="dark"] .set-tabs a.active, html[data-theme="dark"] .set-tabs a:hover { color: #dbe4ee; }
 
-/* pass quality, failure reasons { color: #4cd38a; }
+/* pass quality, failure reasons, station warning (v1.40.0) */
+
 html[data-theme="dark"] .t-fail { color: #ff8b7e; }
+
+/* geostationary dish (v2.21.0) */
+

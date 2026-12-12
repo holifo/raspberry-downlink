@@ -48,12 +48,14 @@
 /* ---- satellite colour pieces ---- */
 .sat-chip { border-radius: 4px; padding: 1px 8px; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
   background: var(--m23-bg); color: var(--m23-text); }
+
 .sat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px;
   background: var(--m23); vertical-align: 0; }
 
 .c-elev { display: flex; align-items: center; gap: 8px; }
 .elev-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--pl-track); overflow: hidden; display: inline-block; }
 .elev-bar span { display: block; height: 100%; border-radius: 3px; background: var(--m23); }
+
 .elev-bar.low span { background: var(--pl-low); }
 .elev-val { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 .fa-sun.dn { color: #e0a412; }
@@ -64,6 +66,7 @@
 .cap-card { display: flex; flex-direction: column; border: 1px solid var(--pl-line); border-radius: 8px; overflow: hidden;
   background: var(--pl-card); color: inherit; transition: border-color 0.15s, transform 0.15s; }
 a.cap-card:hover { color: inherit; text-decoration: none; border-color: var(--m23); transform: translateY(-1px); }
+
 .cap-img { background: var(--pl-img); aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .cap-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cap-img.contain img { object-fit: contain; }
@@ -81,7 +84,9 @@ a.cap-card:hover { color: inherit; text-decoration: none; border-color: var(--m2
 .daily-card .cap-top { justify-content: flex-start; }
 .daily-card .daily-count { margin-left: auto; }
 .daily-passes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 0 14px; }
+
 a.sat-chip:hover { text-decoration: none; filter: brightness(1.1); }
+
 .daily-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; color: var(--pl-dim); font-size: 0.8rem; }
 .daily-about { margin: 0 0 12px; font-size: 0.9rem; }
 .daily-about summary { cursor: pointer; color: var(--pl-dim); font-weight: 600; }
@@ -176,17 +181,22 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .img-legend .lg-box { margin: 8px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--pl-card); border: 1px solid var(--pl-line); }
 .img-legend .lg-intro { margin: 0 0 8px; color: var(--pl-dim); }
 .img-legend h3 { font-size: 0.95rem; font-weight: 700; margin: 12px 0 4px; }
+
 .img-legend .lg-here td:first-child { box-shadow: inset 3px 0 0 var(--m24); padding-inline-start: 8px; }
+
 .img-legend .lg-list { margin: 0; padding-inline-start: 18px; color: var(--pl-dim); }
 .img-legend .lg-list li.lg-here { color: inherit; }
 
-/* ---- Daily map: foldable days (captures.js) { margin: 6px 0 0; text-align: start; }
- .js-fold .cap-day.is-closed .daily-passes { display: none; }
+/* ---- Daily map: foldable days (captures.js), each day's time-lapse card (scripts/animation.sh) ---- */
+
+.js-fold .cap-day.is-closed .daily-passes { display: none; }
+
 .sum-dn { display: inline-flex; align-items: center; gap: 4px; }
 
-/* ---- projection comparison (Daily map { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+/* ---- projection comparison (Daily map, About these maps) ---- */
 
-/* ---- Captures: filters, foldable days { background: var(--m23); }
+/* ---- Captures: filters, foldable days, best pass (assets/js/captures.js) ---- */
+
 .cap-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 2px; }
 .cap-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .cap-f, .cap-fold-all { border: 1px solid var(--pl-line); background: var(--pl-card); color: inherit;
@@ -203,6 +213,7 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .cap-sum { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-inline-start: auto;
   color: var(--pl-dim); font-size: .82rem; }
 .cap-sum .sat-dot { margin-right: 4px; }
+
 .cap-peek { display: none; width: 100%; gap: 4px; padding: 6px 0 2px 20px; overflow: hidden; }
 .cap-peek img { height: 44px; width: 60px; object-fit: cover; object-position: center 30%; border-radius: 4px; background: var(--pl-img); }
 .js-fold .cap-day.is-closed .cap-peek { display: flex; }
@@ -211,6 +222,7 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .cap-day.is-filtered-out .cap-peek { opacity: .35; }
 .cap-none { color: var(--pl-dim); font-size: .88rem; padding: 10px 4px; }
 .cap-img { position: relative; }
+
 .cap-card.is-best { box-shadow: 0 0 0 1px #e0a526 inset; }
 @media (max-width: 575.98px) {
   .cap-sum { width: 100%; margin-inline-start: 20px; gap: 10px; }
@@ -269,7 +281,8 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .aprs-raw pre { margin: 6px 0 0; padding: 8px 10px; max-height: 320px; overflow: auto; font-size: .78rem;
   background: var(--pl-img); color: #cfd9e4; border-radius: 8px; white-space: pre-wrap; word-break: break-all; }
 
-/* pass quality (v1.40.0): share of the pass the decoder was locked { font-weight: 600; font-variant-numeric: tabular-nums; }
+/* pass quality (v1.40.0): share of the pass the decoder was locked, on the Passes and Captures
+   pages and the quality chart */
 
 /* ---- Captures (v1.57.0): Weather / Amateur tabs, the overview, results and empty passes ---- */
 
@@ -278,16 +291,19 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .ov-head h2 { font-size: 1rem; font-weight: 700; margin: 0; }
 .ov-sub { font-size: .8rem; color: var(--pl-faint); }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+
 .kpi { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--pl-hover); min-width: 0; }
 .kpi-v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
 .kpi-v small { font-size: .8rem; font-weight: 600; color: var(--pl-dim); }
 .kpi-v .fas { font-size: .95rem; color: var(--pl-faint); margin-right: 2px; }
 .kpi-l { font-size: .76rem; color: var(--pl-dim); }
+
 .ov-chart-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px;
   font-size: .85rem; color: var(--pl-dim); margin-bottom: 6px; }
 .ov-chart-head strong { color: inherit; font-size: .9rem; }
 .ov-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: .76rem; }
 .ov-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+ 
 .sw.iss { background: var(--iss); } .sw.ham { background: var(--ham); } .sw.ham.aprs { opacity: .5; }
 .sw.avg { height: 0; border-top: 2px dashed var(--pl-dim); border-radius: 0; vertical-align: 3px; }
 .sw.voice { border-radius: 50%; background: #e0a526; }
@@ -297,10 +313,13 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .ov-day { fill: var(--pl-hover); }
 .ov-grid { stroke: var(--pl-line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .ov-axis { stroke: var(--pl-low); stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+ 
 .ov-bar.iss { fill: var(--iss); } .ov-bar.ham { fill: var(--ham); }
 .ov-bar.aprs { fill-opacity: .55; }
 .ov-voice { fill: #e0a526; }
 .ov-empty { fill: var(--rec); fill-opacity: .5; }
+
 .ov-mark:hover .ov-bar, .ov-mark:hover .ov-empty { fill-opacity: 1; filter: brightness(1.2); }
 .ov-y { position: absolute; left: 0; top: 0; height: 120px; width: 30px; display: flex; flex-direction: column;
   justify-content: space-between; font-size: .68rem; color: var(--pl-faint); text-align: right; line-height: 1; white-space: nowrap; }
@@ -344,6 +363,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
   .cap-grid.mini { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi-v { font-size: 1.15rem; }
 }
+
 .sw.ham.aprs { background: linear-gradient(90deg, var(--iss), var(--ham)); opacity: .5; }
 
 /* Daily map, Amateur half (v2.1.0, Daily/amateur.html): the pass chips carry their SSTV / APRS /
@@ -351,8 +371,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .daily-passes .sat-chip i { margin: 0 2px 0 6px; font-size: .78em; opacity: .85; }
 .daily-passes .sat-chip.amday-empty { opacity: .55; }
 
-/* the channels a Meteor pass sent (capture head, v2.11.0): visible ones amber { display: inline-block; min-width: 1.25em; padding: 0 .3em; margin-inline-start: .15em; border-radius: 4px;
-  font-size: .82em; font-weight: 600; text-align: center; line-height: 1.45; }
+/* the channels a Meteor pass sent (capture head, v2.11.0): visible ones amber, infrared ones red */
 
 /* pictures sent as data (SSDV, file transfers) on an amateur capture's page (v2.12.0) */
 .digi-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-card); }
@@ -370,5 +389,10 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .tlm-table td:nth-child(2), .tlm-table td:nth-child(3) { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tlm-table td:nth-child(3) { color: var(--pl-dim); }
 .tlm-head th { padding-top: 8px; font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--pl-dim); }
- .sat-dot.geo { background: var(--geo); }
+
+/* ---- geostationary dish (v2.21.0): its colour and its status line ---- */
+
+.sat-dot.geo { background: var(--geo); }
+
 .sw.geo { background: var(--geo); }
+

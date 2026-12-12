@@ -1,5 +1,12 @@
 # Changelog
 
+## Raspberry-Downlink v1.3.1 (2026-12-12)
+
+- **Fixed:** the Captures page lost its styling in v1.3.0 (grey square filter buttons and day
+  heads, the day's thumbnails not folding), and a few other rules went with it (the satellite
+  status colours on About, folding on the Daily map). The clean-up of unused CSS had cut some
+  comments in half, so the browser skipped the rules after them.
+
 ## Raspberry-Downlink v1.3.0 (2026-12-11)
 
 **A clean-up after the split.** Tagged `sep-1.3.0`.

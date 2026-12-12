@@ -96,6 +96,7 @@ elevation/azimuth graph.
 
 - One switch for the ISS, Admin > Reception and Settings without the Meteors, RTL-SDR drivers only,
   and the weather leftovers gone from the pages, the install and the docs.
+- 1.3.1: the Captures page's styling, lost in 1.3.0, is back.
 
 </details>
 
