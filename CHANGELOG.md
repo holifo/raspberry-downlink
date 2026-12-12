@@ -1,5 +1,13 @@
 # Changelog
 
+## Raspberry-Downlink v1.4.0 (2026-12-12)
+
+- **Admin > Settings lists the RTL-SDRs by serial number.** "Amateur dongle" (`iss_sdr_device`)
+  is a drop-down of the RTL-SDRs on the Pi (on USB now, or in the last schedule's list), each
+  shown as serial · model · role, plus Automatic. "2 m satellites' RTL-SDR" (`sdr_2m`) names its
+  two choices by the dongle each means instead of iss / meteor. Leaving a drop-down alone saves
+  nothing. To stop sharing a dongle with Raspberry-SatWX, set `sdr_2m` to the amateur dongle.
+
 ## Raspberry-Downlink v1.3.1 (2026-12-12)
 
 - **Fixed:** the Captures page lost its styling in v1.3.0 (grey square filter buttons and day

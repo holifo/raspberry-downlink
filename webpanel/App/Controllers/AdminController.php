@@ -155,6 +155,59 @@ class AdminController extends \Lib\Controller {
   }
 
   # the form's text for a value, as the page shows and posts it
+  # The dongle settings as drop-downs of the RTL-SDRs by serial (Lib\Dongles): the amateur
+  # dongle (empty = automatic), and sdr_2m's two choices named by the dongle each one means.
+  # The option for the dongle the setting names now keeps the setting's own text, so leaving it
+  # alone saves nothing. Without any RTL-SDR known the plain text box stays.
+  private function dongleChoices(&$sections) {
+    $list = \Lib\Dongles::all();
+    if (!$list) { return; }
+    $lang = \Lib\Lang::strings();
+    $amateur = null;
+    foreach ($sections as $sec) {
+      foreach ($sec['settings'] as $row) {
+        if ($row['key'] === 'iss_sdr_device') { $amateur = $row['text'] ?? ''; }
+      }
+    }
+    foreach ($sections as &$sec) {
+      foreach ($sec['settings'] as &$row) {
+        if (!empty($row['locked']) || !array_key_exists('text', $row)) { continue; }
+        if ($row['key'] === 'iss_sdr_device') {
+          $row['choices'] = $this->dongleOptions($row['text'], $list, $lang,
+                              $lang['set_dongle_auto'] ?? 'Automatic: the first one Raspberry-SatWX doesn\'t use');
+        } elseif ($row['key'] === 'sdr_2m') {
+          $role = function ($r) use ($list) {
+            foreach ($list as $d) { if (in_array($r, explode('+', $d['role']), true)) { return $d; } }
+            return null;
+          };
+          $iss = ($amateur !== null && $amateur !== '') ? \Lib\Dongles::find($amateur) : null;
+          $pick = array('iss' => $iss ?: $role('iss'), 'meteor' => $role('meteor'));
+          $row['choices'] = array();
+          foreach ($row['enum'] ?? array() as $o) {
+            $d = $pick[$o] ?? null;
+            $row['choices'][] = array('value' => $o, 'label' => $d ? \Lib\Dongles::label($d, $lang) : ($lang['sdr_role_' . $o] ?? $o));
+          }
+        }
+      }
+    }
+    unset($sec, $row);
+  }
+
+  private function dongleOptions($cur, $list, $lang, $auto) {
+    $cur = (string) $cur;
+    $now = \Lib\Dongles::find($cur);
+    $opts = array();
+    if ($auto !== null) { $opts[] = array('value' => '', 'label' => $auto); }
+    foreach ($list as $d) {
+      $mine = $now && $now['serial'] === $d['serial'];
+      $opts[] = array('value' => $mine ? $cur : $d['serial'], 'label' => \Lib\Dongles::label($d, $lang));
+    }
+    if ($cur !== '' && !$now) {
+      $opts[] = array('value' => $cur, 'label' => $cur . ' (' . ($lang['set_dongle_unknown'] ?? 'no RTL-SDR with this serial') . ')');
+    }
+    return $opts;
+  }
+
   private static function settingText($v) {
     if (is_bool($v)) { return $v ? 'true' : 'false'; }
     if ($v === null) { return ''; }
@@ -228,6 +281,7 @@ class AdminController extends \Lib\Controller {
         }
       }
       unset($sec, $row);
+      $this->dongleChoices($sections);
     }
     $args = array_merge($args, array('sections' => $sections,
                                      'result' => $result,

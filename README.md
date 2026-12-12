@@ -92,6 +92,14 @@ elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>1.4: dongles by serial number</b></summary>
+
+- Admin > Settings picks the amateur dongle, and the 2 m satellites' dongle, from a list of the
+  Pi's RTL-SDRs by serial number.
+
+</details>
+
+<details>
 <summary><b>1.3: a clean-up after the split</b></summary>
 
 - One switch for the ISS, Admin > Reception and Settings without the Meteors, RTL-SDR drivers only,

@@ -21,6 +21,10 @@
       {% elseif s.type == 'boolean' %}
         <input type="hidden" name="s[{{ s.key }}]" value="false">
         <label class="set-toggle"><input type="checkbox" id="f-{{ s.key }}" name="s[{{ s.key }}]" value="true" data-orig="{{ s.value ? 'true' : 'false' }}"{% if s.text == 'true' %} checked{% endif %}><span aria-hidden="true"></span></label>
+      {% elseif s.choices is defined %}
+        <select class="form-control form-control-sm" id="f-{{ s.key }}" name="s[{{ s.key }}]" data-orig="{{ s.value }}">
+          {% for o in s.choices %}<option value="{{ o.value }}"{% if s.text == o.value ~ '' %} selected{% endif %}>{{ o.label }}</option>{% endfor %}
+        </select>
       {% elseif s.enum is defined %}
         <select class="form-control form-control-sm" id="f-{{ s.key }}" name="s[{{ s.key }}]" data-orig="{{ s.value }}">
           {% for o in s.enum %}<option value="{{ o }}"{% if s.text == o ~ '' %} selected{% endif %}>{{ o }}</option>{% endfor %}
