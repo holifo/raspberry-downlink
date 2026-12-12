@@ -36,7 +36,7 @@ captures together keeps every page working.
 
 Step 5 of `install_and_upgrade.sh` runs `scripts/tools/sort_files.py`, which moves the pictures
 of every capture (and any left without one) into these folders, updates the database, and moves
-the daily maps, time-lapses and status files. It does nothing once everything is in place. To see
+the daily maps and status files. It does nothing once everything is in place. To see
 what it would do, or to run it by hand:
 
 ```bash

@@ -28,7 +28,7 @@ One file, `raspberry-downlink-<host>-YYYYmmdd-HHMM.tar.gz`, readable by the stat
 |---|---|
 | `db/panel.db` | the database: every pass, capture and its numbers (copied safely while in use) |
 | `config/settings.local.yml` | your answers to the setup questions |
-| `images/…` | the pictures, thumbnails, daily maps and time-lapses of the last `backup_images_days` days, and the station photo |
+| `images/…` | the pictures, thumbnails and daily maps of the last `backup_images_days` days, and the station photo |
 
 The newest `backup_keep` stay; older ones are deleted. A failed backup (stick not mounted, full,
 read-only) is in the Live log, on the Home tab and, with `discord_alerts`, in Discord.

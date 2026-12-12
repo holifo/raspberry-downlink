@@ -19,8 +19,7 @@ Make sure this is what you want as once the script has run and the captures are 
 They delete each pruned capture's own files (its pictures and thumbnails in its folder under
 `/srv/images/amateur/…`, see [folders](folders.md)) and then any folder
 left empty. `prune_oldest.sh` picks the captures with the oldest pass times (before v2.8.0 it could
-delete the newest pictures instead). `prune_older_than.sh` also removes daily maps, amateur daily
-maps and time-lapses older than the limit.
+delete the newest pictures instead). `prune_older_than.sh` also removes the daily maps older than the limit.
 
 ## Prune Oldest n Captures
 

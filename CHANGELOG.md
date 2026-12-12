@@ -270,7 +270,7 @@ Satellites and modes checked again (AMSAT's live lists, SatNOGS DB, ARISS, WMO O
   - **Captures > Geostationary** in the weather half: the dish's signal (SNR, decoder lock) and
     direction, a 7-day overview and each full disk with its pictures. The Home tab shows the newest
     one and a warning when the dish stops receiving; the Live log and Admin > Captures know it too.
-  - Not tested with a real dish yet: reports are welcome. See [geostationary](docs/geostationary.md).
+  - Not tested with a real dish yet: reports are welcome. See [geostationary](https://github.com/holifo/raspberry-satwx/blob/main/docs/geostationary.md).
 
 ### Changed
 
@@ -595,7 +595,7 @@ The decoders were tested with simulated signals (HADES-SA: all 31 packets of a p
 
 ### Added
 
-- **Channel images** (`channel_products`, on by default; [Meteor](docs/meteor.md)). METEOR-M2 3 now
+- **Channel images** (`channel_products`, on by default; [Meteor](https://github.com/holifo/raspberry-satwx/blob/main/docs/meteor.md)). METEOR-M2 3 now
   sends channels 1, 2 and 3 (since 04/12/2026), and channel 3 (1.7 µm) tells ice from water. Every
   daytime pass with it gets four more images, each scaled to the pass itself (not calibrated):
   - **Natural Colour, enhanced**: channels 3, 2, 1 sharper and more colourful than AVHRR 3a21; the
@@ -628,7 +628,7 @@ The decoders were tested with simulated signals (HADES-SA: all 31 packets of a p
 - **Docs brought up to date** with the GIS look, the folders and `reprocess_all.sh`: the README
   (daily map and capitals map, "Re-processing a pass"), the user guide's settings table
   (`capitals_map_style`), [folders](docs/folders.md), [pruning](docs/pruning.md) (what the prune
-  scripts delete now), [troubleshooting](docs/troubleshooting.md), [Meteor](docs/meteor.md) and
+  scripts delete now), [troubleshooting](docs/troubleshooting.md), [Meteor](https://github.com/holifo/raspberry-satwx/blob/main/docs/meteor.md) and
   [what the install changes](docs/install_changes.md).
 - **The image legend's "Capitals map" line** describes the GIS look (it still said north up with
   green capitals), in all 9 languages.
@@ -945,7 +945,7 @@ on a version before v1.58.0: `cd ~/raspberry-lrpt` the first time).
   (`host:port`, asked by the install, or Admin > Settings). Each capture then records through
   SatDump's rtl_tcp source with the usual gain, PPM and bias tee settings; no more editing
   `receive_meteor.sh` after every update. The Live log, the install summary and the verification
-  tool check that the server answers. See [receivers](docs/receivers.md#an-rtl-sdr-on-another-computer-rtl_tcp).
+  tool check that the server answers. See [receivers](https://github.com/holifo/raspberry-satwx/blob/main/docs/receivers.md#an-rtl-sdr-on-another-computer-rtl_tcp).
 - **A reboot now and then, between passes** ([issue #5](https://github.com/holifo/raspberry-downlink/issues/5)):
   new settings `maintenance_reboot` (`never` by default, `daily`, `weekly` or `monthly`, counted
   from the last boot) and `maintenance_hour` (3). From that hour, the station waits for 20 minutes
@@ -1657,7 +1657,7 @@ on a version before v1.58.0: `cd ~/raspberry-lrpt` the first time).
   The quickest way is the new `scripts/label.sh` (e.g. `scripts/label.sh auto 60`,
   `scripts/label.sh text '#f2b33d'`, `scripts/label.sh preview`); it keeps the choice in
   `config/settings.local.yml`. Nothing changes until you choose: the default is the classic label.
-  See [the label docs](docs/annotation.md#choosing-a-look).
+  See [the label docs](https://github.com/holifo/raspberry-satwx/blob/main/docs/annotation.md#choosing-a-look).
 - `scripts/tools/settings.py set` keeps text settings as typed (a colour like `#3a2600` was read as
   a YAML comment) and checks values against the settings schema before saving them.
 
@@ -1909,7 +1909,7 @@ on a version before v1.58.0: `cd ~/raspberry-lrpt` the first time).
   the same: logo, station and pass details on a 70% transparent panel with rounded corners. The
   layout is now `config/annotation/annotation.yml` (logo, two columns of lines with `{setting}`
   values, font) instead of the HTML template; if you had changed `annotation.html.j2`, move the text
-  there. See [docs/annotation.md](docs/annotation.md). wkhtmltopdf is no longer installed.
+  there. See [docs/annotation.md](https://github.com/holifo/raspberry-satwx/blob/main/docs/annotation.md). wkhtmltopdf is no longer installed.
 - **RTL-SDR Blog driver as packages:** the install builds the RTL-SDR Blog driver (RTL-SDR Blog V4
   support) with its own Debian packaging into `librtlsdr0` and `rtl-sdr` .debs from a pinned
   commit and installs them with apt (the `1:` epoch keeps them over Debian's librtlsdr). It
@@ -1934,7 +1934,7 @@ a minute) and the labels look the same.
   asks for the receiver from a numbered list, suggests a gain for it and checks its range, and
   sets up only what that receiver needs: RTL-SDR's osmocom tools and blacklist, the Airspy or
   HackRF tools and udev rules, the Mirics kernel drivers blacklisted for MiriSDR and SDRplay. See
-  [docs/receivers.md](docs/receivers.md).
+  [docs/receivers.md](https://github.com/holifo/raspberry-satwx/blob/main/docs/receivers.md).
 - **SDRplay:** after you accept SDRplay's licence in the setup questions, the install downloads
   SDRplay's API 3.15.2 from sdrplay.com (checked against its SHA-256), installs it with its
   udev rules and the `sdrplay` service, and builds SatDump's SDRplay plugin on the Pi (the
@@ -1948,7 +1948,7 @@ a minute) and the labels look the same.
   Discord webhook) and its Meteor captures. It stops the old jobs, moves the NOAA captures and the
   old folder to a backup folder and runs the install. On an older system, `--export` saves the
   station to a file and `--import` loads it on a fresh Bookworm. See
-  [docs/upgrade_from_noaa_v2.md](docs/upgrade_from_noaa_v2.md).
+  [docs/upgrade_from_noaa_v2.md](https://github.com/holifo/raspberry-satwx/blob/main/docs/upgrade_from_noaa_v2.md).
 - The verification tool checks the drivers of the station's receiver.
 - An existing install is now recognised by `~/.raspberry-lrpt.conf`, so stations without an
   RTL-SDR aren't treated as a first install.
