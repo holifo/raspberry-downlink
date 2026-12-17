@@ -47,7 +47,7 @@ class Capture extends \Lib\Model {
 
     $captures = [];
     while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
-      # ISS voice (iss_voice.sh) and the cross-band repeater: the card says so
+      # voice (receive_sat.sh) and the cross-band repeater: the card says so
       $row['voice'] = is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-voice.json')
                       || is_file(Config::IMAGE_PATH . '/' . $row['file_path'] . '-repeater.json');
       $captures[] = $row;
@@ -130,7 +130,7 @@ class Capture extends \Lib\Model {
                             'frequency' => $data['frequency'] ?? null);
       }
     }
-    # ISS voice (iss_voice.sh, voice_clean.py): the stretches with someone talking, noise-filtered;
+    # ISS voice (receive_sat.sh, voice_clean.py): the stretches with someone talking, noise-filtered;
     # 'voice' on 145.800 from its own dongle, 'repeater' (437.800, people talking through the ISS's
     # cross-band repeater) from the whole-band recording
     foreach (['voice', 'repeater'] as $kind) {
@@ -173,7 +173,8 @@ class Capture extends \Lib\Model {
       $e = '-' . substr($file, strlen($prefix));
       if (in_array($e, $enhancements) || in_array($e, ['-website-thumbnail.jpg', '-polar-azel.jpg',
                                                          '-spectrogram-full.jpg', '-spectrogram-channel.jpg',
-                                                         '-spectrogram-2m-full.jpg', '-spectrogram-2m-channel.jpg'])) { continue; }
+                                                         '-spectrogram-2m-full.jpg', '-spectrogram-2m-channel.jpg',
+                                                         '-spectrogram-70cm-full.jpg', '-spectrogram-70cm-channel.jpg'])) { continue; }
       $others[] = $e;
     }
     sort($others, SORT_NATURAL);    # SSTV_2 before SSTV_10
@@ -187,9 +188,12 @@ class Capture extends \Lib\Model {
         if (file_exists($prefix . substr($e, 1))) { $enhancements[] = $e; }
       }
     }
-    # the ISS's 2 m voice band, recorded beside the pass (iss_voice.sh, v2.6.0)
-    if (file_exists($prefix . 'spectrogram-2m.png')) {
-      foreach (['-spectrogram-2m.png', '-spectrogram-2m-channel.jpg', '-spectrogram-2m-full.jpg'] as $e) {
+    # the satellite's other band, recorded beside the pass (receive_sat.sh, v1.5.0; the ISS's 2 m
+    # voice since v2.6.0)
+    foreach (['2m', '70cm'] as $b) {
+      if (!file_exists($prefix . 'spectrogram-' . $b . '.png')) { continue; }
+      foreach (['.png', '-channel.jpg', '-full.jpg'] as $x) {
+        $e = '-spectrogram-' . $b . $x;
         if (file_exists($prefix . substr($e, 1))) { $enhancements[] = $e; }
       }
     }

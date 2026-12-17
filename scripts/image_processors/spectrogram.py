@@ -5,7 +5,7 @@
 # Usage:
 #   spectrogram.py render-iq <data.npz> <out.png> <sat_name> <tle_file> <lat> <lon> <min_elev> [mode]
 #
-# "render-iq" draws a pass recorded whole-band by iq_fm.py (receive_iss.sh, iss_voice.sh): the
+# "render-iq" draws a pass recorded whole-band by iq_fm.py (receive_sat.sh): the
 # whole band the dongle saw (2.38 MHz), the satellite's frequency with its expected Doppler track
 # from the TLE, and below it the level near that frequency with the elevation; next to the card,
 # -spectrogram-full.jpg (the band at full resolution) and -spectrogram-channel.jpg (the channel with

@@ -1,19 +1,19 @@
 #!/bin/bash
 #
-# Live SSTV picture of an ISS pass: while receive_iss.sh records an SSTV pass on the ISS's own
+# Live SSTV picture of a pass: while receive_sat.sh records a satellite with SSTV on its own
 # RTL-SDR, decode the audio received so far about every SSTV_LIVE_EVERY seconds and save the
-# newest picture for the Passes page's ISS live panel ($STATUS_DIR/iss-live-sstv.jpg + .json).
+# newest picture for the Passes page's live panel ($STATUS_DIR/iss-live-sstv.jpg + .json).
 #
 #   live_sstv.sh RAW RATE START
 #
-#   RAW    the FM audio receive_iss.sh is writing (signed 16-bit mono)
-#   RATE   its sample rate (22050 on the ISS's own dongle)
+#   RAW    the FM audio of the SSTV channel receive_sat.sh is writing (signed 16-bit mono)
+#   RATE   its sample rate (22050)
 #   START  iss-live-info.json's "start", so the web panel shows only this pass's picture
 #
 # Each round decodes only the last SSTV_LIVE_WINDOW seconds (4 minutes: a PD180 picture with room
 # either side), with sstv_decode.py's PD and Robot 36 decoders only, at the lowest priority, and
 # keeps pictures with a few lines already, so one can be watched as it comes in. A round with no
-# picture keeps the last one. It runs until iss-live-info.json is gone (receive_iss.sh also kills
+# picture keeps the last one. It runs until iss-live-info.json is gone (receive_sat.sh also kills
 # it when the recording ends), and skips itself on a Pi with fewer than 4 cores, or a round when
 # memory is short, so the recording always comes first.
 
@@ -38,7 +38,7 @@ child=""
 trap '[ -n "$child" ] && kill "$child" 2>/dev/null; rm -rf "$TMP_DIR"' EXIT
 trap 'exit 0' TERM INT
 
-nap() { sleep "$1" & wait $!; }      # a TERM from receive_iss.sh ends it at once
+nap() { sleep "$1" & wait $!; }      # a TERM from receive_sat.sh ends it at once
 nap "$FIRST"
 last_size=0
 while [ -f "$INFO_FILE" ]; do

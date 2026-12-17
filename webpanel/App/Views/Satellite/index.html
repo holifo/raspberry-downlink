@@ -36,7 +36,7 @@
     {# the pass picked in the list or linked from the Passes page: what it records (v2.13.0) #}
     <div class="si-pass" id="si-pass" hidden></div>
     <div class="si-tabs" role="tablist">
-      {% if constant('Config\\Config::ISS_SSTV') %}<button type="button" class="si-tab sat-iss" data-sat="ISS" role="tab"><span class="sat-dot"></span>ISS</button>{% endif %}
+      {% if 'ISS' in sats_on %}<button type="button" class="si-tab sat-iss" data-sat="ISS" role="tab"><span class="sat-dot"></span>ISS</button>{% endif %}
       {% if ham|length %}
       <select class="si-tab si-ham sat-ham" id="si-ham" aria-label="{{ lang['ham_legend']|default('Other amateur sats') }}">
         <option value="">{{ lang['ham_short']|default('Other sats') }}</option>
@@ -102,9 +102,6 @@
 {% block js_includes %}
   <script>
     window.RD1_HAM = {{ (ham ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
-    window.RD1_ISS_FREQ = '{{ constant('Config\\Config::ISS_SSTV_FREQ') }}';
-    window.RD1_ISS_APRS = {{ constant('Config\\Config::ISS_APRS') ? 'true' : 'false' }};
-    window.RD1_ISS_APRS_FREQ = '{{ constant('Config\\Config::ISS_APRS_FREQ') }}';
     window.RD1_PASSES = {{ (pass_info ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
     window.RD1_FAIL_TEXT = {
       {% for k in ['sdr_busy', 'no_sdr'] %}
@@ -122,7 +119,8 @@
       down: {{ (lang['pp_down']|default('Frequencies'))|json_encode|raw }},
       main: {{ (lang['pp_main']|default('recorded'))|json_encode|raw }},
       extra: {{ (lang['pp_extra']|default('also decoded from the same recording'))|json_encode|raw }},
-      other: {{ (lang['pp_other']|default('on the other RTL-SDR when it is free'))|json_encode|raw }},
+      other: {{ (lang['pp_other']|default('at the same time on the other band\'s RTL-SDR'))|json_encode|raw }},
+      off_sdr: {{ (lang['pp_off_sdr']|default('left out: this band has no RTL-SDR of its own'))|json_encode|raw }},
       off_wide: {{ (lang['pp_off_wide']|default('left out: needs the whole-band recording (rtl_sdr and scipy)'))|json_encode|raw }},
       off_grsat: {{ (lang['pp_off_grsat']|default('left out: needs gr-satellites (setting ham_digital)'))|json_encode|raw }},
       decoder: {{ (lang['pp_decoder']|default('Decoder'))|json_encode|raw }},

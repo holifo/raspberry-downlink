@@ -28,24 +28,18 @@ SELECT_BEST_OVERLAPPING_PASSES={{ select_best_overlapping_passes|lower }}
 STORAGE={{ storage }}
 KEEP_RECORDINGS={{ keep_recordings }}
 
-# ISS and the other amateur satellites
-ISS_SSTV={{ iss_sstv|default(false)|lower }}
-ISS_SSTV_DATES={{ iss_sstv_dates|default('')|string|quote }}
-ISS_SSTV_MIN_ELEV={{ iss_sstv_min_elevation|default(20)|int }}
-ISS_SSTV_FREQ={{ '%.4f'|format(iss_sstv_frequency|default(437.55)|float) }}
-ISS_SSTV_GAIN={{ iss_sstv_gain|default(40) }}
+# The satellites (the ISS is one of them since v1.5.0) and each band's RTL-SDR
+SATELLITES={{ satellites|default('')|string|quote }}
+MIN_ELEVATION={{ min_elevation|default(20)|int }}
+DEFAULT_GAIN={{ default_gain|default(40) }}
 SAT_GAINS={{ sat_gains|default('')|quote }}
 SDR_GAINS={{ sdr_gains|default('')|quote }}
-ISS_APRS={{ 'true' if iss_aprs|default(true) else 'false' }}
-ISS_APRS_FREQ={{ '%.3f'|format(iss_aprs_frequency|default(437.825)|float) }}
-ISS_VOICE={{ 'true' if iss_voice|default(false) else 'false' }}
-ISS_VOICE_FREQ={{ '%.3f'|format(iss_voice_frequency|default(145.8)|float) }}
-ISS_REPEATER_FREQ={{ '%.3f'|format(iss_repeater_frequency|default(437.8)|float) }}
-HAM_SATS={{ ham_sats|default('')|string|quote }}
 HAM_DIGITAL={{ 'true' if ham_digital|default(false) else 'false' }}
-SDR_2M={{ sdr_2m|default('iss')|string|quote }}
-ISS_SDR_DEVICE={{ iss_sdr_device|default('')|string|quote }}
-ISS_BIAS_TEE={{ 'true' if iss_bias_tee|default(false) else 'false' }}
+SDR_70CM_DEVICE={{ sdr_70cm_device|default('')|string|quote }}
+SDR_2M_DEVICE={{ sdr_2m_device|default('')|string|quote }}
+SAT_SDRS={{ sat_sdrs|default('')|string|quote }}
+BIAS_TEE_70CM={{ 'true' if bias_tee_70cm|default(false) else 'false' }}
+BIAS_TEE_2M={{ 'true' if bias_tee_2m|default(false) else 'false' }}
 
 # Logging and Debugging
 LOG_LEVEL={{ log_level }}

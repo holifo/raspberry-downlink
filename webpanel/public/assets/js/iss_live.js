@@ -9,8 +9,8 @@
 //     stations list, or beside the newest SSTV picture live_sstv.sh has decoded
 // An rtl_fm recording (without rtl_sdr or scipy) has no
 // spectra: then only the map, the APRS stations or the SSTV picture show (.il-lite).
-// The ISS's 2 m voice band, recorded at the same time on the other receiver (iss_voice.sh, v2.6.0),
-// comes as d.voice and gets its own row (#il-2m): band, voice channel with its Doppler, level.
+// The satellite's other band, recorded at the same time on its own receiver (receive_sat.sh, v1.5.0),
+// comes as d.voice and gets its own row (#il-2m): band, its anchor channel with its Doppler, level.
 (function () {
   'use strict';
   var card = document.getElementById('iss-card');
@@ -141,13 +141,15 @@
   }
 
   function bandName(mhz) { return +mhz < 300 ? '2 m' : '70 cm'; }
-  // the 2 m voice band (d.voice): the same drawings as the main band, in green
+  // the other band (d.voice): the same drawings as the main band, in green
   function showVoice(v) {
     var box = $('il-2m');
     box.hidden = !v;
     $('il-tag').hidden = !v;
     if (!v) { return; }
     $('il-tag').textContent = '';
+    $('il2-tag').textContent = v.band === '70cm' ? '70 cm' : (v.band === '2m' ? '2 m' : bandName(v.frequency));
+    $('il2-mode').textContent = v.mode || '';
     $('il2-freq').textContent = v.frequency ? (+v.frequency).toFixed(3) + ' MHz' : '–';
     if (!v.live || v.t === vLastT) { return; }
     vLastT = v.t;
@@ -233,8 +235,8 @@
     $('il-title').textContent = ham && T.title_other ? T.title_other : issTitle;
     $('il-chan').textContent = ham ? $('il-chan').dataset.other : $('il-chan').dataset.iss;
     showMap(d);
-    showVoice(ham ? null : d.voice);
-    if (d.voice && !ham) { $('il-tag').textContent = bandName(d.frequency); }
+    showVoice(d.voice);
+    if (d.voice) { $('il-tag').textContent = bandName(d.frequency); }
     var now = Date.now() / 1000;
     $('il-mode').textContent = (d.mode || '') + (d.frequency ? ' · ' + (+d.frequency).toFixed(3) + ' MHz' : '');
     $('il-left').textContent = d.end && d.end > now ? mmss(d.end - now) + ' ' + (T.left || 'left') : '';

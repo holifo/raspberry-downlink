@@ -37,7 +37,7 @@ QFH building guides: [John Coppens' QFH calculator](http://jcoppens.com/ant/qfh/
 ## In the antenna line
 
 - An **LNA** near the antenna for the band you record (powered on its own or by the dongle's bias
-  tee: `iss_bias_tee`) helps a lot with long cables.
+  tee: `bias_tee_70cm`, `bias_tee_2m`) helps a lot with long cables.
 - A 137 MHz **SAW filter** or filtered LNA (for the Meteors) blocks the 2 m and 70 cm satellites:
   keep it off the dongle that records them.
 - An **FM notch filter** helps near FM broadcast transmitters. **Admin > Band scan** shows

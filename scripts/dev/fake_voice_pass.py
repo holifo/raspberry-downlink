@@ -9,7 +9,7 @@ machine without a speech synthesizer), tone (SSTV-like tones), carrier (an unmod
 none. Outside the events there is no signal: the
 discriminator gives hiss. The signal is narrow FM (5 kHz deviation, pre-emphasis 6 dB/octave
 from 300 Hz) with a slow Doppler drift of ±3.5 kHz, demodulated like rtl_fm -M fm -s 32000
--r 16000 (polar discriminator, then pairs averaged), so the output is what iss_voice.sh records.
+-r 16000 (polar discriminator, then pairs averaged), so the output is what receive_sat.sh records (rtl_fm).
 """
 
 import sys

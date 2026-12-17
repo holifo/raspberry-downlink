@@ -104,7 +104,7 @@
           <label>RTL-SDR
             <select name="device" class="form-control form-control-sm"{% if run %} disabled{% endif %}>
               {% for d in scan.devices %}
-                <option value="{{ d.index }}"{% if d.role == 'iss' or (d.role == 'spare' and loop.last) %} selected{% endif %}>
+                <option value="{{ d.index }}"{% if d.role in ['70cm', '2m', '2m+70cm', 'iss'] or (d.role == 'spare' and loop.last) %} selected{% endif %}>
                   #{{ d.index }} {{ d.model }}{% if d.serial %} {{ d.serial }}{% endif %} · {% for r in d.role|split('+') %}{{ loop.first ? '' : ' + ' }}{{ lang['sdr_role_' ~ r]|default(r) }}{% endfor %}{% if d.next_pass %} · {{ lang['scan_next']|default('next pass') }} {{ d.next_pass }}{% endif %}
                 </option>
               {% endfor %}

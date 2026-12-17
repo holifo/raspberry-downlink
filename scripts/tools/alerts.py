@@ -75,11 +75,7 @@ def power():
 
 
 def orbits():
-    files = []
-    if E.get('ISS_SSTV') == 'true':
-        files.append('iss.tle')
-    if E.get('HAM_SATS', '').strip():
-        files.append('ham.tle')
+    files = ['sats.tle'] if E.get('SATELLITES', '').strip() else []
     for name in files:
         f = os.path.join(HOME, 'tmp', name)
         try:

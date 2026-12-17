@@ -21,11 +21,11 @@ station_title: 'My Meteor station'
 #        for example as a GPS stratum-1 server, keeps its own and this setting is not used)
 ntp_server: 'pool.ntp.org'
 
-# gain per receiver: space-separated WHICH=dB entries, WHICH being a dongle's name (amateur = the
-# amateur satellites' RTL-SDR; iss works too), an RTL-SDR's serial or its index; dB 0-49.6 or max.
-# Every recording on that receiver uses it (the ISS, the other amateur satellites, the band scan
-# and the self-test), over iss_sstv_gain; a satellite's own sat_gains entry still wins. Empty =
-# those gains. Admin > Reception's gain sweep suggests values. Example: "amateur=30"
+# gain per receiver: space-separated WHICH=dB entries, WHICH being a band's dongle (2m, 70cm),
+# amateur (any of this project's dongles), an RTL-SDR's serial or its index; dB 0-49.6 or max.
+# Every recording on that receiver uses it (the satellites, the band scan and the self-test), over
+# default_gain; a satellite's own sat_gains entry still wins. Empty = those gains. Admin >
+# Reception's gain sweep suggests values. Example: "70cm=30 2m=max"
 sdr_gains: ''
 
 # settings for the reception test (scripts/testing/test_reception.sh, which streams an FM station
@@ -69,69 +69,41 @@ delete_older_than_n: 30
 # /srv/audio/amateur/<SAT> and can be downloaded from each capture's page (0 = keep none)
 keep_recordings: 5
 
-# ISS SSTV: during ARISS events the International Space Station sends slow-scan TV pictures on
-# 437.550 MHz FM in Robot 36 (2026's events) or 145.800 MHz FM in PD120. The station records the
-# ISS's passes with an RTL-SDR and decodes them (scripts/receive_iss.sh). See docs/iss_sstv.md.
-#   iss_sstv - record the ISS's passes
-#   iss_sstv_dates - only between these dates, "YYYY-MM-DD YYYY-MM-DD" (an ARISS event's dates;
-#                    empty = every pass)
-#   iss_sstv_min_elevation - lowest maximum elevation of a pass worth recording (degrees)
-#   iss_sstv_frequency - the ISS downlink to record, MHz: 437.550 (70 cm, ARISS's 2026 events) or
-#                        145.800 (2 m, earlier events); the decoder finds the mode itself
-#   iss_sstv_gain - the RTL-SDR's gain for the ISS (dB)
-#   iss_aprs - between SSTV events (outside iss_sstv_dates, or every pass when it is empty), record
-#              the ISS's APRS packet radio instead: the stations heard through the ISS show live on
-#              the Satellites map and on each pass's page (needs iss_sstv on)
-#   iss_aprs_frequency - the ISS's APRS frequency, MHz: 437.825 (70 cm, ARISS's setting since 2026)
-#                        or 145.825 (2 m, the classic one); check ariss.org's station status
-#   iss_sdr_device - which RTL-SDR records the ISS: "" = automatic (the first one Raspberry-SatWX
-#                    on the same Pi doesn't use), or an index, a serial number, or part of the
-#                    model name ("Blog V4"); scripts/switch.sh iss lists the connected dongles
-#   iss_bias_tee - bias tee on the ISS's own RTL-SDR
-iss_sstv: false
-iss_sstv_dates: ""
-iss_sstv_min_elevation: 20
-iss_sstv_frequency: 437.550
-iss_sstv_gain: 40
+# The satellites (docs/ham_sats.md; the ISS is one of them since v1.5.0): names separated by
+# spaces, each plain (every pass) or with dates, NAME@YYYY-MM-DD..YYYY-MM-DD (only those days, e.g.
+# an ARISS SSTV event). Every pass records all of the satellite's downlinks: SSTV pictures, APRS
+# stations, FM voice and repeaters, pictures sent as data; a satellite with both bands (the ISS:
+# 437.825 APRS / 437.550 SSTV / 437.800 repeater and 145.825 APRS / 145.800 voice and SSTV;
+# SONATE-2, IO-86) records both at once when each band has its own RTL-SDR.
+# scripts/tools/ham_sats.py lists them; scripts/satellite.sh sets them.
+satellites: ISS
+# lowest maximum elevation of a pass worth recording (degrees)
+min_elevation: 20
+# the RTL-SDRs' gain (dB) when sdr_gains and sat_gains say nothing
+default_gain: 40
 
-# gain per amateur satellite or band (v2.16.0), overriding iss_sstv_gain: space-separated NAME=dB
-# entries, where NAME is a satellite (ISS, UMKA-1, SO-50, …) or a band (2m, 70cm); a satellite's
-# own entry wins over its band's. Empty = iss_sstv_gain for all. Example: "2m=36 70cm=44 SO-50=40"
+# gain per satellite or band (v2.16.0), overriding the dongle's: space-separated NAME=dB entries,
+# where NAME is a satellite (ISS, UMKA-1, SO-50, …) or a band (2m, 70cm); a satellite's own entry
+# wins over its band's. Empty = sdr_gains / default_gain. Example: "2m=36 70cm=44 SO-50=40"
 sat_gains: ""
-iss_aprs: true
-iss_aprs_frequency: 437.825
-# ISS voice (docs/iss_sstv.md "Voice"): also record the ISS's FM voice downlink on every ISS pass,
-# on a second RTL-SDR (the one the frequency's band uses: with sdr_2m: meteor, 145.800 goes to
-# Raspberry-SatWX's Meteor dongle and antenna around its passes). Only the stretches with someone talking
-# are kept, noise-filtered, playable on the pass's page; a pass with nothing heard keeps nothing.
-#   iss_voice_frequency - MHz: 145.800 (crew and school contacts, worldwide)
-#   iss_repeater_frequency - MHz, the cross-band repeater's downlink (437.800: radio amateurs talking
-#                            through the ISS). It is taken from the ISS's own whole-band recording
-#                            (two RTL-SDRs), so it needs no extra dongle; 0 = not recorded
-iss_voice: false
-iss_voice_frequency: 145.800
-iss_repeater_frequency: 437.800
-# Other amateur satellites (docs/ham_sats.md), recorded like the ISS on the ISS's RTL-SDR: names
-# separated by spaces, each plain (every pass) or with an event's dates, NAME@YYYY-MM-DD..YYYY-MM-DD
-# (only those days). SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3,
-# LOBACHEVSKY, QMR-KWT-2, GALAPAGOS, SONATE-2 (2 m, Martin M1); APRS: SONATE-2, NO-44;
-# FM voice repeaters: SO-50, AO-123, PO-101, SO-131; pictures as data: HADES-SA and AO-123 (SSDV), the
-# Space-pi satellites, HYPERVIEW-1G and LUCA (USP), GEOSCAN-2/4/5 and 239ALFEROV (Geoscan). A
-# satellite with SSTV and APRS records SSTV on its event's days and APRS on its plain passes; every
-# pass also records the satellite's other downlinks that fit in the band (scripts/tools/ham_sats.py).
-# scripts/ham_sat.sh sets them.
-ham_sats: ''
 # pictures sent as data by the satellites above (USP and Geoscan file transfers, 9k6 BPSK SSDV):
 # the install builds gr-satellites and installs GNU Radio for them (about 30 minutes the first time
 # on a Pi 4, several hundred MB). HADES-SA's SSDV needs none of it.
 ham_digital: false
-iss_sdr_device: ""
-# Which RTL-SDR records the 2 m satellites (144-146 MHz: SONATE-2, NO-44, the ISS on 145.800 or
-# 145.825): iss = the amateur dongle like the rest; meteor = Raspberry-SatWX's Meteor dongle and
-# antenna on the same Pi (a 137 MHz antenna with no filter hears 2 m well), lent around its Meteor
-# passes, which come first (docs/two_projects.md). The 70 cm satellites always use the amateur dongle.
-sdr_2m: iss
-iss_bias_tee: false
+# The RTL-SDR of each band (v1.5.0): "" = automatic (the first ones Raspberry-SatWX on the same
+# Pi doesn't use: 70 cm the first, 2 m the second, or the first when there is one), a serial
+# number, an index, part of the model name ("Blog V4"), or meteor = Raspberry-SatWX's Meteor dongle
+# and antenna (a 137 MHz antenna with no filter hears 2 m well), lent around its Meteor passes,
+# which come first (docs/two_projects.md). Admin > Settings lists the dongles by serial.
+sdr_70cm_device: ''
+sdr_2m_device: ''
+# a satellite's own dongle, over the band's: space-separated NAME=DONGLE or NAME/BAND=DONGLE
+# (BAND 2m or 70cm), DONGLE as above. Example: "SO-50=3 ISS/2m=1"
+sat_sdrs: ""
+# bias tee on each band's RTL-SDR (to power an LNA at the antenna; a borrowed Meteor dongle keeps
+# Raspberry-SatWX's setting)
+bias_tee_70cm: false
+bias_tee_2m: false
 
 # pass graphs
 #   produce_polar_az_el_graph - a graph of the pass's azimuth and elevation over time

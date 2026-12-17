@@ -75,49 +75,10 @@ class AdminController extends \Lib\Controller {
   public function passesAction($args) {
     $pass = $this->loadModel('Pass');
     $pass->getActiveList();
-    # ?sw=iss-<result> from switchAction
-    $sw = null;
-    if (isset($args['sw']) && preg_match('/^(iss)-([a-z]+)$/', $args['sw'], $m)
-        && in_array($m[2], self::SWITCH_RESULTS, true)) {
-      $sw = array('what' => $m[1], 'result' => $m[2]);
-    }
     $args = array_merge($args, array('pass' => $pass,
-                                     'sw' => $sw,
-                                     'iss_own_sdr' => \App\Models\Pass::issOwnSdr(),
-                                     'on_meteor_sdr' => \App\Models\Pass::onMeteorSdr(),
+                                     'sat_sdrs' => \App\Models\Pass::satSdrs(),
                                      'admin_action' => 'passes'));
     View::renderTemplate('Admin/passes.html', $args);
-  }
-
-  # The ISS switch (Admin > Passes): POST what=iss, state=on|off from this site's own page. It runs
-  # scripts/switch.sh --web as the station user (sudo rule 030_www-data-switch); the script refuses
-  # while a pass is recording or within 2 minutes of the last change. Results go back as
-  # /admin/passes?sw=iss-<result>.
-  const SWITCH_RESULTS = ['on', 'off', 'busy', 'wait', 'fail'];
-  public function switchAction($args) {
-    $what = $_POST['what'] ?? '';
-    $state = $_POST['state'] ?? '';
-    $same_site = $this->postOk();
-    if (!in_array($what, ['iss'], true)) {
-      header('Location: /admin/passes');
-      return;
-    }
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !in_array($state, ['on', 'off'], true) || !$same_site) {
-      header('Location: /admin/passes?sw=' . $what . '-fail');
-      return;
-    }
-    $cmd = 'sudo -n -H -u ' . escapeshellarg(Config::STATION_USER) . ' '
-         . escapeshellarg(Config::DOWNLINK_HOME . '/scripts/switch.sh') . ' --web ' . $what . ' ' . $state . ' 2>&1';
-    exec($cmd, $out, $code);
-    $result = [0 => $state, 2 => 'busy', 3 => 'wait'][$code] ?? 'fail';
-    if ($result === 'fail') {
-      error_log('Switch ' . $what . ' ' . $state . ' failed (' . $code . '): ' . implode(' | ', $out));
-    }
-    # the script rewrote Config.php: don't let the next page read the cached copy
-    if (function_exists('opcache_invalidate')) {
-      opcache_invalidate(dirname(__DIR__, 2) . '/Config/Config.php', true);
-    }
-    header('Location: /admin/passes?sw=' . $what . '-' . $result);
   }
 
   # Settings page (Admin > Settings). scripts/settings_web.sh show|apply runs as the station user
@@ -155,37 +116,28 @@ class AdminController extends \Lib\Controller {
   }
 
   # the form's text for a value, as the page shows and posts it
-  # The dongle settings as drop-downs of the RTL-SDRs by serial (Lib\Dongles): the amateur
-  # dongle (empty = automatic), and sdr_2m's two choices named by the dongle each one means.
+  # The dongle settings as drop-downs of the RTL-SDRs by serial (Lib\Dongles): each band's
+  # dongle (empty = automatic, or meteor = Raspberry-SatWX's, shared).
   # The option for the dongle the setting names now keeps the setting's own text, so leaving it
   # alone saves nothing. Without any RTL-SDR known the plain text box stays.
   private function dongleChoices(&$sections) {
     $list = \Lib\Dongles::all();
     if (!$list) { return; }
     $lang = \Lib\Lang::strings();
-    $amateur = null;
-    foreach ($sections as $sec) {
-      foreach ($sec['settings'] as $row) {
-        if ($row['key'] === 'iss_sdr_device') { $amateur = $row['text'] ?? ''; }
-      }
-    }
+    $meteor = null;
+    foreach ($list as $d) { if (in_array('meteor', explode('+', $d['role']), true)) { $meteor = $d; } }
     foreach ($sections as &$sec) {
       foreach ($sec['settings'] as &$row) {
         if (!empty($row['locked']) || !array_key_exists('text', $row)) { continue; }
-        if ($row['key'] === 'iss_sdr_device') {
-          $row['choices'] = $this->dongleOptions($row['text'], $list, $lang,
-                              $lang['set_dongle_auto'] ?? 'Automatic: the first one Raspberry-SatWX doesn\'t use');
-        } elseif ($row['key'] === 'sdr_2m') {
-          $role = function ($r) use ($list) {
-            foreach ($list as $d) { if (in_array($r, explode('+', $d['role']), true)) { return $d; } }
-            return null;
-          };
-          $iss = ($amateur !== null && $amateur !== '') ? \Lib\Dongles::find($amateur) : null;
-          $pick = array('iss' => $iss ?: $role('iss'), 'meteor' => $role('meteor'));
-          $row['choices'] = array();
-          foreach ($row['enum'] ?? array() as $o) {
-            $d = $pick[$o] ?? null;
-            $row['choices'][] = array('value' => $o, 'label' => $d ? \Lib\Dongles::label($d, $lang) : ($lang['sdr_role_' . $o] ?? $o));
+        # each band's RTL-SDR (v1.5.0): automatic, a dongle by its serial, or Raspberry-SatWX's
+        if (in_array($row['key'], ['sdr_70cm_device', 'sdr_2m_device'], true)) {
+          $row['choices'] = $this->dongleOptions($row['text'] === 'meteor' ? '' : $row['text'], $list, $lang,
+                              $row['key'] === 'sdr_70cm_device'
+                                ? ($lang['set_dongle_auto'] ?? 'Automatic: the first one Raspberry-SatWX doesn\'t use')
+                                : ($lang['set_dongle_auto_2m'] ?? 'Automatic: the second one Raspberry-SatWX doesn\'t use (the first when there is one)'));
+          if ($meteor || $row['text'] === 'meteor') {
+            $row['choices'][] = array('value' => 'meteor', 'label' => ($lang['set_dongle_meteor'] ?? 'Raspberry-SatWX\'s Meteor dongle, shared (its passes come first)')
+                                       . ($meteor ? ' · ' . $meteor['serial'] : ''));
           }
         }
       }

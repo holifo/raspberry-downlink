@@ -45,16 +45,14 @@ class SatelliteController extends \Lib\Controller {
       'pass_info' => $info)));
   }
 
-  # The other amateur satellites the station records (ham_sats): name => {norad, sstv, sstv_mode,
-  # aprs, long, call, band}, from IMAGE_PATH/ham-sats.json (written by schedule.sh with
-  # ham_sats.py json), only those the setting still names; a name without the file's details
-  # still gets an entry, so it is on the map.
+  # The satellites the station records besides the ISS (setting satellites; the map and the page
+  # have the ISS's own entry): name => {norad, sstv, sstv_mode, aprs, long, call, band, downs}, from
+  # IMAGE_PATH/live/ham-sats.json (written by schedule.sh with ham_sats.py json); a name without
+  # the file's details still gets an entry, so it is on the map.
   public static function hamSats() {
-    $setting = defined('Config\\Config::HAM_SATS') ? Config::HAM_SATS : '';
     $names = array();
-    foreach (preg_split('/\s+/', strtoupper(trim((string) $setting))) as $w) {
-      $n = preg_replace('/@.*$/', '', $w);
-      if ($n !== '' && preg_match('/^[A-Z0-9-]+$/', $n)) { $names[$n] = true; }
+    foreach (\Lib\Sats::names() as $n) {
+      if ($n !== 'ISS' && preg_match('/^[A-Z0-9-]+$/', $n)) { $names[$n] = true; }
     }
     if (!$names) { return array(); }
     $file = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/ham-sats.json'), true);
@@ -85,9 +83,10 @@ class SatelliteController extends \Lib\Controller {
       'label' => 'GROUND STATION',
     ));
     $inject = "<script>window.RD1_OBSERVER = " . $observer . ";";
-    $inject .= "\nwindow.RD1_ISS = " . (Config::ISS_SSTV ? 'true' : 'false') . ";";
-    $inject .= "\nwindow.RD1_APRS = " . (Config::ISS_SSTV && defined('Config\\Config::ISS_APRS') && Config::ISS_APRS ? 'true' : 'false') . ";";
-    # the other amateur satellites (ham_sats): on the map in pink, with their passes
+    # the ISS (when recorded, with its live APRS stations) and the other satellites, in pink
+    $iss = \Lib\Sats::on('ISS') ? 'true' : 'false';
+    $inject .= "\nwindow.RD1_ISS = " . $iss . ";";
+    $inject .= "\nwindow.RD1_APRS = " . $iss . ";";
     $inject .= "\nwindow.RD1_HAM = " . json_encode((object) self::hamSats(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
     # the visitor's language for the map's own text
     $inject .= "\nwindow.RD1_LANG = " . json_encode(\Lib\Lang::strings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";

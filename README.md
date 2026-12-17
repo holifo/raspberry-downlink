@@ -75,13 +75,14 @@ run beside it on the same Pi ([two projects](docs/two_projects.md)).
 |---|:---:|---|
 | **ISS SSTV** | ISS | Slow-scan TV pictures during ARISS events (Robot 36, PD120, PD180, …), decoded by the station's own decoder |
 | **ISS APRS** | ISS | The digipeater's packets, live on the Satellites map, and a map and list of the stations per pass |
-| **ISS voice** | ISS | The 2 m FM voice and the cross-band repeater, noise-filtered and playable on the pass's page; every pass listens to both bands for SSTV, APRS and voice at once |
+| **ISS voice** | ISS | The 2 m FM voice and the cross-band repeater, noise-filtered and playable on the pass's page |
 | **Amateur SSTV** | UmKA-1, VIZARD-meteo, SakhaCube, UTMN-2, Monitor-3/4, Lobachevsky, QMR-KWT-2, GALAPAGOS, SONATE-2, IO-86 | SSTV pictures |
 | **Pictures as data** | HyperView-1G, Luca, Geoscan-2/4/5, 239Alferov, HADES-SA, AO-123 and the Space-π cubesats | Pictures sent as packets (USP, Geoscan, GENESIS, SSDV) |
 | **APRS and FM** | NO-44, SONATE-2, IO-86, SO-50, PO-101, AO-123, SO-131, QMR-KWT-2 | APRS stations on a map, FM repeater voice |
 
-Every pass, also one that gave nothing, keeps a whole-band spectrogram, a sky track and an
-elevation/azimuth graph.
+Every pass records all of the satellite's downlinks, on 2 m and 70 cm at once when each band has
+its own RTL-SDR, and keeps a whole-band spectrogram per band, a sky track and an elevation/azimuth
+graph, also when it gave nothing.
 
 > [!WARNING]
 > **Use at your own risk.** This code has not had a security review. It is a hobby project, much of it
@@ -92,6 +93,20 @@ elevation/azimuth graph.
 ## What is new
 
 <details open>
+<summary><b>1.5: one list of satellites, one RTL-SDR per band</b></summary>
+
+- The ISS is a satellite like the others: one `satellites` list, no ISS switch, no event dates, no
+  ISS frequency settings. Every pass records all the satellite's downlinks (the ISS: APRS, SSTV,
+  voice and the repeater).
+- An RTL-SDR per band: `sdr_70cm_device` and `sdr_2m_device` (Admin > Settings lists the dongles by
+  serial), and `sat_sdrs` for a satellite of its own. Satellites on both bands record both at once.
+- Overlapping passes on one dongle: the higher one stays, for every satellite.
+- The install moves the old settings over by itself (`scripts/satellite.sh` replaces `ham_sat.sh`,
+  `switch.sh` and `iss_event.sh`).
+
+</details>
+
+<details>
 <summary><b>1.4: dongles by serial number</b></summary>
 
 - Admin > Settings picks the amateur dongle, and the 2 m satellites' dongle, from a list of the
@@ -229,7 +244,7 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 - **Phone app:** install the panel on a phone's home screen, with notifications before a pass and for new pictures (HTTPS).
 
 **The Admin panel** (`/admin/passes`, behind a sign-in)
-- **Passes** and **Captures** to delete, the ISS switch, and **Settings**: every station setting, in tabs by section ([how](docs/admin_settings.md)).
+- **Passes** and **Captures** to delete, and **Settings**: every station setting, in tabs by section ([how](docs/admin_settings.md)).
 - **Band scan:** a waterfall and spectrum of five bands or a range you set ([how](docs/band_scan.md)).
 - **Reception:** a self-test of each RTL-SDR and a gain sweep that suggests each receiver's gain ([gain](docs/gain.md)).
 - **Analytics:** page views per day and hour, pages, countries on a world map, counted on the Pi.
@@ -245,18 +260,17 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 <details>
 <summary><b>The satellites in detail</b></summary>
 
-- **ISS SSTV:** 437.550 MHz FM by default (ARISS's 2026 events, Robot 36) or 145.800 MHz (PD120); the
-  decoder finds the mode itself and copes with weak, drifting signals. Off by default, with an on/off
-  switch on Admin > Passes (`iss_sstv`); `scripts/iss_event.sh` sets an event's dates. See [ISS](docs/iss_sstv.md).
-- **ISS APRS:** outside the event dates it records the ISS's APRS digipeater (437.825 MHz since 2026,
-  decoded with Dire Wolf) (`iss_aprs`).
-- **ISS voice:** with a second RTL-SDR, every ISS pass also records the 2 m FM voice and the
-  cross-band repeater; only the stretches with a signal are kept, noise-filtered (`iss_voice`).
-- **Other amateur satellites:** `ham_sats`, none by default; `scripts/ham_sat.sh UMKA-1 2026-12-05
-  2026-12-08` for an event. Gain per satellite or band with `sat_gains`. See
-  [other amateur satellites](docs/ham_sats.md).
-- **One SDR or two:** one RTL-SDR records everything in turn; with two, the 2 m band gets its own. The
-  2 m satellites can also borrow Raspberry-SatWX's Meteor antenna on the same Pi (`sdr_2m`).
+- **One list:** the `satellites` setting names what is recorded, the ISS like the others
+  (`scripts/satellite.sh`, or Admin > Settings). See [satellites](docs/ham_sats.md).
+- **Every downlink, every pass:** SSTV pictures (the decoder finds the mode itself and copes with
+  weak, drifting signals), APRS stations (Dire Wolf), FM voice and repeaters (only the stretches
+  with a signal kept, noise-filtered), pictures and telemetry sent as data. The ISS: APRS 437.825 /
+  145.825, SSTV 437.550 / 145.800 during ARISS events, voice 145.800, repeater 437.800
+  ([ISS](docs/iss_sstv.md)).
+- **One RTL-SDR per band:** `sdr_70cm_device` and `sdr_2m_device`; satellites on both bands (the
+  ISS, SONATE-2, IO-86) record both at once. One RTL-SDR records the main band of every pass in
+  turn. The 2 m band can borrow Raspberry-SatWX's Meteor antenna on the same Pi (`meteor`).
+- **Gain** per receiver (`sdr_gains`) or per satellite or band (`sat_gains`) ([gain](docs/gain.md)).
 
 </details>
 
@@ -295,7 +309,7 @@ without asking. About > Station and the footer say when an update is out.
 |---|---|
 | **Start here** | [User guide](docs/USER_GUIDE.md) · [two projects](docs/two_projects.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
 | **Station** | [hardware](docs/hardware.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
-| **Satellites** | [ISS](docs/iss_sstv.md) · [other amateur satellites](docs/ham_sats.md) |
+| **Satellites** | [satellites](docs/ham_sats.md) · [the ISS](docs/iss_sstv.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) |
 | **Web panel** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [posting to Discord](docs/discord.md) |
 | **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) · [Cloudflare Tunnel](docs/cloudflare_tunnel.md) |
 

@@ -10,7 +10,7 @@ The Daily map page shows it in the Amateur half of the site.
 
 Writes IMAGE_OUTPUT/daily/amateur/DATE.png, thumb/DATE.jpg and DATE.json. A day with no amateur
 capture left gets its files removed. The tracks come from the APRS file of the pass when it has
-one, else from tmp/iss.tle / tmp/ham.tle (fine for recent days; the TLE is a few days old at most).
+one, else from tmp/sats.tle (tmp/iss.tle / tmp/ham.tle before v1.5.0) (fine for recent days; the TLE is a few days old at most).
 Prints one line per day drawn.
 '''
 
@@ -79,7 +79,9 @@ def pass_info(row, out, tle_dir, lat, lon):
       th = os.path.join(out, 'thumb', n)
       info['pictures'].append({'image': n, 'thumb': n if os.path.exists(th) else None})
   if not track:
-    tle = os.path.join(tle_dir, 'iss.tle' if sat == 'ISS' else 'ham.tle')
+    tle = os.path.join(tle_dir, 'sats.tle')
+    if not os.path.isfile(tle):                       # before v1.5.0
+        tle = os.path.join(tle_dir, 'iss.tle' if sat == 'ISS' else 'ham.tle')
     try:
       track = ap.ground_track(tle, sat, int(start), end, step=10)
     except Exception:

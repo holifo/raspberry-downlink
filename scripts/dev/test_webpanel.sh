@@ -101,9 +101,8 @@ v.update(yaml.safe_load(open(os.path.join(repo, 'ansible/group_vars/all.yml'))))
 v.update(target_user='tester', system_timezone={'stdout': 'Europe/Athens'},
          raspbian_version={'stdout': os.environ.get('TEST_CODENAME', 'bookworm')},
          system_architecture='arm64',
-         # the sample data has ISS passes and a capture: show the ISS extra (off by default on a
-         # station); TEST_ISS=0 tests it off
-         iss_sstv=os.environ.get('TEST_ISS', '1') == '1')
+         # the sample data's satellites (TEST_ISS=0 leaves the ISS out)
+         satellites=('ISS ' if os.environ.get('TEST_ISS', '1') == '1' else '') + 'MONITOR-4 NO-44 UMKA-1 SONATE-2')
 env = jinja2.Environment(undefined=jinja2.StrictUndefined)
 for _ in range(3):
     for k, val in list(v.items()):
@@ -263,7 +262,7 @@ elif have_im:
     for src, dst in (('-aprs-map.png', '-aprs-map.png'), ('-aprs-map.png', '-website-thumbnail.jpg')):
         subprocess.run(['convert', os.path.join(srv, 'images', 'ISS-aprs-sample' + src), '-resize', '300x',
                         os.path.join(srv, 'images/thumb', 'ISS-aprs-sample' + dst)], check=False)
-# ISS voice (iss_voice.sh): speech-like test sound through a simulated FM channel, cleaned by
+# ISS voice (receive_sat.sh): speech-like test sound through a simulated FM channel, cleaned by
 # the station's own voice_clean.py, on the APRS sample pass (TEST_VOICE=0 leaves it out)
 if os.environ.get('TEST_VOICE', '1') == '1':
     vraw = os.path.join(work, 'voice-sample.raw')
@@ -320,7 +319,7 @@ if lis in ('aprs', 'sstv'):
                    + (30 if lis == 'sstv' and abs(i * 3000 / 139 - 1200) < 25 else 0), 1) for i in range(140)]
     json.dump({'t': now + 3600, 'wide': wide, 'zoom': zoom, 'audio': audio, 'level': 21.4},
               open(os.path.join(srv, 'images', 'live', 'iss-live.json'), 'w'))
-    # the ISS's 2 m voice band beside it (iss_voice.sh's whole-band recording, v2.6.0; TEST_LIVE_VOICE=0 leaves it out)
+    # the ISS's 2 m voice band beside it (receive_sat.sh's second band; TEST_LIVE_VOICE=0 leaves it out)
     if live_sat == 'ISS' and os.environ.get('TEST_LIVE_VOICE', '1') != '0':
         json.dump({'band': '2m', 'mode': 'Voice', 'start': now - 200, 'end': now + 400, 'frequency': 145.8,
                    'center_hz': 145.8e6 - 264600, 'rate': 2381400, 'zoom_span': 44100, 'pid': 1,
@@ -359,11 +358,11 @@ if kp != 'none':
     json.dump({'kp': float(kp), 'kp_time': now - 5400, 'max24': max(float(kp), 4.0), 'forecast': 5.33,
                'made': now - 600, 'source': 'NOAA SWPC'},
               open(os.path.join(srv, 'images', 'live', 'space.json'), 'w'))
-# TEST_SDRS=1: two RTL-SDRs (schedule.sh's sdr.json), the Meteors on the Blog V4, the ISS on the
+# TEST_SDRS=1: two RTL-SDRs (schedule.sh's sdr.json), the Meteors and 2 m on the Blog V4, 70 cm on the
 # other; the dev machine has neither on USB, so the card shows them as missing
 if os.environ.get('TEST_SDRS') == '1':
-    json.dump([{'index': 0, 'maker': 'Realtek', 'model': 'RTL2838UHIDIR', 'serial': '10000001', 'role': 'iss'},
-               {'index': 1, 'maker': 'RTLSDRBlog', 'model': 'Blog V4', 'serial': '00000004', 'role': 'meteor'}],
+    json.dump([{'index': 0, 'maker': 'Realtek', 'model': 'RTL2838UHIDIR', 'serial': '10000001', 'role': '70cm'},
+               {'index': 1, 'maker': 'RTLSDRBlog', 'model': 'Blog V4', 'serial': '00000004', 'role': 'meteor+2m'}],
               open(os.path.join(srv, 'images', 'live', 'sdr.json'), 'w'))
 # a station photo for the About page (scripts/station_photo.sh) with TEST_STATION_PHOTO=1, or
 # TEST_STATION_PHOTO=file to use a real picture
@@ -436,23 +435,29 @@ if os.environ.get('TEST_HISTORY', '1') == '1':
     # yesterday: a few amateur passes with nothing decoded, kept with their spectrogram
     for k, sat in enumerate(('UMKA-1', 'SAKHACUBE', 'NO-44', 'MONITOR-3')):
         history_pass(sat, now - 86400 - 30000 + k * 3000, 20 + 9 * k, False, None, 4 if sat == 'NO-44' else 3, 0)
-# what each pass records (pass_plan.py, v2.13.0), from a small station conf and two fake
-# RTL-SDRs like the owner's: Raspberry-SatWX's Meteors on #0, the amateur satellites on #1 (2 m ones
-# borrow #0)
+# what each pass records (pass_plan.py, v2.13.0; per band since v1.5.0), from a small station conf
+# and two fake RTL-SDRs like the owner's: Raspberry-SatWX's Meteors on #0 (its serial 1), which
+# the 2 m band borrows, 70 cm on #1
 plan_conf = os.path.join(work, 'plan.conf')
-open(plan_conf, 'w').write('ISS_SSTV_GAIN=40\nISS_APRS=true\nISS_APRS_FREQ=437.825\nISS_SSTV_FREQ=437.55\n'
-    "ISS_SSTV_DATES=''\nISS_VOICE=true\nISS_VOICE_FREQ=145.8\nISS_REPEATER_FREQ=437.8\n"
-    "HAM_SATS='MONITOR-4 NO-44 UMKA-1'\n")
-penv = dict(os.environ, RD1_CONF=plan_conf, RD1_FAKE_RTLSDR='Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002')
+open(plan_conf, 'w').write("DEFAULT_GAIN=40\nSDR_70CM_DEVICE='2'\nSDR_2M_DEVICE='meteor'\nSDR_GAINS='70cm=30'\n"
+    "SATELLITES='ISS MONITOR-4 NO-44 UMKA-1'\n")
+penv = dict(os.environ, RD1_CONF=plan_conf, RD1_FAKE_RTLSDR='Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002',
+            USE_DEVICE_STRING='true', RECEIVER_TYPE='rtlsdr', METEOR_M2_3_SDR_DEVICE_ID='1')
+sat_sdr = {}
 for sat_name, ps in db.execute("SELECT sat_name, pass_start FROM predict_passes WHERE sat_name NOT LIKE 'METEOR%'").fetchall():
     if sat_name == 'UMKA-1' and ps % 2:
         continue                     # some passes without a plan (scheduled before v2.13.0)
-    two = sat_name == 'NO-44'
-    penv['PLAN_SHARED'] = 'true' if sat_name == 'NO-44' else 'false'
     r = subprocess.run(['python3', os.path.join(repo, 'scripts/tools/pass_plan.py'), sat_name, str(ps),
-                        '0' if two else '1', 'true', 'false'], capture_output=True, text=True, env=penv)
+                        'true', 'false'], capture_output=True, text=True, env=penv)
+    try:
+        sat_sdr[sat_name] = {'index': json.loads(r.stdout)['sdr']['index']}
+    except (ValueError, KeyError):
+        pass
     if r.stdout.strip() not in ('', '{}'):
         db.execute('UPDATE predict_passes SET plan = ? WHERE pass_start = ?', (r.stdout.strip(), ps))
+# each satellite's main-band dongle (schedule.sh's sat-sdr.json): passes compete per dongle
+os.makedirs(os.path.join(srv, 'images', 'live'), exist_ok=True)
+json.dump({'sats': sat_sdr, 'made': int(time.time())}, open(os.path.join(srv, 'images', 'live', 'sat-sdr.json'), 'w'))
 
 # last, so the ids above stay as they were: a HADES-SA pass with an SSDV picture sent as data (digital_decode.py, v2.12.0)
 hades_ps = now - 86400 - 5011
@@ -585,8 +590,7 @@ python3 "$REPO/scripts/tools/sort_files.py" "$WORK/srv/images" "$WORK/panel.db" 
 # the amateur satellites' daily maps (scripts/amateur_day.sh, v2.1.0) from the sample ISS and
 # amateur captures; their tracks from the test copy's orbits
 mkdir -p "$WORK/tle"
-awk '/^ISS$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/orbits.tle" > "$WORK/tle/iss.tle"
-awk '/^(MONITOR-4|NO-44|SONATE-2|UMKA-1)$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/orbits.tle" > "$WORK/tle/ham.tle"
+awk '/^(ISS|MONITOR-4|NO-44|SONATE-2|UMKA-1)$/{n=3} n-->0' "$REPO/scripts/dev/fixtures/orbits.tle" > "$WORK/tle/sats.tle"
 python3 "$REPO/scripts/image_processors/amateur_day.py" "$WORK/panel.db" "$WORK/srv/images" "$WORK/tle" 37.98 23.73 --all \
   || echo "  (amateur daily maps not drawn: needs ephem, matplotlib and Pillow)"
 

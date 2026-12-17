@@ -34,7 +34,6 @@ QUESTIONS = [
     ('longitude',               'Longitude in decimal degrees (east +)',             'number'),
     ('altitude',                'Altitude in metres',                                'number'),
     ('storage',                 'The Pi runs from (sd = SD card, ssd = SSD)',          'choice'),
-    ('iss_sstv',                'Also record the ISS\'s SSTV pictures (extra)',      'bool'),
     ('web_port',                'Web panel port',                                    'integer'),
     ('admin_username',          'Admin user name (for /admin/passes)',               'text'),
     ('admin_password',          'Admin password',                                    'password'),
@@ -50,7 +49,7 @@ QUESTIONS = [
 ]
 
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
-NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url', 'iss_sstv',
+NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url',
                  'tls_auto', 'web_server_name', 'letsencrypt_email', 'duckdns_token',
                  'cloudflare_tunnel', 'cloudflare_hostname', 'cloudflare_token')
 DUCKDNS = re.compile(r'^[a-z0-9-]+\.duckdns\.org$')
@@ -297,14 +296,67 @@ def check_value(key, raw):
         raise ValueError('%s takes one of: %s' % (key, ', '.join(str(v) for v in prop['enum'])))
     if prop.get('pattern') and not re.search(prop['pattern'], str(value)):
         raise ValueError('%s: %r is not valid' % (key, value))
-    if key == 'ham_sats':                 # names from the catalogue, dates that exist
+    if key == 'satellites':               # names from the catalogue, dates that exist
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import ham_sats
         problems = ham_sats.check(value)
         if problems:
-            raise ValueError('ham_sats: ' + '; '.join(problems))
+            raise ValueError('satellites: ' + '; '.join(problems))
         value = ' '.join(value.upper().split())
+    if key == 'sat_sdrs':
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ham_sats
+        out = []
+        for e in value.split():
+            k, _, v = e.partition('=')
+            name, _, band = k.partition('/')
+            if name.upper() not in ham_sats.SATS:
+                raise ValueError('sat_sdrs: %s is not a satellite this knows' % name)
+            out.append(name.upper() + ('/' + band.lower() if band else '') + '=' + v)
+        value = ' '.join(out)
     return value
+
+
+# settings before v1.5.0, when the ISS had its own: what each became (migrate)
+OLD_KEYS = ('iss_sstv', 'iss_sstv_dates', 'iss_sstv_min_elevation', 'iss_sstv_frequency', 'iss_sstv_gain',
+            'iss_aprs', 'iss_aprs_frequency', 'iss_voice', 'iss_voice_frequency', 'iss_repeater_frequency',
+            'ham_sats', 'iss_sdr_device', 'sdr_2m', 'iss_bias_tee')
+
+
+def migrate():
+    """settings.local.yml from before v1.5.0: the ISS's own settings and ham_sats become satellites
+    (with ISS when iss_sstv was on), min_elevation, default_gain, the bands' dongles and bias tees.
+    Changes the file only when it has an old setting; prints what it did."""
+    local = load(LOCAL)
+    if not any(k in local for k in OLD_KEYS):
+        return
+    base = load(BASE)
+    new = dict(local)
+    if 'satellites' not in local and ('iss_sstv' in local or 'ham_sats' in local):
+        sats = local.get('ham_sats')
+        if sats is None:
+            sats = base.get('satellites', '') or ''
+        names = [w for w in str(sats).upper().split() if w != 'ISS' and not w.startswith('ISS@')]
+        if local.get('iss_sstv') is True or (local.get('iss_sstv') is None and 'ISS' in str(base.get('satellites', '')).upper().split()):
+            names.insert(0, 'ISS')
+        new['satellites'] = ' '.join(names)
+    if 'iss_sstv_min_elevation' in local and 'min_elevation' not in local:
+        new['min_elevation'] = local['iss_sstv_min_elevation']
+    if 'iss_sstv_gain' in local and 'default_gain' not in local:
+        new['default_gain'] = local['iss_sstv_gain']
+    dev = str(local.get('iss_sdr_device', '') or '')
+    if 'iss_sdr_device' in local and 'sdr_70cm_device' not in local:
+        new['sdr_70cm_device'] = dev
+    if 'sdr_2m_device' not in local and ('sdr_2m' in local or dev):
+        new['sdr_2m_device'] = 'meteor' if local.get('sdr_2m') == 'meteor' else dev
+    if 'iss_bias_tee' in local:
+        new.setdefault('bias_tee_70cm', bool(local['iss_bias_tee']))
+        new.setdefault('bias_tee_2m', bool(local['iss_bias_tee']) and new.get('sdr_2m_device') != 'meteor')
+    for k in OLD_KEYS:
+        new.pop(k, None)
+    save_local(new)
+    print('   Settings from before v1.5.0 moved to the satellites list and the bands\' RTL-SDRs: '
+          + ', '.join('%s: %s' % (k, new[k]) for k in ('satellites', 'sdr_70cm_device', 'sdr_2m_device') if k in new))
 
 
 def set_value(key, raw):
@@ -337,6 +389,10 @@ def write_merged(path):
 
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
+    if os.path.isfile(LOCAL) and cmd in ('summary', 'setup', 'ask-new', 'merged', 'migrate', 'set'):
+        migrate()
+    if cmd == 'migrate':
+        sys.exit(0)
     if cmd == 'summary':
         summary()
     elif cmd == 'setup':

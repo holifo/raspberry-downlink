@@ -10,9 +10,8 @@ which loads the station's settings into the environment.
                                  "auto") for a manual range
   band_scan.py stop              stop the scan running (what it recorded is still drawn)
   band_scan.py delete < JSON     {"id": "..."}: delete a kept scan
-  band_scan.py yield ROLE        stop a scan on the dongle a pass needs (ROLE iss, or meteor for
-                                 Raspberry-SatWX's dongle, never scanned here); receive_iss.sh and
-                                 iss_voice.sh call it, so passes come first
+  band_scan.py yield INDEX       stop a scan on RTL-SDR #INDEX, which a pass needs; receive_sat.sh
+                                 calls it for each band it records, so passes come first
   band_scan.py run ID            (internal) record and draw one scan
   band_scan.py render CSV OUT_PREFIX PRESET [TITLE]
                                  draw a CSV again (tests)
@@ -110,13 +109,13 @@ def satwx_meteor():
 
 
 def roles():
-    """This project's RTL-SDRs with their roles (iss, spare), as the Live log shows them; a dongle
-    Raspberry-SatWX records with on the same Pi is its own, not one to scan here."""
+    """This project's RTL-SDRs with their roles (70cm, 2m, spare), as the Live log shows them; a
+    dongle Raspberry-SatWX records with on the same Pi is its own, not one to scan here."""
     meteor = satwx_meteor()
     try:
         r = subprocess.run([sys.executable, os.path.join(HOME, 'scripts', 'tools', 'rtlsdr_list.py'), 'roles',
-                            env('ISS_SDR_DEVICE'), meteor or '0', 'rtlsdr' if meteor else 'none',
-                            'true' if env('ISS_SSTV') == 'true' or env('HAM_SATS') else 'false', 'false', '-'],
+                            env('SDR_70CM_DEVICE'), env('SDR_2M_DEVICE'), meteor or '0', 'rtlsdr' if meteor else 'none',
+                            'true' if env('SATELLITES') else 'false'],
                            capture_output=True, text=True, timeout=20)
         rows = json.loads(r.stdout or '[]')
     except Exception:
@@ -145,7 +144,7 @@ def running():
 def conflicts(role, start, end):
     """Scheduled passes on this dongle between start and end (epoch), as 'sat hh:mm' texts."""
     sats = []
-    if 'iss' in role:          # the ISS, and the other amateur satellites on its dongle (ham_sats)
+    if set(role.split('+')) & {'2m', '70cm'}:     # the satellites recorded on this dongle's band
         sats.append("sat_name NOT LIKE 'METEOR%'")
     if not sats:
         return []
@@ -161,8 +160,8 @@ def conflicts(role, start, end):
 
 
 def recording(role):
-    return 'iss' in role and subprocess.run(['pgrep', '-f', r'^(/usr)?/bin/bash [^ ]*/receive_iss\.sh '],
-                                             capture_output=True).returncode == 0
+    return bool(set(role.split('+')) & {'2m', '70cm'}) and subprocess.run(
+        ['pgrep', '-f', r'^(/usr)?/bin/bash [^ ]*/receive_(sat|iss)\.sh '], capture_output=True).returncode == 0
 
 
 def kept():
@@ -211,13 +210,13 @@ def gain_for(role, index=None):
             import rtlsdr_list
             meteor = satwx_meteor()
             g = rtlsdr_list.gain_entry(env('SDR_GAINS'), str(index) if index is not None else role.split('+')[0],
-                                       meteor or '0', 'rtlsdr' if meteor else 'none', env('ISS_SDR_DEVICE'), None,
-                                       rtlsdr_list.devices())
+                                       env('SDR_70CM_DEVICE'), env('SDR_2M_DEVICE'), meteor or '0',
+                                       'rtlsdr' if meteor else 'none', rtlsdr_list.devices())
             if g is not None:
                 return str(int(g) if g == int(g) else g)
         except Exception:
             pass
-    return env('ISS_SSTV_GAIN', '40')
+    return env('DEFAULT_GAIN', '40')
 
 
 def start():
@@ -309,7 +308,8 @@ def run(sid):
            '-i', str(interval), '-e', '{}s'.format(secs), '-g', str(info['gain'])]
     if p['wide']:
         cmd += ['-c', '25%']
-    if info['role'] == 'iss' and env('ISS_BIAS_TEE') == 'true':
+    roles = info['role'].split('+')
+    if ('70cm' in roles and env('BIAS_TEE_70CM') == 'true') or ('2m' in roles and env('BIAS_TEE_2M') == 'true'):
         cmd += ['-T']
     cmd.append(csv)
     log('Band scan {} ({}-{} MHz) for {} min on RTL-SDR #{}'.format(p['name'], p['start'], p['stop'], info['minutes'],
@@ -406,9 +406,9 @@ def live(sid):
     os.replace(tmp, out)
 
 
-def stop(role=None):
+def stop(index=None):
     st = running()
-    if not st or (role and role not in st.get('role', '')):
+    if not st or (index is not None and str(st.get('device')) != str(index)):
         out({'ok': True, 'stopped': False})
     open(STATE + '.stop', 'w').close()
     for key in ('rtl_power', 'runner'):
@@ -417,8 +417,8 @@ def stop(role=None):
             break
         except (OSError, ValueError):
             pass
-    if role:
-        log('Band scan {} stopped: a {} pass needs the dongle'.format(st.get('id'), role))
+    if index is not None:
+        log('Band scan {} stopped: a pass needs RTL-SDR #{}'.format(st.get('id'), index))
     out({'ok': True, 'stopped': True})
 
 
@@ -563,7 +563,7 @@ def main():
         start()
     elif cmd == 'stop':
         stop()
-    elif cmd == 'yield' and len(sys.argv) == 3 and sys.argv[2] in ('meteor', 'iss'):
+    elif cmd == 'yield' and len(sys.argv) == 3 and sys.argv[2].isdigit():
         stop(sys.argv[2])
     elif cmd == 'delete':
         try:

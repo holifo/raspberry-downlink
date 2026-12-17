@@ -31,8 +31,7 @@ fi
 
 # binary helpers
 CONVERT="/usr/bin/convert"
-# the recordings: one folder per satellite (/srv/audio/amateur/<SAT>/, the ISS repeater in
-# ISS/repeater/)
+# the recordings: one folder per satellite (/srv/audio/amateur/<SAT>/)
 AMATEUR_AUDIO_OUTPUT="${AMATEUR_AUDIO_OUTPUT:-/srv/audio/amateur}"
 # v2.8.0: every file has its place (docs/folders.md). A pass's pictures go to
 #   $IMAGE_OUTPUT/amateur/<SAT>/<YYYY-MM-DD>/<base>-*  (thumbnails the same under thumb/)
@@ -84,8 +83,9 @@ else
 fi
 export USE_DEVICE_STRING METEOR_M2_3_SDR_DEVICE_ID RECEIVER_TYPE   # tools/pass_plan.py reads them
 
-# a capture script that is running (its process, not an editor or a shell that mentions it)
-ISS_RUNNING='^(/usr)?/bin/bash [^ ]*/receive_iss\.sh '
+# a capture script that is running (its process, not an editor or a shell that mentions it);
+# receive_iss.sh is the name before v1.5.0 (an `at` job scheduled before the update still runs it)
+SAT_RUNNING='^(/usr)?/bin/bash [^ ]*/receive_(sat|iss)\.sh '
 # meteor_sdr_busy: true while Raspberry-SatWX records a Meteor pass with its RTL-SDR (`satdump live`
 # runs and its satwx-live.json "end" is not over); after that its script goes on processing for
 # minutes with the dongle already free (v1.57.1)
@@ -105,28 +105,39 @@ s=[p["start"] for p in d.get("passes", []) if p.get("start", 0) > now]
 print(min(s) if s else "")' "$SHARED_DIR/satwx-passes.json" 2>/dev/null
 }
 
-# frequencies
-ISS_FREQ="${ISS_SSTV_FREQ:-437.5500}"
-ISS_APRS_FREQ="${ISS_APRS_FREQ:-437.825}"   # ARISS APRS digipeater (packet, 1200 baud AFSK): iss_aprs_frequency
-ISS_VOICE_FREQ="${ISS_VOICE_FREQ:-145.800}"  # ISS FM voice downlink (iss_voice, scripts/iss_voice.sh)
-ISS_REPEATER_FREQ="${ISS_REPEATER_FREQ:-437.800}"  # its cross-band repeater, from the whole-band recording
-# v2.23.0: an ISS pass listens to both bands at once (receive_iss.sh on 70 cm, iss_voice.sh on 2 m),
-# each for SSTV, APRS and voice. The 70 cm channels are the settings' when they are 70 cm; on 2 m
-# SSTV and voice share 145.800 and APRS is 145.825.
-iss_70() { awk -v f="$1" -v d="$2" 'BEGIN { printf "%s", (f + 0 >= 300 ? f : d) }'; }
-ISS_SSTV_70=$(iss_70 "$ISS_FREQ" 437.550)
-ISS_APRS_70=$(iss_70 "$ISS_APRS_FREQ" 437.825)
-ISS_APRS_2M="${ISS_APRS_2M_FREQ:-145.825}"
-ISS_SDR_MARK="${DOWNLINK_HOME}/tmp/iss-sdr"    # while the ISS records: "<index> <dedicated|shared>"
+# while a band records: tmp/sat-sdr-<pid>-<band> holds "<index> <dedicated|shared> <main|second>"
+# (receive_sat.sh): a pass's main band takes its dongle from another pass's second band
+SAT_SDR_MARK="${DOWNLINK_HOME}/tmp/sat-sdr"
 
-# the RTL-SDR the ISS records with: prints "<index> <mode>", mode dedicated (its own dongle), shared
-# (Raspberry-SatWX's Meteor dongle: Meteor passes come first) or none ("- none")
-iss_sdr() {
-  local meteor=0
+# The RTL-SDRs (v1.5.0): one per band, sdr_70cm_device and sdr_2m_device (empty = automatic,
+# "meteor" = Raspberry-SatWX's Meteor dongle on this Pi, shared: its Meteor passes come first),
+# a satellite's own in sat_sdrs ("NAME=DONGLE" for its bands, "NAME/2m=DONGLE" for one).
+# sat_sdr_want NAME BAND: the dongle setting for NAME's recording on BAND
+sat_sdr_want() {
+  local name=${1^^} band=$2 e k v want="" own=""
+  [ "$band" == "2m" ] && want="${SDR_2M_DEVICE:-}" || want="${SDR_70CM_DEVICE:-}"
+  for e in ${SAT_SDRS:-}; do
+    k=${e%%=*}; v=${e#*=}; k=${k^^}
+    [ "$k" == "${name}/${band^^}" ] && { own=$v; break; }
+    [ "$k" == "$name" ] && own=$v
+  done
+  echo "${own:-$want}"
+}
+# band_sdr BAND [NAME]: the RTL-SDR for a recording on BAND (2m, 70cm), NAME's own when sat_sdrs
+# has one: prints "<index> <mode>", mode dedicated, shared (Raspberry-SatWX's Meteor dongle) or
+# none ("- none")
+band_sdr() {
+  local meteor=0 w70 w2
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
-  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" pick "${ISS_SDR_DEVICE:-}" "$meteor" "${RECEIVER_TYPE:-rtlsdr}" 2>> "${DOWNLINK_LOG:-/dev/null}" ||
+  w70=${SDR_70CM_DEVICE:-}; w2=${SDR_2M_DEVICE:-}
+  if [ -n "${2:-}" ]; then
+    [ "$1" == "2m" ] && w2=$(sat_sdr_want "$2" 2m) || w70=$(sat_sdr_want "$2" 70cm)
+  fi
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" band "$1" "$w70" "$w2" "$meteor" "${RECEIVER_TYPE:-rtlsdr}" 2>> "${DOWNLINK_LOG:-/dev/null}" ||
     echo "- none"
 }
+band_of_mhz() { if is_2m "$1"; then echo 2m; else echo 70cm; fi; }
+band_label() { case "$1" in 2m) echo "2 m" ;; 70cm) echo "70 cm" ;; *) echo "$1" ;; esac; }
 
 # sdr_wait_free INDEX LABEL (v2.23.3): wait up to 45 s while another program has RTL-SDR #INDEX
 # open (a band scan or self-test still letting go of it, a recording of another pass), logging who;
@@ -144,20 +155,21 @@ sdr_wait_free() {
   return 1
 }
 
-# sdr_gain WHICH: the gain sdr_gains sets for one receiver (v2.23.0), or nothing: WHICH is an
-# RTL-SDR's index, or amateur (iss) / meteor (Raspberry-SatWX's, when 2 m passes borrow it). Entries
-# name a role, a serial or an index: "amateur=30 meteor=max" (max = 49.6 dB); an entry naming the
-# dongle itself wins over its role's.
+# sdr_gain WHICH [BAND]: the gain sdr_gains sets for one receiver, or nothing: WHICH is an RTL-SDR's
+# index, or 2m / 70cm (the bands' dongles) / meteor (Raspberry-SatWX's, when a band borrows it).
+# Entries name a role (amateur = any of this project's dongles), a serial or an index:
+# "2m=max 70cm=30" (max = 49.6 dB); an entry naming the dongle itself wins over its role's.
+# BAND (2m, 70cm): the recording's band, whose entry wins on a dongle that records both.
 sdr_gain() {
   [ -n "${SDR_GAINS:-}" ] || return 0
-  local meteor=0 geo=-
+  local meteor=0
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
-  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" gain "$SDR_GAINS" "$1" "$meteor" \
-    "${RECEIVER_TYPE:-rtlsdr}" "${ISS_SDR_DEVICE:-}" "$geo" 2>> "${DOWNLINK_LOG:-/dev/null}"
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" gain "$SDR_GAINS" "$1" "${SDR_70CM_DEVICE:-}" \
+    "${SDR_2M_DEVICE:-}" "$meteor" "${RECEIVER_TYPE:-rtlsdr}" ${2:+"$2"} 2>> "${DOWNLINK_LOG:-/dev/null}"
 }
-# sat_gain NAME MHZ [INDEX]: the RTL-SDR gain for an amateur satellite's recording (v2.16.0): its
-# own SAT_GAINS entry, else the dongle's (sdr_gains, v2.23.0, with INDEX), else its band's SAT_GAINS
-# entry (2m below 300 MHz, else 70cm), else ISS_SSTV_GAIN; 0-50 dB
+# sat_gain NAME MHZ [INDEX]: the RTL-SDR gain for a satellite's recording: its own SAT_GAINS
+# entry, else the dongle's (sdr_gains, with INDEX), else its band's SAT_GAINS entry (2m below
+# 300 MHz, else 70cm), else DEFAULT_GAIN; 0-50 dB
 sat_gain() {
   local name=${1^^} band=70CM g="" e k v own=""
   is_2m "$2" && band=2M
@@ -171,50 +183,24 @@ sat_gain() {
     g=$own
   elif [ -n "${3:-}" ] && [ "$3" != "-" ]; then
     local d
-    d=$(sdr_gain "$3")
+    d=$(sdr_gain "$3" "$([ "$band" == 2M ] && echo 2m || echo 70cm)")
     [ -n "$d" ] && g=$d
   fi
-  awk -v g="${g:-${ISS_SSTV_GAIN:-40}}" 'BEGIN { if (g < 0) g = 0; if (g > 50) g = 50; print g + 0 }'
+  awk -v g="${g:-${DEFAULT_GAIN:-40}}" 'BEGIN { if (g < 0) g = 0; if (g > 50) g = 50; print g + 0 }'
 }
 is_2m() { awk -v f="$1" 'BEGIN { exit !(f > 0 && f < 300) }'; }
-# iss_sdr_for MHZ: the RTL-SDR for a recording on MHZ (receive_iss.sh), like iss_sdr. With
-# sdr_2m: meteor a 2 m frequency (under 300 MHz) goes to the Meteors' RTL-SDR and antenna,
-# shared with them (Meteor passes come first); everything else to the ISS's dongle.
-iss_sdr_for() {
-  if [ "${SDR_2M:-iss}" == "meteor" ] && [ "${RECEIVER_TYPE:-rtlsdr}" == "rtlsdr" ] && is_2m "$1"; then
-    local meteor=0
-    [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
-    python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" pick "$meteor" "$meteor" rtlsdr 2>> "${DOWNLINK_LOG:-/dev/null}" ||
-      echo "- none"
-  else
-    iss_sdr
-  fi
-}
-# on_meteor_sdr NAME: true when NAME's passes record on the Meteors' RTL-SDR (sdr_2m: meteor and a
-# 2 m satellite; the ISS when both its SSTV and, with iss_aprs, its APRS frequency are 2 m)
-on_meteor_sdr() {
-  [ "${SDR_2M:-iss}" == "meteor" ] && [ "${RECEIVER_TYPE:-rtlsdr}" == "rtlsdr" ] || return 1
-  if [ "$1" == "ISS" ]; then
-    is_2m "$ISS_FREQ" && { [ "${ISS_APRS:-false}" != "true" ] || is_2m "$ISS_APRS_FREQ"; }
-  else
-    [ "$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" band "$1" 2>/dev/null)" == "2m" ]
-  fi
-}
 
-# sdr_roles: JSON list of the RTL-SDRs with each one's role (iss = the amateur dongle, meteor =
-# Raspberry-SatWX's, meteor+iss when 2 m passes borrow it, spare), as schedule.sh saves it for the
-# Live log ($STATUS_DIR/sdr.json); the other amateur satellites record on the amateur dongle too
+# sdr_roles: JSON list of the RTL-SDRs with each one's role (70cm, 2m, 2m+70cm, meteor =
+# Raspberry-SatWX's, meteor+2m when a band borrows it, spare), as schedule.sh saves it for the
+# Live log ($STATUS_DIR/sdr.json)
 sdr_roles() {
   local meteor=0
   [ "$USE_DEVICE_STRING" == "true" ] && meteor="${METEOR_M2_3_SDR_DEVICE_ID:-0}"
-  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" roles "${ISS_SDR_DEVICE:-}" "$meteor" \
-    "${RECEIVER_TYPE:-rtlsdr}" "$( { [ "${ISS_SSTV:-false}" == "true" ] || [ -n "${HAM_SATS:-}" ]; } && echo true || echo false)" \
-    "$(m2=false; for n in $([ "${ISS_SSTV:-false}" == "true" ] && echo ISS) $(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" enabled "${HAM_SATS:-}" 2>/dev/null); do
-         on_meteor_sdr "$n" && { m2=true; break; }; done; echo $m2)" \
-    -
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" roles "${SDR_70CM_DEVICE:-}" "${SDR_2M_DEVICE:-}" "$meteor" \
+    "${RECEIVER_TYPE:-rtlsdr}" "$([ -n "${SATELLITES:-}" ] && echo true || echo false)"
 }
 
-# the pass's start time: set once, by the script that starts the pass (receive_iss.sh);
+# the pass's start time: set once, by the script that starts the pass (receive_sat.sh);
 # helpers that source this file later keep it
 export START_DATE=${START_DATE:-$(date '+%d-%m-%Y %H:%M')}
 
@@ -226,8 +212,8 @@ throttle() {
   while [ "$(jobs -rp | wc -l)" -ge "$PARALLEL_JOBS" ]; do wait -n 2>/dev/null || break; done
 }
 
-# band_scan_yield ROLE: a pass needs its dongle (ROLE iss, or meteor for a borrowed one): stop a band scan running on
-# it (Admin > Band scan). What the scan recorded is still drawn.
+# band_scan_yield INDEX: a pass needs RTL-SDR #INDEX: stop a band scan running on it (Admin >
+# Band scan). What the scan recorded is still drawn.
 band_scan_yield() {
   [ -f "$DOWNLINK_HOME/tmp/band-scan.json" ] || return 0
   DOWNLINK_HOME="$DOWNLINK_HOME" DOWNLINK_LOG="$DOWNLINK_LOG" python3 "$DOWNLINK_HOME/scripts/tools/band_scan.py" yield "$1" > /dev/null 2>&1
@@ -240,19 +226,21 @@ tle_source_name() {
   case "$1" in tleapi) echo "the TLE API" ;; amsat) echo "AMSAT" ;; satnogs) echo "the SatNOGS DB" ;; *) echo "$1" ;; esac
 }
 
-# tle_file_ok FILE: true when FILE holds the ISS's TLE (name line ISS, then line 1)
+# tle_file_ok FILE NAME: true when FILE holds NAME's TLE (its name line, then line 1)
 tle_file_ok() {
-  [ -s "$1" ] && grep -A1 '^ISS$' "$1" | grep -q '^1 25544'
+  [ -s "$1" ] && grep -A1 -x "$2" "$1" | grep -q '^1 '
 }
 
 # spectro_thumbs IMAGE_BASE THUMB_BASE: thumbnails of the full-resolution spectrograms that
 # spectrogram.py writes next to the card (-spectrogram-full.jpg: the band, very wide, shown
-# squeezed; -spectrogram-channel.jpg: the ISS channel, tall)
+# squeezed; -spectrogram-channel.jpg: the satellite's channel, tall); BAND (2m, 70cm) for a
+# pass's second band (-spectrogram-<band>-full.jpg, …)
 spectro_thumbs() {
-  [ -f "$1-spectrogram-full.jpg" ] && $CONVERT "$1-spectrogram-full.jpg" -resize '300x220!' -strip -interlace Line \
-    "$2-spectrogram-full.jpg" >> "$DOWNLINK_LOG" 2>&1
-  [ -f "$1-spectrogram-channel.jpg" ] && $CONVERT "$1-spectrogram-channel.jpg" -thumbnail 300x -strip -interlace Line \
-    "$2-spectrogram-channel.jpg" >> "$DOWNLINK_LOG" 2>&1
+  local b=${3:+-$3}
+  [ -f "$1-spectrogram${b}-full.jpg" ] && $CONVERT "$1-spectrogram${b}-full.jpg" -resize '300x220!' -strip -interlace Line \
+    "$2-spectrogram${b}-full.jpg" >> "$DOWNLINK_LOG" 2>&1
+  [ -f "$1-spectrogram${b}-channel.jpg" ] && $CONVERT "$1-spectrogram${b}-channel.jpg" -thumbnail 300x -strip -interlace Line \
+    "$2-spectrogram${b}-channel.jpg" >> "$DOWNLINK_LOG" 2>&1
   return 0
 }
 
@@ -281,7 +269,7 @@ work_dir() {
 # starts within SECONDS (Raspberry-SatWX's included). The maintenance reboot waits for it.
 pass_clear() {
   local now; now=$(date +%s)
-  pgrep -f "^(/usr)?/bin/bash [^ ]*/receive_iss\.sh " >/dev/null 2>&1 && return 1
+  pgrep -f "$SAT_RUNNING" >/dev/null 2>&1 && return 1
   [ -n "$($SQLITE3 "$DB_FILE" "SELECT 1 FROM predict_passes WHERE is_active = 1
         AND pass_start < $((now + ${1:-900})) AND pass_end > $now LIMIT 1;" 2>/dev/null)" ] && return 1
   # Raspberry-SatWX's Meteor passes on the same Pi count too (its shared list)
@@ -302,9 +290,9 @@ discord_pass() {
   local base=$1 day=$2 sat=$3 start=$4 elev=$5 dir=$6 secs=$7 id=$8 wait=$9
   [ -n "${DISCORD_WEBHOOK}" ] || return 1
   local order day_word name f
-  if [[ "$sat" == *-APRS ]]; then        # an APRS pass (the ISS or another amateur satellite)
-    local n who="${sat%-APRS}" mhz="${ISS_APRS_FREQ}"
-    [ "$who" != "ISS" ] && mhz=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" freq "$who" aprs 2>/dev/null)
+  if [[ "$sat" == *-APRS ]]; then        # an APRS pass
+    local n who="${sat%-APRS}" mhz
+    mhz=$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" freq "$who" aprs 2>/dev/null)
     n=$($SQLITE3 "$DB_FILE" "SELECT img_count FROM decoded_passes WHERE id = '${id}';" 2>/dev/null)
     [ -f "${IMAGE_OUTPUT}/${base}-aprs-map.png" ] || return 1
     local amsg="📡 **${who}** APRS · $(date -d "@$start" '+%d/%m/%Y %H:%M') ($(date -u -d "@$start" '+%H:%M') UTC)

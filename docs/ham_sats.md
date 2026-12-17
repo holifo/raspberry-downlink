@@ -1,11 +1,10 @@
-# Extra: other amateur satellites (SSTV, pictures as data, APRS, FM voice)
+# The satellites (SSTV, pictures as data, APRS, FM voice)
 
-Besides the ISS, many amateur satellites send pictures (as SSTV, or as data packets), carry an APRS
-digipeater or an FM voice repeater. The station can record them the same way as the ISS: the same
-recording (the whole-band recording with `rtl_sdr`, else `rtl_fm`), the same SSTV decoder, Dire
-Wolf for APRS, the ISS voice filter for FM repeaters, and data decoders for pictures sent as
-packets (below), on the Amateur dongle (2 m ones optionally on Raspberry-SatWX's Meteor dongle,
-below). The ISS wins over them when passes overlap on one dongle.
+Since v1.5.0 the ISS is one satellite among the others: every satellite in the `satellites`
+setting is recorded the same way, on every pass, with **all its downlinks**. A satellite that sends
+on both 2 m and 70 cm (the ISS, SONATE-2, IO-86) records **both bands at once** when each band has
+its own RTL-SDR and antenna. The decoders are the SSTV decoder, Dire Wolf for APRS, the voice
+filter for FM voice and repeaters, and data decoders for pictures sent as packets (below).
 
 ## The satellites
 
@@ -15,11 +14,12 @@ name is just left out.
 
 **Six-digit NORAD numbers.** Satellites launched since mid-2026 get numbers above 99999 (SO-131 is
 101101). Their TLEs carry them in Alpha-5 (`A1101`), which `predict` can't read, so `schedule.sh`
-renames them in `tmp/ham.tle` to 90000 plus the last four digits (`91101`) with the checksums
+renames them in `tmp/sats.tle` to 90000 plus the last four digits (`91101`) with the checksums
 recomputed (`ham_sats.py tidy`). The pages still show the real number.
 
 | Name in the setting | Satellite (callsign) | NORAD | Sends |
 |---|---|---|---|
+| `ISS` | International Space Station (RS0ISS / NA1SS) | 25544 | 70 cm: APRS 437.825, SSTV 437.550 (Robot 36, ARISS events), cross-band repeater 437.800; 2 m: APRS 145.825, voice and SSTV 145.800 (PD120 at events) |
 | `UMKA-1` | UmKA-1 (RS40S) | 57172 | SSTV 437.625 MHz, Robot 36; pictures as data (USP) on the same frequency |
 | `VIZARD-METEO` | VIZARD-meteo (RS38S) | 57189 | SSTV 437.825 MHz, Robot 36; USP pictures |
 | `SAKHACUBE` | SakhaCube-Cholbon (RS18S) | 67290 | SSTV 437.350 MHz, Robot 36; USP pictures |
@@ -48,14 +48,18 @@ satellites on 05/12/2026).
 
 Not included: **JAMX01** (temporary NORAD number, SSTV frequency differs between AMSAT and SatNOGS),
 **BY70-4** and **Marina** (picture formats not published), **Horizon** and **SilverSat** (re-entered),
-and IO-86's SSDV (never in view from Europe). `scripts/ham_sat.sh list` prints the catalogue.
+and IO-86's SSDV (never in view from Europe). `scripts/satellite.sh list` prints the catalogue.
 
 ### What each pass records
 
-A pass records one **main** downlink, chosen in this order: APRS, SSTV (SSTV first on an event's
-days), pictures as data, FM voice. Every other downlink of that satellite that falls inside the
-recorded band (2.38 MHz with `rtl_sdr`) is decoded from the same recording: a UmKA-1 pass gives the
-SSTV pictures and the USP pictures, an AO-123 pass the repeater's voice and the SSDV pictures.
+Every downlink of the satellite, on every pass (an SSTV satellite records its SSTV every pass; the
+ISS's SSTV only shows up during ARISS events, the rest of the time its APRS, voice and repeater do).
+For each band the recording (2.38 MHz wide with `rtl_sdr`) is tuned for one **anchor** downlink,
+chosen in this order: APRS, SSTV, pictures as data, FM voice; the band's other downlinks are taken
+from the same recording: a UmKA-1 pass gives the SSTV pictures and the USP pictures, an AO-123 pass
+the repeater's voice and the SSDV pictures, an ISS pass APRS, SSTV and the repeater on 70 cm and
+APRS, voice and SSTV on 2 m. The **main band** is the band of the satellite's first anchor (the
+ISS: 70 cm); the other band is recorded at the same time on its own RTL-SDR.
 
 ### Pictures sent as data
 
@@ -86,8 +90,9 @@ SSTV pictures and the USP pictures, an AO-123 pass the repeater's voice and the 
 
 ### FM voice repeaters
 
-SO-50, AO-123, PO-101, SO-131 and QMR-KWT-2 (when its repeater is on): the repeater's output is cleaned like the ISS's voice
-([ISS voice](iss_sstv.md)) and only the stretches with someone talking are kept; the page plays them.
+The ISS (crew voice on 145.800, the cross-band repeater on 437.800), SO-50, AO-123, PO-101, SO-131
+and QMR-KWT-2 (when its repeater is on): the voice is cleaned ([voice](iss_sstv.md#voice)) and only
+the stretches with someone talking, or a signal of a few seconds, are kept; the page plays them.
 A repeater pass with nobody talking keeps only its spectrogram.
 
 Most of these satellites only send pictures **during announced events** (a few days at a time), and
@@ -95,70 +100,83 @@ some are switched off for months. Events are announced on
 [community.libre.space](https://community.libre.space/) and in AMSAT's weekly news
 ([ANS](https://www.amsat.org/amsat-news/)).
 
-## Antenna and receiver
+## Antenna and receiver: one RTL-SDR per band
 
-- **70 cm** satellites (435–438 MHz) record on the Amateur dongle (`iss_sdr_device`,
-  see [ISS SSTV](iss_sstv.md)), which wants a 70 cm antenna.
-- **2 m** satellites (SONATE-2, NO-44, and the ISS when its frequencies are 2 m) follow `sdr_2m`:
-  - `iss` (the default): the Amateur dongle too.
-  - `meteor`: **Raspberry-SatWX's Meteor RTL-SDR and antenna**, when it runs on the same Pi. A 137 MHz QFH hears 145 MHz well, as long as
-    nothing on that dongle filters it out (a SAW filter or a 137 MHz LNA such as the SAWbird NOAA
-    blocks 2 m). The dongle is shared: a 2 m pass overlapping a Meteor pass is not scheduled, a 2 m
-    recording ends 20 s before the next Meteor pass, and a Meteor pass stops one still running.
-    A 2 m pass and a 70 cm pass can record at the same time, each on its own dongle.
-- `scripts/ham_sat.sh` says which dongle each band uses.
-- They use the ISS's gain (`iss_sstv_gain`) and minimum elevation (`iss_sstv_min_elevation`, 20°).
-- They don't need the ISS switched on.
+| Setting | What it is |
+|---|---|
+| `sdr_70cm_device` | The RTL-SDR on the 70 cm antenna (430–440 MHz). Empty = automatic: the first one Raspberry-SatWX doesn't use. |
+| `sdr_2m_device` | The RTL-SDR on the 2 m antenna (144–146 MHz). Empty = automatic: the second one Raspberry-SatWX doesn't use (the first when there is only one). |
+| `sat_sdrs` | A satellite's own RTL-SDR, over its band's: `NAME=DONGLE` or `NAME/2m=DONGLE`, `NAME/70cm=DONGLE`, space-separated. Empty = the bands'. |
+| `bias_tee_70cm`, `bias_tee_2m` | Power an LNA at that antenna through the coax. |
 
-### Gain per satellite or band
+A dongle is a serial number (`2`, `00000002`), an index, part of the model name (`Blog V4`), or
+`meteor`: **Raspberry-SatWX's Meteor RTL-SDR and antenna** on the same Pi. A 137 MHz QFH hears
+145 MHz well, as long as nothing on that dongle filters it out (a SAW filter or a 137 MHz LNA such
+as the SAWbird NOAA blocks 2 m). That dongle is shared: a pass overlapping a Meteor pass is not
+scheduled on it, a recording on it ends 20 s before the next Meteor pass, and a Meteor pass stops
+one still running (decoded up to that point).
 
-All amateur recordings use `iss_sstv_gain` unless `sat_gains` says otherwise (v2.16.0, Admin >
-Settings, or `settings.local.yml`). It is a space-separated list of `NAME=dB` entries, where `NAME`
-is a satellite (`ISS`, `UMKA-1`, `SO-50`, …), a band (`2m` for anything below 300 MHz, `70cm` for
-the rest), or `ISS-VOICE` for the ISS's 2 m voice recording. A satellite's own entry wins over
-its band's, and values are kept between 0 and 50 dB:
+Admin > Settings lists the connected dongles by serial for both band settings. Both bands on one
+dongle (one RTL-SDR, or both settings naming the same one) is fine: each pass then records its main
+band only. `scripts/satellite.sh` says which dongle each band uses; [two RTL-SDRs](two_rtlsdrs.md)
+shows how to tell them apart.
 
-```yaml
-sat_gains: "2m=36 70cm=44 SO-50=40"
-```
+The minimum elevation is `min_elevation` (20°): a pass whose highest point is lower is not recorded.
 
-The gain used is in the log ("Recording … gain 44 dB"), on the Passes page's plan line and on the
-capture's page. A fixed gain is better than the RTL-SDR's automatic gain for satellites: the
-automatic gain follows the strongest signal in the band (FM broadcast, pagers), not the satellite.
-To find a good value, compare the peak SNR of a few passes at different gains, and run a Band
-scan (Admin) to see whether something strong nearby overloads the dongle.
+### Gain
 
-Since v2.23.0 a gain can also be set **per receiver** (`sdr_gains`, e.g. `meteor=max amateur=30`):
-everything recorded on that dongle uses it, over a band's entry here; a satellite's own entry here
-still wins. Admin > Reception's **gain sweep** suggests the values ([gain](gain.md)).
+`default_gain` (40 dB) is used unless one of these says otherwise (Admin > Settings, or
+`settings.local.yml`):
 
-## Choosing them: the `ham_sats` setting
-
-Names separated by spaces, each either plain or with an event's dates:
+- `sdr_gains`, per receiver (v2.23.0): `70cm=30 2m=max`, an RTL-SDR's serial, or `amateur` (any of
+  this station's). Everything recorded on that dongle uses it. Admin > Reception's **gain sweep**
+  suggests the values ([gain](gain.md)).
+- `sat_gains`, per satellite or band (v2.16.0): `NAME=dB` entries, `NAME` a satellite (`ISS`,
+  `UMKA-1`, `SO-50`, …) or a band (`2m` below 300 MHz, `70cm` the rest). A satellite's own entry
+  wins over everything; a band's entry here is used when `sdr_gains` says nothing for the dongle.
 
 ```yaml
-ham_sats: "NO-44 SONATE-2 UMKA-1@2026-12-05..2026-12-08"
+sdr_gains: "70cm=30 2m=max"
+sat_gains: "SO-50=40"
 ```
 
-- **plain** (`NO-44`): every pass. A satellite with APRS records its APRS; an SSTV-only one records
-  SSTV on every pass and keeps only the passes that gave a picture.
-- **with dates** (`UMKA-1@2026-12-05..2026-12-08`): SSTV on those (local) days only, both included.
-- A satellite with both (SONATE-2) records **SSTV during its events and APRS on its other passes**
-  when it is listed both plain and with dates.
-- Empty (the default) records none.
+The gain used is in the log ("Recording … gain 30 dB"), in the pass details on the Satellites tab
+and on the capture's page. A fixed gain is better than the RTL-SDR's automatic gain for satellites:
+the automatic gain follows the strongest signal in the band (FM broadcast, pagers), not the
+satellite. Run a Band scan (Admin) to see whether something strong nearby overloads a dongle.
 
-Set it on Admin > Settings ("Other amateur satellites"), or with the command below.
+## Choosing them: the `satellites` setting
+
+Names separated by spaces, each either plain or with dates:
+
+```yaml
+satellites: "ISS NO-44 SONATE-2 UMKA-1@2026-12-05..2026-12-08"
+```
+
+- **plain** (`NO-44`): every pass.
+- **with dates** (`UMKA-1@2026-12-05..2026-12-08`): only on those (local) days, both included
+  (a satellite that sends only during announced events).
+- Empty records none.
+
+Before v1.5.0 the ISS had its own switch and settings (`iss_sstv`, `iss_sstv_dates`, `iss_aprs`,
+`iss_voice`, the frequencies, `iss_sdr_device`, `sdr_2m`) and the others were in `ham_sats`. The
+install moves them: the list becomes `satellites` (with `ISS` first when the ISS was on),
+`iss_sdr_device` becomes `sdr_70cm_device`, `sdr_2m: meteor` becomes `sdr_2m_device: meteor`,
+`iss_sstv_min_elevation` and `iss_sstv_gain` become `min_elevation` and `default_gain`. The ISS's
+event dates are no longer needed: every ISS pass records SSTV too.
+
+Set it on Admin > Settings ("Satellites"), or with the command below.
 
 ## The command
 
 ```bash
-scripts/ham_sat.sh                                  # what is recorded now and next
-scripts/ham_sat.sh list                             # every satellite it knows
-scripts/ham_sat.sh NO-44                            # every pass of NO-44
-scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08     # an SSTV event
-scripts/ham_sat.sh --off UMKA-1 2026-12-05          # drop only that event
-scripts/ham_sat.sh --off UMKA-1                     # drop UMKA-1 altogether
-scripts/ham_sat.sh --off all                        # none
+scripts/satellite.sh                                # what is recorded, and each band's dongle
+scripts/satellite.sh list                           # every satellite it knows
+scripts/satellite.sh ISS                            # every pass of the ISS
+scripts/satellite.sh UMKA-1 2026-12-05 2026-12-08   # only those days
+scripts/satellite.sh --off UMKA-1 2026-12-05        # drop only those dates
+scripts/satellite.sh --off UMKA-1                   # drop UMKA-1 altogether
+scripts/satellite.sh --off all                      # none
 ```
 
 Names are not case-sensitive. Each change is saved in `config/settings.local.yml` and the passes
@@ -167,36 +185,39 @@ are scheduled again. It refuses while a pass is being recorded.
 ## How it works
 
 1. **Orbits:** `schedule.sh` downloads each listed satellite's orbit from CelesTrak by NORAD number
-   into `tmp/ham.tle` (the ones CelesTrak lacks from the TLE API, AMSAT, then the SatNOGS DB). A
+   into `tmp/sats.tle` (the ones CelesTrak lacks from the TLE API, AMSAT, then the SatNOGS DB). A
    satellite with no orbit keeps its previous one, or isn't scheduled.
-2. **Scheduling:** `schedule_captures.sh NAME receive_iss.sh tmp/ham.tle` for each one; passes
-   outside their dates (or with nothing to record) are skipped. A pass that starts the same second
-   as another pass is skipped too (the database keys passes by their start).
-3. **Overlaps:** passes are compared per dongle (Raspberry-SatWX's Meteor passes always win on its
-   dongle). The ISS wins over another satellite, then the higher pass wins.
-4. **Recording and decoding:** `receive_iss.sh` tunes the satellite's main downlink and decodes
-   like an ISS pass, plus the other downlinks in the band (above). Every pass records the whole band the dongle sees (2.38 MHz, with
-   `rtl_sdr`), on a borrowed Meteor dongle too, so each one gets a spectrum: live on the Passes
-   page and as the pass's spectrogram. A Meteor pass that starts stops a recording on its dongle,
-   which is then decoded up to that point. Robot 36 (and PD) pictures show live on the Passes page; Martin
-   M1 (SONATE-2) is decoded only after the pass. Without `rtl_sdr` or scipy the recording falls
-   back to `rtl_fm`: the live panel then has the map and the packets or picture, no spectrum.
-5. **Nothing decoded:** the pass is forgotten (no row, no files), so a quiet satellite leaves no
-   trace.
+2. **Scheduling:** `schedule_captures.sh NAME receive_sat.sh tmp/sats.tle` for each one; passes
+   outside their dates are skipped. A pass that starts the same second as another pass is skipped
+   too (the database keys passes by their start).
+3. **Overlaps:** passes are compared per main-band dongle (`sat-sdr.json`); of two that overlap
+   the higher one stays (Raspberry-SatWX's Meteor passes always win on its dongle). A pass's other
+   band isn't compared: when a pass starts, its main band takes the dongle from another pass's
+   second band, which then ends early and is decoded up to that point.
+4. **Recording:** `receive_sat.sh` records the main band and, at the same time, the other band on
+   its own dongle (when there is a second one), each the whole 2.38 MHz with `rtl_sdr`; a dongle
+   that is busy or missing leaves that band out. Without `rtl_sdr` or scipy it falls back to
+   `rtl_fm` on the main band's anchor only.
+5. **Decoding:** every channel of both bands: SSTV pictures (numbered on across the bands), APRS
+   from both bands on one map, voice and repeaters, data pictures and telemetry. Each band gets its
+   spectrogram (`-spectrogram.png`, the other band `-spectrogram-2m.png` or `-spectrogram-70cm.png`).
+6. **Nothing decoded:** the pass keeps its spectrogram; a pass with no recording at all leaves
+   nothing behind.
 
 ## On the site
 
-- Pink rows on the Passes page, a pink live panel while one is recorded (the whole band and the
-  satellite's channel with the expected Doppler, the signal level, a live map of that satellite,
-  the SSTV picture or the APRS stations), pink capture cards with a filter chip on Captures. When
-  two are recorded at once (a 2 m one on the Meteor dongle and a 70 cm one on the Amateur dongle), the
-  panel shows the one that started first; the ISS always takes it.
+- Rows on the Passes page (the ISS violet, the others pink), a live panel while one is recorded
+  (the whole band and the satellite's channel with the expected Doppler, the signal level, a live
+  map of that satellite, the SSTV picture or the APRS stations, and a second row for the other
+  band), capture cards with filter chips on Captures. When two passes are recorded at once the
+  panel shows the one that started first.
 - The **Satellites** tab has them on its map: a smaller pink marker and label, with the
   footprint and track while the satellite is above the horizon or one of its passes is shown, and
   one legend line with the next one to rise. Their passes are in the list (tap one for its track),
   and "Other sats" beside the M2 3 / M2 4 / ISS tabs picks one for its details (position, next
-  pass, orbit, downlink). Tapping one of their rows on the Passes page opens it there.
+  pass, orbit, downlink). Tapping a row on the Passes page opens it there, with what the pass
+  will record: each downlink, and each band's RTL-SDR, gain and bias tee.
 - SSTV passes: the pictures, like the ISS. APRS passes: the map of the stations heard and the
   packet list. Pictures as data: a "Pictures sent as data" box (frames and pictures per channel)
   and the pictures in the grid. FM repeaters: the voice player.
-- Discord posts, when Discord is set up, like the ISS's.
+- Discord posts, when Discord is set up.

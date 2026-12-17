@@ -1,17 +1,18 @@
 #!/bin/bash
 #
-# Other amateur satellites (besides the ISS) in one command: which are recorded, and when.
-# They record like the ISS: 70 cm on the ISS's RTL-SDR, 2 m on the one sdr_2m names (docs/ham_sats.md).
+# The satellites the station records (the ISS is one of them, v1.5.0) in one command: which, when,
+# and on which RTL-SDR each band records (sdr_70cm_device, sdr_2m_device; docs/ham_sats.md).
 #
-#   scripts/ham_sat.sh [status]                 what is recorded now and next
-#   scripts/ham_sat.sh list                     every satellite this knows, with its frequencies
-#   scripts/ham_sat.sh NAME                     record every pass of NAME (APRS ones: their APRS)
-#   scripts/ham_sat.sh NAME FROM TO             an event: NAME's passes from FROM to TO (SSTV)
-#   scripts/ham_sat.sh --off NAME [FROM]        stop NAME (or only its event starting FROM)
-#   scripts/ham_sat.sh --off all                stop them all
+#   scripts/satellite.sh [status]               what is recorded now and next, and the dongles
+#   scripts/satellite.sh list                   every satellite this knows, with its frequencies
+#   scripts/satellite.sh NAME                   record every pass of NAME
+#   scripts/satellite.sh NAME FROM TO           only NAME's passes from FROM to TO (an SSTV event)
+#   scripts/satellite.sh --off NAME [FROM]      stop NAME (or only its dates starting FROM)
+#   scripts/satellite.sh --off all              stop them all
 #
-# e.g. scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08. The setting is ham_sats (saved in
-# config/settings.local.yml, like Admin > Settings), and the passes are scheduled again.
+# e.g. scripts/satellite.sh ISS, scripts/satellite.sh UMKA-1 2026-12-05 2026-12-08. The setting is
+# satellites (saved in config/settings.local.yml, like Admin > Settings), and the passes are
+# scheduled again.
 
 . "$HOME/.raspberry-downlink.conf"
 . "$DOWNLINK_HOME/scripts/common.sh"
@@ -19,31 +20,32 @@
 TOOL="$DOWNLINK_HOME/scripts/tools/ham_sats.py"
 
 status() {
-  python3 "$TOOL" status "$HAM_SATS"
-  if [ -n "$HAM_SATS" ]; then
-    echo "70 cm ones record on the ISS's RTL-SDR ($(iss_sdr | awk '{ print ($2 == "dedicated" ? "its own" : ($2 == "shared" ? "shared with the Meteors, which come first" : "none connected")) }'))."
-    if [ "${SDR_2M:-iss}" == "meteor" ]; then
-      echo "2 m ones (sdr_2m: meteor) on the Meteors' RTL-SDR and antenna; Meteor passes come first."
-    else
-      echo "2 m ones too (sdr_2m: iss; set it to meteor to use the Meteors' 2 m-capable antenna)."
-    fi
-  fi
+  python3 "$TOOL" status "$SATELLITES"
+  for band in 70cm 2m; do
+    read -r idx mode <<< "$(band_sdr "$band")"
+    case "$mode" in
+      dedicated) echo "$(band_label "$band"): RTL-SDR #${idx}$(python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" serial "$idx" | sed 's/^./ (serial &/; s/$/)/;/^$/d')" ;;
+      shared)    echo "$(band_label "$band"): RTL-SDR #${idx}, Raspberry-SatWX's Meteor dongle (its passes come first)" ;;
+      *)         echo "$(band_label "$band"): no RTL-SDR" ;;
+    esac
+  done
+  echo "A satellite with both bands records both at once when they are on two RTL-SDRs."
   echo "Events are announced on community.libre.space and AMSAT's news (ans)."
 }
 
 apply() {          # NEW_SETTING
   local result json
-  if pgrep -f "$ISS_RUNNING" > /dev/null; then
+  if pgrep -f "$SAT_RUNNING" > /dev/null; then
     echo "A pass is being recorded - try again when it has finished."
     exit 2
   fi
-  json=$(python3 -c 'import json,sys; print(json.dumps({"ham_sats": sys.argv[1]}))' "$1")
+  json=$(python3 -c 'import json,sys; print(json.dumps({"satellites": sys.argv[1]}))' "$1")
   result=$(python3 "$DOWNLINK_HOME/scripts/tools/settings_form.py" apply <<< "$json")
   if ! python3 -c 'import json,sys; sys.exit(0 if json.load(sys.stdin)["ok"] else 1)' <<< "$result" 2>/dev/null; then
     echo "Not saved: $result"
     exit 1
   fi
-  log "Other amateur satellites changed: ${1:-none}" "INFO" > /dev/null
+  log "Satellites changed: ${1:-none}" "INFO" > /dev/null
   . "$HOME/.raspberry-downlink.conf"         # the value just written
   status
   echo "Scheduling the passes again..."
@@ -69,7 +71,7 @@ case "${1:-}" in
     [ -n "$name" ] || { echo "Which one? $0 --off NAME [FROM] (or --off all)"; exit 1; }
     known "$name"
     new=""
-    for word in $HAM_SATS; do
+    for word in $SATELLITES; do
       word=$(echo "$word" | tr '[:lower:]' '[:upper:]')
       if [ -n "${3:-}" ]; then
         [[ "$word" == "$name@$3.."* ]] && continue      # only that event
@@ -92,8 +94,8 @@ case "${1:-}" in
     else
       entry="$name"
     fi
-    case " ${HAM_SATS^^} " in
+    case " ${SATELLITES^^} " in
       *" $entry "*) echo "Already set."; status; exit 0 ;;
     esac
-    apply "$(echo "$HAM_SATS $entry" | xargs)" ;;
+    apply "$(echo "$SATELLITES $entry" | xargs)" ;;
 esac

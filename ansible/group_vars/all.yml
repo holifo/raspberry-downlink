@@ -33,7 +33,7 @@ predict_build_version: "2.2.5+kd2bd.{{ predict_commit[:7] }}-1"
 predict_from_source: "{{ system_architecture == 'amd64' and raspbian_version.stdout != 'bookworm' }}"
 
 
-# Pictures amateur satellites send as data (ham_sats with a digital downlink, v2.12.0;
+# Pictures amateur satellites send as data (satellites with a digital downlink, v2.12.0;
 # scripts/image_processors/digital_decode.py): the ssdv tool (Daniel Estévez's fork, which reads the
 # DSLWP and JY1SAT layouts too), SatsDecoder's image receivers (USP and Geoscan file transfers) and,
 # with ham_digital: true, gr-satellites built from source (the Debian packages are too old for the

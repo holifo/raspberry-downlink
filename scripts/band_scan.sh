@@ -10,7 +10,7 @@
 #   scripts/band_scan.sh delete < JSON   {"id": "..."}
 #
 # A scan is refused while a pass is recording on that dongle or would start during the scan, and
-# a pass that starts anyway stops it (receive_iss.sh, iss_voice.sh). The pictures are kept in
+# a pass that starts anyway stops it (receive_sat.sh). The pictures are kept in
 # /srv/scans, which the web server does not serve: only the admin page shows them.
 
 set -a

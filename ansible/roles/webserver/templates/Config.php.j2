@@ -45,15 +45,10 @@ class Config {
   # Cloudflare Tunnel (cloudflare_tunnel): off, quick or named, and the named tunnel's hostname
   const CLOUDFLARE_TUNNEL = '{{ cloudflare_tunnel|default('off') }}';
   const CLOUDFLARE_HOSTNAME = '{{ cloudflare_hostname|default('')|replace('\\', '\\\\')|replace("'", "\\'") }}';
-  const ISS_SSTV = {{ 'true' if iss_sstv|default(false) else 'false' }};
-  # APRS (iss_aprs_frequency) between SSTV events (iss_aprs): live stations on the map, per-pass pages
-  const ISS_APRS = {{ 'true' if iss_aprs|default(true) else 'false' }};
-  const ISS_APRS_FREQ = '{{ '%.3f'|format(iss_aprs_frequency|default(437.825)|float) }}';
-  # other amateur satellites (ham_sats, scripts/tools/ham_sats.py): "NAME NAME@from..to …"
-  const HAM_SATS = '{{ ham_sats|default('')|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
-  # the web switch runs DOWNLINK_HOME/scripts/switch.sh --web iss on|off
+  # the satellites (setting satellites, scripts/tools/ham_sats.py): "NAME NAME@from..to …"
+  const SATELLITES = '{{ satellites|default('')|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
+  # the station's scripts (Admin pages run some through sudo)
   const DOWNLINK_HOME = '{{ downlink_home }}';
-  const ISS_SSTV_FREQ = '{{ '%.3f'|format(iss_sstv_frequency|default(437.55)|float) }}';
 
 
   # Passes page: station bar title, day/night threshold (sun elevation) and the

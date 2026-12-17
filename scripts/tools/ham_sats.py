@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
-"""Other amateur satellites the station can record besides the ISS, on the ISS's RTL-SDR (2 m ones
-on the Meteors' dongle with sdr_2m: meteor), recorded and decoded by receive_iss.sh:
+"""The satellites the station can record (the ISS is one of them since v1.5.0), recorded and
+decoded by receive_sat.sh:
 
   sstv     SSTV pictures (FM: Robot 36, PD, Martin), sstv_decode.py
   aprs     APRS (1200 baud AFSK), Dire Wolf
-  voice    an FM voice repeater: the talking kept and noise-filtered (voice_clean.py)
+  voice    FM voice (a crew or a repeater): the talking kept and noise-filtered (voice_clean.py)
   digital  pictures sent as data: SSDV or file transfers (digital_decode.py: GENESIS FSK of its
            own, the rest through gr-satellites: USP (Space-pi cubesats, SPUTNIX), GEOSCAN, and
            CCSDS 9k6 BPSK SSDV)
 
-A pass records one downlink as its main one (APRS, else SSTV, else digital, else voice; SSTV on an
-event's days) and every other downlink of the satellite that fits in the 2.4 MHz the dongle sees
-at once: AO-123's voice (435.400) and SSDV (436.210) in the same pass, UmKA-1's SSTV and its USP
-data on 437.625 from the same recording.
+Every pass records every downlink of the satellite: one whole-band recording (2.38 MHz, rtl_sdr +
+iq_fm.py) per band (2 m below 300 MHz, else 70 cm) on that band's RTL-SDR (sdr_2m_device,
+sdr_70cm_device, a satellite's own in sat_sdrs). Each band is tuned for its "anchor" downlink
+(APRS, else SSTV, else data, else voice) and takes the band's other downlinks that fit in the
+2.38 MHz the dongle sees as channels of the same recording. The main band is the anchor's band of
+the satellite's first downlink of that order (the ISS: APRS 437.825, 70 cm); the other band is
+recorded at the same time when it has its own dongle.
 
-Which satellites, and when, is the setting ham_sats (shell HAM_SATS): names from SATS separated by
-spaces, each either plain or with an event's dates:
+Which satellites, and when, is the setting satellites (shell SATELLITES): names from SATS
+separated by spaces, each either plain or with an event's dates:
 
-    NO-44                              every pass
-    UMKA-1@2026-12-05..2026-12-08      only passes on those (local) days, SSTV
-    SONATE-2 SONATE-2@2026-12-05..2026-12-07   APRS every pass, SSTV during the event
+    ISS NO-44                          every pass
+    UMKA-1@2026-12-05..2026-12-08      only passes on those (local) days
+    SONATE-2 SONATE-2@2026-12-05..2026-12-07   (a plain entry wins: every pass)
 
     ham_sats.py catalogue                     every satellite this knows (name, NORAD, MHz, modes)
     ham_sats.py json [SETTING]                the enabled ones as JSON, for the web panel's map
@@ -27,18 +30,20 @@ spaces, each either plain or with an event's dates:
     ham_sats.py norad NAME                    its NORAD number
     ham_sats.py tleid NAME                    its TLE catalogue field (Alpha-5 above 99999)
     ham_sats.py tidy FILE                     rename six-digit satellites in a TLE file for predict
-    ham_sats.py mode NAME EPOCH [SETTING]     sstv / aprs / digital / voice / skip for a pass at EPOCH
-    ham_sats.py plan NAME EPOCH [SETTING]     the pass's main downlink and the others recorded with it
-                                              (JSON: {"main": {...}, "extras": [...]})
-    ham_sats.py freq NAME MODE                the MHz of that mode (sstv, aprs, voice, digital)
+    ham_sats.py active NAME EPOCH [SETTING]   "yes" when a pass starting at EPOCH is recorded, else "no"
+    ham_sats.py bands NAME                    its bands, the main one first ("70cm 2m")
+    ham_sats.py plan NAME                     what each band records (JSON: {"main", "bands": {band:
+                                              {"anchor", "downs", "out"}}})
+    ham_sats.py channels NAME BAND            the band's downlinks for the shell, the anchor first:
+                                              "kind mhz proto satyaml voicefile" a line
+    ham_sats.py freq NAME KIND                the MHz of its first downlink of that kind
     ham_sats.py sstv_mode NAME                the SSTV mode it sends (for the log and the page)
-    ham_sats.py band NAME                     2m or 70cm (2 m satellites can use the Meteors' dongle, sdr_2m)
     ham_sats.py check SETTING                 "ok", else what is wrong (exit 1)
     ham_sats.py status [SETTING]              a readable summary
 
-SETTING defaults to $HAM_SATS. Frequencies and NORAD numbers from AMSAT's live image, FM and
-digipeater lists, SatNOGS DB and gr-satellites' SatYAML files (checked 29/11/2026; GALAPAGOS and
-IO-86 01/12/2026, public issue #7; the voice, SSDV and USP downlinks 05/12/2026; checked again
+SETTING defaults to $SATELLITES. Frequencies and NORAD numbers from AMSAT's live image, FM and
+digipeater lists, ARISS, SatNOGS DB and gr-satellites' SatYAML files (checked 29/11/2026; GALAPAGOS
+and IO-86 01/12/2026, public issue #7; the voice, SSDV and USP downlinks 05/12/2026; checked again
 11/12/2026: NANOZOND-1 re-entered, QMR-KWT-2's FM repeater and SO-131 added); keep them in step
 when one changes.
 """
@@ -77,6 +82,14 @@ def digital(mhz, proto, grsat=None, what='pictures'):
 
 
 SATS = {
+    # The ISS (ARISS): APRS digipeater, SSTV during ARISS events, the crew's voice and the
+    # cross-band repeater, on both bands (APRS moved to 70 cm in 2026; ARISS's status page says
+    # which is on). 145.800 carries both the 2 m SSTV events and the crew's voice: one channel,
+    # decoded both ways.
+    'ISS':          sat(25544, 'International Space Station', 'RS0ISS / NA1SS',
+                        aprs(437.825), sstv(437.550, 'Robot 36 (ARISS events)'),
+                        voice(437.800, 'cross-band repeater'),
+                        aprs(145.825), sstv(145.800, 'PD120 (ARISS events)'), voice(145.800, 'crew voice')),
     # Space-pi cubesats: SSTV during events, USP telemetry and file transfers (pictures) on the
     # same frequency (gr-satellites' SatYAML)
     'UMKA-1':       sat(57172, 'UmKA-1', 'RS40S', sstv(437.625, 'Robot 36'),
@@ -162,7 +175,7 @@ def tidy_tle(lines):
     return out
 
 
-KINDS = ('aprs', 'sstv', 'digital', 'voice')         # the main downlink's order of preference
+KINDS = ('aprs', 'sstv', 'digital', 'voice')         # a band's anchor: the order of preference
 
 
 def down(name, kind):
@@ -208,44 +221,65 @@ def check(setting):
     return problems
 
 
-def mode(name, epoch, setting):
-    """What a pass of NAME starting at EPOCH records as its main downlink: sstv, aprs, digital,
-    voice or skip. An event's days: SSTV (else the plain order); a plain entry: APRS, else SSTV,
-    else digital pictures, else voice."""
+def active(name, epoch, setting):
+    """True when a pass of NAME starting at EPOCH is recorded: a plain entry, every pass; an
+    event's entry, the passes on its (local) days."""
     day = dt.datetime.fromtimestamp(int(epoch)).date().isoformat()     # the station's local day
     mine = [e for e in entries(setting) if e[0] == name]
-    if any(e[1] and e[1] <= day <= e[2] for e in mine):
-        if down(name, 'sstv'):
-            return 'sstv'
-    elif not any(e[1] is None for e in mine):
-        return 'skip'
+    return any(e[1] is None or e[1] <= day <= e[2] for e in mine)
+
+
+def band_of_mhz(mhz):
+    return '2m' if 0 < mhz < 300 else '70cm'
+
+
+def anchor(downs):
+    """The downlink a band's recording is tuned for: APRS, else SSTV, else data, else voice (the
+    first in the catalogue's order of that kind)."""
     for k in KINDS:
-        if down(name, k):
-            return k
-    return 'skip'
+        for d in downs:
+            if d['kind'] == k:
+                return d
+    return downs[0] if downs else None
 
 
-def plan(name, epoch, setting):
-    """The main downlink of the pass and the satellite's others that fit in the recorded band."""
-    m = mode(name, epoch, setting)
-    if m == 'skip':
-        return {'main': None, 'extras': []}
-    main = down(name, m)
-    centre = main['mhz'] - CENTRE_BELOW
-    extras = [d for d in SATS[name]['down']
-              if d is not main and d['kind'] != 'aprs' and not (d['kind'] == 'sstv' and m == 'aprs')
-              and abs(d['mhz'] - centre) < SPAN]
-    return {'main': main, 'extras': extras}
+def bands(name):
+    """The satellite's bands, the main one first: the band of its anchor over all downlinks."""
+    by = {}
+    for d in SATS[name]['down']:
+        by.setdefault(band_of_mhz(d['mhz']), []).append(d)
+    main = band_of_mhz(anchor(SATS[name]['down'])['mhz'])
+    return [main] + [b for b in by if b != main]
 
 
-def band_of(name):
-    return band(*[d['mhz'] for d in SATS[name]['down']])
+def plan(name):
+    """What each band records: its anchor, the downlinks within the recorded 2.38 MHz (the anchor
+    first) and those that don't fit (left out)."""
+    out = {'main': None, 'bands': {}}
+    for b in bands(name):
+        downs = [d for d in SATS[name]['down'] if band_of_mhz(d['mhz']) == b]
+        a = anchor(downs)
+        centre = a['mhz'] - CENTRE_BELOW
+        fit = [a] + [d for d in downs if d is not a and abs(d['mhz'] - centre) < SPAN]
+        out['bands'][b] = {'anchor': a, 'downs': fit, 'out': [d for d in downs if d not in fit]}
+        out['main'] = out['main'] or b
+    return out
 
 
-def band(*mhz):
-    """'2m' when every frequency given (None ignored) is below 300 MHz, else '70cm'."""
-    f = [m for m in mhz if m]
-    return '2m' if f and all(m < 300 for m in f) else '70cm'
+def voice_file(name, d):
+    """The file name a voice downlink's cleaned audio gets: -repeater for a satellite's repeater
+    when it has other voice too (the ISS's cross-band one), else -voice (the web panel knows both)."""
+    voices = [x for x in SATS[name]['down'] if x['kind'] == 'voice']
+    return 'repeater' if len(voices) > 1 and 'repeater' in (d.get('note') or '') else 'voice'
+
+
+def channels(name, band):
+    """The band's downlinks for receive_sat.sh, the anchor first."""
+    p = plan(name)['bands'].get(band)
+    if not p:
+        return []
+    return [(d['kind'], '%.3f' % d['mhz'], d.get('proto') or '-', d.get('grsat') or '-',
+             voice_file(name, d) if d['kind'] == 'voice' else '-') for d in p['downs']]
 
 
 def enabled(setting):
@@ -267,6 +301,7 @@ def describe(d):
 
 
 PROTO_NAMES = {'usp': 'USP', 'geoscan': 'Geoscan', 'genesis': 'GENESIS FSK', 'ssdv-ccsds': '9k6 BPSK'}
+BAND_NAMES = {'2m': '2 m', '70cm': '70 cm'}
 
 
 def status(setting):
@@ -278,19 +313,19 @@ def status(setting):
         if g in GONE:
             lines.append(f"{g}: {GONE[g]}, left out")
     if not names:
-        return 'No other amateur satellites are recorded (ham_sats is empty).'
+        return 'No satellites are recorded (satellites is empty).'
     for name in names:
         s = SATS[name]
-        parts = []
+        p = plan(name)
+        what = '; '.join(BAND_NAMES[b] + ': ' + ' + '.join(describe(d) for d in v['downs'])
+                         for b, v in p['bands'].items())
         mine = [e for e in entries(setting) if e[0] == name]
         if any(e[1] is None for e in mine):
-            p = plan(name, 0, name)
-            parts.append('every pass: ' + ' + '.join(describe(d) for d in [p['main']] + p['extras']))
-        for _, a, b in (e for e in mine if e[1]):
-            state = 'over' if b < today else ('coming' if a > today else 'now')
-            d = down(name, 'sstv')
-            parts.append(f'{a} to {b} ({state}): {describe(d) if d else "every downlink"}')
-        lines.append(f"{s['long']} ({s['call']}, NORAD {s['norad']}): " + '; '.join(parts))
+            when = 'every pass'
+        else:
+            when = ', '.join(f"{a} to {b} ({'over' if b < today else ('coming' if a > today else 'now')})"
+                             for _, a, b in mine)
+        lines.append(f"{s['long']} ({s['call']}, NORAD {s['norad']}), {when}: {what}")
     return '\n'.join(lines)
 
 
@@ -302,7 +337,8 @@ def legacy(name):
             'aprs': ap and ap['mhz'], 'voice': vo and vo['mhz'],
             'digital': [{'mhz': d['mhz'], 'what': d['what'], 'proto': PROTO_NAMES.get(d['proto'], d['proto'])}
                         for d in s['down'] if d['kind'] == 'digital'],
-            'long': s['long'], 'call': s['call'], 'band': band_of(name)}
+            'downs': [{'kind': d['kind'], 'mhz': d['mhz'], 'text': describe(d)} for d in s['down']],
+            'long': s['long'], 'call': s['call'], 'band': '+'.join(bands(name))}
 
 
 def main(argv):
@@ -310,7 +346,7 @@ def main(argv):
         print(__doc__)
         return 1
     cmd, args = argv[0], argv[1:]
-    env = os.environ.get('HAM_SATS', '')
+    env = os.environ.get('SATELLITES', os.environ.get('HAM_SATS', ''))
     if cmd == 'catalogue':
         for name, s in SATS.items():
             print(f"{name:13} {s['long']} ({s['call']}), NORAD {s['norad']}: "
@@ -334,12 +370,15 @@ def main(argv):
         if d is None:
             return 1
         print(f"{d['mhz']:.3f}")
-    elif cmd == 'band' and args and args[0] in SATS:
-        print(band_of(args[0]))
-    elif cmd == 'mode' and len(args) >= 2 and args[0] in SATS:
-        print(mode(args[0], args[1], args[2] if len(args) > 2 else env))
-    elif cmd == 'plan' and len(args) >= 2 and args[0] in SATS:
-        print(json.dumps(plan(args[0], args[1], args[2] if len(args) > 2 else env)))
+    elif cmd == 'bands' and args and args[0] in SATS:
+        print(' '.join(bands(args[0])))
+    elif cmd == 'active' and len(args) >= 2 and args[0] in SATS:
+        print('yes' if active(args[0], args[1], args[2] if len(args) > 2 else env) else 'no')
+    elif cmd == 'plan' and args and args[0] in SATS:
+        print(json.dumps(plan(args[0])))
+    elif cmd == 'channels' and len(args) == 2 and args[0] in SATS:
+        for c in channels(args[0], args[1]):
+            print(' '.join(c))
     elif cmd == 'check':
         problems = check(args[0] if args else env)
         print('; '.join(problems) if problems else 'ok')

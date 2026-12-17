@@ -1,5 +1,43 @@
 # Changelog
 
+## Raspberry-Downlink v1.5.0 (2026-12-17)
+
+**One list of satellites, one RTL-SDR per band.** Tagged `sep-1.5.0`.
+
+### Changed
+- **The ISS is a satellite like the others.** One setting, `satellites`, names everything recorded
+  (`ISS NO-44 UMKA-1@2026-12-05..2026-12-08 …`); the ISS switch on Admin > Passes, `iss_sstv`,
+  `iss_sstv_dates`, the ISS frequency settings, `iss_aprs`, `iss_voice` and `ham_sats` are gone.
+- **Every pass records every downlink** of the satellite: the ISS's APRS (437.825 and 145.825),
+  SSTV (437.550 and 145.800; decoded on every pass, so nothing needs setting for an ARISS event),
+  crew voice (145.800) and cross-band repeater (437.800); the other satellites' SSTV, APRS, voice
+  and pictures as data, as before.
+- **One RTL-SDR per band:** `sdr_70cm_device` and `sdr_2m_device` (empty = automatic, a serial, an
+  index, part of the model name, or `meteor` for Raspberry-SatWX's Meteor dongle and antenna),
+  `sat_sdrs` for a satellite's own dongle (`SO-50=3`, `ISS/2m=1`), `bias_tee_70cm` and
+  `bias_tee_2m`. Admin > Settings > Receiver lists the dongles by serial for both bands.
+- **Both bands at once:** a satellite with 2 m and 70 cm downlinks (the ISS, SONATE-2, IO-86)
+  records both at the same time when each band has its own dongle; the pass keeps the SSTV
+  pictures of both (numbered on), one APRS map with the stations of both, the voice, and a
+  spectrogram per band (`-spectrogram-2m` or `-spectrogram-70cm` for the other band). The Passes
+  page's live panel shows the other band in a second row, and the Satellites tab's pass details
+  list each band's RTL-SDR, gain and bias tee.
+- **Overlaps:** of two passes overlapping on one dongle the higher one stays, the ISS included. A
+  pass's main band takes its dongle from another pass's second band.
+- `min_elevation` and `default_gain` replace `iss_sstv_min_elevation` and `iss_sstv_gain`;
+  `sdr_gains` takes `70cm=` and `2m=` (and the recording's band decides on a dongle that has both).
+- `scripts/satellite.sh` replaces `ham_sat.sh`, `switch.sh` and `iss_event.sh`; it also shows each
+  band's dongle. `receive_sat.sh` records every satellite (`receive_iss.sh` and `iss_voice.sh` are
+  gone; `receive_iss.sh` stays as a wrapper for passes scheduled before the update).
+
+### Upgrading
+- The install moves the old settings in `settings.local.yml`: the list becomes `satellites` (with
+  `ISS` first when the ISS was on), `iss_sdr_device` becomes `sdr_70cm_device`, `sdr_2m: meteor`
+  becomes `sdr_2m_device: meteor`, the ISS's minimum elevation and gain become `min_elevation` and
+  `default_gain`, `iss_bias_tee` sets both bias tees. Check Admin > Settings > Receiver afterwards:
+  with a 2 m antenna on a dongle of its own, pick it as the 2 m RTL-SDR.
+- The passes are scheduled again once, with the orbits in `tmp/sats.tle`.
+
 ## Raspberry-Downlink v1.4.0 (2026-12-12)
 
 - **Admin > Settings lists the RTL-SDRs by serial number.** "Amateur dongle" (`iss_sdr_device`)

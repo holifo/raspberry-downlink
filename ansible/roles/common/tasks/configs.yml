@@ -111,6 +111,7 @@
     group: "{{ target_user }}"
     mode: 0755
   loop:
+    - receive_sat.sh
     - receive_iss.sh
     - schedule.sh
     - common.sh

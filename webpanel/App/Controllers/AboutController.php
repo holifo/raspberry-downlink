@@ -44,7 +44,7 @@ class AboutController extends \Lib\Controller {
   public function indexAction($args) {
     $now = time();
     $iss = null;
-    if (defined('Config\\Config::ISS_SSTV') && \Config\Config::ISS_SSTV) {
+    if (\Lib\Sats::on('ISS')) {
       $iss = array_merge(self::ISS, array(
         'ts' => strtotime(self::ISS['launch'] . ' 12:00'),
         'crewed_ts' => strtotime(self::ISS['crewed'] . ' 12:00'),
@@ -53,7 +53,7 @@ class AboutController extends \Lib\Controller {
           return array_merge($e, array('from_ts' => strtotime($e['from'] . ' 12:00'), 'to_ts' => strtotime($e['to'] . ' 12:00'),
                                        'past' => strtotime($e['to'] . ' 23:59') < $now));
         }, self::ISS_EVENTS),
-        'freq' => defined('Config\\Config::ISS_SSTV_FREQ') ? \Config\Config::ISS_SSTV_FREQ : '437.550',
+        'freq' => '437.550 / 145.800',
         'sources' => self::ISS_SOURCES,
       ));
     }
@@ -64,15 +64,12 @@ class AboutController extends \Lib\Controller {
       'checked' => strtotime(self::CHECKED . ' 12:00'))));
   }
 
-  # Frequency presets for the Antennas tab (antennas.js): the station's own downlinks, so a
-  # changed setting (iss_sstv_frequency, iss_aprs_frequency, iss_voice_frequency) shows here too.
-  # It opens on the ISS's SSTV frequency with a QFH.
+  # Frequency presets for the Antennas tab (antennas.js): the ISS's downlinks on both bands (the
+  # catalogue in scripts/tools/ham_sats.py). It opens on 70 cm with a QFH.
   private static function antennaPresets($args) {
-    $c = function ($n, $d) { return defined('Config\\Config::' . $n) ? (string) constant('Config\\Config::' . $n) : $d; };
-    $p = array(array('name' => 'ISS SSTV', 'f' => $c('ISS_SSTV_FREQ', '437.550'), 'c' => 'iss', 'type' => null));
-    $p[] = array('name' => 'ISS APRS', 'f' => $c('ISS_APRS_FREQ', '437.825'), 'c' => 'iss', 'type' => null);
-    $voice = $c('ISS_VOICE_FREQ', '145.800');
-    if ($voice != $p[0]['f']) { $p[] = array('name' => 'ISS voice / 2 m', 'f' => $voice, 'c' => 'ham', 'type' => null); }
+    $p = array(array('name' => 'ISS SSTV 70 cm', 'f' => '437.550', 'c' => 'iss', 'type' => null),
+               array('name' => 'ISS APRS 70 cm', 'f' => '437.825', 'c' => 'iss', 'type' => null),
+               array('name' => 'ISS voice / 2 m', 'f' => '145.800', 'c' => 'ham', 'type' => null));
     return array('presets' => $p, 'freq' => $p[0]['f'], 'type' => 'qfh');
   }
 

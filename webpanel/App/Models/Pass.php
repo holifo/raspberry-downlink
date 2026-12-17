@@ -82,17 +82,15 @@ class Pass extends \Lib\Model {
     return $out;
   }
 
-  # the ISS on its own RTL-SDR (schedule.sh writes iss-sdr.json): its passes don't compete with the
-  # satellites recorded on the other dongle (Passes and Admin > Passes)
-  public static function issOwnSdr() {
-    $sdr = @json_decode((string) @file_get_contents(\Config\Config::IMAGE_PATH . '/live/iss-sdr.json'), true);
-    return is_array($sdr) && ($sdr['mode'] ?? '') === 'dedicated';
-  }
-
-  # the 2 m satellites recorded on Raspberry-SatWX's Meteor dongle (sdr_2m: meteor)
-  public static function onMeteorSdr() {
-    $sdr = @json_decode((string) @file_get_contents(\Config\Config::IMAGE_PATH . '/live/iss-sdr.json'), true);
-    return is_array($sdr) && is_array($sdr['on_meteor'] ?? null) ? array_values(array_filter($sdr['on_meteor'], 'is_string')) : [];
+  # each satellite's main-band RTL-SDR (schedule.sh writes sat-sdr.json, v1.5.0) as "d<index>":
+  # passes compete only with the others on the same dongle (Passes and Admin > Passes)
+  public static function satSdrs() {
+    $sdr = @json_decode((string) @file_get_contents(\Config\Config::IMAGE_PATH . '/live/sat-sdr.json'), true);
+    $out = [];
+    foreach ((is_array($sdr) && is_array($sdr['sats'] ?? null)) ? $sdr['sats'] : [] as $name => $s) {
+      if (is_string($name) && is_array($s) && isset($s['index'])) { $out[$name] = 'd' . (int) $s['index']; }
+    }
+    return $out;
   }
 
   # get a list of active/remaining passes

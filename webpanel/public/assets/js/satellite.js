@@ -89,23 +89,29 @@
     if (plan && plan.down) {
       var downs = Array.isArray(plan.down) ? plan.down : Object.keys(plan.down).map(function (k) { return plan.down[k]; });
       var lines = downs.map(function (d) {
-        var use = d.use === 'main' ? (PT.main || 'recorded') : (d.use === 'other' ? (PT.other || 'on the other RTL-SDR') : (PT.extra || 'also decoded'));
-        var off = d.off === 'wide' ? PT.off_wide : (d.off === 'grsat' ? PT.off_grsat : '');
+        var use = d.use === 'main' ? (PT.main || 'recorded') : ((d.use === 'other' || d.use === 'second') ? (PT.other || 'at the same time on the other band\'s RTL-SDR') : (PT.extra || 'also decoded'));
+        var off = d.off === 'wide' ? PT.off_wide : (d.off === 'grsat' ? PT.off_grsat : (d.off === 'sdr' ? PT.off_sdr || 'left out: this band has no RTL-SDR of its own' : ''));
         return '<div class="pp-down' + (d.use === 'main' ? ' main' : '') + (off ? ' off' : '') + '"><b>' + (+d.mhz).toFixed(3) + ' MHz</b> ' +
                pesc(d.mode || '') + '<span class="pp-note">' + pesc(use) + (d.dec ? ' · ' + pesc(PT.decoder || 'Decoder') + ': ' + pesc(d.dec) : '') +
                (off ? ' · ' + pesc(off) : '') + '</span></div>';
       });
       h += prow(PT.down || 'Frequencies', lines.join(''));
-      var sd = plan.sdr || {}, sdrTxt = '';
-      if (sd.type === 'rtlsdr' && sd.index != null) {
-        sdrTxt = 'RTL-SDR #' + sd.index + (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
-                 (sd.serial ? ' · ' + pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '');
-        sdrTxt += '<span class="pp-note">' + pesc(sd.shared ? PT.shared : PT.own) + '</span>';
-      } else if (sd.type) { sdrTxt = pesc(sd.type); }
-      var g = [];
-      if (plan.gain !== undefined && plan.gain !== '') { g.push(pesc(plan.gain) + ' dB'); }
-      if (plan.bias !== undefined) { g.push(pesc(PT.bias || 'Bias tee') + ' ' + pesc(plan.bias ? PT.yes || 'on' : PT.no || 'off')); }
-      if (g.length) { h += prow(PT.gain || 'Gain', g.join(' · ')); }
+      // each band's RTL-SDR, gain and bias tee (v1.5.0; one receiver before)
+      var sdrs = plan.sdrs || (plan.sdr ? { '': Object.assign({ gain: plan.gain, bias: plan.bias, main: true }, plan.sdr) } : {});
+      var rx = Object.keys(sdrs).map(function (b) {
+        var sd = sdrs[b], t = b ? '<b>' + (b === '70cm' ? '70 cm' : (b === '2m' ? '2 m' : pesc(b))) + '</b> ' : '';
+        if (sd.index != null) {
+          t += 'RTL-SDR #' + sd.index + (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
+               (sd.serial ? ' · ' + pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '');
+        } else { t += '–'; }
+        var g = [];
+        if (sd.gain !== undefined && sd.gain !== null && sd.gain !== '') { g.push(pesc(sd.gain) + ' dB'); }
+        if (sd.bias) { g.push(pesc(PT.bias || 'Bias tee') + ' ' + pesc(PT.yes || 'on')); }
+        var note = sd.off === 'sdr' ? PT.off_sdr || 'left out: this band has no RTL-SDR of its own' : (sd.shared ? PT.shared : PT.own);
+        return '<div class="pp-down' + (sd.off ? ' off' : '') + '">' + t + (g.length ? ' · ' + g.join(' · ') : '') +
+               '<span class="pp-note">' + pesc(note || '') + '</span></div>';
+      });
+      if (rx.length) { h += prow(PT.sdr || 'Receiver', rx.join('')); }
       var rec = plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }) :
                 (plan.rec === 'rtl_fm' ? PT.rec_fm || 'FM audio (rtl_fm)' : '');
       if (rec) { h += prow(PT.rec || 'Recording', pesc(rec)); }
@@ -179,8 +185,8 @@
   var tr = window.tr || function (k, d) { return d; };
   var infoBody = document.getElementById('si-body');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.si-tab'));
-  var DOWNLINK = { 'ISS': (window.RD1_ISS_APRS ? (window.RD1_ISS_APRS_FREQ || '437.825') + ' MHz APRS · ' : '') +                  // iss_aprs
-                          (window.RD1_ISS_FREQ || '437.550') + ' MHz FM (SSTV, ARISS events)' };  // iss_sstv_frequency
+  // the ISS's downlinks (scripts/tools/ham_sats.py): every pass records them all, both bands
+  var DOWNLINK = { 'ISS': '437.825 MHz APRS · 437.550 SSTV (ARISS events) · 437.800 repeater · 145.825 APRS · 145.800 voice / SSTV' };
   var COLOUR = { 'ISS': 'iss' };
   // the other amateur satellites (ham_sats, window.RD1_HAM from SatelliteController): downlinks
   var HAM = window.RD1_HAM || {};

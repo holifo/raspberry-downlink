@@ -1,0 +1,586 @@
+#!/bin/bash
+#
+# Purpose: Record a satellite's pass and decode everything it sends (v1.5.0; the ISS is a satellite
+#          like the others). Scheduled by schedule_captures.sh, with these arguments:
+#
+#   1. satellite name ("ISS", "NO-44", …)   2. file name base   3. TLE file   4. start (epoch)
+#   5. capture time (s)   6. max elevation   7. direction   8. side of pass
+#
+# Every downlink of the satellite (scripts/tools/ham_sats.py) is recorded, on both bands at once
+# when it has both: one whole-band recording (rtl_sdr, 2.38 MHz, iq_fm.py) per band on that band's
+# RTL-SDR (sdr_70cm_device, sdr_2m_device, or the satellite's own in sat_sdrs), tuned for the band's
+# anchor downlink, with the band's other downlinks taken as channels of the same recording:
+#
+#   sstv     SSTV pictures (sstv_decode.py)            -SSTV_n.jpg
+#   aprs     APRS packets (Dire Wolf; the main band's live, on the Satellites map and the Passes
+#            page)                                      -aprs.json, -aprs-map.png
+#   voice    FM voice, the talking kept (voice_clean.py)   -voice.*, -repeater.*
+#   digital  pictures sent as data (digital_decode.py)  -DIGI_n.jpg, -digital.json
+#
+# The main band (the band of the satellite's first APRS, else SSTV, …) is recorded here; the other
+# band at the same time in the background, when it has its own RTL-SDR. A band on Raspberry-SatWX's
+# Meteor dongle ("meteor") is shared: a Meteor pass comes first (holds/, common.sh). A pass's main
+# band takes its dongle from another pass's second band. Without rtl_sdr or python3-scipy only the
+# main band's anchor is recorded (rtl_fm).
+#
+# A pass with nothing decoded keeps its spectrogram (v1.57.0); a pass with no recording at all
+# leaves nothing behind.
+
+TIMER_START=$(date '+%s')
+
+. "$HOME/.raspberry-downlink.conf"
+. "$DOWNLINK_HOME/scripts/common.sh"
+
+export SAT_NAME=$1
+export FILENAME_BASE=$2
+export TLE_FILE=$3
+export EPOCH_START=$4
+export CAPTURE_TIME=$5
+export SAT_MAX_ELEVATION=$6
+export PASS_DIRECTION=$7
+export PASS_SIDE=$8
+
+PASS_REL=$(pass_rel "$FILENAME_BASE")          # amateur/<SAT>/<date>/<base> (v2.8.0)
+IMAGE_FILE_BASE="${IMAGE_OUTPUT}/${PASS_REL}"
+IMAGE_THUMB_BASE="${IMAGE_OUTPUT}/thumb/${PASS_REL}"
+pass_dirs "$PASS_REL"
+SAT_AUDIO_DIR="${AMATEUR_AUDIO_OUTPUT}/${FILENAME_BASE%-*-*}"   # e.g. /srv/audio/amateur/ISS
+AUDIO_FILE_BASE="${SAT_AUDIO_DIR}/${FILENAME_BASE}"
+RATE=22050                                     # the FM audio of every channel
+LABEL="$SAT_NAME"
+TOOLS="$SCRIPTS_DIR/tools"
+
+# pass_skipped REASON: a pass that could not be recorded keeps its row with the reason, which the
+# Passes page shows on its ✗ (fail_text in Passes/index.html)
+pass_skipped() {
+  $SQLITE3 "$DB_FILE" "UPDATE predict_passes SET fail_reason = '$1', is_active = 0 WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
+}
+# forget_pass: a pass with nothing to show leaves nothing behind (its row and any files)
+forget_pass() {
+  $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
+  rm -f "${IMAGE_FILE_BASE}"-* "${IMAGE_THUMB_BASE}"-*
+}
+
+if [ "$(python3 "$TOOLS/ham_sats.py" active "$SAT_NAME" "$EPOCH_START" "$SATELLITES" 2>/dev/null)" != "yes" ]; then
+  log "${LABEL} pass skipped: the setting satellites no longer asks for it" "INFO"
+  forget_pass
+  exit 0
+fi
+read -r MAIN_BAND OTHER_BAND <<< "$(python3 "$TOOLS/ham_sats.py" bands "$SAT_NAME" 2>/dev/null)"
+if [ -z "$MAIN_BAND" ]; then
+  log "${LABEL} pass skipped: not in the satellite catalogue (scripts/tools/ham_sats.py)" "WARN"
+  forget_pass
+  exit 0
+fi
+
+WIDE=false
+command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null && WIDE=true
+[ "$WIDE" == "true" ] || OTHER_BAND=""          # rtl_fm: the main band's anchor only
+
+declare -A B_IDX B_MODE B_GAIN B_TIME B_BIAS B_CH
+WORK_DIR=$(work_dir "sat-${FILENAME_BASE}")
+live_sstv_pid=""
+second_pid=""
+LIVE_JSON="" LIVE_CSV=""
+cleanup() {
+  [ -n "$live_sstv_pid" ] && kill "$live_sstv_pid" 2>/dev/null
+  [ -n "$second_pid" ] && kill "$second_pid" 2>/dev/null
+  [ -n "$LIVE_CSV" ] && pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null
+  cd "$DOWNLINK_HOME" || true
+  rm -rf "$WORK_DIR"
+  rm -f "${SAT_SDR_MARK}-$$-"* "$SHARED_DIR/holds/$$"
+  [ -n "$LIVE_JSON" ] && [ "$LIVE_JSON" == "${STATUS_DIR}/aprs-live.json" ] && rm -f "$LIVE_JSON" "$LIVE_CSV"
+  drop_live
+}
+trap cleanup EXIT
+
+# prepare_band BAND ROLE: choose and free the band's RTL-SDR (B_IDX, B_MODE, B_GAIN, B_TIME,
+# B_BIAS); returns 1 when the band can't be recorded. ROLE main skips the whole pass then.
+prepare_band() {
+  local band=$1 role=$2 idx mode anchor_mhz now next left who pid i
+  read -r idx mode <<< "$(band_sdr "$band" "$SAT_NAME")"
+  PREP_WHY=sdr_busy
+  if [ "$mode" == "none" ] || [ "$idx" == "-" ]; then
+    PREP_WHY=no_sdr
+    log "${LABEL}: no RTL-SDR for its $(band_label "$band") downlinks" "WARN"
+    return 1
+  fi
+  if [ "$role" == "second" ] && [ "$idx" == "${B_IDX[$MAIN_BAND]}" ]; then
+    log "${LABEL}: its $(band_label "$band") downlinks need a second RTL-SDR (sdr_${band}_device; both bands are on #${idx}), left out" "INFO"
+    return 1
+  fi
+  B_TIME[$band]=$CAPTURE_TIME
+  if [ "$mode" == "shared" ]; then
+    # Raspberry-SatWX's Meteor dongle: a Meteor pass still being recorded keeps it busy (a minute at
+    # most), and the recording ends 20 s before its next Meteor pass
+    for _ in $(seq 12); do meteor_sdr_busy || break; sleep 5; done
+    if meteor_sdr_busy; then
+      log "${LABEL} $(band_label "$band"): a Meteor capture is still using RTL-SDR #${idx}" "WARN"
+      return 1
+    fi
+    now=$(date +%s)
+    next=$(satwx_next_meteor)
+    if [ -n "$next" ] && [ "$next" -lt $((now + CAPTURE_TIME + 20)) ]; then
+      left=$(( next - now - 20 ))
+      if [ "$left" -lt 60 ]; then
+        log "${LABEL} $(band_label "$band"): a Meteor pass starts at $(date -d "@$next" +%H:%M:%S) on RTL-SDR #${idx}" "INFO"
+        return 1
+      fi
+      log "${LABEL} $(band_label "$band") cut to ${left} s: a Meteor pass starts at $(date -d "@$next" +%H:%M:%S)" "INFO"
+      B_TIME[$band]=$left
+    fi
+  fi
+  # a pass's main band comes before another pass's second band on the same dongle
+  if [ "$role" == "main" ]; then
+    for m in "${SAT_SDR_MARK}"-*; do
+      [ -f "$m" ] || continue
+      read -r i _ who < "$m"
+      pid=$(basename "$m" | sed -E 's/^sat-sdr-([0-9]+)-.*/\1/')
+      if [ "$i" == "$idx" ] && [ "$who" == "second" ] && [ "$pid" != "$$" ]; then
+        log "${LABEL}: RTL-SDR #${idx} is recording another pass's second band - stopping that" "INFO"
+        pkill -f "rtl_(sdr|fm) .*-d ${idx}( |$)" 2>/dev/null
+        sleep 2
+      fi
+    done
+  fi
+  band_scan_yield "$idx"
+  if ! sdr_wait_free "$idx" "${LABEL} $(band_label "$band")"; then
+    return 1
+  fi
+  echo "$idx $mode $role" > "${SAT_SDR_MARK}-$$-${band}"
+  [ "$mode" == "shared" ] && shared_hold "$idx"      # Raspberry-SatWX stops it for a Meteor pass
+  B_IDX[$band]=$idx
+  B_MODE[$band]=$mode
+  B_CH[$band]=$(python3 "$TOOLS/ham_sats.py" channels "$SAT_NAME" "$band")
+  anchor_mhz=$(head -1 <<< "${B_CH[$band]}" | cut -d' ' -f2)
+  B_GAIN[$band]=$(sat_gain "$SAT_NAME" "$anchor_mhz" "$idx")
+  B_BIAS[$band]=""
+  if [ "$mode" != "shared" ]; then                 # a borrowed dongle keeps Raspberry-SatWX's settings
+    { [ "$band" == "2m" ] && [ "${BIAS_TEE_2M:-false}" == "true" ]; } && B_BIAS[$band]="-T"
+    { [ "$band" == "70cm" ] && [ "${BIAS_TEE_70CM:-false}" == "true" ]; } && B_BIAS[$band]="-T"
+  fi
+  return 0
+}
+
+hz() { awk -v f="$1" 'BEGIN { printf "%.0f", f * 1e6 }'; }
+ch_file() { echo "$WORK_DIR/$1/ch-$2.raw"; }       # BAND MHZ: a channel's FM audio
+iq_file() { echo "$WORK_DIR/$1/iq-$2.cs16"; }      # BAND MHZ: a data channel's samples
+
+# The Passes page's live panel (PassesController::issliveAction, assets/js/iss_live.js): the main
+# band's iss-live-info.json and iss-live-<pid>.json (spectra once a second, from iq_fm.py), the
+# second band's iss-live-voice-info.json and iss-live-voice.json; all go when the pass ends. Two
+# passes at once: the panel shows the one that started first, while it records.
+ISS_LIVE_INFO="${STATUS_DIR}/iss-live-info.json"
+ISS_LIVE="${STATUS_DIR}/iss-live-$$.json"
+LIVE2_INFO="${STATUS_DIR}/iss-live-voice-info.json"
+LIVE2="${STATUS_DIR}/iss-live-voice.json"
+LIVE_START=""
+other_pid=$(sed -n 's/.*"pid": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO" 2>/dev/null)
+other_end=$(sed -n 's/.*"end": *\([0-9]*\).*/\1/p' "$ISS_LIVE_INFO" 2>/dev/null)
+if [ -n "$other_pid" ] && [ "$other_pid" != "$$" ] && kill -0 "$other_pid" 2>/dev/null &&
+   [ -n "$other_end" ] && [ "$other_end" -ge "$(date +%s)" ]; then
+  ISS_LIVE_INFO="" ISS_LIVE="" LIVE2_INFO="" LIVE2=""        # another pass has the panel
+fi
+[ "$WIDE" == "true" ] || ISS_LIVE=""
+ISS_LIVE_SSTV="${STATUS_DIR}/iss-live-sstv.jpg ${STATUS_DIR}/iss-live-sstv.json"
+[ -n "$ISS_LIVE_INFO" ] || ISS_LIVE_SSTV=""
+
+# live_info OUT BAND MODE MHZ LIVE_FILE SECONDS: the panel's description of a band's recording
+live_info() {
+  [ -n "$1" ] || return 0
+  [ -n "$LIVE_START" ] || LIVE_START=$(date +%s)
+  python3 - "$1" "$2" "$3" "$4" "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$LIVE_START" "$6" "$SAT_MAX_ELEVATION" \
+      "$IMAGE_PROC_DIR" "$(python3 "$TOOLS/ham_sats.py" sstv_mode "$SAT_NAME" 2>/dev/null)" \
+      "$WIDE" "$$" "$(basename "${5:-none}")" <<'PY' 2>> "$DOWNLINK_LOG"
+import json, os, sys
+out, band, mode, mhz, tle, sat, lat, lon, start, cap, maxel, proc, sstv_mode, spectra, pid, live_file = sys.argv[1:]
+sys.path.insert(0, proc)
+import spectrogram
+start, cap, target = int(start), int(cap), float(mhz) * 1e6
+times = list(range(start, start + cap + 1, 5))
+dop = spectrogram.doppler(tle, sat, lat, lon, times, target)
+info = {'sat': sat, 'band': band, 'sstv_mode': sstv_mode, 'mode': mode, 'start': start, 'end': start + cap,
+        'frequency': float(mhz), 'max_elev': maxel, 'center_hz': target - 264600, 'rate': 2381400,
+        'zoom_span': 44100, 'spectra': spectra == 'true', 'pid': int(pid), 'live_file': live_file,
+        'doppler': [[t, round(float(d))] for t, d in zip(times, dop)] if dop is not None else []}
+json.dump(info, open(out + '.tmp', 'w'))
+os.replace(out + '.tmp', out)
+PY
+}
+# remove the panel's files only while they are still this pass's
+drop_live() {
+  rm -f "${STATUS_DIR}/iss-live-$$.json"
+  [ -n "$ISS_LIVE_INFO" ] && [ -n "$LIVE_START" ] || return 0
+  if grep -q "\"start\": ${LIVE_START}[,}]" "$ISS_LIVE_INFO" 2>/dev/null; then
+    rm -f "$ISS_LIVE_INFO" $ISS_LIVE_SSTV
+  fi
+  if grep -q "\"start\": ${LIVE_START}[,}]" "$LIVE2_INFO" 2>/dev/null; then
+    rm -f "$LIVE2_INFO" "$LIVE2"
+  fi
+}
+
+# mode_text BAND: "APRS · SSTV · voice" for the live panel and the spectrogram's title
+mode_text() {
+  awk '{ k = ($1 == "aprs" ? "APRS" : ($1 == "sstv" ? "SSTV" : ($1 == "voice" ? "voice" : "data")))
+         if (!(k in seen)) { seen[k] = 1; out = out (out == "" ? "" : " · ") k } } END { print out }' <<< "${B_CH[$1]}"
+}
+
+# record_band BAND LIVE_INFO LIVE_FILE: record the band; the anchor's FM audio goes to stdout
+# (also written to its channel file by the caller), the other channels to their files. Nothing
+# else may write to stdout here.
+record_band() {
+  local band=$1 info=$2 live=$3 idx=${B_IDX[$1]} secs=${B_TIME[$1]} gain=${B_GAIN[$1]} bias=${B_BIAS[$1]}
+  local kind mhz proto grsat vf args="" anchor="" akind="" seen=" " center target dop=""
+  mkdir -p "$WORK_DIR/$band"
+  while read -r kind mhz proto grsat vf; do
+    [ -n "$kind" ] || continue
+    if [ -z "$anchor" ]; then anchor=$mhz; akind=$kind; seen="$seen$mhz "; continue; fi
+    if [ "$kind" == "digital" ]; then
+      if [ "$proto" != "genesis" ] && ! command -v gr_satellites > /dev/null; then
+        log "${LABEL}: its pictures on ${mhz} MHz (${proto}) need gr-satellites (ham_digital: true and the install), left out" "INFO" > /dev/null
+        continue
+      fi
+      args="$args --iq $(hz "$mhz"):$(iq_file "$band" "$mhz")"
+      dop=1
+    elif [[ "$seen" != *" $mhz "* ]]; then          # one audio channel per frequency (145.800: SSTV and voice)
+      args="$args --extra $(hz "$mhz"):$(ch_file "$band" "$mhz")"
+      seen="$seen$mhz "
+    fi
+  done <<< "${B_CH[$band]}"
+  if [ "$akind" == "digital" ]; then             # a data anchor: its samples, no audio
+    args="$args --iq $(hz "$anchor"):$(iq_file "$band" "$anchor")"
+    dop=1
+  fi
+  target=$(hz "$anchor")
+  center=$((target - 264600))                    # the anchor 264.6 kHz above the tuned centre
+  if [ -n "$dop" ]; then
+    # the Doppler shift through the pass, so the data channels follow the satellite
+    python3 - "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$EPOCH_START" "$secs" "$anchor" "$WORK_DIR/$band/doppler.json" "$IMAGE_PROC_DIR" <<'PY' 2>> "$DOWNLINK_LOG"
+import json, sys
+tle, sat, lat, lon, start, cap, mhz, out, proc = sys.argv[1:]
+sys.path.insert(0, proc)
+import spectrogram
+start, cap = int(start), int(cap)
+times = list(range(start - 60, start + cap + 120, 5))
+d = spectrogram.doppler(tle, sat, lat, lon, times, float(mhz) * 1e6)
+json.dump([[t, round(float(x), 1)] for t, x in zip(times, d)] if d is not None else [], open(out, 'w'))
+PY
+    [ -s "$WORK_DIR/$band/doppler.json" ] && args="$args --doppler $WORK_DIR/$band/doppler.json"
+  fi
+  live_info "$info" "$band" "$(mode_text "$band")" "$anchor" "$live" "$secs"
+  # (stdout is the audio pipe here: the log line goes to the log file only)
+  log "Recording ${LABEL} on $(band_label "$band") for ${secs} s on RTL-SDR #${idx}: $(cut -d' ' -f1,2 <<< "${B_CH[$band]}" | awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), toupper($1), $2 } END { print " MHz" }') (max elevation ${SAT_MAX_ELEVATION}°, gain ${gain} dB$([ "${B_MODE[$band]}" == shared ] && echo ", Raspberry-SatWX's dongle"))" "INFO" > /dev/null
+  if [ "$WIDE" == "true" ]; then
+    # shellcheck disable=SC2086
+    timeout $((secs + 10)) rtl_sdr -s 2381400 -f "$center" -g "$gain" -n $((2381400 * secs)) -d "$idx" $bias - 2>> "$DOWNLINK_LOG" |
+      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$WORK_DIR/$band/spectrum.npz" "$center" "$target" $live $args 2>> "$DOWNLINK_LOG"
+  else
+    # rtl_fm prints "Tuned to" a frequency 252 kHz higher: it tunes to one side of the signal to
+    # keep the DC spike off it, and still listens on the frequency given
+    # shellcheck disable=SC2086
+    timeout "$secs" $RTL_FM -f "${anchor}M" -M fm -s 48000 -r $RATE -g "$gain" -E dc -d "$idx" $bias - 2>> "$DOWNLINK_LOG"
+  fi
+}
+
+# --- the dongles -------------------------------------------------------------------------------
+if ! prepare_band "$MAIN_BAND" main; then
+  log "${LABEL} pass skipped: its $(band_label "$MAIN_BAND") RTL-SDR can't be used (see above)" "WARN"
+  pass_skipped "$PREP_WHY"
+  exit 0
+fi
+log "${LABEL} records on RTL-SDR #${B_IDX[$MAIN_BAND]} ($(band_label "$MAIN_BAND")$([ "${B_MODE[$MAIN_BAND]}" == shared ] && echo ", shared with Raspberry-SatWX's Meteors, which come first"))" "INFO"
+if [ -n "$OTHER_BAND" ] && ! prepare_band "$OTHER_BAND" second; then
+  OTHER_BAND=""
+fi
+ANCHOR_KIND=$(head -1 <<< "${B_CH[$MAIN_BAND]}" | cut -d' ' -f1)
+ANCHOR_MHZ=$(head -1 <<< "${B_CH[$MAIN_BAND]}" | cut -d' ' -f2)
+MAIN_RAW=$(ch_file "$MAIN_BAND" "$ANCHOR_MHZ")
+mkdir -p "$WORK_DIR/$MAIN_BAND"
+: > "$MAIN_RAW"
+
+# --- recording ---------------------------------------------------------------------------------
+REC_START=$(date +%s)
+LIVE_START=$REC_START
+if [ -n "$OTHER_BAND" ]; then
+  mkdir -p "$WORK_DIR/$OTHER_BAND"
+  ( record_band "$OTHER_BAND" "$LIVE2_INFO" "$LIVE2" > "$(ch_file "$OTHER_BAND" "$(head -1 <<< "${B_CH[$OTHER_BAND]}" | cut -d' ' -f2)")"
+    touch "$WORK_DIR/$OTHER_BAND/done" ) &
+  second_pid=$!
+fi
+# the live SSTV picture, from the main band's SSTV channel
+sstv_main=$(awk '$1 == "sstv" { print $2; exit }' <<< "${B_CH[$MAIN_BAND]}")
+if [ -n "$sstv_main" ] && [ -n "$ISS_LIVE_INFO" ]; then
+  sf=$(ch_file "$MAIN_BAND" "$sstv_main"); : > "$sf"
+  rm -f $ISS_LIVE_SSTV
+  "$DOWNLINK_HOME/scripts/live_sstv.sh" "$sf" "$RATE" "$LIVE_START" >> "$DOWNLINK_LOG" 2>&1 &
+  live_sstv_pid=$!
+fi
+if [ "$ANCHOR_KIND" == "aprs" ]; then
+  # APRS decoded live: the Satellites map and the Live log show the stations as they are heard
+  LIVE_JSON="${STATUS_DIR}/aprs-live.json"
+  LIVE_CSV="${STATUS_DIR}/aprs-live.csv"
+  if [ -f "$LIVE_JSON" ] && pgrep -f "$SAT_RUNNING" | grep -vqx "$$"; then
+    LIVE_JSON="$WORK_DIR/aprs-live.json" LIVE_CSV="$WORK_DIR/aprs-live.csv"   # another pass is live
+  fi
+  rm -f "$LIVE_CSV"
+  printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
+  printf '{"base":"%s","sat":"%s","start":%s,"end":%s,"frequency":%s}\n' "$FILENAME_BASE" "$SAT_NAME" "$(date +%s)" \
+    "$(( $(date +%s) + ${B_TIME[$MAIN_BAND]} ))" "$ANCHOR_MHZ" > "$LIVE_JSON"
+  ( tail -n +1 -F --pid=$$ "$LIVE_CSV" 2>/dev/null | python3 -u "$IMAGE_PROC_DIR/aprs_pass.py" --follow 2>/dev/null |
+      while IFS= read -r heard; do log "APRS heard $heard" "INFO"; done ) &
+  record_band "$MAIN_BAND" "$ISS_LIVE_INFO" "$ISS_LIVE" | tee "$MAIN_RAW" |
+    direwolf -c "$WORK_DIR/direwolf.conf" -r $RATE -b 16 -n 1 -t 0 -a 0 -q hd -L "$LIVE_CSV" - \
+    > "$WORK_DIR/$MAIN_BAND/direwolf-$ANCHOR_MHZ.out" 2>&1
+  sleep 1                                       # the last packet into the log
+  pkill -f "tail -n [+]1 -F --pid=$$ $LIVE_CSV" 2>/dev/null
+  [ -s "$LIVE_CSV" ] && cp "$LIVE_CSV" "$WORK_DIR/$MAIN_BAND/aprs-$ANCHOR_MHZ.csv"
+  [ "$LIVE_JSON" == "${STATUS_DIR}/aprs-live.json" ] && rm -f "$LIVE_JSON"
+else
+  record_band "$MAIN_BAND" "$ISS_LIVE_INFO" "$ISS_LIVE" > "$MAIN_RAW"
+fi
+[ -n "$live_sstv_pid" ] && { kill "$live_sstv_pid" 2>/dev/null; wait "$live_sstv_pid" 2>/dev/null; live_sstv_pid=""; }
+rm -f "${SAT_SDR_MARK}-$$-${MAIN_BAND}"
+if [ -n "$second_pid" ]; then
+  wait "$second_pid" 2>/dev/null
+  second_pid=""
+  rm -f "${SAT_SDR_MARK}-$$-${OTHER_BAND}"
+fi
+shared_unhold
+drop_live
+recorded=$(stat -c %s "$MAIN_RAW" 2>/dev/null || echo 0)
+[ -s "$WORK_DIR/$MAIN_BAND/spectrum.npz" ] && recorded=$((recorded + 100000))
+other_recorded=0
+[ -n "$OTHER_BAND" ] && [ -s "$WORK_DIR/$OTHER_BAND/spectrum.npz" ] && other_recorded=1
+if [ "$recorded" -le 1000 ] && [ "$other_recorded" -eq 0 ]; then
+  why=""
+  grep -q "usb_claim_interface error" <(tail -c 20000 "$DOWNLINK_LOG" 2>/dev/null) && why=" (it was in use by another program)"
+  log "${LABEL}: nothing was recorded: RTL-SDR #${B_IDX[$MAIN_BAND]} could not be opened${why}" "WARN"
+  pass_skipped sdr_busy
+  exit 0
+fi
+log "Recorded ${LABEL}: $(( (recorded > 100000 ? recorded - 100000 : recorded) / 2 / RATE )) s of the $(band_label "$MAIN_BAND") anchor's audio$([ "$other_recorded" -eq 1 ] && echo ", and the $(band_label "$OTHER_BAND") band")" "INFO"
+
+# --- decoding ----------------------------------------------------------------------------------
+N_SSTV=0
+DIGI=0
+DIGI_FRAMES=0
+DIGI_TLM=0
+VOICE=0
+VOICE_PNG=""
+has_spectrogram=0
+APRS_ALL="$WORK_DIR/aprs-all.csv"
+DW_ALL="$WORK_DIR/direwolf-all.out"
+: > "$DW_ALL"
+APRS_MHZ=""
+
+# band_spectrogram BAND: the band's spectrogram (the main band's is the card: -spectrogram.png,
+# the other band's -spectrogram-<band>.png), kept whatever was heard
+band_spectrogram() {
+  local band=$1 npz="$WORK_DIR/$1/spectrum.npz" suffix=""
+  [ -s "$npz" ] || return 1
+  [ "$band" != "$MAIN_BAND" ] && suffix="-$band"
+  nice -n 10 python3 "$IMAGE_PROC_DIR/spectrogram.py" render-iq "$npz" "${IMAGE_FILE_BASE}-spectrogram${suffix}.png" \
+    "$SAT_NAME" "$TLE_FILE" "$LAT" "$LON" "${MIN_ELEVATION:-20}" "$(band_label "$band"): $(mode_text "$band")" >> "$DOWNLINK_LOG" 2>&1 || return 1
+  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram${suffix}.png" "${IMAGE_THUMB_BASE}-spectrogram${suffix}.png" >> "$DOWNLINK_LOG" 2>&1
+  spectro_thumbs "${IMAGE_FILE_BASE}" "${IMAGE_THUMB_BASE}" "${suffix#-}"
+  [ -z "$suffix" ] && has_spectrogram=1
+  log "Spectrogram of the $(band_label "$band") band saved (with full-resolution pictures)" "INFO"
+}
+
+# sstv_add BAND: sstv_decode.py's lines on stdin to the pass's pictures, numbered on from N_SSTV
+sstv_add() {
+  local line png info
+  while read -r line; do
+    [ -n "$line" ] || continue
+    png=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["file"])' "$line" 2>/dev/null)
+    [ -f "$png" ] || continue
+    info=$(python3 -c 'import json,sys; d=json.loads(sys.argv[1]); print(d["mode"], d["rows"], "rows", "complete" if d["complete"] else "partial")' "$line")
+    N_SSTV=$((N_SSTV + 1))
+    $CONVERT "$png" -quality 95 "${IMAGE_FILE_BASE}-SSTV_${N_SSTV}.jpg" >> "$DOWNLINK_LOG" 2>&1
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-SSTV_${N_SSTV}.jpg" "${IMAGE_THUMB_BASE}-SSTV_${N_SSTV}.jpg" >> "$DOWNLINK_LOG" 2>&1
+    log "SSTV picture ${N_SSTV} ($(band_label "$1")): ${info}" "INFO"
+  done
+}
+
+# voice_channel RAW MHZ FILE: FM voice, the talking kept (voice_clean.py); FILE voice or repeater
+voice_channel() {
+  local n secs nv what
+  what=$([ "$3" == repeater ] && echo "repeater" || echo "FM voice")
+  read -r n secs nv < <(nice -n 10 python3 "$IMAGE_PROC_DIR/voice_clean.py" "$1" $RATE "$REC_START" \
+                     "${IMAGE_FILE_BASE}-$3" --freq "$2" --sat "$SAT_NAME" --label "${LABEL} ${what}" 2>> "$DOWNLINK_LOG" | tail -1)
+  if [ "${n:-0}" -gt 0 ] 2>/dev/null; then
+    [ -f "${IMAGE_FILE_BASE}-$3.png" ] &&
+      "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-$3.png" "${IMAGE_THUMB_BASE}-$3.png" >> "$DOWNLINK_LOG" 2>&1
+    log "${LABEL} ${what} (${2} MHz): ${n} stretch(es) kept, ${secs} s (${nv:-0} with speech, noise-filtered; the others as heard)" "INFO"
+    VOICE=1
+    [ -n "$VOICE_PNG" ] || VOICE_PNG="${IMAGE_FILE_BASE}-$3.png"
+  else
+    log "${LABEL} ${what} (${2} MHz): nobody heard on it in this pass" "INFO"
+  fi
+}
+
+# digital_channel IQ MHZ PROTO SATYAML: pictures and telemetry sent as data
+digital_channel() {
+  local f=$1 mhz=$2 proto=$3 grsat=$4 out line kss="" src what n tm
+  log "${LABEL}: decoding the data on ${mhz} MHz (${proto})" "INFO"
+  if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+    mkdir -p "$SAT_AUDIO_DIR"
+    kss="${AUDIO_FILE_BASE}-${mhz}.kss"
+  fi
+  out=$(nice -n 15 ionice -c 3 python3 "$IMAGE_PROC_DIR/digital_decode.py" "$f" 44100 "$proto" "$grsat" \
+          "$WORK_DIR/digi-${mhz}" $([ -n "$kss" ] && echo "--kiss $kss") 2>> "$DOWNLINK_LOG")
+  while read -r line; do
+    case "$line" in
+      *'"file"'*)
+        DIGI=$((DIGI + 1))
+        src=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["file"])' "$line")
+        what=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["what"])' "$line")
+        $CONVERT "$src" -quality 95 "${IMAGE_FILE_BASE}-DIGI_${DIGI}.jpg" >> "$DOWNLINK_LOG" 2>&1 &&
+          "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-DIGI_${DIGI}.jpg" "${IMAGE_THUMB_BASE}-DIGI_${DIGI}.jpg" >> "$DOWNLINK_LOG" 2>&1
+        log "${LABEL}: picture ${DIGI} from data on ${mhz} MHz: ${what}" "INFO" ;;
+      *'"frames"'*)
+        n=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["frames"])' "$line")
+        tm=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("tlm", 0))' "$line")
+        log "${LABEL}: ${n} data frame(s) decoded on ${mhz} MHz$([ "${tm:-0}" -gt 0 ] && echo ", ${tm} telemetry message(s)")" "INFO"
+        DIGI_FRAMES=$(( DIGI_FRAMES + n ))
+        DIGI_TLM=$(( DIGI_TLM + ${tm:-0} )) ;;
+    esac
+  done <<< "$out"
+  # the pass's list of data pictures and frames, for its page
+  [ -f "$WORK_DIR/digi-${mhz}-digital.json" ] && python3 - "$WORK_DIR/digi-${mhz}-digital.json" "${IMAGE_FILE_BASE}-digital.json" "$mhz" "$DIGI" <<'PY' 2>> "$DOWNLINK_LOG"
+import json, os, sys
+src, dst, mhz, total = sys.argv[1:]
+d = json.load(open(src))
+have = json.load(open(dst)) if os.path.isfile(dst) else {'channels': []}
+first = int(total) - d['pictures'] + 1
+ch = {'mhz': float(mhz), 'proto': d['proto'], 'frames': d['frames'],
+      'pictures': [{'n': first + i, 'what': p['what']} for i, p in enumerate(d['list'])]}
+for k in ('kinds', 'baud', 'tlm'):    # genesis: packets by kind, the baud rate; usp/geoscan: telemetry
+    if d.get(k):
+        ch[k] = d[k]
+have['channels'].append(ch)
+json.dump(have, open(dst, 'w'))
+PY
+  rm -f "$f"
+}
+
+for band in $MAIN_BAND $OTHER_BAND; do
+  band_spectrogram "$band"
+  while read -r kind mhz proto grsat vf; do
+    [ -n "$kind" ] || continue
+    case "$kind" in
+      sstv)
+        f=$(ch_file "$band" "$mhz")
+        [ -s "$f" ] || continue
+        log "Decoding SSTV ($(band_label "$band"), ${mhz} MHz)" "INFO"
+        sstv_add "$band" < <(nice -n 10 python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$f" "$WORK_DIR/sstv-${mhz}" --rate $RATE 2>> "$DOWNLINK_LOG") ;;
+      aprs)
+        f=$(ch_file "$band" "$mhz")
+        APRS_MHZ=${APRS_MHZ:-$mhz}
+        if [ ! -s "$WORK_DIR/$band/aprs-$mhz.csv" ] && [ ! -s "$WORK_DIR/$band/direwolf-$mhz.out" ] && [ -s "$f" ]; then
+          printf 'ADEVICE stdin null\nCHANNEL 0\nMODEM 1200\n' > "$WORK_DIR/direwolf.conf"
+          direwolf -c "$WORK_DIR/direwolf.conf" -r $RATE -b 16 -n 1 -t 0 -a 0 -q hd -L "$WORK_DIR/$band/aprs-$mhz.csv" - \
+            < "$f" > "$WORK_DIR/$band/direwolf-$mhz.out" 2>&1
+        fi
+        log "APRS on ${mhz} MHz ($(band_label "$band")): $(grep -c '^\[' "$WORK_DIR/$band/direwolf-$mhz.out" 2>/dev/null) packet(s)" "INFO"
+        if [ -s "$WORK_DIR/$band/aprs-$mhz.csv" ]; then
+          if [ -s "$APRS_ALL" ]; then tail -n +2 "$WORK_DIR/$band/aprs-$mhz.csv" >> "$APRS_ALL"
+          else cp "$WORK_DIR/$band/aprs-$mhz.csv" "$APRS_ALL"; fi
+        fi
+        cat "$WORK_DIR/$band/direwolf-$mhz.out" >> "$DW_ALL" 2>/dev/null ;;
+      voice)
+        f=$(ch_file "$band" "$mhz")
+        [ -s "$f" ] && voice_channel "$f" "$mhz" "$vf" ;;
+      digital)
+        f=$(iq_file "$band" "$mhz")
+        [ -s "$f" ] && digital_channel "$f" "$mhz" "$proto" "$grsat" ;;
+    esac
+  done <<< "${B_CH[$band]}"
+done
+[ "$DIGI" -gt 0 ] && log "${LABEL}: ${DIGI} picture(s) from data" "INFO"
+
+stations=0
+if [ -n "$APRS_MHZ" ]; then
+  if [ -s "$APRS_ALL" ]; then
+    stations=$(python3 "$IMAGE_PROC_DIR/aprs_pass.py" "$APRS_ALL" "$DW_ALL" "$TLE_FILE" "$SAT_NAME" \
+               "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) "$LAT" "$LON" "$IMAGE_FILE_BASE" "$APRS_MHZ" 2>> "$DOWNLINK_LOG" | tail -1)
+  fi
+  [[ "$stations" =~ ^[0-9]+$ ]] || stations=0
+  if [ "$stations" -gt 0 ]; then
+    log "APRS: ${stations} station(s), $(grep -c '^\[' "$DW_ALL" 2>/dev/null) packet(s) heard through ${LABEL}" "INFO"
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-aprs-map.png" >> "$DOWNLINK_LOG" 2>&1
+  else
+    log "No APRS packets heard in this ${LABEL} pass" "INFO"
+    rm -f "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_FILE_BASE}-aprs.json"
+  fi
+fi
+n=$N_SSTV
+[ "$n" -eq 0 ] && grep -q '^sstv ' <<< "${B_CH[$MAIN_BAND]}${OTHER_BAND:+
+${B_CH[$OTHER_BAND]}}" && log "No SSTV pictures in this ${LABEL} pass (no event, or too weak)" "INFO"
+
+if [ $((n + DIGI + stations + VOICE + DIGI_TLM)) -eq 0 ] && [ "$has_spectrogram" -eq 0 ]; then
+  log "Nothing decoded in this ${LABEL} pass and no spectrogram: nothing kept" "INFO"
+  forget_pass
+  exit 0
+fi
+
+# the card's picture: SSTV, else data pictures, else the APRS map, else the voice, else the spectrogram
+if [ "$n" -gt 0 ]; then
+  cp "${IMAGE_THUMB_BASE}-SSTV_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
+elif [ "$DIGI" -gt 0 ]; then
+  cp "${IMAGE_THUMB_BASE}-DIGI_1.jpg" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg"
+elif [ "$stations" -gt 0 ]; then
+  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-aprs-map.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+elif [ -n "$VOICE_PNG" ] && [ -f "$VOICE_PNG" ]; then
+  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "$VOICE_PNG" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+else
+  "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram.png" "${IMAGE_THUMB_BASE}-website-thumbnail.jpg" >> "$DOWNLINK_LOG" 2>&1
+fi
+
+# the recordings, for decoding again later (keep_recordings): the main band's anchor as
+# <base>.wav, every other audio channel as <base>-<MHz>.wav; the newest N passes stay
+if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
+  mkdir -p "$SAT_AUDIO_DIR"
+  for band in $MAIN_BAND $OTHER_BAND; do
+    for f in "$WORK_DIR/$band"/ch-*.raw; do
+      [ -s "$f" ] || continue
+      mhz=$(basename "$f" .raw); mhz=${mhz#ch-}
+      out="${AUDIO_FILE_BASE}-${mhz}.wav"
+      [ "$f" == "$MAIN_RAW" ] && out="${AUDIO_FILE_BASE}.wav"
+      $SOX -t raw -r $RATE -e signed -b 16 -c 1 "$f" "$out" >> "$DOWNLINK_LOG" 2>&1
+    done
+  done
+  log "Recordings kept in ${SAT_AUDIO_DIR}" "INFO"
+  # the passes by their base (SAT-YYYYmmdd-HHMMSS): the newest KEEP_RECORDINGS keep all their files
+  ls -1t "$SAT_AUDIO_DIR"/*.wav "$SAT_AUDIO_DIR"/*.kss "$SAT_AUDIO_DIR"/*.ssdv 2>/dev/null |
+    sed -nE 's#^(.*/[^/]*-[0-9]{8}-[0-9]{6})([-.].*)?$#\1#p' | awk '!seen[$0]++' | tail -n +$((KEEP_RECORDINGS + 1)) |
+    while read -r old; do rm -f "$old".* "$old"-*; done
+fi
+
+polar_direction=0
+if [[ "${PRODUCE_POLAR_DIRECTION}" == "true" ]]; then
+  python3 "$IMAGE_PROC_DIR/polar_plot.py" "$SAT_NAME" "$TLE_FILE" "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) \
+    "$LAT" "$LON" "${MIN_ELEVATION:-20}" "$PASS_DIRECTION" "${IMAGE_FILE_BASE}-polar-direction.png" direction >> "$DOWNLINK_LOG" 2>&1 &&
+    "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-polar-direction.png" "${IMAGE_THUMB_BASE}-polar-direction.png" >> "$DOWNLINK_LOG" 2>&1 &&
+    polar_direction=1
+fi
+daylight=0
+[ "$(python3 "$TOOLS/sun.py" $((EPOCH_START + CAPTURE_TIME / 2)))" -gt 0 ] && daylight=1
+# sat_type 3 (pictures, voice or data) unless only APRS was heard (4); img_count the pictures
+# (4: the stations), stations the APRS stations either way
+pics=$((n + DIGI))
+if [ "$pics" -eq 0 ] && [ "$stations" -gt 0 ] && [ "$VOICE" -eq 0 ]; then st=4; cnt=$stations; else st=3; cnt=$pics; fi
+decoded=$(( pics + stations + VOICE + DIGI_TLM > 0 ))
+$SQLITE3 "$DB_FILE" "INSERT OR REPLACE INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, stations, decoded, has_spectrogram, has_polar_az_el, has_polar_direction, gain) \
+                     VALUES ($EPOCH_START, \"$PASS_REL\", $daylight, $st, $cnt, $stations, $decoded, $has_spectrogram, 0, $polar_direction, ${B_GAIN[$MAIN_BAND]});" >> "$DOWNLINK_LOG" 2>&1
+pass_id=$($SQLITE3 "$DB_FILE" "SELECT id FROM decoded_passes WHERE pass_start = $EPOCH_START;")
+$SQLITE3 "$DB_FILE" "UPDATE predict_passes SET is_active = 0 WHERE pass_start = $EPOCH_START;" >> "$DOWNLINK_LOG" 2>&1
+log "${LABEL} pass added to the site: ${n} SSTV picture(s), ${DIGI} from data, ${stations} APRS station(s)$([ "$DIGI_TLM" -gt 0 ] && echo ", ${DIGI_TLM} telemetry message(s)")$([ "$VOICE" -eq 1 ] && echo ", with voice")" "INFO"
+amateur_day_later "$EPOCH_START"
+if [ "$pics" -gt 0 ]; then
+  discord_pass "$PASS_REL" "$daylight" "$SAT_NAME" "$EPOCH_START" "$SAT_MAX_ELEVATION" "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true
+elif [ "$stations" -gt 0 ]; then
+  discord_pass "$PASS_REL" "$daylight" "${SAT_NAME}-APRS" "$EPOCH_START" "$SAT_MAX_ELEVATION" "$PASS_DIRECTION" "$CAPTURE_TIME" "$pass_id" || true
+fi
+log "Total processing time: $(date -ud "@$(( $(date +%s) - TIMER_START ))" +'%H:%M.%S')" "INFO"
+exit 0

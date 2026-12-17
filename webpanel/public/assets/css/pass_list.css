@@ -212,7 +212,7 @@
 .iss-live.il-lite .il-sstv { display: none; }
 .iss-live .il-lite-note { grid-column: 1 / -1; margin: 0; }
 
-/* the ISS's 2 m voice band beside its 70 cm pass (v2.6.0, iss_voice.sh's whole-band recording) */
+/* the ISS's 2 m voice band beside its 70 cm pass (receive_sat.sh's second band) */
 .il-2m { grid-column: 1 / -1; border-color: #2c3f5c; }
 .il-2m[hidden], .il-bandtag[hidden] { display: none; }
 .il-2m-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }

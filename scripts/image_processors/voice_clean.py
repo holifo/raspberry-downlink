@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Find and clean up the voice in an FM recording of an ISS pass (iss_voice, scripts/iss_voice.sh).
+"""Find and clean up the voice in an FM recording of a satellite pass (receive_sat.sh).
 
   voice_clean.py RAW RATE START OUT_BASE [--freq MHZ] [--sat NAME] [--label TITLE]
 

@@ -28,6 +28,7 @@ class View {
       # the project's public repository (code, issues, releases), linked from the footer and About
       $twig->addGlobal('downlink_repo', 'https://github.com/holifo/raspberry-downlink');
       $twig->addGlobal('csrf_token', Security::token());
+      $twig->addGlobal('sats_on', Sats::names());   # the satellites recorded (setting satellites, v1.5.0)
       $twig->addGlobal('log_admin', Security::isAdmin());   # Home's status pill links to the Live log only for the admin (v2.20.1)
       # weekday(ts) / weekday(ts, 'EEEE'): the weekday name in the page's language
       $twig->addFilter(new \Twig\TwigFilter('weekday', function ($ts, $pattern = 'EEE') {

@@ -9,7 +9,7 @@
 #            5. End time to predict passes (ms)
 #
 # Example:
-#   ./schedule_captures.sh "ISS" "receive_iss.sh" "iss.tle" 1617422399 1617425300
+#   ./schedule_captures.sh "ISS" "receive_sat.sh" "tmp/sats.tle" 1617422399 1617425300
 
 # import common lib and settings
 . "$HOME/.raspberry-downlink.conf"
@@ -22,16 +22,7 @@ TLE_FILE=$3
 START_TIME_MS=$4
 END_TIME_MS=$5
 
-HAM=false
-if [ "$RECEIVE_SCRIPT" == "receive_iss.sh" ] && [ "$OBJ_NAME" != "ISS" ]; then
-  HAM=true                                 # another amateur satellite (ham_sats): ISS settings
-  SAT_MIN_ELEV=$ISS_SSTV_MIN_ELEV
-fi
-if [ "$OBJ_NAME" == "ISS" ]; then
-  SAT_MIN_ELEV=$ISS_SSTV_MIN_ELEV
-  # iss_sstv_dates: "YYYY-MM-DD YYYY-MM-DD" (local days, both included); empty = every day
-  read -r iss_from iss_to <<< "${ISS_SSTV_DATES}"
-fi
+SAT_MIN_ELEV=${MIN_ELEVATION:-20}
 
 # come up with prediction start/end timings for pass
 predict_start=$($PREDICT -t $TLE_FILE -p "${OBJ_NAME}" "${START_TIME_MS}" | head -1)
@@ -56,22 +47,15 @@ while [ "$(date --date="@${end_epoch_time}" +"%s")" -le "${END_TIME_MS}" ]; do
 
   schedule_enabled_by_sun_elev=1
 
-  if [ "$OBJ_NAME" == "ISS" ] && [ -n "$iss_from" ] && [ "$ISS_APRS" != "true" ] && [ "${ISS_VOICE:-false}" != "true" ]; then
-    pass_day=$(date -d "@$start_epoch_time" +%F)
-    if [[ "$pass_day" < "$iss_from" || "$pass_day" > "$iss_to" ]]; then
-      schedule_enabled_by_sun_elev=0       # outside the ARISS event's dates
-    fi
-  fi
-
-  # another amateur satellite: only on the days ham_sats asks for (an event's, or every day)
-  if [ "$HAM" == "true" ] && [ "$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" mode "$OBJ_NAME" "$start_epoch_time" "$HAM_SATS")" == "skip" ]; then
+  # only on the days the setting satellites asks for (an event's, or every day)
+  if [ "$(python3 "$SCRIPTS_DIR/tools/ham_sats.py" active "$OBJ_NAME" "$start_epoch_time" "$SATELLITES")" != "yes" ]; then
     schedule_enabled_by_sun_elev=0
   fi
 
-  # predict_passes keys a pass by its start second: another amateur satellite starting the same
-  # second as a pass already scheduled (satellites launched together fly in a train) is left out,
-  # so it can't replace that pass's row and leave both recordings scheduled on one dongle
-  if [ "$HAM" == "true" ] && [ "$($SQLITE3 "$DB_FILE" "SELECT COUNT(*) FROM predict_passes WHERE pass_start = $start_epoch_time;")" != "0" ]; then
+  # predict_passes keys a pass by its start second: a satellite starting the same second as a pass
+  # already scheduled (satellites launched together fly in a train) is left out, so it can't
+  # replace that pass's row and leave both recordings scheduled on one dongle
+  if [ "$($SQLITE3 "$DB_FILE" "SELECT COUNT(*) FROM predict_passes WHERE pass_start = $start_epoch_time;")" != "0" ]; then
     log "Not scheduling ${OBJ_NAME} at $start_epoch_time: another pass starts the same second" "INFO"
     schedule_enabled_by_sun_elev=0
   fi
@@ -114,10 +98,9 @@ while [ "$(date --date="@${end_epoch_time}" +"%s")" -le "${END_TIME_MS}" ]; do
 
       # update database with scheduled pass
       $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO predict_passes (sat_name,pass_start,pass_end,max_elev,is_active,pass_start_azimuth,azimuth_at_max,direction,at_job_id) VALUES (\"${OBJ_NAME}\",$start_epoch_time,$end_epoch_time,$max_elev,1,$starting_azimuth,$azimuth_at_max,'$direction',$at_job_id);"
-      # what the pass will record (frequencies, modes, RTL-SDR, gain, decoders) for the Passes page
-      # and the Satellites tab (v2.13.0); schedule.sh sets PLAN_* for each satellite
-      plan=$(PLAN_SHARED="${PLAN_SHARED:-false}" \
-             python3 "$SCRIPTS_DIR/tools/pass_plan.py" "$OBJ_NAME" "$start_epoch_time" "${PLAN_SDR:--}" "${PLAN_WIDE:-false}" "${PLAN_GRSAT:-false}" 2>>"$DOWNLINK_LOG")
+      # what the pass will record (frequencies, modes, the RTL-SDR of each band, gains, decoders)
+      # for the Passes page and the Satellites tab (v2.13.0); schedule.sh sets PLAN_WIDE/PLAN_GRSAT
+      plan=$(python3 "$SCRIPTS_DIR/tools/pass_plan.py" "$OBJ_NAME" "$start_epoch_time" "${PLAN_WIDE:-false}" "${PLAN_GRSAT:-false}" 2>>"$DOWNLINK_LOG")
       if [ -n "$plan" ] && [ "$plan" != "{}" ]; then
         $SQLITE3 $DB_FILE "UPDATE predict_passes SET plan = '${plan//\'/\'\'}' WHERE pass_start = $start_epoch_time;" 2>>"$DOWNLINK_LOG"
       fi

@@ -21,13 +21,13 @@ split (v1.0.0); both can run on one Pi ([two projects](two_projects.md)).
 ## How the station works
 
 Everything runs by itself. Once a day the station downloads fresh orbits and schedules the passes
-of the ISS (with `iss_sstv` on) and of the amateur satellites you picked (`ham_sats`); each pass is
+of the satellites you picked (`satellites`, the ISS among them); each pass is
 then recorded, decoded and published without anyone touching it.
 
 ```mermaid
 flowchart LR
     A[CelesTrak, else backups<br/>orbits, daily 00:01] --> B[schedule.sh<br/>passes above 20°]
-    B -->|at jobs| C[receive_iss.sh<br/>rtl_sdr, whole band]
+    B -->|at jobs| C[receive_sat.sh<br/>rtl_sdr, each band]
     C --> D[iq_fm.py<br/>channels, Doppler followed]
     D --> E[SSTV · APRS · voice ·<br/>pictures as data]
     E --> W[Web panel]
@@ -38,8 +38,8 @@ flowchart LR
 | Piece | What it does |
 |---|---|
 | **Orbits** | `schedule.sh` downloads the satellites' orbits (TLEs) from CelesTrak every night; if CelesTrak can't be reached, from the backups in this order: the TLE API (tle.ivanstanojevic.me), AMSAT's daily file, the SatNOGS DB. If every source fails, it keeps the previous ones. |
-| **Scheduling** | Every pass above `iss_sstv_min_elevation` (20°) for the next 7 days, as `at` jobs. Overlapping passes on one RTL-SDR: the ISS first, then the higher one. |
-| **Recording** | `rtl_sdr` records 2.38 MHz around the satellite; `iq_fm.py` demodulates its channels on the way, following the Doppler shift. Without `rtl_sdr` or scipy, `rtl_fm` records the one channel. |
+| **Scheduling** | Every pass above `min_elevation` (20°) for the next 7 days, as `at` jobs. Overlapping passes on one RTL-SDR: the higher one stays. |
+| **Recording** | `rtl_sdr` records 2.38 MHz around the satellite on each of its bands at once (70 cm and 2 m, one RTL-SDR per band); `iq_fm.py` demodulates its channels on the way, following the Doppler shift. Without `rtl_sdr` or scipy, `rtl_fm` records the one channel. |
 | **Decoding** | SSTV (the station's own decoder for Robot 36 and the PD modes, plus the `sstv` package), APRS (Dire Wolf), FM voice and repeaters (noise-filtered), pictures sent as data (GENESIS, SSDV, USP, Geoscan). |
 | **Every pass** | A whole-band spectrogram, the channel with the Doppler removed, a sky track and an elevation/azimuth graph; a pass with nothing decoded keeps them too. |
 | **Web panel** | nginx + PHP on the Pi; public at the station's address. |
@@ -56,7 +56,7 @@ flowchart LR
 | **Satellites** | `/satellite` | Live map of the satellites the station records (APRS stations live), the selected one's details, the coming passes |
 | **Live log** | `/log` | CPU, temperature, memory, the RTL-SDRs and what each records, disks, next pass, and the station log live; after signing in to Admin (or `live_log_public`), from the Admin tabs |
 | **About** | `/about` | The installed version and the daily update check, credits, a photo of your station if you add one (`./scripts/station_photo.sh`); tabs: Station, ISS (orbit, frequencies, the year's ARISS SSTV events), Antennas (calculators and build sheets), Changes and Sources |
-| **Admin** | `/admin/passes` (type it) | Delete passes and captures, the ISS switch, **Settings** (every station setting, in tabs; [how](admin_settings.md)), **Band scan** ([how](band_scan.md)), **Reception** (a self-test of each RTL-SDR and a gain sweep; [gain](gain.md)), **Security** (wrong sign-ins, bans) and **Analytics** (page views, countries); needs the admin password, asked on a sign-in page. Use it over HTTPS ([HTTPS](tls_webserver.md)) |
+| **Admin** | `/admin/passes` (type it) | Delete passes and captures, **Settings** (every station setting, in tabs; [how](admin_settings.md)), **Band scan** ([how](band_scan.md)), **Reception** (a self-test of each RTL-SDR and a gain sweep; [gain](gain.md)), **Security** (wrong sign-ins, bans) and **Analytics** (page views, countries); needs the admin password, asked on a sign-in page. Use it over HTTPS ([HTTPS](tls_webserver.md)) |
 
 **On every page:** the language menu (flag, top right: English, Deutsch, Français, Italiano,
 Español, Ελληνικά, 中文, हिन्दी, العربية), the moon / sun button for dark mode, and the UTC and local
@@ -92,44 +92,29 @@ version, linked to the project on GitHub, and says "vX available" when an update
 Tap any picture to open the viewer: zoom with the buttons, the wheel or a pinch, move with a drag,
 and step through the pass's pictures with the arrows.
 
-## The ISS and the other amateur satellites
+## The satellites
 
-During ARISS events (a few times a year) the ISS sends slow-scan TV pictures: in 2026 on
-437.550 MHz FM in Robot 36, before that on 145.800 MHz FM in PD120. `iss_sstv_frequency` sets
-which one is recorded (437.550 by default); the decoder finds the mode itself.
-The station records the ISS's passes above 20° and decodes the pictures (`scripts/receive_iss.sh`);
-the RTL-SDR is chosen with `iss_sdr_device` (empty = automatic). It is off by default:
-turn it on with the switch on Admin > Passes or `scripts/switch.sh iss on` (`iss_sstv`). It needs
-an RTL-SDR; a pass where nothing was decoded keeps its spectrogram.
-
-- **Where to see them:** violet **ISS** cards on the Captures page (filter chip **ISS**), each with
-  its pictures (`SSTV 1`, `SSTV 2`, …), the sky track and the recording (`.wav`). ISS passes are in
-  the pass list in violet, and the Satellites tab shows the ISS on the map with its own tab.
-- **Between events, APRS** (`iss_aprs`, on by default): outside the `iss_sstv_dates` window (or on
-  every pass when it is empty) the pass is recorded on the APRS frequency (437.825 MHz) instead and Dire Wolf decodes the
-  APRS packets the ISS relays. The stations heard show live on the Satellites map while the pass is
-  recorded, and the capture has a map of them, a station list and the packets.
-- **For an SSTV event:** `./scripts/iss_event.sh 2026-12-01 2026-12-04 70cm` (first and last
-  day; `2m` for 145.800 MHz). After the last day the ISS goes back to APRS by itself;
-  `./scripts/iss_event.sh` shows what it records now. With `iss_aprs: false` only the event's
-  days are recorded (or every pass, for SSTV, when no event is set).
-- **Voice** (`iss_voice`): with a second RTL-SDR, every ISS pass also records the ISS's FM voice
-  (145.800 MHz). Only the stretches with someone talking are kept, noise-filtered; the pass's page
-  plays them, with a switch to hear them unfiltered. The cross-band repeater (437.800 MHz, radio
-  amateurs talking through the ISS) is taken from the Amateur dongle's whole-band recording too
-  (`iss_repeater_frequency`). Turn it on in Admin > Settings ("ISS voice").
-- **Turn it off:** `./scripts/switch.sh iss off`, or the switch on Admin > Passes.
-
-More in [ISS SSTV](iss_sstv.md).
-
-**Other amateur satellites** (`ham_sats`, none by default): over twenty satellites that send SSTV
-pictures (mostly 70 cm, Robot 36, during announced events), pictures as data (SSDV, USP, Geoscan;
+The station records the satellites in the `satellites` setting (Admin > Settings > Satellites),
+the ISS like the others: over twenty satellites that send SSTV pictures (the ISS during ARISS
+events, the Russian cubesats mostly on 70 cm in Robot 36), pictures as data (SSDV, USP, Geoscan;
 the USP/Geoscan decoders need `ham_digital`, which installs GNU Radio), carry an APRS digipeater
-(NO-44, SONATE-2) or an FM voice repeater (SO-50, AO-123, PO-101) record the same way on the Amateur dongle (the 2 m ones on Raspberry-SatWX's Meteor dongle and
-antenna with `sdr_2m: meteor`, when it runs on the same Pi), in pink on the site. `./scripts/ham_sat.sh list` shows
-them, `./scripts/ham_sat.sh NO-44` records every pass of one,
-`./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` an event's days, `--off NAME` stops one. More
-in [other amateur satellites](ham_sats.md).
+(the ISS, NO-44, SONATE-2) or an FM voice repeater (the ISS, SO-50, AO-123, PO-101, SO-131).
+
+- **Every downlink, every pass:** an ISS pass gives its APRS stations, its SSTV pictures during
+  events, the crew's voice and its cross-band repeater, noise-filtered, with only the stretches with
+  someone talking kept.
+- **Both bands at once:** with one RTL-SDR on a 70 cm antenna (`sdr_70cm_device`) and one on a
+  2 m antenna (`sdr_2m_device`), a satellite that sends on both (the ISS, SONATE-2, IO-86) records
+  both at the same time; a 2 m pass and a 70 cm pass can also record at once. `sdr_2m_device:
+  meteor` borrows Raspberry-SatWX's Meteor dongle and antenna on the same Pi (its passes come first).
+- **Where to see them:** the ISS in violet, the others in pink, on the Passes page (with a live
+  panel while one records), on Captures (filter chips) and on the Satellites tab.
+- **The command:** `./scripts/satellite.sh` shows what is recorded and each band's dongle,
+  `./scripts/satellite.sh list` every satellite it knows, `./scripts/satellite.sh NO-44` adds one,
+  `./scripts/satellite.sh UMKA-1 2026-12-05 2026-12-08` only on an event's days, `--off NAME`
+  stops one.
+
+More in [satellites](ham_sats.md), [the ISS](iss_sstv.md) and [two RTL-SDRs](two_rtlsdrs.md).
 
 ## Backups, alerts and a full disk
 
@@ -197,9 +182,7 @@ Run them on the Pi as your normal user (not with `sudo`).
 |---|---|
 | Update the station | `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh` |
 | Change your station's answers | `./install_and_upgrade.sh`, answer `n` to "Keep these settings?" |
-| Turn the ISS on or off | `./scripts/switch.sh iss on` / `off` (or the switch on Admin > Passes) |
-| Record an SSTV event | `./scripts/iss_event.sh 2026-12-01 2026-12-04 70cm` ([ISS](iss_sstv.md)) |
-| Record another amateur satellite | `./scripts/ham_sat.sh list`, then `./scripts/ham_sat.sh NO-44` (every pass) or `./scripts/ham_sat.sh UMKA-1 2026-12-05 2026-12-08` (an event); `--off NAME` stops it ([how](ham_sats.md)) |
+| Record a satellite | `./scripts/satellite.sh list`, then `./scripts/satellite.sh NO-44` (every pass) or `./scripts/satellite.sh UMKA-1 2026-12-05 2026-12-08` (those days); `--off NAME` stops it ([how](ham_sats.md)) |
 | See the scheduled passes (local time) | `atq \| sort -k6,6n -k3,3M -k4,4n -k5,5` |
 | Download orbits and reschedule now | `./scripts/schedule.sh -t` (`-x` redoes the whole schedule) |
 | Redraw the amateur daily maps | `./scripts/amateur_day.sh --all` |
@@ -222,16 +205,13 @@ the web panel: it saves to the same `settings.local.yml` and applies most settin
 
 | Setting | Default | What it does |
 |---|---|---|
-| `iss_sstv` | false | Record the ISS's passes ([ISS](iss_sstv.md)) |
-| `iss_sstv_frequency` | 437.550 | ISS SSTV downlink: 437.550 (70 cm, 2026's events) or 145.800 (2 m) |
-| `iss_sstv_dates`, `iss_sstv_min_elevation`, `iss_sstv_gain` | "", 20, 40 | SSTV event days, lowest pass, gain |
-| `iss_aprs`, `iss_aprs_frequency` | true, 437.825 | Outside the SSTV dates, record the ISS's APRS digipeater |
-| `iss_voice`, `iss_voice_frequency`, `iss_repeater_frequency` | false, 145.800, 437.800 | Keep the ISS's FM voice and its cross-band repeater, noise-filtered ([voice](iss_sstv.md#voice)) |
-| `ham_sats` | "" | The other amateur satellites to record ([how](ham_sats.md)) |
+| `satellites` | "ISS" | The satellites to record, the ISS among them; `NAME@FROM..TO` for some days only ([how](ham_sats.md)) |
+| `min_elevation`, `default_gain` | 20, 40 | Lowest pass worth recording; the RTL-SDRs' gain |
+| `sdr_70cm_device`, `sdr_2m_device` | "", "" | The RTL-SDR of each band: empty = automatic, a serial, an index, or `meteor` (Raspberry-SatWX's Meteor dongle and antenna) ([two RTL-SDRs](two_rtlsdrs.md)) |
+| `sat_sdrs` | "" | A satellite's own RTL-SDR (`SO-50=3`, `ISS/2m=1`) |
+| `bias_tee_70cm`, `bias_tee_2m` | false | Bias tee on each band's RTL-SDR |
 | `ham_digital` | false | Install GNU Radio and gr-satellites for the pictures sent as data (USP, Geoscan) |
 | `sat_gains`, `sdr_gains` | "" | Gain per satellite or band, and per receiver ([gain](gain.md)) |
-| `iss_sdr_device`, `sdr_2m` | "", iss | Which RTL-SDR records the amateur satellites; `sdr_2m: meteor` lets the 2 m ones borrow Raspberry-SatWX's Meteor dongle and antenna ([two RTL-SDRs](two_rtlsdrs.md)) |
-| `iss_bias_tee` | false | Bias tee on the amateur RTL-SDR |
 | `days_to_schedule_passes` | 7 | How far ahead passes are scheduled |
 | `keep_recordings` | 5 | How many recordings to keep per satellite (0 = none) |
 | `delete_older_than_n` | 30 | Captures older than this many days are deleted |
@@ -250,7 +230,7 @@ the web panel: it saves to the same `settings.local.yml` and applies most settin
 | A pass's spectrogram shows no trace | Nothing reached the receiver | Antenna, cable, gain; the pass's elevation; Admin > Reception's self-test |
 | A trace, but nothing decoded | The satellite sent nothing that pass (SSTV only during events) or the signal was too weak | Check the satellite's schedule; try another gain (`sat_gains`) |
 | "usb_claim_interface error -6" in the log | Another program held the RTL-SDR | The log names it; a band scan or self-test stops for a pass, a recording on the same dongle doesn't |
-| No passes scheduled after a new install | The orbit download failed, or nothing is switched on | `./scripts/switch.sh iss on` or add `ham_sats`; `./scripts/schedule.sh -t` |
+| No passes scheduled after a new install | The orbit download failed, or `satellites` is empty | `./scripts/satellite.sh ISS`; `./scripts/schedule.sh -t` |
 | No Discord post after a pass | No webhook, a wrong one, or Discord refused it | `./scripts/push_discord.sh --test`; the log says why |
 | The install stops at step 1 | A capture is running, or a tracked file was edited on the Pi | Wait for the pass; `git status` shows the edited file |
 

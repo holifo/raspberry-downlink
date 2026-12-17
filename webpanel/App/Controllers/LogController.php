@@ -160,7 +160,7 @@ class LogController extends \Lib\Controller {
           'role' => $role,
           'present' => ($d['serial'] ?? '') === '' || in_array((string) $d['serial'], $serials, true),
           'busy' => (strpos($role, 'meteor') !== false && $busy['satdump'])
-                    || (strpos($role, 'iss') !== false && $rtl),
+                    || (preg_match('/(^|\+)(iss|2m|70cm)(\+|$)/', $role) && $rtl),
         );
       }
     }

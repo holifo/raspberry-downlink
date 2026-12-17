@@ -1,4 +1,4 @@
-// ISS voice on a capture's page (Captures/show.html: iss_voice.sh and the cross-band repeater):
+// ISS voice on a capture's page (Captures/show.html: receive_sat.sh voice and repeaters):
 // in each .voice-box, jump to a stretch, show which one is playing, and switch between the
 // noise-filtered and the unfiltered audio at the same place. One player plays at a time.
 (function () {

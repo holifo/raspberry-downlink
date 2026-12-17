@@ -50,8 +50,8 @@ Both projects run as the same user and meet in `~/.ground-station`:
 - `holds/<pid>`: a Raspberry-Downlink recording on Raspberry-SatWX's dongle.
 
 With two dongles there is nothing to share: one for the Meteors (and the dish, if any, on a third),
-one for the amateur satellites. With Raspberry-Downlink's `sdr_2m: meteor` its 2 m satellites
-borrow the Meteor dongle and antenna: such a recording is cut short or skipped before a Meteor pass, and a Meteor
+one or two for the amateur satellites (one per band). With Raspberry-Downlink's
+`sdr_2m_device: meteor` its 2 m recordings borrow the Meteor dongle and antenna: such a recording is cut short or skipped before a Meteor pass, and a Meteor
 pass that starts stops such a recording (Meteor passes come first, as they always did).
 
 Maintenance reboots, re-processing and band scans wait for both projects' passes.

@@ -13,13 +13,11 @@ class PassesController extends \Lib\Controller {
     $pass = $this->loadModel('Pass');
     $pass->getList();
     $args = array_merge($args, array('page' => 'passes', 'pass' => $pass,
-                                     'iss_own_sdr' => \App\Models\Pass::issOwnSdr(),
-                                     'on_meteor_sdr' => \App\Models\Pass::onMeteorSdr()));
+                                     'sat_sdrs' => \App\Models\Pass::satSdrs()));
     View::renderTemplate('Passes/index.html', $args);
   }
 
-  # /passes/isslive: the ISS pass being recorded on its own RTL-SDR (receive_iss.sh's wide
-  # recording): iss-live-info.json (mode APRS/SSTV, times, frequency, expected Doppler every 5 s)
+  # /passes/isslive: the pass being recorded (receive_sat.sh's whole-band recording): iss-live-info.json (mode APRS/SSTV, times, frequency, expected Doppler every 5 s)
   # and iq_fm.py's iss-live.json (whole band, ISS channel and audio spectra, level; once a
   # second), plus the APRS stations heard so far. Public; read by iss_live.js.
   public function issliveAction($args) {
@@ -39,10 +37,11 @@ class PassesController extends \Lib\Controller {
       if (strpos((string) ($info['mode'] ?? ''), 'APRS') !== false) {     # APRS, or APRS · SSTV (v2.23.0)
         $out['stations'] = self::aprsStations(Config::IMAGE_PATH . '/live/aprs-live.csv');
       }
-      # the ISS's 2 m voice band, recorded at the same time on the other dongle (iss_voice.sh,
-      # v2.6.0): its own info (times, frequency, Doppler) and spectra, shown as a second band
+      # the satellite's other band, recorded at the same time on its own dongle (receive_sat.sh,
+      # v1.5.0; the ISS's 2 m voice since v2.6.0): its own info (band, mode, times, frequency,
+      # Doppler) and spectra, shown as a second band
       $vi = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/iss-live-voice-info.json'), true);
-      if (($info['sat'] ?? 'ISS') === 'ISS' && is_array($vi) && isset($vi['end']) && time() <= $vi['end'] + 120) {
+      if (is_array($vi) && isset($vi['end']) && time() <= $vi['end'] + 120 && ($vi['start'] ?? null) == ($info['start'] ?? 0)) {
         unset($vi['pid']);
         $vi['live'] = false;
         $vd = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/iss-live-voice.json'), true);

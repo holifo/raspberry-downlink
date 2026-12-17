@@ -63,12 +63,12 @@ class HomeController extends \Lib\Controller {
     return $thumbs ? array('date' => basename($thumbs[0], '.jpg'), 'thumb' => $thumbs[0] . '?v=' . filemtime($thumbs[0])) : null;
   }
 
-  # ARISS SSTV events (About tab's list, with the ISS on) and amateur satellites' event windows
-  # (ham_sats NAME@FROM..TO) that are on now or start within EVENT_DAYS
+  # ARISS SSTV events (About tab's list, with the ISS recorded) and the satellites' dated entries
+  # (satellites NAME@FROM..TO) that are on now or start within EVENT_DAYS
   private function events($now) {
     $out = array();
     $soon = $now + self::EVENT_DAYS * 86400;
-    if (defined('Config\\Config::ISS_SSTV') && Config::ISS_SSTV) {
+    if (\Lib\Sats::on('ISS')) {
       foreach (AboutController::ISS_EVENTS as $e) {
         $from = strtotime($e['from'] . ' 00:00'); $to = strtotime($e['to'] . ' 23:59');
         if ($to >= $now && $from <= $soon) {
@@ -78,7 +78,7 @@ class HomeController extends \Lib\Controller {
         }
       }
     }
-    $ham = defined('Config\\Config::HAM_SATS') ? Config::HAM_SATS : '';
+    $ham = defined('Config\\Config::SATELLITES') ? Config::SATELLITES : '';
     if (preg_match_all('/([A-Z0-9.-]+)@(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})/i', $ham, $m, PREG_SET_ORDER)) {
       foreach ($m as $x) {
         $from = strtotime($x[2] . ' 00:00'); $to = strtotime($x[3] . ' 23:59');
