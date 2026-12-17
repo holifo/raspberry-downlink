@@ -1,5 +1,18 @@
 # Changelog
 
+## Raspberry-Downlink v1.5.1 (2026-12-17)
+
+### Fixed
+- **Admin > Settings said "A pass is being recorded" on every save.** Its check still used the
+  name of v1.4.0's ISS recorder, which v1.5.0 renamed, so it matched every process; it now looks
+  for `receive_sat.sh` and saves when nothing is recording.
+- **The amateur daily map wasn't redrawn after each pass** since the split (it waited for a
+  `daily_map` setting that went with the weather half); it was only redrawn by the install.
+
+### Changed
+- The Passes page and a pass's details on the Satellites tab name each RTL-SDR by its serial, like
+  Admin > Settings (`SN 3 Blog V4`); its USB position (`#0`) is in the tooltip.
+
 ## Raspberry-Downlink v1.5.0 (2026-12-17)
 
 **One list of satellites, one RTL-SDR per band.** Tagged `sep-1.5.0`.

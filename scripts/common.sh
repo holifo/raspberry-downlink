@@ -245,9 +245,9 @@ spectro_thumbs() {
 }
 
 # amateur_day_later EPOCH: redraw the amateur satellites' daily map of the pass's (local) day in
-# the background (v2.1.0, scripts/amateur_day.sh); like daily_map_later, not a job of this shell
+# the background (v2.1.0, scripts/amateur_day.sh); not a job of this shell. Always on: the
+# daily_map setting went with the weather half at the split (it left this check never passing)
 amateur_day_later() {
-  [ "${DAILY_MAP:-false}" = "true" ] || return 0
   ( setsid nohup nice -n 19 "$DOWNLINK_HOME/scripts/amateur_day.sh" "$(date -d "@$1" +%F)" >/dev/null 2>&1 </dev/null & )
 }
 
