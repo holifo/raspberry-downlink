@@ -101,8 +101,10 @@
       var rx = Object.keys(sdrs).map(function (b) {
         var sd = sdrs[b], t = b ? '<b>' + (b === '70cm' ? '70 cm' : (b === '2m' ? '2 m' : pesc(b))) + '</b> ' : '';
         if (sd.index != null) {
-          t += 'RTL-SDR #' + sd.index + (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
-               (sd.serial ? ' · ' + pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '');
+          // by serial, like Admin > Settings' drop-downs; the USB position (rtl_sdr -d) after it
+          t += 'RTL-SDR ' + (sd.serial ? pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '#' + sd.index) +
+               (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
+               (sd.serial ? ' · USB #' + sd.index : '');
         } else { t += '–'; }
         var g = [];
         if (sd.gain !== undefined && sd.gain !== null && sd.gain !== '') { g.push(pesc(sd.gain) + ' dB'); }

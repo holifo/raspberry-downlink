@@ -210,7 +210,7 @@
               <span class="t-plan">
                 {% if pm %}<span class="tp-f" title="{{ pm.dec }}"><i class="fas fa-broadcast-tower" aria-hidden="true"></i> {{ '%.3f'|format(pm.mhz) }} <span class="tp-m">{{ pm.mode }}</span></span>{% endif %}
                 {% if sd.type|default('') == 'rtlsdr' and sd.index is defined %}
-                  <span class="tp-s{% if sd.shared|default(false) %} shared{% endif %}" title="RTL-SDR #{{ sd.index }}{% if sd.serial|default('') %} · {{ lang['serial']|default('serial') }} {{ sd.serial }}{% endif %}{% if sd.shared|default(false) %} · {{ lang['pp_shared']|default('shared with the Meteors (Meteor passes come first)') }}{% endif %}"><i class="fas fa-microchip" aria-hidden="true"></i> #{{ sd.index }}{% if sd.model|default('') %} {{ sd.model|replace({'RTL2838UHIDIR': 'RTL2838'}) }}{% endif %}</span>
+                  <span class="tp-s{% if sd.shared|default(false) %} shared{% endif %}" title="{% if sd.serial|default('') %}{{ lang['serial']|default('serial') }} {{ sd.serial }} · {% endif %}USB #{{ sd.index }}{% if sd.shared|default(false) %} · {{ lang['pp_shared']|default('shared with the Meteors (Meteor passes come first)') }}{% endif %}"><i class="fas fa-microchip" aria-hidden="true"></i> {% if sd.serial|default('') %}SN {{ sd.serial }}{% else %}#{{ sd.index }}{% endif %}{% if sd.model|default('') %} {{ sd.model|replace({'RTL2838UHIDIR': 'RTL2838'}) }}{% endif %}</span>
                 {% elseif sd.type|default('') %}
                   <span class="tp-s"><i class="fas fa-microchip" aria-hidden="true"></i> {{ sd.type }}</span>
                 {% endif %}
