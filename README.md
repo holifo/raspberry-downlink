@@ -50,7 +50,7 @@
     <td align="center" width="33%"><a href="docs/assets/screenshots/satellites.jpg"><img src="docs/assets/screenshots/satellites.jpg" width="300" alt="Satellites"></a><br><sub><b>Satellites</b>: live ground-track map</sub></td>
   </tr>
   <tr>
-    <td align="center" width="33%"><a href="docs/assets/screenshots/daily.jpg"><img src="docs/assets/screenshots/daily.jpg" width="300" alt="Daily map"></a><br><sub><b>Daily map</b>: a day's tracks, APRS stations and pictures</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/daily.jpg"><img src="docs/assets/screenshots/daily.jpg" width="300" alt="Daily map"></a><br><sub><b>Daily map</b>: today's passes live, earlier days with their results</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/iss-aprs.jpg"><img src="docs/assets/screenshots/iss-aprs.jpg" width="300" alt="ISS APRS"></a><br><sub><b>ISS APRS</b>: the stations heard, on a map</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/captures.jpg"><img src="docs/assets/screenshots/captures.jpg" width="300" alt="Captures"></a><br><sub><b>Captures</b>: 30-day overview and every pass by day</sub></td>
   </tr>
@@ -93,6 +93,16 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.6: the Daily map is a live map</b></summary>
+
+- Today's passes on a zoomable map around the station, those to come too; a satellite in range
+  moves along its track with its reception area.
+- Back through earlier days with the arrows, the date box or the strip of days: each pass with its
+  result, APRS stations and pictures.
+
+</details>
+
+<details>
 <summary><b>1.5: one list of satellites, one RTL-SDR per band</b></summary>
 
 - The ISS is a satellite like the others: one `satellites` list, no ISS switch, no event dates, no
@@ -238,7 +248,7 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 - **Home:** status, the next passes, the best pass of the day, the newest pictures and the day's map, sun and moon, SSTV events, and, if you switch it on, the space weather (Kp index).
 - **Passes:** passes by day with frequency, receiver and gain, and a live panel while a pass is recorded (spectra, Doppler, APRS list, SSTV picture, a live map).
 - **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer, APRS station maps and playable voice.
-- **Daily map:** a day's tracks, APRS stations and pictures on one map.
+- **Daily map:** a live map of today's passes (the satellites move while in range), and every earlier day with what each pass gave: tap a pass for its details.
 - **Satellites:** a live ground-track map of every satellite the station records, APRS stations live, details and the coming passes.
 - **About:** the station and its version, the ISS and its SSTV events, an **Antennas** tab with calculators for ten antennas (live drawing, cut list, printable build sheet, coax connection, gain pattern, feed line and front end), the changes and the sources.
 - **Phone app:** install the panel on a phone's home screen, with notifications before a pass and for new pictures (HTTPS).

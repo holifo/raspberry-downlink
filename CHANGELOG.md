@@ -1,5 +1,17 @@
 # Changelog
 
+## Raspberry-Downlink v1.6.0 (2026-12-18)
+
+### Changed
+- **The Daily map is a live map.** Today it shows every pass of the day on a zoomable map around
+  the station, those still to come too (dashed): a satellite in range moves along its track with
+  its reception area, and the pass in progress is picked by itself. The arrows, the date box and
+  the strip of days go back to earlier days, with what each pass gave: tap a pass, on the map or
+  in the list, for its time, elevation, result, APRS stations (on the map), voice and pictures,
+  and a link to its capture. The day's SSTV pictures and the old map picture follow below.
+- The amateur daily map job saves each pass's ground track, so past days are drawn from what was
+  recorded; a pass without one (to come, or nothing recorded) is drawn from its orbit.
+
 ## Raspberry-Downlink v1.5.1 (2026-12-17)
 
 ### Fixed

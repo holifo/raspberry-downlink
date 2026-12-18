@@ -52,7 +52,7 @@ flowchart LR
 | **Passes** | `/passes` | Station bar (name, grid square, Recording / Waiting), next pass countdown, the live panel while recording, passes grouped by day with frequency, mode, receiver and gain |
 | **Captures** | `/captures` | The last 30 days (passes, SSTV pictures, APRS stations, voice; a chart with one mark per pass), then the passes by day with filters (ISS, other satellites, SSTV, APRS, voice, nothing decoded) |
 | **One capture** | click a card | Pass details, the pictures (zoomable viewer), the APRS map, stations and packets, the voice to play, spectrograms, graphs and the recording |
-| **Daily map** | `/daily` | A day's tracks, the APRS stations heard and the SSTV pictures on one map |
+| **Daily map** | `/daily` | A live map of the day's passes: today every pass, those to come too, with the satellites moving while in range; the arrows, the date box and the strip of days go back to earlier days. Tap a pass on the map or in the list for its result, APRS stations and pictures |
 | **Satellites** | `/satellite` | Live map of the satellites the station records (APRS stations live), the selected one's details, the coming passes |
 | **Live log** | `/log` | CPU, temperature, memory, the RTL-SDRs and what each records, disks, next pass, and the station log live; after signing in to Admin (or `live_log_public`), from the Admin tabs |
 | **About** | `/about` | The installed version and the daily update check, credits, a photo of your station if you add one (`./scripts/station_photo.sh`); tabs: Station, ISS (orbit, frequencies, the year's ARISS SSTV events), Antennas (calculators and build sheets), Changes and Sources |

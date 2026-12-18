@@ -196,8 +196,11 @@ def do_day(db, out, tle_dir, lat, lon, date):
   passes, tracks = [], []
   for r in rows:
     info, track = pass_info(r, out, tle_dir, lat, lon)
+    t = clip(track, lat, lon)
+    # the track as drawn, for the Daily map page's live map (v1.6.0): [lon, lat] every 10 s
+    info['track'] = [[round(q[0], 3), round(q[1], 3)] for q in t]
     passes.append(info)
-    tracks.append(clip(track, lat, lon))
+    tracks.append(t)
   tmp = files[0] + '.tmp.png'
   draw(tmp, date, passes, tracks, lat, lon)
   os.replace(tmp, files[0])

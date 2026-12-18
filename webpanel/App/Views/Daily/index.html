@@ -1,108 +1,139 @@
 {% extends "base.html" %}
 
 {#
-  Daily map (v2.1.0): one map per day with the ground tracks
-  of the day's ISS and other amateur satellite passes and the APRS stations heard
-  (scripts/amateur_day.sh), the day's SSTV pictures, and a chip per pass linking to its capture.
-  Map and pictures open in the image viewer (viewer.js); days fold like on Captures (captures.js).
+  Daily map (v1.6.0): one day's passes on a live map (public/assets/js/daymap.js, CSS daymap.css).
+  Today shows every pass of the day, those still to come too, with the satellites moving while in
+  range; the arrows, the date box and the strip of days go back through earlier days. Tap a pass
+  (on the map or in the list) for its details. The day's SSTV pictures follow in the image viewer.
 #}
 
+{% block stylesheets %}
+<link rel="stylesheet" href="{{ asset('/assets/css/daymap.css') }}">
+{% endblock %}
+
 {% block body %}
-{% set now_s = 'now'|date('U') %}
-{% set today = now_s|date('Y-m-d') %}
-{% set yesterday = (now_s - 86400)|date('Y-m-d') %}
+{% set dfmt = constant('Config\\Config::PASSES_DATE_FORMAT') %}
+{% set yesterday = ('now'|date('U') - 86400)|date('Y-m-d') %}
+{% set tomorrow = ('now'|date('U') + 86400)|date('Y-m-d') %}
+{% set npics = 0 %}{% for p in passes %}{% set npics = npics + p.pictures|length %}{% endfor %}
 
 <div class="page-head">
   <h1 class="page-title">{{ lang['daily_map']|default('Daily map') }}</h1>
-  <div class="page-meta">{{ lang['amday_hint']|default('Every amateur satellite pass of a day on one map') }}{% if page_count > 1 %} · {{ lang['page'] }} {{ cur_page }} {{ lang['of'] }} {{ page_count }}{% endif %}</div>
+  <div class="page-meta">{{ lang['dm_hint']|default("A day's passes on the map: today live, earlier days with what each pass gave") }}</div>
 </div>
 
-{% if days|length == 0 %}
-  <div class="cap-empty">{{ lang['amday_none']|default('No amateur daily maps yet: one is drawn after each ISS or amateur satellite pass') }}</div>
-{% else %}
+<nav class="dm-nav" aria-label="{{ lang['dm_days']|default('Days') }}">
+  {% if prev %}<a class="dm-arrow" href="/daily?date={{ prev }}" title="{{ lang['dm_prev']|default('Earlier day') }}" aria-label="{{ lang['dm_prev']|default('Earlier day') }}"><i class="fas fa-chevron-left"></i></a>
+  {% else %}<span class="dm-arrow is-off"><i class="fas fa-chevron-left"></i></span>{% endif %}
+  <div class="dm-day">
+    <span class="dm-day-name">
+      {% if is_today %}{{ lang['today']|default('Today') }}
+      {% elseif date == yesterday %}{{ lang['yesterday']|default('Yesterday') }}
+      {% elseif date == tomorrow %}{{ lang['tomorrow']|default('Tomorrow') }}
+      {% else %}{{ date_ts|weekday }}{% endif %}
+    </span>
+    <span class="dm-day-date">{{ date_ts|date(dfmt) }}</span>
+    {% if is_today %}<span class="dm-live"><span class="dm-live-dot"></span>{{ lang['dm_live']|default('Live') }}</span>{% endif %}
+  </div>
+  <form class="dm-pick" action="/daily" method="get">
+    <input type="date" name="date" value="{{ date }}" max="{{ strip|last.date > today_date ? strip|last.date : today_date }}" aria-label="{{ lang['dm_pick']|default('Pick a day') }}" onchange="this.form.submit()">
+  </form>
+  {% if not is_today %}<a class="dm-today" href="/daily">{{ lang['today']|default('Today') }}</a>{% endif %}
+  {% if next %}<a class="dm-arrow" href="/daily?date={{ next }}" title="{{ lang['dm_next']|default('Later day') }}" aria-label="{{ lang['dm_next']|default('Later day') }}"><i class="fas fa-chevron-right"></i></a>
+  {% else %}<span class="dm-arrow is-off"><i class="fas fa-chevron-right"></i></span>{% endif %}
+</nav>
 
-<div class="cap-tools" id="cap-tools" hidden>
-  <button type="button" class="cap-fold-all" id="cap-fold-all"
-          data-open="{{ lang['expand_all']|default('Expand all') }}" data-close="{{ lang['collapse_all']|default('Collapse all') }}">{{ lang['expand_all']|default('Expand all') }}</button>
+<div class="dm-strip" role="list">
+  {% for d in strip %}
+    <a role="listitem" class="dm-chip{% if d.cur %} is-cur{% endif %}{% if d.today %} is-today{% endif %}" href="/daily?date={{ d.date }}">
+      <span>{{ d.today ? lang['today']|default('Today') : d.ts|weekday|slice(0, 3) }}</span><b>{{ d.ts|date('d') }}</b>
+    </a>
+  {% endfor %}
 </div>
 
-<div class="cap-days daily-days" id="cap-days" data-store="rd1-amday-days">
-{% for d in days %}
-  {% set niss = d.passes|filter(p => p.sat == 'ISS')|length %}
-  <section class="cap-day daily-day" data-day="{{ d.date }}">
-    <button type="button" class="day-head cap-day-head" aria-expanded="true">
-      <i class="fas fa-chevron-down cap-caret"></i>
-      <span class="day-name">
-        {% if d.date == today %}{{ lang['today']|default('Today') }}
-        {% elseif d.date == yesterday %}{{ lang['yesterday']|default('Yesterday') }}
-        {% else %}{{ d.ts|weekday }}{% endif %}
-      </span>
-      <span class="day-date">{{ d.ts|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}</span>
-      <span class="cap-sum">
-        <span class="cap-count">{{ d.passes|length }} {{ d.passes|length == 1 ? lang['pass_lower']|default('pass') : lang['passes_lower']|default('passes') }}</span>
-        {% if niss %}<span class="sum-sat"><span class="sat-dot iss"></span>{{ niss }}</span>{% endif %}
-        {% if d.passes|length - niss %}<span class="sum-sat"><span class="sat-dot ham"></span>{{ d.passes|length - niss }}</span>{% endif %}
-        {% if d.pictures %}<span class="sum-dn" title="{{ lang['lg_sstv']|default('SSTV pictures') }}"><i class="fas fa-tv"></i>{{ d.pictures }}</span>{% endif %}
-        {% if d.stations %}<span class="sum-dn" title="APRS"><i class="fas fa-satellite-dish"></i>{{ d.stations }}</span>{% endif %}
-        {% if d.voice %}<span class="sum-dn" title="{{ lang['voice_tag']|default('voice') }}"><i class="fas fa-microphone"></i>{{ d.voice }}</span>{% endif %}
-      </span>
-      <span class="cap-peek" aria-hidden="true">
-        {% if d.thumb %}<img src="{{ d.thumb }}" alt="" loading="lazy">{% endif %}
-        {% for p in d.passes %}{% for pic in p.pictures|slice(0, 1) %}<img src="{{ pic.thumb }}" alt="" loading="lazy">{% endfor %}{% endfor %}
-      </span>
-    </button>
-
-    <div class="cap-grid daily-grid" data-viewer>
-      {% if d.map %}
-        <a class="cap-card daily-card" href="{{ d.map }}">
-          <div class="cap-img daily-img"><img src="{{ d.thumb ?: d.map }}" alt="{{ lang['amday_map']|default('Ground tracks') }}" loading="lazy"></div>
-          <div class="cap-body">
-            <div class="cap-top">
-              <i class="fas fa-route"></i>
-              <span class="cap-label">{{ lang['amday_map']|default('Ground tracks') }} · {{ d.ts|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}</span>
-              <span class="daily-count">{{ d.passes|length }} {{ lang['passes_lower']|default('passes') }}</span>
-            </div>
-            <div class="daily-meta">
-              <span>{{ lang['amday_map_desc']|default('Each pass from horizon to horizon, the APRS stations heard and this station') }}</span>
-              <span>{{ lang['updated']|default('Updated') }} {{ d.made|date('H:i') }}</span>
-            </div>
-          </div>
-        </a>
-      {% endif %}
-      {% for p in d.passes %}
-        {% for pic in p.pictures %}
-          <a class="cap-card daily-card sat-{{ p.sat == 'ISS' ? 'iss' : 'ham' }}" href="{{ pic.image }}">
-            <div class="cap-img daily-img"><img src="{{ pic.thumb }}" alt="{{ p.sat }} SSTV" loading="lazy"></div>
-            <div class="cap-body">
-              <div class="cap-top">
-                <span class="sat-chip">{{ p.sat }}</span>
-                <span class="cap-label">{{ p.start|date('H:i') }} · SSTV {{ loop.index }}/{{ p.pictures|length }}</span>
-              </div>
-            </div>
-          </a>
-        {% endfor %}
-      {% endfor %}
+<div class="dm-layout">
+  <div class="dm-map-box">
+    <div id="dm-map" class="dm-map"
+         data-world="https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json"
+         data-day="{{ {'date': date, 'today': is_today, 'passes': passes, 'observer': observer, 'tle': tle}|json_encode|e('html_attr') }}">
+      <div class="dm-loading">{{ lang['dm_loading']|default('Loading map…') }}</div>
     </div>
-    <div class="daily-passes">
-      {% for p in d.passes %}
-        <a class="sat-chip sat-{{ p.sat == 'ISS' ? 'iss' : 'ham' }}{% if not p.decoded %} amday-empty{% endif %}" href="/captures/listImages?pass_id={{ p.id }}"
-           title="{% if p.pictures|length %}{{ p.pictures|length }} SSTV{% elseif p.stations %}{{ p.stations }} APRS{% else %}{{ lang['f_nothing']|default('Nothing decoded') }}{% endif %}{% if p.voice %} · {{ lang['voice_tag']|default('voice') }}{% endif %}">
-          {{ p.sat }} {{ p.start|date('H:i') }}
-          {% if p.pictures|length %}<i class="fas fa-tv"></i>{{ p.pictures|length }}{% endif %}
-          {% if p.stations %}<i class="fas fa-satellite-dish"></i>{{ p.stations }}{% endif %}
-          {% if p.voice %}<i class="fas fa-microphone"></i>{% endif %}
-        </a>
-      {% endfor %}
+    <div class="dm-tools">
+      <button type="button" id="dm-zin" title="{{ lang['zoom_in']|default('Zoom in') }}" aria-label="{{ lang['zoom_in']|default('Zoom in') }}"><i class="fas fa-plus"></i></button>
+      <button type="button" id="dm-zout" title="{{ lang['zoom_out']|default('Zoom out') }}" aria-label="{{ lang['zoom_out']|default('Zoom out') }}"><i class="fas fa-minus"></i></button>
+      <button type="button" id="dm-zreset" title="{{ lang['dm_fit']|default('Show the whole area') }}" aria-label="{{ lang['dm_fit']|default('Show the whole area') }}"><i class="fas fa-crosshairs"></i></button>
     </div>
-  </section>
-{% endfor %}
+    <div class="dm-legend">
+      <span><i class="dm-key iss"></i>ISS</span>
+      <span><i class="dm-key ham"></i>{{ lang['ham_short']|default('Other satellites') }}</span>
+      <span><i class="dm-key dash"></i>{{ lang['dm_key_dash']|default('to come / nothing decoded') }}</span>
+      <span><i class="dm-key aprs"></i>APRS</span>
+      <span><i class="fas fa-star dm-star"></i>{{ lang['dm_station']|default('This station') }}</span>
+    </div>
+  </div>
+
+  <aside class="dm-side">
+    <div id="dm-detail" class="dm-detail" hidden></div>
+    <div class="dm-list-head">
+      <span>{{ passes|length }} {{ passes|length == 1 ? lang['pass_lower']|default('pass') : lang['passes_lower']|default('passes') }}</span>
+      <button type="button" id="dm-all" class="dm-all" hidden>{{ lang['dm_all']|default('Show all') }}</button>
+    </div>
+    {% if passes|length == 0 %}
+      <div class="cap-empty">{{ lang['dm_none']|default('No passes on this day') }}</div>
+    {% endif %}
+    <ol class="dm-list" id="dm-list">
+      {% for p in passes %}
+        <li><button type="button" class="dm-row st-{{ p.state }}" data-i="{{ loop.index0 }}">
+          <span class="sat-dot {{ p.iss ? 'iss' : 'ham' }}"></span>
+          <span class="dm-r-sat">{{ p.sat }}</span>
+          <span class="dm-r-time">{{ p.start|date('H:i') }}<small>–{{ p.end|date('H:i') }}</small></span>
+          <span class="dm-r-el">{{ p.max_elev }}°</span>
+          <span class="dm-r-st" data-state="{{ p.state }}">
+            {% if p.state == 'decoded' %}
+              {% if p.pictures|length %}<i class="fas fa-tv"></i>{{ p.pictures|length }}{% endif %}
+              {% if p.stations|length %}<i class="fas fa-satellite-dish"></i>{{ p.stations|length }}{% endif %}
+              {% if p.voice %}<i class="fas fa-microphone"></i>{% endif %}
+              {% if not p.pictures|length and not p.stations|length and not p.voice %}<i class="fas fa-check"></i>{% endif %}
+            {% elseif p.state == 'recording' %}<i class="fas fa-circle dm-rec"></i>
+            {% elseif p.state == 'scheduled' %}<i class="far fa-clock"></i>
+            {% elseif p.state == 'skipped' %}<i class="fas fa-ban"></i>
+            {% else %}<i class="fas fa-times"></i>{% endif %}
+          </span>
+        </button></li>
+      {% endfor %}
+    </ol>
+  </aside>
 </div>
+
+{% if npics or png %}
+<section class="dm-pics-sec">
+  <h2 class="dm-h2">{{ lang['dm_pictures']|default("The day's pictures") }}{% if npics %} <small>({{ npics }})</small>{% endif %}</h2>
+  <div class="cap-grid daily-grid" data-viewer id="dm-pics">
+    {% for p in passes %}{% for pic in p.pictures %}
+      <a class="cap-card daily-card sat-{{ p.iss ? 'iss' : 'ham' }}" href="{{ pic.image }}">
+        <div class="cap-img daily-img"><img src="{{ pic.thumb }}" alt="{{ p.sat }} SSTV" loading="lazy"></div>
+        <div class="cap-body"><div class="cap-top">
+          <span class="sat-chip">{{ p.sat }}</span>
+          <span class="cap-label">{{ p.start|date('H:i') }} · SSTV {{ loop.index }}/{{ p.pictures|length }}</span>
+        </div></div>
+      </a>
+    {% endfor %}{% endfor %}
+    {% if png %}
+      <a class="cap-card daily-card" href="{{ png }}">
+        <div class="cap-img daily-img"><img src="{{ png }}" alt="{{ lang['amday_map']|default('Ground tracks') }}" loading="lazy"></div>
+        <div class="cap-body"><div class="cap-top"><i class="fas fa-route"></i>
+          <span class="cap-label">{{ lang['dm_png']|default('Map picture of the day') }}</span></div></div>
+      </a>
+    {% endif %}
+  </div>
+</section>
 {% endif %}
-
-{% if page_count > 1 %}{% include('Captures/pagination.html') %}{% endif %}
 {% endblock %}
 
 {% block js_includes %}
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
 <script src="{{ asset('/assets/js/viewer.js') }}"></script>
-<script src="{{ asset('/assets/js/captures.js') }}"></script>
+<script src="{{ asset('/assets/js/daymap.js') }}"></script>
 {% endblock %}
