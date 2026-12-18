@@ -9,7 +9,7 @@
 
 <p align="center">
   <b>Turn a Raspberry Pi and an RTL-SDR into an amateur-satellite ground station.</b><br>
-  The ISS's SSTV pictures, APRS and voice, and 23 amateur satellites: SSTV, APRS, FM repeaters and pictures sent as data.<br>
+  The ISS's SSTV pictures, APRS and voice, and 24 other amateur satellites: SSTV, APRS, FM repeaters and pictures sent as data.<br>
   Free and open source. Raspberry Pi OS Bookworm or Trixie, 64-bit.
 </p>
 

@@ -96,8 +96,10 @@ Clicking an image opens the viewer (zoom, pan, previous/next):
 
 ## Daily map
 
-Each day's tracks, APRS stations and SSTV pictures on one map, newest day open, older days folded
-with a summary.
+A live map of the day's passes around the station. Today the satellites move along their tracks
+while in range and the pass in progress is picked by itself; the arrows, the date box and the strip
+of days go back to earlier days. Here yesterday's ISS APRS pass is picked: its track, the stations
+heard and its result, with the day's other passes in the list.
 
 ![Daily map](assets/screenshots/daily.jpg)
 

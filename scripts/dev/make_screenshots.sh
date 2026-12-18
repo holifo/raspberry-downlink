@@ -97,7 +97,13 @@ const [base, out, exe] = process.argv.slice(2);
     await p.click('.iv [data-z="in"]'); await p.waitForTimeout(500); } });
   await page({ name: 'iss-aprs', url: '/captures/listImages?pass_id=3', full: true });
   await page({ name: 'about-iss', url: '/about#iss', viewport: { width: 1280, height: 1100 } });
-  await page({ name: 'daily', url: '/daily', viewport: { width: 1400, height: 900 } });
+  await page({ name: 'daily', url: '/daily', viewport: { width: 1400, height: 900 }, wait: 3000, before: async p => {
+    // the sample APRS pass of the ISS is a day or two back: open its day and pick it
+    for (let i = 0; i < 3; i++) {
+      const row = await p.$('.dm-row.st-decoded');
+      if (row && /ISS/.test(await row.innerText())) { await row.click(); await p.waitForTimeout(1500); return; }
+      await p.click('a.dm-arrow[href*="date="]'); await p.waitForLoadState('load'); await p.waitForTimeout(2500);
+    } } });
   await page({ name: 'live-log', url: '/log', wait: 4000 });
   await page({ name: 'live-log-light', url: '/log', theme: 'light', wait: 4000 });
   await page({ name: 'admin-passes', url: '/admin/passes' });
