@@ -287,6 +287,28 @@
     typeSel.appendChild(o);
   });
 
+  // ---------- coax types: a velocity factor from the cable's dielectric ----------
+  var COAX_VF = [[0.66, 'ant_cx_pe', 'Solid PE (RG-58, RG-59, RG-213)'],
+                 [0.82, 'ant_cx_foam', 'Foam PE (LMR-240, LMR-400, H-155)'],
+                 [0.70, 'ant_cx_ptfe', 'PTFE (RG-316, RG-142)'],
+                 [0.84, 'ant_cx_air', 'Air-spaced PE (RG-62, RG-71)']];
+  function coaxPick(inp, v) {
+    var sl = document.createElement('select');
+    sl.className = 'form-control form-control-sm ant-coaxsel';
+    sl.setAttribute('aria-label', T('ant_coax_type', 'Coax type'));
+    var o = document.createElement('option'); o.value = ''; o.textContent = T('ant_coax_type', 'Coax type') + '…'; sl.appendChild(o);
+    COAX_VF.forEach(function (c) {
+      var x = document.createElement('option'); x.value = c[0]; x.textContent = T(c[1], c[2]) + ' · ' + c[0].toFixed(2); sl.appendChild(x);
+      if (Math.abs(c[0] - v) < 0.001) x.selected = true;
+    });
+    sl.addEventListener('change', function () {
+      if (!sl.value) return;
+      inp.value = sl.value;
+      inp.dispatchEvent(new Event('input'));
+    });
+    return sl;
+  }
+
   function buildParams() {
     paramsBox.innerHTML = '';
     TYPES[st.type].params.forEach(function (q) {
@@ -315,6 +337,7 @@
         update();
       });
       lab.appendChild(span); lab.appendChild(inp);
+      if (q.id === 'vf') lab.appendChild(coaxPick(inp, v));
       if (q.id === 'k') {
         var h = document.createElement('small');
         h.textContent = T('ant_k_hint', 'Thicker elements resonate shorter; 0.95–0.98 is usual.');
@@ -969,11 +992,13 @@
     var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (!(len > 0)) return;
     var u = [dx / len, dy / len, dz / len], dl = len / nseg;
+    if (REC) REC.push([a.slice(), b.slice()]);
     for (var i = 0; i < nseg; i++) {
       var s = (i + 0.5) * dl, c = cur(s, len);
       segs.push({ p: [a[0] + u[0] * s, a[1] + u[1] * s, a[2] + u[2] * s], u: u, re: c[0] * dl, im: c[1] * dl });
     }
   }
+  var REC = null;                                  // set by model(): the wires, for the 3D view
   function nseg(len, lam) { return Math.max(6, Math.ceil(len / (lam / 40))); }
   function cplx(a, ph) { return [a * Math.cos(ph), a * Math.sin(ph)]; }
 
@@ -1100,6 +1125,7 @@
       segs.push({ p: [g.p[0], g.p[1], -2 * d - g.p[2]], u: [g.u[0], g.u[1], -g.u[2]], re: -g.re, im: -g.im });
     }
     segs.screen = true;
+    if (REC) REC.screen = d;
   }
 
   // the pattern on the grid: total, RHCP and LHCP directivity (linear), normalised by the
@@ -1196,6 +1222,7 @@
         patCache.P = pattern(antennaWires(st.type, last.r, last.p, { orient: st.pat.orient }), last.r.lam);
       }
       patDraw();
+      fire3d();
     }, 40);
   }
   // colours for the sky map: dark blue (weak) → teal → yellow → red (strong)
@@ -1552,6 +1579,72 @@
       (bt ? ' ' + T('cx_w_dc_now', 'The front end below is set to a bias tee with no LNA: change one of them.') : '');
     I.text = Array.prototype.map.call(ol.children, function (li) { return li.textContent; });
     last.coax = I;
+    matchUpdate();
+  }
+
+  // ---------- matching to 50 Ω, with the SWR it gives ----------
+  // Feed-point resistance (Ω) estimated for an ideal build, by antenna:
+  //  dipole 73; ground plane 36 flat rising to about 50 at 45° droop; turnstile and cross-V:
+  //  each dipole 73 Ω, falling about 0.5 Ω per degree of droop, the second seen through the
+  //  75 Ω λ/4 phasing line (Z0²/Z) in parallel with the first; eggbeater: two ~100 Ω loops the
+  //  same way through 93 Ω.
+  function feedZ(type, r, p) {
+    if (type === 'dipole') return 73;
+    if (type === 'gp') return 36 + 14 * Math.min(1, (p.droop || 0) / 45);
+    if (type === 'turnstile' || type === 'crossv') {
+      var zd = 73 - 0.5 * Math.min(45, p.droop || 0) - (type === 'crossv' ? 0.15 * (180 - (p.angle || 180)) : 0);
+      return 1 / (1 / zd + zd / (75 * 75));
+    }
+    if (type === 'eggbeater') return 1 / (1 / 100 + 100 / (93 * 93));
+    return 0;
+  }
+  var Q_Z0 = [['ideal', 0], ['50', 50], ['75', 75], ['93', 93], ['2x75', 37.5], ['2x93', 46.5]];
+  function swrOf(z) { var g = Math.abs(z - 50) / (z + 50); return { g: g, swr: (1 + g) / (1 - g), loss: -10 * Math.log(1 - g * g) / Math.LN10 }; }
+  function matchUpdate() {
+    var mb = coaxBox && coaxBox.querySelector('.cx-match');
+    if (!mb || !last) return;
+    var z = feedZ(st.type, last.r, last.p);
+    mb.hidden = !z;
+    if (!z) return;
+    if (!st.match || typeof st.match !== 'object') st.match = { m: 'direct', z0: 'ideal', vf: 0.66 };
+    var m = st.match, ideal = Math.sqrt(z * 50);
+    mb.innerHTML = '<h4 class="ant-h4"></h4><p class="ant-desc"></p><div class="cxm-grid"><div class="cxm-form"></div><div class="kpis fe-kpis cxm-kpis"></div></div><p class="mi-note"><i class="fas fa-info-circle"></i> <span></span></p>';
+    mb.querySelector('h4').textContent = T('mt_title', 'Matching to 50 Ω');
+    mb.querySelector('.ant-desc').textContent = T('mt_intro', 'How well the feed point suits 50 Ω coax, straight or through a quarter-wave matching section, and what the mismatch costs.');
+    var form = mb.querySelector('.cxm-form');
+    var how = sel('mt-how', [['direct', T('mt_direct', 'Straight to 50 Ω coax')], ['q', T('mt_q', 'λ/4 matching section (Q-section)')]], m.m);
+    form.appendChild(field(T('mt_how', 'Feed'), how));
+    var z0opts = Q_Z0.map(function (o) {
+      var v = o[0] === 'ideal' ? ideal : o[1];
+      var lab = o[0] === 'ideal' ? T('mt_z_ideal', 'Ideal') + ' ' + v.toFixed(0) + ' Ω' :
+        (o[0].indexOf('2x') === 0 ? T('mt_z_two', 'Two {z} Ω cables in parallel').replace('{z}', o[0].slice(2)) + ' = ' + v + ' Ω' : v + ' Ω ' + T('mt_z_coax', 'coax'));
+      return [o[0], lab];
+    });
+    var zs = sel('mt-z0', z0opts, m.z0);
+    var vfs = sel('mt-vf', COAX_VF.map(function (c) { return [c[0], T(c[1], c[2]) + ' · ' + c[0].toFixed(2)]; }), m.vf);
+    if (m.m === 'q') {
+      form.appendChild(field(T('mt_z0', 'Section impedance'), zs, T('mt_z0_hint', 'Ideal: √(feed × 50). 75 Ω TV coax is only right for feed points near 110 Ω.')));
+      form.appendChild(field(T('mt_vf', 'Section coax'), vfs));
+    }
+    how.addEventListener('change', function () { m.m = how.value; matchUpdate(); save(); });
+    zs.addEventListener('change', function () { m.z0 = zs.value; matchUpdate(); save(); });
+    vfs.addEventListener('change', function () { m.vf = +vfs.value; matchUpdate(); save(); });
+    var z0 = m.z0 === 'ideal' ? ideal : (Q_Z0.filter(function (o) { return o[0] === m.z0; })[0] || [0, ideal])[1];
+    var zin = m.m === 'q' ? z0 * z0 / z : z, sw = swrOf(zin);
+    var tiles = [[T('mt_feed', 'Feed point'), '≈ ' + z.toFixed(0) + ' Ω', T('mt_feed_sub', 'estimated for an ideal build')],
+                 [T('mt_seen', 'The coax sees'), '≈ ' + zin.toFixed(0) + ' Ω', m.m === 'q' ? T('mt_seen_q', 'after the section: Z0² / feed') : T('mt_seen_d', 'the feed point itself')],
+                 [T('mt_swr', 'SWR'), sw.swr.toFixed(2) + ' : 1', sw.swr < 1.5 ? T('mt_good', 'good') : (sw.swr < 2 ? T('mt_ok', 'fine for receiving') : T('mt_bad', 'worth matching'))],
+                 [T('mt_loss', 'Mismatch loss'), sw.loss.toFixed(2) + ' dB', T('mt_loss_sub', 'signal lost to the mismatch')]];
+    if (m.m === 'q') tiles.push([T('mt_len', 'Section length'), fmt(last.r.lam / 4 * m.vf), T('mt_len_sub', 'λ/4 × velocity factor, between the feed point and the coax')]);
+    var kp = mb.querySelector('.cxm-kpis');
+    tiles.forEach(function (it, i) {
+      var d = document.createElement('div'); d.className = 'kpi fe-kpi' + (i === 2 ? (sw.swr < 1.5 ? ' is-good' : (sw.swr < 2 ? '' : ' is-warn')) : '');
+      d.innerHTML = '<span class="kpi-l"></span><b class="kpi-v"></b><small></small>';
+      d.children[0].textContent = it[0]; d.children[1].textContent = it[1]; d.children[2].textContent = it[2];
+      kp.appendChild(d);
+    });
+    mb.querySelector('.mi-note span').textContent = T('mt_note', 'For receiving, an SWR under 2 loses less than half a dB: a straight feed is usually fine for an SDR. The figures are estimates: droop, a reflector and nearby metal move them, so check with an antenna analyser if you have one.');
+    last.match = { z: z, zin: zin, sw: sw, m: m.m, z0: z0 };
   }
   function coaxSheet(sheetEl) {
     if (!coaxBox || !last || !last.coax) return;
@@ -1570,10 +1663,95 @@
   }
   if (coaxBox) {
     coaxBox.innerHTML = '<h3 class="mi-h3"></h3><p class="ant-desc cx-intro"></p><div class="cx-warn" hidden></div>' +
-      '<div class="cx-grid"><div class="cx-fig mi-box"></div><div class="cx-side"><div class="cx-kpis kpis"></div><ol class="cx-steps"></ol></div></div>';
+      '<div class="cx-grid"><div class="cx-fig mi-box"></div><div class="cx-side"><div class="cx-kpis kpis"></div><ol class="cx-steps"></ol></div></div>' +
+      '<div class="cx-match mi-box" hidden></div>';
     coaxBox.querySelector('h3').textContent = T('cx_title', 'Connecting the coax');
     coaxBox.querySelector('.cx-intro').textContent = T('cx_intro', 'Where the centre conductor and the braid go on this antenna, with the lengths for your frequency.');
   }
+
+  // ---------- hardware: what to buy besides the elements ----------
+  // [key, English, quantity, size or note]
+  function hardware(type, r, p) {
+    var lam = r.lam, L = [], crossed = type === 'turnstile' || type === 'crossv';
+    var height = type === 'qfh' ? r.L.H : (type === 'jpole' ? r.parts[0].mm : (type === 'lindenblad' ? r.parts[1].mm : 0));
+    var mast = height + lam / 2 + (p.refl > 0 ? lam * p.refl : 0);
+    if (type === 'yagi') {
+      L.push(['hw_boom', 'Boom: square aluminium tube or dry wood', 1, '≥ ' + fmt(r.parts.filter(function (x) { return x.k === 'ant_boom'; })[0].mm)]);
+      L.push(['hw_clips', 'Element clips or insulated mounts', r.els.length, '']);
+      L.push(['hw_handle', 'Handle (PVC pipe)', 1, '≈ 300 mm']);
+    } else {
+      L.push(['hw_mast', 'Mast: PVC pipe Ø 25–40 mm (not metal near the elements)', 1, '≥ ' + fmt(mast)]);
+    }
+    if (crossed) L.push(['hw_cross', '4-way PVC cross fitting or a plastic hub for the legs', 1, '']);
+    if (type === 'vdipole' || type === 'dipole') L.push(['hw_block', 'Insulating block or a screw terminal block for the feed', 1, '']);
+    if (type === 'gp') L.push(['hw_socket', 'Chassis socket (N or SO-239) on an aluminium plate', 1, '≈ 80 × 80 mm']);
+    if (type === 'qfh') L.push(['hw_bars', 'Cross-bars for the loops (PVC tube or wood), top and bottom', 4, '']);
+    if (type === 'eggbeater') L.push(['hw_ins', 'Insulator joining the loops at the top', 1, '']);
+    if (type === 'jpole') L.push(['hw_spacers', 'Insulating spacers between the elements', 2, fmt(r.spacing)]);
+    if (type === 'lindenblad') L.push(['hw_disc', 'Plastic discs holding the parasitic elements', 2, '']);
+    if (p.refl > 0) L.push(['hw_refl', 'Reflector: the rods above, or wire mesh at least 1.1 λ across', 1, fmt(lam * 1.1)]);
+    if (type !== 'gp' && type !== 'qfh' && type !== 'eggbeater') L.push(['hw_ferrite', 'Clip-on ferrites for the coax (mix 43 below 300 MHz, 61 above)', 4, '']);
+    L.push(['hw_bolts', 'Stainless steel (A2/304) bolts, nuts and ring terminals, M4/M5', type === 'yagi' ? r.els.length * 2 : 4, '']);
+    L.push(['hw_coax', '50 Ω coax to the receiver, low-loss for long runs (see Feed line below)', 1, T('hw_as_needed', 'as needed')]);
+    L.push(['hw_conn', 'Connectors: N or BNC at the antenna, SMA at the SDR', 2, '']);
+    L.push(['hw_box', 'IP65 junction box for the feed point', 1, '']);
+    L.push(['hw_seal', 'Self-amalgamating tape, adhesive heat-shrink, neutral-cure silicone (not the vinegar-smelling kind)', 1, '']);
+    return L;
+  }
+  var hwBox = $('#ant-hw');
+  function hwShow(list) {
+    if (!hwBox) return;
+    hwBox.innerHTML = '<h4 class="ant-h4"></h4><table class="ant-parts ant-hwt"><tbody></tbody></table>';
+    hwBox.querySelector('h4').textContent = T('hw_title', 'Also to buy');
+    var tb = hwBox.querySelector('tbody');
+    list.forEach(function (x) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td></td><td class="num"></td><td class="num"></td>';
+      tr.children[0].textContent = T(x[0], x[1]);
+      tr.children[1].textContent = x[2] ? '× ' + x[2] : '';
+      tr.children[2].textContent = x[3] || '';
+      tb.appendChild(tr);
+    });
+    last.hw = list;
+  }
+
+  // ---------- the 3D view (antennas3d.js draws it from model()) ----------
+  // The same wires as the pattern model, the pattern itself and the sizes, for #ant-3d.
+  function model() {
+    if (!last) return null;
+    REC = [];
+    try { antennaWires(st.type, last.r, last.p, { orient: st.pat.orient }); } finally { var w = REC; REC = null; }
+    return { type: st.type, f: st.f, r: last.r, p: last.p, wires: w, screen: w.screen || 0,
+             P: patCache.P, show: st.pat.show, fmt: fmt, T: T };
+  }
+  function fire3d() {
+    try { document.dispatchEvent(new CustomEvent('rd1-ant-model')); } catch (e) {}
+  }
+  var vtabs = $('#ant-vtabs'), box3d = $('#ant-3d');
+  function setView(v) {
+    if (!vtabs || !box3d) return;
+    st.view = v === 'draw' ? 'draw' : '3d';
+    vtabs.querySelectorAll('button').forEach(function (b) {
+      var on = b.getAttribute('data-v') === st.view;
+      b.classList.toggle('active', on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    box3d.hidden = st.view !== '3d';
+    svgBox.hidden = st.view === '3d';
+    if (st.view === '3d') fire3d();
+  }
+  if (vtabs) vtabs.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-v]');
+    if (b) { setView(b.getAttribute('data-v')); save(); }
+  });
+  // wide: the model across the whole page, the form under it
+  var wideBtn = $('#ant-wide');
+  function setWide(on) {
+    st.wide = !!on;
+    root.classList.toggle('is-wide', st.wide);
+    if (wideBtn) { wideBtn.classList.toggle('active', st.wide); wideBtn.setAttribute('aria-pressed', st.wide ? 'true' : 'false'); }
+  }
+  if (wideBtn) wideBtn.addEventListener('click', function () { setWide(!st.wide); save(); update(); });
+  setWide(st.wide);
 
   // ---------- render ----------
   var last = null;
@@ -1616,10 +1794,12 @@
       infoBox.appendChild(d);
     });
     noteBox.textContent = T(r.note[0], r.note[1]) + ' ' + T('ant_n_trim', 'Cut a little long and trim: these lengths are a starting point.');
+    hwShow(hardware(st.type, r, p));
     feUpdate();
     coaxUpdate();
     patForm();
     patUpdate();
+    setView(st.view);
     save();
   }
 
@@ -1670,6 +1850,12 @@
       tr.children[3].textContent = x.mm > 0 ? fmt(x.mm, true) + (st.unit === 'in' ? ' · ' + Math.round(x.mm) + ' mm' : ' · ' + (x.mm / MM_IN).toFixed(2) + '″') : '—';
       body.appendChild(tr);
     });
+    if (last.hw) {
+      var hh = document.createElement('h2'); hh.textContent = T('hw_title', 'Also to buy'); wrap.appendChild(hh);
+      var ul = document.createElement('ul'); ul.className = 'ap-hw';
+      last.hw.forEach(function (x) { var li = document.createElement('li'); li.textContent = '☐ ' + (x[2] ? x[2] + ' × ' : '') + T(x[0], x[1]) + (x[3] ? ' · ' + x[3] : ''); ul.appendChild(li); });
+      wrap.appendChild(ul);
+    }
     cols.appendChild(wrap);
     // the inputs and notes
     var side = document.createElement('div');
@@ -1744,7 +1930,7 @@
     if (mq.addEventListener) mq.addEventListener('change', cb); else if (mq.addListener) mq.addListener(cb);
   }
   // for tests: window.RD1_ANT.calc('qfh', 137.5, {...})
-  window.RD1_ANT = { pattern: function () { return patCache.P && patStats(patCache.P); }, patternOf: function (type, f, p, orient) { var o = {}; TYPES[type].params.forEach(function (q) { o[q.id] = q.def; }); for (var k in p) o[k] = p[k]; var r = TYPES[type].calc(f, o); var P = pattern(antennaWires(type, r, o, { orient: orient || 'h' }), r.lam); return { zen_rh: dBi(patAt(P.rh, P, 90, 0)), zen_tot: dBi(patAt(P.tot, P, 90, 0)), hor_tot: dBi(patAt(P.tot, P, 0, 0)), e30_rh: dBi(patAt(P.rh, P, 30, 0)), e10_rh: dBi(patAt(P.rh, P, 10, 0)), peak_tot: dBi(Math.max.apply(null, Array.prototype.slice.call(P.tot))) }; }, chain: function (f, fe, pos) { var o = JSON.parse(JSON.stringify(FE_DEF)); for (var k in fe) o[k] = fe[k]; return chain(f, o, pos); }, cableLoss: function (k, f) { return cableLoss(CABLES[k], f).db; }, calc: function (type, f, p) { var o = {}; TYPES[type].params.forEach(function (q) { o[q.id] = q.def; }); for (var k in p) o[k] = p[k]; return TYPES[type].calc(f, o); }, sheet: buildSheet };
+  window.RD1_ANT = { model: model, pattern: function () { return patCache.P && patStats(patCache.P); }, patternOf: function (type, f, p, orient) { var o = {}; TYPES[type].params.forEach(function (q) { o[q.id] = q.def; }); for (var k in p) o[k] = p[k]; var r = TYPES[type].calc(f, o); var P = pattern(antennaWires(type, r, o, { orient: orient || 'h' }), r.lam); return { zen_rh: dBi(patAt(P.rh, P, 90, 0)), zen_tot: dBi(patAt(P.tot, P, 90, 0)), hor_tot: dBi(patAt(P.tot, P, 0, 0)), e30_rh: dBi(patAt(P.rh, P, 30, 0)), e10_rh: dBi(patAt(P.rh, P, 10, 0)), peak_tot: dBi(Math.max.apply(null, Array.prototype.slice.call(P.tot))) }; }, chain: function (f, fe, pos) { var o = JSON.parse(JSON.stringify(FE_DEF)); for (var k in fe) o[k] = fe[k]; return chain(f, o, pos); }, cableLoss: function (k, f) { return cableLoss(CABLES[k], f).db; }, calc: function (type, f, p) { var o = {}; TYPES[type].params.forEach(function (q) { o[q.id] = q.def; }); for (var k in p) o[k] = p[k]; return TYPES[type].calc(f, o); }, sheet: buildSheet };
 
   var rsz = null;
   window.addEventListener('resize', function () { clearTimeout(rsz); rsz = setTimeout(update, 150); });

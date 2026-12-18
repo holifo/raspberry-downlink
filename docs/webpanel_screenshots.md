@@ -71,6 +71,11 @@ orbit, amateur radio frequencies and the year's ARISS SSTV events), **Antennas**
 
 ![About tab, ISS](assets/screenshots/about-iss.jpg)
 
+The Antennas tab: the calculated antenna as a 3D model with its radiation pattern around it, the
+cut list and the hardware to buy. A Feed view shows the coax connection at true size.
+
+![About tab, Antennas](assets/screenshots/about-antennas.jpg)
+
 ## ISS APRS
 
 Between ARISS SSTV events the station records the ISS's APRS digipeater (437.825 MHz). Each pass

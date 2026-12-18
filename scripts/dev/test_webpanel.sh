@@ -79,10 +79,10 @@ cp "$REPO/CHANGELOG.md" "$WORK/wp/CHANGELOG.md"
 # ---- local copies of the CDN libraries (cached between runs) --------------------
 say "Preparing local front-end libraries"
 mkdir -p "$CACHE"
-if [ ! -d "$CACHE/node_modules/world-atlas" ]; then
+if [ ! -d "$CACHE/node_modules/three" ]; then
   (cd "$CACHE" && npm init -y >/dev/null 2>&1 &&
    npm install --silent bootstrap@4.6.0 @fortawesome/fontawesome-free@5.7.0 jquery@3.5.1 \
-     d3@7.9.0 topojson-client@3.1.0 satellite.js@5.0.0 world-atlas@2) || fail "npm install failed"
+     d3@7.9.0 topojson-client@3.1.0 satellite.js@5.0.0 world-atlas@2 three@0.170.0) || fail "npm install failed"
 fi
 mkdir -p "$WORK/wp/public/vendor"
 cp -r "$CACHE/node_modules/." "$WORK/wp/public/vendor/"
@@ -132,6 +132,7 @@ cdn = {
   'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js': '/vendor/topojson-client/dist/topojson-client.min.js',
   'https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js': '/vendor/satellite.js/dist/satellite.min.js',
   'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json': '/vendor/world-atlas/countries-50m.json',
+  'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js': '/vendor/three/build/three.module.min.js',
   'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json': '/vendor/world-atlas/countries-110m.json',
 }
 for f in glob.glob(os.path.join(wp, 'App/Views/**/*.html'), recursive=True) + glob.glob(os.path.join(wp, 'App/Static/*.html')):

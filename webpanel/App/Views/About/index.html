@@ -164,6 +164,13 @@
       <p class="ant-desc" id="ant-desc"></p>
       <button type="button" class="btn btn-sm btn-primary ant-print-btn" id="ant-print-btn"><i class="fas fa-print"></i> {{ lang['ant_print']|default('Print / PDF') }}</button>
     </div>
+    <div class="ant-vtabs" id="ant-vtabs" role="tablist">
+      <button type="button" role="tab" data-v="3d"><i class="fas fa-cube"></i> {{ lang['ant_v_3d']|default('3D model') }}</button>
+      <button type="button" role="tab" data-v="draw"><i class="fas fa-pencil-ruler"></i> {{ lang['ant_v_draw']|default('Drawing') }}</button>
+      <button type="button" class="ant-wide" id="ant-wide" aria-pressed="false" title="{{ lang['ant_wide_hint']|default('The model across the whole page, the settings under it') }}"><i class="fas fa-arrows-alt-h"></i> {{ lang['ant_wide']|default('Wide') }}</button>
+    </div>
+    {# the 3D model and its gain pattern (antennas3d.js, three.js loaded only when shown) #}
+    <div class="ant-3d" id="ant-3d" data-three="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" hidden></div>
     <div class="ant-svg mi-box" id="ant-svg"></div>
     <div class="ant-lam" id="ant-lam"></div>
     <table class="ant-parts" id="ant-parts">
@@ -171,6 +178,7 @@
       <tbody></tbody>
     </table>
     <div class="ant-info" id="ant-info"></div>
+    <div class="ant-hw" id="ant-hw"></div>
     <p class="mi-note"><i class="fas fa-info-circle"></i> <span id="ant-note"></span></p>
     <p class="mi-note ant-src">{{ lang['ant_source']|default('QFH formulas after John Coppens ON6JC (jcoppens.com); the others from the usual λ/4 and λ/2 rules.') }}
       {% for src in ant_sources %}<br><a href="{{ src[1] }}" rel="noopener" target="_blank">{{ src[0] }}</a>{% endfor %}</p>
@@ -269,4 +277,5 @@
 {% block js_includes %}
   {% if photo %}<script src="{{ asset('/assets/js/viewer.js') }}"></script>{% endif %}
   <script src="{{ asset('/assets/js/antennas.js') }}"></script>
+  <script src="{{ asset('/assets/js/antennas3d.js') }}"></script>
 {% endblock %}
