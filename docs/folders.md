@@ -21,6 +21,7 @@ are Raspberry-SatWX's (`/srv/satwx`) since the split ([two projects](two_project
 /srv/audio/                               recordings (download links at /recordings/)
 └── amateur/
     ├── ISS/                               the ISS passes' audio (.wav, the newest keep_recordings)
+    │                                      and data signals (<pass>-<MHz>.cs16, keep_data_recordings)
     │   └── repeater/                      the cross-band repeater channel's audio
     ├── NO-44/
     └── …

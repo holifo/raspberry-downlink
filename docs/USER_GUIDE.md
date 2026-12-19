@@ -214,6 +214,7 @@ the web panel: it saves to the same `settings.local.yml` and applies most settin
 | `sat_gains`, `sdr_gains` | "" | Gain per satellite or band, and per receiver ([gain](gain.md)) |
 | `days_to_schedule_passes` | 7 | How far ahead passes are scheduled |
 | `keep_recordings` | 5 | How many recordings to keep per satellite (0 = none) |
+| `keep_data_recordings` | 3 | How many passes per satellite keep their data channels' raw signal, for `scripts/redecode_digital.sh` (0 = none) |
 | `delete_older_than_n` | 30 | Captures older than this many days are deleted |
 | `storage` | sd | What the Pi runs from: `sd` records on a RAM disk to spare the SD card |
 | `maintenance_reboot`, `maintenance_hour` | never, 3 | Reboot now and then in a gap between passes |

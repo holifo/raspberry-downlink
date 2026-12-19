@@ -42,6 +42,11 @@
       "type": "integer",
       "minimum": 0
     },
+    "keep_data_recordings": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20
+    },
     "satellites": {
       "type": "string",
       "pattern": "^[A-Za-z0-9 .@-]*$",
@@ -284,6 +289,7 @@
     "storage",
     "days_to_schedule_passes",
     "keep_recordings",
+    "keep_data_recordings",
     "satellites",
     "min_elevation",
     "default_gain",

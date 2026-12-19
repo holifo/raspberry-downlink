@@ -46,6 +46,7 @@ FORM = [
     ('select_best_overlapping_passes', 'r', 'Pick the best of overlapping passes', 'When two passes overlap on one RTL-SDR, keep the higher one. Off: both stay and you delete one yourself.'),
     ('days_to_schedule_passes', 'r', 'Days to schedule', 'How many days ahead the passes are scheduled (today counts as 1).'),
     ('keep_recordings', '', 'Recordings to keep', 'The newest N recordings stay for download, per satellite: its audio (.wav) (0 = none).'),
+    ('keep_data_recordings', 'a', 'Data signals to keep', 'The raw signal of the data channels (Geoscan, USP, SSDV) of the newest N passes per satellite, about 120 MB each, so scripts/redecode_digital.sh can decode a pass again, e.g. after a gain change (0 = none).'),
     ('ham_digital', 'i', 'Pictures sent as data', 'Install gr-satellites and GNU Radio for the satellites that send pictures as data (USP, Geoscan, 9k6 BPSK SSDV). Built at the install: about 30 minutes the first time on a Pi 4, several hundred MB. HADES-SA\'s SSDV works without it.'),
   ]),
   ('receiver', [

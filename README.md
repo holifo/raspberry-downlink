@@ -93,6 +93,15 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.8: decode a data pass again</b></summary>
+
+- The raw signal of the passes of the satellites that send pictures and telemetry as data (Geoscan,
+  USP, SSDV) is kept for the newest passes, and `scripts/redecode_digital.sh` decodes one again,
+  e.g. after a gain change.
+
+</details>
+
+<details>
 <summary><b>1.7: the antenna in 3D</b></summary>
 
 - About > Antennas shows the calculated antenna as a 3D model with its radiation pattern around it,

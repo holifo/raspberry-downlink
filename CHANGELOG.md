@@ -1,5 +1,18 @@
 # Changelog
 
+## Raspberry-Downlink v1.8.0 (2026-12-19)
+
+### Added
+- **Decode a data pass again** (`scripts/redecode_digital.sh`): the raw signal of each pass's data
+  channels (Geoscan, USP, SSDV: the pictures and telemetry sent as data) is now kept as
+  `<pass>-<MHz>.cs16` beside its recordings, for the newest passes of each satellite (setting
+  `keep_data_recordings`, 3; about 120 MB for an 11-minute pass). Run the script without arguments
+  for the list, with a number to decode that pass again, e.g. after changing the gain: its data
+  pictures, telemetry and row on the site are replaced, its SSTV, APRS and voice stay.
+
+### Changed
+- `prune_disk.sh` also removes old kept data signals when the disk is still too full.
+
 ## Raspberry-Downlink v1.7.0 (2026-12-18)
 
 ### Added

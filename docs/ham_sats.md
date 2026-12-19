@@ -87,6 +87,14 @@ ISS: 70 cm); the other band is recorded at the same time on its own RTL-SDR.
   doesn't check or calibrate them. Telemetry of the other satellites (GALAPAGOS's AX.25, AO-123's
   BPSK beacon, SONATE-2's on 437.025, HADES-SA's GENESIS telemetry, whose layout is not published)
   is not decoded.
+- **Decoding a pass again** (v1.8.0): the raw signal of each data channel (44 100 samples/s,
+  complex int16, the input the decoders take) is kept as `/srv/audio/amateur/<SAT>/<pass>-<MHz>.cs16`
+  for the newest `keep_data_recordings` passes of each satellite (3; about 120 MB for an 11-minute
+  pass; 0 keeps none). `scripts/redecode_digital.sh` lists them, with how many frames each gave;
+  `scripts/redecode_digital.sh N` (or the pass's name, or `--last`) decodes that pass again and
+  replaces its data pictures, telemetry and row on the site. Use it after changing the gain or the
+  antenna wiring, after an update of gr-satellites, or when a pass's spectrogram shows the
+  satellite's packets but nothing was decoded. A pass deleted from the site loses its signal too.
 
 ### FM voice repeaters
 

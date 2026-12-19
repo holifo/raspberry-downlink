@@ -69,6 +69,11 @@ delete_older_than_n: 30
 # /srv/audio/amateur/<SAT> and can be downloaded from each capture's page (0 = keep none)
 keep_recordings: 5
 
+# the raw signal of the data channels (pictures and telemetry sent as data: Geoscan, USP, SSDV), kept
+# as <base>-<MHz>.cs16 for the newest N passes of each satellite (about 120 MB for an 11-minute pass),
+# so scripts/redecode_digital.sh can decode them again later (0 = keep none)
+keep_data_recordings: 3
+
 # The satellites (docs/ham_sats.md; the ISS is one of them since v1.5.0): names separated by
 # spaces, each plain (every pass) or with dates, NAME@YYYY-MM-DD..YYYY-MM-DD (only those days, e.g.
 # an ARISS SSTV event). Every pass records all of the satellite's downlinks: SSTV pictures, APRS

@@ -27,6 +27,7 @@ SELECT_BEST_OVERLAPPING_PASSES={{ select_best_overlapping_passes|lower }}
 # Memory and Cleanup
 STORAGE={{ storage }}
 KEEP_RECORDINGS={{ keep_recordings }}
+KEEP_DATA_RECORDINGS={{ keep_data_recordings|default(3) }}
 
 # The satellites (the ISS is one of them since v1.5.0) and each band's RTL-SDR
 SATELLITES={{ satellites|default('')|string|quote }}

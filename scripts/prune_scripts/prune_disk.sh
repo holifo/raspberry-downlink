@@ -35,7 +35,7 @@ for _ in $(seq 1 100); do
 done
 # old recordings beyond the captures (.wav, data) go too when still over
 if [ "$now" -gt "$LIMIT" ]; then
-  find "$AMATEUR_AUDIO_OUTPUT" -type f \( -name '*.wav' -o -name '*.kss' -o -name '*.ssdv' \) -mtime +1 -delete 2>/dev/null
+  find "$AMATEUR_AUDIO_OUTPUT" -type f \( -name '*.wav' -o -name '*.kss' -o -name '*.ssdv' -o -name '*.cs16' \) -mtime +1 -delete 2>/dev/null
   now=$(used)
 fi
 if [ "$now" -gt "$LIMIT" ]; then

@@ -58,7 +58,7 @@ pass_skipped() {
 # forget_pass: a pass with nothing to show leaves nothing behind (its row and any files)
 forget_pass() {
   $SQLITE3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $EPOCH_START AND sat_name = '$SAT_NAME';" >> "$DOWNLINK_LOG" 2>&1
-  rm -f "${IMAGE_FILE_BASE}"-* "${IMAGE_THUMB_BASE}"-*
+  rm -f "${IMAGE_FILE_BASE}"-* "${IMAGE_THUMB_BASE}"-* "${AUDIO_FILE_BASE}"-*.cs16
 }
 
 if [ "$(python3 "$TOOLS/ham_sats.py" active "$SAT_NAME" "$EPOCH_START" "$SATELLITES" 2>/dev/null)" != "yes" ]; then
@@ -419,50 +419,7 @@ voice_channel() {
   fi
 }
 
-# digital_channel IQ MHZ PROTO SATYAML: pictures and telemetry sent as data
-digital_channel() {
-  local f=$1 mhz=$2 proto=$3 grsat=$4 out line kss="" src what n tm
-  log "${LABEL}: decoding the data on ${mhz} MHz (${proto})" "INFO"
-  if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
-    mkdir -p "$SAT_AUDIO_DIR"
-    kss="${AUDIO_FILE_BASE}-${mhz}.kss"
-  fi
-  out=$(nice -n 15 ionice -c 3 python3 "$IMAGE_PROC_DIR/digital_decode.py" "$f" 44100 "$proto" "$grsat" \
-          "$WORK_DIR/digi-${mhz}" $([ -n "$kss" ] && echo "--kiss $kss") 2>> "$DOWNLINK_LOG")
-  while read -r line; do
-    case "$line" in
-      *'"file"'*)
-        DIGI=$((DIGI + 1))
-        src=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["file"])' "$line")
-        what=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["what"])' "$line")
-        $CONVERT "$src" -quality 95 "${IMAGE_FILE_BASE}-DIGI_${DIGI}.jpg" >> "$DOWNLINK_LOG" 2>&1 &&
-          "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-DIGI_${DIGI}.jpg" "${IMAGE_THUMB_BASE}-DIGI_${DIGI}.jpg" >> "$DOWNLINK_LOG" 2>&1
-        log "${LABEL}: picture ${DIGI} from data on ${mhz} MHz: ${what}" "INFO" ;;
-      *'"frames"'*)
-        n=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["frames"])' "$line")
-        tm=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("tlm", 0))' "$line")
-        log "${LABEL}: ${n} data frame(s) decoded on ${mhz} MHz$([ "${tm:-0}" -gt 0 ] && echo ", ${tm} telemetry message(s)")" "INFO"
-        DIGI_FRAMES=$(( DIGI_FRAMES + n ))
-        DIGI_TLM=$(( DIGI_TLM + ${tm:-0} )) ;;
-    esac
-  done <<< "$out"
-  # the pass's list of data pictures and frames, for its page
-  [ -f "$WORK_DIR/digi-${mhz}-digital.json" ] && python3 - "$WORK_DIR/digi-${mhz}-digital.json" "${IMAGE_FILE_BASE}-digital.json" "$mhz" "$DIGI" <<'PY' 2>> "$DOWNLINK_LOG"
-import json, os, sys
-src, dst, mhz, total = sys.argv[1:]
-d = json.load(open(src))
-have = json.load(open(dst)) if os.path.isfile(dst) else {'channels': []}
-first = int(total) - d['pictures'] + 1
-ch = {'mhz': float(mhz), 'proto': d['proto'], 'frames': d['frames'],
-      'pictures': [{'n': first + i, 'what': p['what']} for i, p in enumerate(d['list'])]}
-for k in ('kinds', 'baud', 'tlm'):    # genesis: packets by kind, the baud rate; usp/geoscan: telemetry
-    if d.get(k):
-        ch[k] = d[k]
-have['channels'].append(ch)
-json.dump(have, open(dst, 'w'))
-PY
-  rm -f "$f"
-}
+. "$SCRIPTS_DIR/digital_channel.sh"     # digital_channel (shared with redecode_digital.sh)
 
 for band in $MAIN_BAND $OTHER_BAND; do
   band_spectrogram "$band"
@@ -493,7 +450,15 @@ for band in $MAIN_BAND $OTHER_BAND; do
         [ -s "$f" ] && voice_channel "$f" "$mhz" "$vf" ;;
       digital)
         f=$(iq_file "$band" "$mhz")
-        [ -s "$f" ] && digital_channel "$f" "$mhz" "$proto" "$grsat" ;;
+        [ -s "$f" ] || continue
+        digital_channel "$f" "$mhz" "$proto" "$grsat"
+        # the raw signal, for decoding again later (keep_data_recordings, redecode_digital.sh)
+        if [ "${KEEP_DATA_RECORDINGS:-0}" -gt 0 ]; then
+          mkdir -p "$SAT_AUDIO_DIR"
+          mv "$f" "${AUDIO_FILE_BASE}-${mhz}.cs16" 2>> "$DOWNLINK_LOG" || rm -f "$f"
+        else
+          rm -f "$f"
+        fi ;;
     esac
   done <<< "${B_CH[$band]}"
 done
@@ -554,7 +519,16 @@ if [ "${KEEP_RECORDINGS:-0}" -gt 0 ]; then
   # the passes by their base (SAT-YYYYmmdd-HHMMSS): the newest KEEP_RECORDINGS keep all their files
   ls -1t "$SAT_AUDIO_DIR"/*.wav "$SAT_AUDIO_DIR"/*.kss "$SAT_AUDIO_DIR"/*.ssdv 2>/dev/null |
     sed -nE 's#^(.*/[^/]*-[0-9]{8}-[0-9]{6})([-.].*)?$#\1#p' | awk '!seen[$0]++' | tail -n +$((KEEP_RECORDINGS + 1)) |
-    while read -r old; do rm -f "$old".* "$old"-*; done
+    while read -r old; do
+      for x in "$old".* "$old"-*; do [[ "$x" == *.cs16 ]] || rm -f "$x"; done
+    done
+fi
+# the data channels' raw signals: the newest KEEP_DATA_RECORDINGS passes of this satellite
+if [ -d "$SAT_AUDIO_DIR" ]; then
+  ls -1t "$SAT_AUDIO_DIR"/*.cs16 2>/dev/null |
+    sed -nE 's#^(.*/[^/]*-[0-9]{8}-[0-9]{6})-[0-9.]+\.cs16$#\1#p' | awk '!seen[$0]++' |
+    tail -n +$((${KEEP_DATA_RECORDINGS:-0} + 1)) |
+    while read -r old; do rm -f "$old"-*.cs16; done
 fi
 
 polar_direction=0
