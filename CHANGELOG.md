@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v1.11.1 (2026-12-22)
+
+### Fixed
+- **The Lindenblad in 3D.** About › Antennas showed only the four tilted wires in the 3D view, as
+  the classic Lindenblad the gain pattern is worked out from. It now shows the parasitic version as
+  you build it: the fed vertical dipole in the middle, the coax at its centre gap (centre to the
+  top half, braid to the bottom half, in the Feed view) and the four wires in a lighter metal,
+  labelled as not connected.
+
 ## Raspberry-Downlink v1.11.0 (2026-12-22)
 
 ### Added

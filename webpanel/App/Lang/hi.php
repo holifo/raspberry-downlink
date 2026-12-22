@@ -922,6 +922,7 @@ return array(
   "ant_3d_boom" => "बूम",
   "ant_3d_phasing" => "फेज़िंग लाइन",
   "ant_3d_refl" => "परावर्तक",
+  "ant_3d_unfed" => "जुड़ा नहीं",
   "ant_3d_below" => "नीचे",
   "ant_3d_peak" => "अधिकतम",
   "ant_3d_centre" => "केंद्र",

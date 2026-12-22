@@ -139,9 +139,14 @@
     grpAnt.add(tube([V(up), V([(t[0][0] + c[0]) / 2, (t[0][1] + c[1]) / 2, up[2] + 1.4 * U]), V(t[0])], rad * 0.32, C.core));
     if (!quiet) {
       // each label beside its lead, the centre one on the far side from the braid
-      var away = function (q, k) { var n = Math.hypot(q[0], q[1]) || 1; return [q[0] + q[0] / n * U * k, q[1] + q[1] / n * U * k, up[2] + U * 0.6]; };
-      labels.push({ p: away(t[0], 1.2), t: T('ant_3d_core', 'Centre'), feed: true, cls: 'a3-core' });
-      labels.push({ p: away(t[1], 1.2), t: T('ant_3d_braid', 'Braid'), feed: true, cls: 'a3-braid' });
+      // (terminals on the axis, as on the Lindenblad's vertical dipole: out to either side at their own height)
+      var away = function (q, k, side) {
+        var n = Math.hypot(q[0], q[1]);
+        if (!n) return [side * U * 2.5, 0, q[2]];
+        return [q[0] + q[0] / n * U * k, q[1] + q[1] / n * U * k, up[2] + U * 0.6];
+      };
+      labels.push({ p: away(t[0], 1.2, 1), t: T('ant_3d_core', 'Centre'), feed: true, cls: 'a3-core' });
+      labels.push({ p: away(t[1], 1.2, -1), t: T('ant_3d_braid', 'Braid'), feed: true, cls: 'a3-braid' });
       labels.push({ p: [c[0], c[1], c[2] - U * 1.5], t: T('ant_3d_coax', 'Coax to the receiver'), feed: true });
     }
   }
@@ -172,7 +177,8 @@
     });
     var lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     // dipole-fed antennas: a small gap at the feed point, so the coax leads have terminals to go to
-    var FEED = type === 'dipole' || type === 'vdipole' || type === 'turnstile' || type === 'crossv';
+    var LIND = type === 'lindenblad';
+    var FEED = type === 'dipole' || type === 'vdipole' || type === 'turnstile' || type === 'crossv' || LIND;
     var gapmm = Math.max(0.012 * lam, 2.5 * d / S), terms = [], draw = [];
     C.U = gapmm;
     var toward = function (pt) { var n = Math.hypot(pt[0], pt[1], pt[2]) || 1; return [pt[0] / n * gapmm, pt[1] / n * gapmm, pt[2] / n * gapmm]; };
@@ -191,8 +197,22 @@
       it.p.forEach(function (p) { for (var k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], p[k]); hi[k] = Math.max(hi[k], p[k]); } });
       // crossed antennas: the second element in a lighter metal, so the two read apart
       var second = (type === 'turnstile' || type === 'crossv' || type === 'eggbeater') && it.e >= paths.length / 2;
-      grpAnt.add(tube(it.p.map(V), d, second ? C.copper2 : C.copper));
+      // crossed antennas: the second element in a lighter metal, so the two read apart; the
+      // Lindenblad's wires (the pattern model's four dipoles) are its unconnected parasitic wires
+      grpAnt.add(tube(it.p.map(V), d, second || LIND ? C.copper2 : C.copper));
     });
+    if (LIND) {
+      // the fed vertical dipole in the middle (not in the pattern model), with its centre gap
+      var half = r.parts[0].mm, g = fine ? Math.max(r.parts[3].mm - 2 * half, 1) : 2 * gapmm;
+      [[g / 2, g / 2 + half], [-g / 2, -g / 2 - half]].forEach(function (z) {
+        grpAnt.add(tube([V([0, 0, z[0]]), V([0, 0, z[1]])], d, C.copper));
+        lo[2] = Math.min(lo[2], z[1]); hi[2] = Math.max(hi[2], z[1]);
+      });
+      terms = [[[0, 0, g / 2], [0, 0, -g / 2]]];
+      C.lindTip = -g / 2 - half;
+      labels.push({ p: [0, 0, g / 2 + half * 0.6], t: T('ant_driven_half', 'Driven dipole half') + ' ' + M.fmt(half) });
+      labels.push({ p: [r.parts[2].mm, 0, -r.parts[1].mm * 0.38], t: T('ant_parasitic', 'Parasitic wire') + ' ' + M.fmt(r.parts[1].mm) + ' · ' + T('ant_3d_unfed', 'not connected') });
+    }
     ext = Math.max(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) * S;
     // the middle of the antenna (three.js coordinates) and the radius that holds it
     C.mid = [0, (lo[2] + hi[2]) / 2 * S, 0];
@@ -211,7 +231,7 @@
       });
     } else if (type === 'eggbeater') {
       labels.push({ p: [0, 0, hi[2]], t: T('ant_loop', 'Loop') + ' ' + M.fmt(r.parts[0].mm) });
-    } else {
+    } else if (!LIND) {           // (the Lindenblad's two sizes are labelled with the dipole above)
       paths.forEach(function (pth) {
         if (pth.length > 5) return;            // straight pieces only, not curves
         for (var q = 1; q < pth.length; q++) {
@@ -232,7 +252,7 @@
       grpAnt.add(rod(V(b0), V(b1), Math.max(d * 2.2, 0.008), C.mast));
       labels.push({ p: [(b0[0] + b1[0]) / 2, -0.04 * lam, (b0[2] + b1[2]) / 2 - 0.03 * lam], t: T('ant_3d_boom', 'Boom') + ' ' + M.fmt(Math.abs(e1.x - e0.x)) });
     } else if (type !== 'jpole') {
-      var top = type === 'qfh' ? hi[2] + 0.02 * lam : (FEED ? -2.2 * C.U : 0);
+      var top = type === 'qfh' ? hi[2] + 0.02 * lam : (LIND ? C.lindTip - C.U : (FEED ? -2.2 * C.U : 0));
       grpAnt.add(rod(V([0, 0, foot]), V([0, 0, top]), mastR, C.mast));
       // a hub where crossed elements meet
       if (type === 'turnstile' || type === 'crossv' || type === 'dipole' || type === 'vdipole') {

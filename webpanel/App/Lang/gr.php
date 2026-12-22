@@ -932,6 +932,7 @@ return array(
   "ant_3d_boom" => "Βραχίονας",
   "ant_3d_phasing" => "Γραμμή φάσης",
   "ant_3d_refl" => "Ανακλαστήρας",
+  "ant_3d_unfed" => "χωρίς σύνδεση",
   "ant_3d_below" => "από κάτω",
   "ant_3d_peak" => "μέγιστο",
   "ant_3d_centre" => "κέντρο",

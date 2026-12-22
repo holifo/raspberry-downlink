@@ -922,6 +922,7 @@ return array(
   "ant_3d_boom" => "横杆",
   "ant_3d_phasing" => "移相线",
   "ant_3d_refl" => "反射器",
+  "ant_3d_unfed" => "不连接",
   "ant_3d_below" => "下方",
   "ant_3d_peak" => "峰值",
   "ant_3d_centre" => "中心",

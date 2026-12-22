@@ -922,6 +922,7 @@ return array(
   "ant_3d_boom" => "الذراع",
   "ant_3d_phasing" => "خط الطور",
   "ant_3d_refl" => "العاكس",
+  "ant_3d_unfed" => "غير موصول",
   "ant_3d_below" => "أسفل",
   "ant_3d_peak" => "القمة",
   "ant_3d_centre" => "المركز",

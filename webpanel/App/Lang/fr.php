@@ -922,6 +922,7 @@ return array(
   "ant_3d_boom" => "Boom",
   "ant_3d_phasing" => "Ligne de phase",
   "ant_3d_refl" => "Réflecteur",
+  "ant_3d_unfed" => "non connecté",
   "ant_3d_below" => "en dessous",
   "ant_3d_peak" => "maximum",
   "ant_3d_centre" => "centre",
