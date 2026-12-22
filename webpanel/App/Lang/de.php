@@ -1043,4 +1043,11 @@ return array(
   "rx_stop_resumed" => "der Rest danach aufgezeichnet",
   "rx_stops_none" => "Keine in den letzten 30 Tagen.",
   "set_sec_satnogs" => "SatNOGS",
+  "pv_view" => "Ansicht",
+  "pv_list" => "Liste",
+  "pv_timeline" => "Zeitleiste",
+  "tl_done" => "dekodiert",
+  "tl_planned" => "geplant",
+  "tl_twilight" => "Dämmerung",
+  "tl_hint" => "Die Balkenhöhe ist die höchste Elevation des Überflugs. Tippen öffnet ihn.",
 );

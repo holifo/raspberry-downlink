@@ -93,6 +93,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.10: a timeline of the passes</b></summary>
+
+- The Passes page can show each day as a 24-hour strip with night and day shaded and every pass
+  as a bar at its time, as high as it climbs.
+
+</details>
+
+<details>
 <summary><b>1.9: the station learns from its passes</b></summary>
 
 - Each RTL-SDR's frequency error is measured on the passes and corrected on the next ones.
@@ -278,7 +286,7 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
 - **Home:** status, the next passes, the best pass of the day, the newest pictures and the day's map, sun and moon, SSTV events, and, if you switch it on, the space weather (Kp index).
-- **Passes:** passes by day with frequency, receiver and gain, and a live panel while a pass is recorded (spectra, Doppler, APRS list, SSTV picture, a live map).
+- **Passes:** passes by day with frequency, receiver and gain, as a list or a 24-hour timeline, and a live panel while a pass is recorded (spectra, Doppler, APRS list, SSTV picture, a live map).
 - **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer, APRS station maps and playable voice.
 - **Daily map:** a live map of today's passes (the satellites move while in range), and every earlier day with what each pass gave: tap a pass for its details.
 - **Statistics:** each satellite's record over 7, 30 or 90 days: passes recorded, decoded, what they gave.

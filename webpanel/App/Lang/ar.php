@@ -1043,4 +1043,11 @@ return array(
   "rx_stop_resumed" => "سُجّل الباقي بعده",
   "rx_stops_none" => "لا شيء في آخر 30 يومًا.",
   "set_sec_satnogs" => "SatNOGS",
+  "pv_view" => "العرض",
+  "pv_list" => "قائمة",
+  "pv_timeline" => "خط زمني",
+  "tl_done" => "فُكّ ترميزه",
+  "tl_planned" => "مجدول",
+  "tl_twilight" => "الشفق",
+  "tl_hint" => "ارتفاع الشريط هو أعلى ارتفاع للمرور. انقر على مرور لفتحه.",
 );

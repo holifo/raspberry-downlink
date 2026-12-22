@@ -230,3 +230,63 @@
 @media (max-width: 575.98px) {
   .il-2m-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- list / timeline switch and the 24-hour timeline (v1.10.0, from Raspberry-SatWX; passes.js) ---- */
+.pv-switch { --tl-accent: #2f6fd6; display: inline-flex; border: 1px solid var(--pl-line); border-radius: 8px; overflow: hidden; margin: 0 0 10px; }
+.pv-btn { border: 0; background: var(--pl-card); color: var(--pl-dim); padding: 4px 12px; font-size: .85rem; font-weight: 600; }
+.pv-btn + .pv-btn { border-inline-start: 1px solid var(--pl-line); }
+.pv-btn:hover { background: var(--pl-hover); }
+.pv-btn.is-on { background: var(--tl-accent); color: #fff; }
+.pass-list.tl-on .pass-day { display: none; }
+
+.pass-tl { --tl-day: #fdf3d8; --tl-tw: #c9d6ea; --tl-night: #263449; --tl-lab: 92px; --tl-accent: #2f6fd6;
+  border: 1px solid var(--pl-line); border-radius: 12px; background: var(--pl-card); padding: 10px 12px 8px; margin-bottom: 10px; }
+.tl-axis, .tl-day { display: grid; grid-template-columns: var(--tl-lab) minmax(0, 1fr); align-items: center; column-gap: 10px; }
+.tl-hours { position: relative; height: 16px; font-size: .72rem; color: var(--pl-dim); font-variant-numeric: tabular-nums; }
+.tl-hours span { position: absolute; transform: translateX(-50%); }
+.tl-hours span:first-child { transform: none; } .tl-hours span:last-child { transform: translateX(-100%); }
+.tl-day { padding: 4px 0; }
+.tl-lab { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.tl-lab b { font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-lab small { color: var(--pl-dim); font-size: .75rem; }
+.tl-day.is-today .tl-lab b { color: var(--tl-accent); }
+.tl-track { position: relative; height: 46px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
+.tl-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(127, 140, 160, .25); }
+.tl-pass { position: absolute; bottom: 0; min-width: 4px; border-radius: 3px 3px 0 0; background: var(--ham); cursor: pointer;
+  opacity: .55; transition: transform .12s, opacity .12s; transform-origin: bottom; }
+.tl-pass.sat-iss { background: var(--iss); }
+.tl-pass.done { opacity: 1; box-shadow: 0 0 0 1px rgba(255, 255, 255, .7); }
+.tl-pass.failed { opacity: 1; background-image: repeating-linear-gradient(135deg, rgba(229, 72, 77, .95) 0 3px, transparent 3px 6px);
+  box-shadow: 0 0 0 1px var(--rec); }
+.tl-pass.dark { opacity: .8; }
+.tl-pass.past:not(.done):not(.failed):not(.dark) { opacity: .3; }
+.tl-pass.skipped { opacity: .35; background: transparent !important; box-shadow: inset 0 0 0 1px var(--pl-dim); }
+.tl-pass.live { opacity: 1; box-shadow: 0 0 0 2px var(--rec); animation: tl-rec 1.4s ease-in-out infinite; }
+.tl-pass:hover, .tl-pass:focus-visible { transform: scaleY(1.06); opacity: 1; outline: none; z-index: 2; }
+@keyframes tl-rec { 50% { box-shadow: 0 0 0 4px rgba(229, 72, 77, .35); } }
+.tl-now { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--rec); z-index: 3; pointer-events: none; }
+.tl-now::before { content: ''; position: absolute; top: 0; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--rec); }
+.tl-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 8px; padding-top: 8px;
+  border-top: 1px solid var(--pl-line); font-size: .78rem; color: var(--pl-dim); }
+.tl-legend > span { display: inline-flex; align-items: center; gap: 5px; }
+.tl-legend .sat-dot { margin: 0; }
+.tl-sw, .tl-sky { display: inline-block; width: 14px; height: 10px; border-radius: 2px; }
+.tl-sw.done { background: var(--pl-dim); }
+.tl-sw.failed { background: repeating-linear-gradient(135deg, var(--rec) 0 2px, transparent 2px 4px); box-shadow: 0 0 0 1px var(--rec); }
+.tl-sw.planned { background: var(--pl-dim); opacity: .45; }
+.tl-sky.day { background: var(--tl-day); box-shadow: inset 0 0 0 1px var(--pl-line); }
+.tl-sky.tw { background: var(--tl-tw); } .tl-sky.night { background: var(--tl-night); }
+.tl-legend .legend-tip { flex-basis: 100%; }
+html[data-theme="dark"] .pass-tl, html[data-theme="dark"] .pv-switch { --tl-accent: #3b82f6; }
+html[data-theme="dark"] .pass-tl { --tl-day: #3a4c66; --tl-tw: #24324a; --tl-night: #0a1220; }
+html[data-theme="dark"] .tl-sky { box-shadow: inset 0 0 0 1px #2a3a50; }
+html[data-theme="dark"] .tl-track { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
+@media (max-width: 575.98px) {
+  .pass-tl { --tl-lab: 64px; padding: 8px 8px 6px; }
+  .tl-lab b { font-size: .8rem; }
+  .tl-lab small { display: none; }
+  .tl-track { height: 40px; }
+  .tl-hours span:nth-child(even) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .tl-pass.live { animation: none; } }
+.pass-list.tl-on + .pass-legend { display: none; }

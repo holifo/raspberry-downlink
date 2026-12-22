@@ -147,9 +147,11 @@
   var el = function (id) { return document.getElementById(id); };
   var stateEl = document.getElementById('station-state');
   var lastPastCount = -1;
+  var tlTick = function () {};    // the timeline's live part, set further down
 
   function tick() {
     var now = Date.now(), live = null, next = null, pastCount = 0;
+    tlTick(now);
     rows.forEach(function (r) {
       var isLive = !r.skipped && now >= r.start && now < r.end;
       var isPast = now >= r.end;
@@ -208,6 +210,124 @@
       });
     });
   }
+
+  // ---- 24-hour timeline (v1.10.0, from Raspberry-SatWX): one strip per day with night and twilight shaded, each pass a
+  // bar at its time, as high as its maximum elevation, coloured by satellite and its result ------
+  var tlBox = document.getElementById('pass-tl');
+  var tlRows = [];
+  function tzParts(ms) {
+    try {
+      var o = {};
+      new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+        .formatToParts(new Date(ms)).forEach(function (p) { o[p.type] = parseInt(p.value, 10); });
+      return (o.hour % 24) * 3600 + o.minute * 60 + o.second;
+    } catch (e) { var d = new Date(ms); return d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds(); }
+  }
+  function skyGradient(day0) {
+    // sun elevation every 10 minutes: night under -6°, twilight to 0°, day above
+    var stops = [], prev = null;
+    for (var m = 0; m <= 1440; m += 10) {
+      var e = sunElevation(day0 + m * 60000), k = e > 0 ? 'var(--tl-day)' : (e > -6 ? 'var(--tl-tw)' : 'var(--tl-night)');
+      var at = (m / 14.4).toFixed(2) + '%';
+      if (k !== prev) { if (prev) { stops.push(prev + ' ' + at); } stops.push(k + ' ' + at); prev = k; }
+    }
+    stops.push(prev + ' 100%');
+    return 'linear-gradient(90deg, ' + stops.join(', ') + ')';
+  }
+  function buildTimeline() {
+    if (!tlBox || tlBox.dataset.built) { return; }
+    tlBox.dataset.built = '1';
+    var D = tlBox.dataset, html = '<div class="tl-axis"><span class="tl-lab"></span><span class="tl-hours">';
+    for (var h = 0; h <= 24; h += 3) {
+      html += '<span style="left:' + (h / 24 * 100) + '%">' + pad(h % 24) + '</span>';
+    }
+    html += '</span></div>';
+    tlBox.innerHTML = html;
+    days.forEach(function (day) {
+      var dr = rows.filter(function (r) { return r.el.closest('.pass-day') === day; });
+      if (!dr.length) { return; }
+      var day0 = dr[0].start - tzParts(dr[0].start) * 1000;
+      var wrap = document.createElement('div');
+      wrap.className = 'tl-day' + (day.classList.contains('is-today') ? ' is-today' : '');
+      var name = day.querySelector('.day-name').textContent.trim(), date = day.querySelector('.day-date').textContent.trim();
+      wrap.innerHTML = '<span class="tl-lab"><b>' + name + '</b><small>' + date + '</small></span>' +
+                       '<span class="tl-track" style="background:' + skyGradient(day0) + '"></span>';
+      var track = wrap.querySelector('.tl-track');
+      for (var g = 3; g < 24; g += 3) {
+        var t = document.createElement('span'); t.className = 'tl-grid'; t.style.left = (g / 24 * 100) + '%'; track.appendChild(t);
+      }
+      dr.forEach(function (r) {
+        var b = document.createElement('span'), x0 = (r.start - day0) / 864e5 * 100, w = (r.end - r.start) / 864e5 * 100;
+        var c = /sat-(iss|ham)\b/.exec(r.el.className);
+        var failed = r.el.classList.contains('failed'), dark = false;
+        b.className = 'tl-pass sat-' + (c ? c[1] : 'ham') + (r.skipped ? ' skipped' : '') +
+                      (r.captured && !failed && !dark ? ' done' : '') + (failed ? ' failed' : '') + (dark ? ' dark' : '') +
+                      (r.elev < 30 ? ' low' : '');
+        b.style.left = Math.max(0, x0) + '%';
+        b.style.width = Math.max(w, 0.45) + '%';
+        b.style.height = (22 + Math.min(90, r.elev) / 90 * 72) + '%';
+        var state = r.skipped ? D.tSkipped : (failed ? (r.el.dataset.fail || D.tFailed) : (dark ? r.el.dataset.fail : (r.captured ? D.tDone : D.tPlanned)));
+        b.title = r.sat + ' ' + hhmm(r.start) + '–' + hhmm(r.end) + ' · ' + r.elev + '° · ' +
+                  (r.day ? T.day : T.night) + ' · ' + state;
+        b.tabIndex = 0; b.setAttribute('role', 'button'); b.setAttribute('aria-label', b.title);
+        b.addEventListener('click', function () { open(r); });
+        b.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(r); } });
+        track.appendChild(b);
+        tlRows.push({ r: r, el: b });
+      });
+      if (wrap.classList.contains('is-today')) {
+        var now = document.createElement('span'); now.className = 'tl-now'; track.appendChild(now);
+        wrap.dataset.day0 = day0;
+      }
+      tlBox.appendChild(wrap);
+    });
+    var leg = document.createElement('div');
+    leg.className = 'tl-legend';
+    var have = {}; tlRows.forEach(function (t) { have[/sat-(iss|ham)\b/.exec(t.el.className)[1]] = 1; });
+    leg.innerHTML = (have.iss ? '<span><span class="sat-dot sat-iss"></span>' + D.tIss + '</span>' : '') +
+      (have.ham ? '<span><span class="sat-dot sat-ham"></span>' + D.tHam + '</span>' : '') +
+      '<span><i class="tl-sw done"></i>' + D.tDone + '</span><span><i class="tl-sw failed"></i>' + D.tFailed + '</span>' +
+      '<span><i class="tl-sw planned"></i>' + D.tPlanned + '</span>' +
+      '<span><i class="tl-sky day"></i>' + T.day + '</span><span><i class="tl-sky tw"></i>' + D.tTwilight + '</span>' +
+      '<span><i class="tl-sky night"></i>' + T.night + '</span><span class="legend-tip">' + D.tHint + '</span>';
+    tlBox.appendChild(leg);
+    tlTick(Date.now());
+  }
+  tlTick = function (now) {
+    if (!tlRows.length) { return; }
+    tlRows.forEach(function (t) {
+      t.el.classList.toggle('live', !t.r.skipped && now >= t.r.start && now < t.r.end);
+      t.el.classList.toggle('past', now >= t.r.end);
+    });
+    var today = tlBox.querySelector('.tl-day.is-today');
+    if (today) {
+      var x = (now - parseFloat(today.dataset.day0)) / 864e5 * 100;
+      var line = today.querySelector('.tl-now');
+      line.hidden = x < 0 || x > 100;
+      line.style.left = x + '%';
+    }
+  };
+  var views = document.querySelectorAll('.pv-btn');
+  function setView(v) {
+    var tl = v === 'timeline' && tlBox;
+    if (tl) { buildTimeline(); }
+    if (tlBox) { tlBox.hidden = !tl; }
+    list.classList.toggle('tl-on', !!tl);
+    Array.prototype.forEach.call(views, function (b) {
+      var on = b.dataset.view === (tl ? 'timeline' : 'list');
+      b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  Array.prototype.forEach.call(views, function (b) {
+    b.addEventListener('click', function () {
+      setView(b.dataset.view);
+      try { localStorage.setItem('rd1-pass-view', b.dataset.view); } catch (e) {}
+    });
+  });
+  var savedView = 'list';
+  try { savedView = localStorage.getItem('rd1-pass-view') || 'list'; } catch (e) {}
+  if (/[?&#]view=timeline/.test(window.location.href)) { savedView = 'timeline'; }
+  setView(savedView);
 
   // pick up schedule changes (the scheduler runs nightly and after reboots)
   setTimeout(function () { if (!document.hidden) { window.location.reload(); } }, 30 * 60000);

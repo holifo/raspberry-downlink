@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v1.10.0 (2026-12-22)
+
+### Added
+- **Timeline view on the Passes page**, as in Raspberry-SatWX: a List / Timeline switch shows each
+  day as a 24-hour strip with night, twilight and day shaded, every pass a bar at its time, as
+  high as its maximum elevation, coloured by satellite (ISS violet, the others pink) and marked
+  decoded, nothing decoded or scheduled. A red line moves with the time and a pass being recorded
+  pulses; tap a bar to open the pass. The choice is remembered in the browser.
+
 ## Raspberry-Downlink v1.9.0 (2026-12-22)
 
 ### Added

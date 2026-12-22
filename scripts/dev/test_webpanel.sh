@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /stats /stats?days=7 /admin/analytics /admin/analytics?days=7 /admin/security /log"
+PAGES="/ /home /passes /passes?view=timeline /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /stats /stats?days=7 /admin/analytics /admin/analytics?days=7 /admin/security /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do

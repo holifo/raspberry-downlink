@@ -1042,4 +1042,11 @@ return array(
   "rx_stop_resumed" => "the rest recorded after it",
   "rx_stops_none" => "None in the last 30 days.",
   "set_sec_satnogs" => "SatNOGS",
+  "pv_view" => "View",
+  "pv_list" => "List",
+  "pv_timeline" => "Timeline",
+  "tl_done" => "decoded",
+  "tl_planned" => "scheduled",
+  "tl_twilight" => "twilight",
+  "tl_hint" => "Bar height is the pass's highest elevation. Tap a pass to open it.",
 );

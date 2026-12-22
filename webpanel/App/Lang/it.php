@@ -1043,4 +1043,11 @@ return array(
   "rx_stop_resumed" => "il resto registrato dopo",
   "rx_stops_none" => "Nessuna negli ultimi 30 giorni.",
   "set_sec_satnogs" => "SatNOGS",
+  "pv_view" => "Vista",
+  "pv_list" => "Elenco",
+  "pv_timeline" => "Linea temporale",
+  "tl_done" => "decodificato",
+  "tl_planned" => "programmato",
+  "tl_twilight" => "crepuscolo",
+  "tl_hint" => "L'altezza della barra è l'elevazione massima del passaggio. Tocca un passaggio per aprirlo.",
 );

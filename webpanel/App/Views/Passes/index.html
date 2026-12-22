@@ -149,6 +149,20 @@
       {{ lang['times_local']|default('Times in local time') }}
       &middot; {{ constant('Config\\Config::TIMEZONE') }} (UTC{{ 'now'|date('P') }})
     </div>
+    {# list or 24-hour timeline (v1.10.0, as in Raspberry-SatWX; passes.js builds it from the rows below) #}
+    <div class="pv-switch" role="group" aria-label="{{ lang['pv_view']|default('View') }}">
+      <button type="button" class="pv-btn is-on" data-view="list"><i class="fas fa-list" aria-hidden="true"></i> {{ lang['pv_list']|default('List') }}</button>
+      <button type="button" class="pv-btn" data-view="timeline"><i class="fas fa-stream" aria-hidden="true"></i> {{ lang['pv_timeline']|default('Timeline') }}</button>
+    </div>
+    <div class="pass-tl" id="pass-tl" hidden
+         data-t-done="{{ lang['tl_done']|default('decoded')|e('html_attr') }}"
+         data-t-failed="{{ lang['f_nothing']|default('Nothing decoded')|e('html_attr') }}"
+         data-t-planned="{{ lang['tl_planned']|default('scheduled')|e('html_attr') }}"
+         data-t-skipped="{{ lang['skipped_pass']|default('Not scheduled')|e('html_attr') }}"
+         data-t-twilight="{{ lang['tl_twilight']|default('twilight')|e('html_attr') }}"
+         data-t-iss="ISS"
+         data-t-ham="{{ lang['ham_legend']|default('Other amateur sats')|e('html_attr') }}"
+         data-t-hint="{{ lang['tl_hint']|default('Bar height is the pass\'s highest elevation. Tap a pass to open it.')|e('html_attr') }}"></div>
     {% if pass.list|length <= 0 %}
       <div class="no-passes">{{ lang['no_passes']|default('No passes scheduled') }}</div>
     {% else %}

@@ -1043,4 +1043,11 @@ return array(
   "rx_stop_resumed" => "其后的部分已录制",
   "rx_stops_none" => "最近 30 天内没有。",
   "set_sec_satnogs" => "SatNOGS",
+  "pv_view" => "视图",
+  "pv_list" => "列表",
+  "pv_timeline" => "时间轴",
+  "tl_done" => "已解码",
+  "tl_planned" => "已计划",
+  "tl_twilight" => "晨昏",
+  "tl_hint" => "柱高表示过境的最大仰角。点按过境可打开。",
 );
