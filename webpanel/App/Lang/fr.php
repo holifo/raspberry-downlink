@@ -1050,4 +1050,9 @@ return array(
   "tl_planned" => "programmé",
   "tl_twilight" => "crépuscule",
   "tl_hint" => "La hauteur de la barre est l'élévation maximale du passage. Touchez un passage pour l'ouvrir.",
+  "like" => "J’aime",
+  "unlike" => "Retirer le j’aime",
+  "like_busy" => "Trop de j’aime d’ici pour l’instant : réessayez plus tard.",
+  "likes_title" => "J’aime",
+  "likes_top" => "Images les plus aimées",
 );

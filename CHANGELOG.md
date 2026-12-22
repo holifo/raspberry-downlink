@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v1.11.0 (2026-12-22)
+
+### Added
+- **Likes on the pictures.** Viewers can like each picture of a capture with the heart under it,
+  once per picture per browser (tap again to take it back). The Captures list shows each pass's
+  likes and the Statistics page the most liked pictures of the period. The browser is known by a
+  random cookie (only its hash is kept); likes come only from the station's own pages, not from
+  bots, and at most 120 in 10 minutes from one address. Deleting a capture deletes its likes.
+
 ## Raspberry-Downlink v1.10.0 (2026-12-22)
 
 ### Added

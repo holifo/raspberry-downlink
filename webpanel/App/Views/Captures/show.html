@@ -132,7 +132,10 @@
 {% endif %}
 {% include "Captures/legend.html" with {have: capture.enhancements|join('|')|lower} %}
 
-<div class="cap-grid" data-viewer>
+<div class="cap-grid" data-viewer data-likes="{{ pass_id }}"
+     data-t-like="{{ lang['like']|default('Like')|e('html_attr') }}"
+     data-t-unlike="{{ lang['unlike']|default('Take the like back')|e('html_attr') }}"
+     data-t-busy="{{ lang['like_busy']|default('Too many likes from here just now: try again later.')|e('html_attr') }}">
   {% for enhancement in capture.enhancements %}
     {% set key = enhancement|trim('-', side='left')|split('.')|slice(0, -1)|join('.') %}
     {% set graph = key starts with 'polar' or key in ['spectrogram', 'spectrogram-full', 'spectrogram-channel', 'spectrogram-2m', 'spectrogram-2m-full', 'spectrogram-2m-channel', 'spectrogram-70cm', 'spectrogram-70cm-full', 'spectrogram-70cm-channel', 'aprs-map', 'voice', 'repeater'] %}
@@ -142,6 +145,10 @@
       </div>
       <div class="cap-body">
         <span class="cap-label">{{ names[key]|default(key|replace({'_corrected': '', '_projected': ' (map)', '_': ' '})|replace({'.9 um ': '.9 µm ', 'um ': 'µm '})) }}</span>
+        {% set n = like_counts[enhancement]|default(0) %}
+        <span class="like-btn{% if liked[enhancement] is defined %} is-liked{% endif %}" role="button" tabindex="0"
+              data-image="{{ enhancement }}" aria-pressed="{{ liked[enhancement] is defined ? 'true' : 'false' }}"
+              title="{{ liked[enhancement] is defined ? lang['unlike']|default('Take the like back') : lang['like']|default('Like') }}"><i class="{{ liked[enhancement] is defined ? 'fas' : 'far' }} fa-heart" aria-hidden="true"></i><span class="like-n">{{ n ?: '' }}</span></span>
       </div>
     </a>
   {% else %}
@@ -187,5 +194,6 @@
 
 {% block js_includes %}
   <script src="{{ asset('/assets/js/viewer.js') }}"></script>
+  <script src="{{ asset('/assets/js/likes.js') }}"></script>
   {% if capture.voices %}<script src="{{ asset('/assets/js/voice.js') }}"></script>{% endif %}
 {% endblock %}

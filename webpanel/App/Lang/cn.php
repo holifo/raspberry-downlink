@@ -1050,4 +1050,9 @@ return array(
   "tl_planned" => "已计划",
   "tl_twilight" => "晨昏",
   "tl_hint" => "柱高表示过境的最大仰角。点按过境可打开。",
+  "like" => "赞",
+  "unlike" => "取消赞",
+  "like_busy" => "此处刚才点赞太多，请稍后再试。",
+  "likes_title" => "点赞",
+  "likes_top" => "最受欢迎的图片",
 );

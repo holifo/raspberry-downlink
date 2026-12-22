@@ -14,10 +14,12 @@ class StatsController extends \Lib\Controller {
   public function indexAction($args) {
     $days = (isset($args['days']) && in_array((int) $args['days'], self::DAYS, true)) ? (int) $args['days'] : 30;
     $stats = $this->loadModel('Stats');
+    $likes = $this->loadModel('Likes');
     View::renderTemplate('Stats/index.html', array_merge($args, array(
       'page' => 'stats',
       'stats' => $stats->satellites($days),
       'day_options' => self::DAYS,
+      'top_liked' => $likes->top(8, $days),
     )));
   }
 }

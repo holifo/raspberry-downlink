@@ -167,6 +167,7 @@
               {% if c.sat_type == 3 and c.img_count %}<span><i class="fas fa-tv"></i> {{ c.img_count }}</span>{% endif %}
               {% if c.stations %}<span><i class="fas fa-satellite-dish"></i> {{ c.stations }}</span>{% endif %}
               {% if c.voice %}<span title="{{ lang['voice_title']|default('Voice heard') }}"><i class="fas fa-microphone"></i></span>{% endif %}
+              {% if likes[c.id] is defined %}<span class="cap-likes" title="{{ lang['likes_title']|default('Likes') }}"><i class="fas fa-heart"></i> {{ likes[c.id] }}</span>{% endif %}
             </span>
         </div>
         <div class="cap-body">

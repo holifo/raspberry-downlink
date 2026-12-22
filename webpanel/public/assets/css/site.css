@@ -396,3 +396,16 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 
 .sw.geo { background: var(--geo); }
 
+
+/* ---- likes on a capture's pictures (v1.11.0, likes.js) ---- */
+.cap-grid[data-likes] .cap-body { flex-direction: row; align-items: center; justify-content: space-between; }
+.like-btn { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--pl-line); color: var(--pl-dim); font-size: .85rem; font-weight: 600; cursor: pointer;
+  font-variant-numeric: tabular-nums; transition: color .15s, border-color .15s, background .15s; user-select: none; }
+.like-btn:hover, .like-btn:focus-visible { color: #e0245e; border-color: #e0245e; outline: none; }
+.like-btn.is-liked { color: #e0245e; border-color: rgba(224, 36, 94, .45); background: rgba(224, 36, 94, .08); }
+.like-btn .like-n:empty { display: none; }
+.like-btn.pop i { animation: like-pop .4s ease-out; }
+@keyframes like-pop { 40% { transform: scale(1.45); } 100% { transform: scale(1); } }
+.cap-likes i { color: #ff6b93; }
+@media (prefers-reduced-motion: reduce) { .like-btn.pop i { animation: none; } }

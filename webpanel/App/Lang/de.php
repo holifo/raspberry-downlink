@@ -1050,4 +1050,9 @@ return array(
   "tl_planned" => "geplant",
   "tl_twilight" => "Dämmerung",
   "tl_hint" => "Die Balkenhöhe ist die höchste Elevation des Überflugs. Tippen öffnet ihn.",
+  "like" => "Gefällt mir",
+  "unlike" => "„Gefällt mir“ zurücknehmen",
+  "like_busy" => "Gerade zu viele Likes von hier: bitte später noch einmal.",
+  "likes_title" => "Likes",
+  "likes_top" => "Beliebteste Bilder",
 );

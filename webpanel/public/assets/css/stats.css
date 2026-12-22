@@ -30,3 +30,6 @@
 }
 html[data-theme="dark"] .st-day { border-color: #34465e; }
 html[data-theme="dark"] .st-table th, html[data-theme="dark"] .st-table td { border-color: #24324a; }
+
+/* the most liked pictures (v1.11.0) */
+.st-h2 { font-size: 1.05rem; font-weight: 700; margin: 22px 0 10px; }

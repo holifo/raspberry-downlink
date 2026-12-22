@@ -58,6 +58,7 @@ for id in $ids; do
   rm_count "$AMATEUR_AUDIO_OUTPUT/$sat/repeater/$base".* "$AMATEUR_AUDIO_OUTPUT/ISS/repeater/$base".*
   shopt -u nullglob
 
+  sqlite3 "$DB_FILE" "DELETE FROM image_likes WHERE pass_id = $id;" 2>/dev/null
   sqlite3 "$DB_FILE" "DELETE FROM decoded_passes WHERE id = $id;"
   [[ "$start" =~ ^[0-9]+$ ]] && sqlite3 "$DB_FILE" "DELETE FROM predict_passes WHERE pass_start = $start;"
   deleted=$((deleted + 1))

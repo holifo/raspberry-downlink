@@ -1049,4 +1049,9 @@ return array(
   "tl_planned" => "scheduled",
   "tl_twilight" => "twilight",
   "tl_hint" => "Bar height is the pass's highest elevation. Tap a pass to open it.",
+  "like" => "Like",
+  "unlike" => "Take the like back",
+  "like_busy" => "Too many likes from here just now: try again later.",
+  "likes_title" => "Likes",
+  "likes_top" => "Most liked pictures",
 );

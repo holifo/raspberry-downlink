@@ -501,6 +501,12 @@ if os.environ.get('TEST_RECEPTION', '1') == '1':
             [(0, 'meteor+iss', 'Blog V4', 137.5, '49.6', 0.08, 25.4, 7.7, ['overload_high']),
              (1, 'iss', 'RTL2838UHIDIR', 436.5, '30', 0.01, 42.1, 6.7, [])]]}},
         open(os.path.join(srv, 'images', 'live', 'selftest.json'), 'w'))
+# likes of the pictures (v1.11.0): the MONITOR-4 sample's SSTV picture and the ISS sample's
+if os.environ.get('TEST_LIKES', '1') == '1':
+    for pid, img, n in ((2, '-SSTV_1.jpg', 7), (1, '-SSTV_1.jpg', 3)):
+        for k in range(n):
+            db.execute('INSERT OR IGNORE INTO image_likes (pass_id, image, liker, ip, ts) VALUES (?,?,?,?,?)',
+                       (pid, img, 'test-liker-%d' % k, 'test-ip', now - k * 3600))
 # Admin > Reception > Frequency and recordings cut short (v1.9.0)
 if os.environ.get('TEST_RECEPTION', '1') == '1':
     for i, (sat, band, serial, mhz, off, applied) in enumerate([

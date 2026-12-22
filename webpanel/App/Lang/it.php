@@ -1050,4 +1050,9 @@ return array(
   "tl_planned" => "programmato",
   "tl_twilight" => "crepuscolo",
   "tl_hint" => "L'altezza della barra è l'elevazione massima del passaggio. Tocca un passaggio per aprirlo.",
+  "like" => "Mi piace",
+  "unlike" => "Togli il mi piace",
+  "like_busy" => "Troppi mi piace da qui in questo momento: riprova più tardi.",
+  "likes_title" => "Mi piace",
+  "likes_top" => "Immagini più apprezzate",
 );

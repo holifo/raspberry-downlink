@@ -260,6 +260,13 @@ gave, and the last success. A low share for a weak satellite is normal; it shows
 antenna or a preamplifier would help. Links shared in chats and social media show the station's
 name and, for a capture, its picture.
 
+## Likes
+
+Viewers can like a capture's pictures with the heart under each one, once per picture per browser
+(a random cookie, `rd1_liker`, tells browsers apart; only its hash is stored, with a hash of the
+address to stop floods of more than 120 likes in 10 minutes). The Captures list shows each pass's
+likes and the Statistics page the most liked pictures. Deleting a capture deletes its likes.
+
 ## Sharing frames with SatNOGS
 
 With `satnogs_upload: true` and your `callsign`, the data frames the station decodes (USP, Geoscan,

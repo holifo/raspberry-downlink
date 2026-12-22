@@ -93,6 +93,13 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.11: likes</b></summary>
+
+- Viewers can like the pictures, once per browser; the Statistics page shows the most liked.
+
+</details>
+
+<details>
 <summary><b>1.10: a timeline of the passes</b></summary>
 
 - The Passes page can show each day as a 24-hour strip with night and day shaded and every pass
