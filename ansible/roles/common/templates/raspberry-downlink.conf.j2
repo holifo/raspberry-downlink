@@ -23,6 +23,7 @@ TEST_FREQ_OFFSET={{ test_freq_offset }}
 # Pass Scheduling
 DAYS_TO_SCHEDULE_PASSES={{ days_to_schedule_passes }}
 SELECT_BEST_OVERLAPPING_PASSES={{ select_best_overlapping_passes|lower }}
+CLASH_RULE={{ clash_rule|default('history') }}
 
 # Memory and Cleanup
 STORAGE={{ storage }}
@@ -35,6 +36,8 @@ MIN_ELEVATION={{ min_elevation|default(20)|int }}
 DEFAULT_GAIN={{ default_gain|default(40) }}
 SAT_GAINS={{ sat_gains|default('')|quote }}
 SDR_GAINS={{ sdr_gains|default('')|quote }}
+AUTO_PPM={{ 'true' if auto_ppm|default(true) else 'false' }}
+SDR_PPM={{ sdr_ppm|default('')|quote }}
 HAM_DIGITAL={{ 'true' if ham_digital|default(false) else 'false' }}
 SDR_70CM_DEVICE={{ sdr_70cm_device|default('')|string|quote }}
 SDR_2M_DEVICE={{ sdr_2m_device|default('')|string|quote }}
@@ -54,6 +57,8 @@ BACKUP_DIR={{ backup_dir|default('')|quote }}
 BACKUP_KEEP={{ backup_keep|default(7)|int }}
 BACKUP_IMAGES_DAYS={{ backup_images_days|default(2)|int }}
 DISCORD_ALERTS={{ 'true' if discord_alerts|default(false) else 'false' }}
+SATNOGS_UPLOAD={{ 'true' if satnogs_upload|default(false) else 'false' }}
+CALLSIGN={{ callsign|default('')|quote }}
 PRUNE_DISK_PERCENT={{ prune_disk_percent|default(0)|int }}
 TLS_AUTO={{ 'true' if tls_auto|default(false) else 'false' }}
 CLOUDFLARE_TUNNEL={{ cloudflare_tunnel|default('off')|quote }}

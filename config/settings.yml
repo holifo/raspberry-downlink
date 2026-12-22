@@ -28,6 +28,13 @@ ntp_server: 'pool.ntp.org'
 # Reception's gain sweep suggests values. Example: "70cm=30 2m=max"
 sdr_gains: ''
 
+# frequency correction (v1.9.0): each RTL-SDR's frequency error is measured on every pass from where
+# the satellites' signals sit (Admin > Reception > Frequency). auto_ppm records with what it learned
+# once it has 3 measurements from 2 satellites. sdr_ppm fixes it instead: space-separated
+# WHICH=ppm, WHICH an RTL-SDR's serial or a band (70cm, 2m). Example: "70cm=-5 00000001=2"
+auto_ppm: true
+sdr_ppm: ""
+
 # settings for the reception test (scripts/testing/test_reception.sh, which streams an FM station
 # to your computer; see docs/troubleshooting.md)
 #   test_gain - gain
@@ -48,6 +55,10 @@ test_freq_offset: 0
 storage: sd
 
 select_best_overlapping_passes: true
+# how the better of two overlapping passes is picked (v1.9.0): 'history' (the satellite this
+# station decodes more often over 60 days, weighed with the pass's height) or 'elevation' (the
+# higher pass)
+clash_rule: history
 
 # how many days to schedule passes - note this MUST be an even integer,
 # and the current day counts as "1" - passes will be scheduled until midnight
@@ -145,6 +156,12 @@ backup_images_days: 2
 # station needs a look: 3 failed passes in a row, a receiver missing, a full disk, a hot Pi, or
 # orbits older than two days. One message per problem, and one when it is fixed.
 discord_alerts: true
+
+# SatNOGS DB (db.satnogs.org, v1.9.0): send the data frames this station decodes (Geoscan, USP,
+# SSDV, GENESIS) as telemetry, under the open SiDS convention (no account). Each frame goes with
+# callsign and the station's latitude and longitude, and is public on SatNOGS. Off by default.
+satnogs_upload: false
+callsign: ''
 
 # delete the oldest captures when the image disk is fuller than this many percent (0 = never),
 # on top of delete_older_than_n (scripts/prune_disk.sh, hourly)

@@ -1,5 +1,6 @@
 # Raspberry-Downlink: checks on every push and pull request (v2.17.0). The syntax of every script,
-# the settings against their schema, then the web panel test: every page served with sample data
+# the settings against their schema, the signal tools on real and made-up recordings (v1.9.0,
+# test_decoders.py), then the web panel test: every page served with sample data
 # must answer 200 with no PHP or Twig error, in light and dark mode, at desktop and phone width.
 # The screenshots are kept as an artifact when the test fails.
 name: Checks
@@ -23,9 +24,11 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q php-cli php-sqlite3 php-mbstring php-intl composer sqlite3 imagemagick \
-            python3-yaml python3-jinja2 python3-numpy python3-matplotlib python3-ephem python3-pil
+            python3-yaml python3-jinja2 python3-numpy python3-matplotlib python3-ephem python3-pil python3-scipy
       - name: Syntax
         run: scripts/dev/check_syntax.sh
+      - name: Decoders
+        run: python3 -I scripts/dev/test_decoders.py
       - name: Web panel
         run: scripts/dev/test_webpanel.sh -o webpanel-test-output
       - name: Screenshots

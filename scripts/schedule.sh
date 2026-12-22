@@ -163,7 +163,7 @@ rm -f "${STATUS_DIR}/iss-sdr.json"
 # that added satellites, satellites, the dongles), schedule everything again. Without this a
 # station whose days were already scheduled kept the old list until those days had passed.
 SCHED_SIG_FILE="${DOWNLINK_HOME}/tmp/schedule.sig"
-sched_sig="sats1|${SATWX_METEOR_SERIAL:-}|${SDR_GAINS:-}|${SAT_GAINS:-}|${DEFAULT_GAIN:-}|${SATELLITES}|${MIN_ELEVATION}|${SDR_70CM_DEVICE:-}|${SDR_2M_DEVICE:-}|${SAT_SDRS:-}|${BIAS_TEE_70CM:-}|${BIAS_TEE_2M:-}|${DAYS_TO_SCHEDULE_PASSES}|${DOWNLINK_HOME}"
+sched_sig="sats1|${SATWX_METEOR_SERIAL:-}|${SDR_GAINS:-}|${SAT_GAINS:-}|${DEFAULT_GAIN:-}|${SATELLITES}|${MIN_ELEVATION}|${SDR_70CM_DEVICE:-}|${SDR_2M_DEVICE:-}|${SAT_SDRS:-}|${BIAS_TEE_70CM:-}|${BIAS_TEE_2M:-}|${DAYS_TO_SCHEDULE_PASSES}|${CLASH_RULE:-history}|${DOWNLINK_HOME}"
 if [ "${wipe_existing}" != "1" ] && [ "$(cat "$SCHED_SIG_FILE" 2>/dev/null)" != "$sched_sig" ]; then
   log "The satellites to record changed since the last schedule - scheduling every pass again" "INFO"
   wipe_existing=1
@@ -242,7 +242,7 @@ echo "$sched_sig" > "$SCHED_SIG_FILE" 2>/dev/null
 # Check if the variable is set and true
 if [ "$SELECT_BEST_OVERLAPPING_PASSES" == true ]; then
     log "Program automatically selected the best pass!" "INFO"
-    $DOWNLINK_HOME/scripts/select_best_overlapping_passes.py $DB_FILE "$main_sdrs"
+    CLASH_RULE="${CLASH_RULE:-history}" $DOWNLINK_HOME/scripts/select_best_overlapping_passes.py $DB_FILE "$main_sdrs"
 else
     log "You should manually remove overlapping passes." "INFO"
 fi

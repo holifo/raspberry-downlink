@@ -251,6 +251,20 @@ def main():
         if idx is not None and devs[idx][2]:
             print(devs[idx][2])
         return 0
+    if sys.argv[1] == 'at' and len(sys.argv) == 3:
+        # the serial of the RTL-SDR at an index (v1.9.0), nothing when there is none
+        i = int(sys.argv[2]) if sys.argv[2].isdigit() else -1
+        if 0 <= i < len(devs) and devs[i][2]:
+            print(devs[i][2])
+        return 0
+    if sys.argv[1] == 'index' and len(sys.argv) == 3:
+        # the index of the RTL-SDR with exactly this serial (v1.9.0: it can change when the dongle
+        # comes back on USB), nothing when it is not connected
+        for i, d in enumerate(devs):
+            if d[2] and d[2] == sys.argv[2]:
+                print(i)
+                break
+        return 0
     if sys.argv[1] == 'gain' and len(sys.argv) in (8, 9):
         g = gain_entry(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6], sys.argv[7], devs,
                        sys.argv[8] if len(sys.argv) == 9 else None)

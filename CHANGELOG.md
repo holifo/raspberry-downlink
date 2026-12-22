@@ -1,5 +1,36 @@
 # Changelog
 
+## Raspberry-Downlink v1.9.0 (2026-12-22)
+
+### Added
+- **Frequency correction learned from the passes.** After each pass the station looks where the
+  signal sat once the Doppler shift is taken out; an RTL-SDR whose crystal is a few ppm off shows
+  every satellite too high or too low (5 ppm is 2.2 kHz at 437 MHz). Once three passes of two
+  satellites agree, the next recordings use that correction (`rtl_sdr -p`), and it keeps learning.
+  Settings `auto_ppm` (on) and `sdr_ppm` (a fixed correction per band or dongle). Admin >
+  Reception > Frequency shows each dongle's checks.
+- **A recording that stops early is picked up again.** When a band's recording ends before the
+  pass does, the log says why (Raspberry-SatWX took the dongle, another pass, the RTL-SDR left USB,
+  an rtl_sdr error) and the rest of the pass is recorded, up to three parts joined into one
+  recording. Admin > Reception lists them.
+- **Statistics page** (`/stats`, in the menu): each satellite's passes due, recorded and decoded
+  over 7, 30 or 90 days, what they gave and the last success; the same table in Admin > Reception.
+- **SatNOGS DB:** with `satnogs_upload` and your `callsign`, the decoded data frames (USP,
+  Geoscan, SSDV) are shared with the SatNOGS DB as telemetry. Off by default.
+  `redecode_digital.sh --satnogs` sends a pass decoded again.
+- **Link previews:** a link to the station shared in a chat shows its name and description, and a
+  capture's link its picture.
+- `scripts/dev/test_decoders.py`: the frequency check on a real GEOSCAN-5 recording and on made-up
+  signals, the correction's learning, the overlap rule and a GENESIS picture (also in CI).
+
+### Changed
+- **Overlapping passes:** of two passes on one RTL-SDR, the one more likely to give something now
+  stays: each satellite's share of decoded passes on this station over 60 days, weighed with the
+  pass's height (`clash_rule: history`, the default; `elevation` keeps the higher one, as before).
+  The passes are rescheduled once after the update.
+- Docs: frequency correction, early stops, statistics and SatNOGS in the user guide; why a 70 cm
+  LNA matters for the 9600-baud satellites (hardware); `rtl_test -p` replaced in troubleshooting.
+
 ## Raspberry-Downlink v1.8.0 (2026-12-19)
 
 ### Added

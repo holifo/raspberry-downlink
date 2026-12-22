@@ -327,8 +327,12 @@ class AdminController extends \Lib\Controller {
       return;
     }
     $rec = $this->loadModel('Reception');
+    $stats = $this->loadModel('Stats');
     list($test, $code) = $this->stationRun('selftest.sh', 'status');
     $args = array_merge($args, array('gains' => $rec->gains(),
+                                     'freq' => $stats->freq(),
+                                     'stops' => $stats->stops(30),
+                                     'record' => $stats->satellites(30),
                                      'selftest' => is_array($test) ? $test : null,
                                      'result' => (isset($args['r']) && in_array($args['r'], self::RECEPTION_RESULTS, true)) ? $args['r'] : null,
                                      'admin_action' => 'reception'));

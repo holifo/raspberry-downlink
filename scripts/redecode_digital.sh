@@ -13,18 +13,21 @@
 #
 # The pass's earlier data pictures and its -digital.json are replaced; its SSTV pictures, APRS and
 # voice stay. Its row on the site (pictures, decoded) is updated and the day's map redrawn.
-# --force runs while a pass is being recorded (both then share the CPU).
+# --force runs while a pass is being recorded (both then share the CPU). --satnogs sends the frames
+# to SatNOGS DB too (with satnogs_upload; a pass's frames were already sent when it was recorded).
 
 . "${RD1_CONF:-$HOME/.raspberry-downlink.conf}"
 . "$DOWNLINK_HOME/scripts/common.sh"
 
 TOOLS="$SCRIPTS_DIR/tools"
 FORCE=0
+export SATNOGS_NOW=false
 ARGS=()
 for a in "$@"; do
   case "$a" in
     --force) FORCE=1 ;;
-    -h|--help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --satnogs) export SATNOGS_NOW=true ;;
+    -h|--help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) ARGS+=("$a") ;;
   esac
 done
@@ -89,6 +92,7 @@ ls "$AUDIO_FILE_BASE"-*.cs16 > /dev/null 2>&1 || { echo "No kept data signal for
 r=$(row "$base")
 [ -n "$r" ] || { echo "$base is not on the site (deleted?): nothing to add its pictures to"; exit 1; }
 IFS='|' read -r pass_id PASS_REL pass_start stations <<< "$r"
+EPOCH_START=$pass_start
 stations=${stations:-0}
 
 if [ "$FORCE" -eq 0 ] && pgrep -f "$SAT_RUNNING" > /dev/null; then

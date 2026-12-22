@@ -14,8 +14,10 @@ digital_channel() {
     mkdir -p "$SAT_AUDIO_DIR"
     kss="${AUDIO_FILE_BASE}-${mhz}.kss"
   fi
+  rm -f "$WORK_DIR/digi-${mhz}-frames.json"
   out=$(nice -n 15 ionice -c 3 python3 "$IMAGE_PROC_DIR/digital_decode.py" "$f" 44100 "$proto" "$grsat" \
-          "$WORK_DIR/digi-${mhz}" $([ -n "$kss" ] && echo "--kiss $kss") 2>> "$DOWNLINK_LOG")
+          "$WORK_DIR/digi-${mhz}" $([ -n "$kss" ] && echo "--kiss $kss") --start "${REC_START:-$EPOCH_START}" \
+          --frames "$WORK_DIR/digi-${mhz}-frames.json" 2>> "$DOWNLINK_LOG")
   while read -r line; do
     case "$line" in
       *'"file"'*)
@@ -33,6 +35,10 @@ digital_channel() {
         DIGI_TLM=$(( DIGI_TLM + ${tm:-0} )) ;;
     esac
   done <<< "$out"
+  # the frames to SatNOGS DB (satnogs_upload, v1.9.0; not when a pass is decoded again)
+  if [ "${SATNOGS_UPLOAD:-false}" == "true" ] && [ "${SATNOGS_NOW:-true}" == "true" ] && [ -s "$WORK_DIR/digi-${mhz}-frames.json" ]; then
+    satnogs_send "$WORK_DIR/digi-${mhz}-frames.json" "$mhz"
+  fi
   # the pass's list of data pictures and frames, for its page
   [ -f "$WORK_DIR/digi-${mhz}-digital.json" ] && python3 - "$WORK_DIR/digi-${mhz}-digital.json" "${IMAGE_FILE_BASE}-digital.json" "$mhz" "$DIGI" <<'PY' 2>> "$DOWNLINK_LOG"
 import json, os, sys
@@ -50,3 +56,16 @@ json.dump(have, open(dst, 'w'))
 PY
 }
 
+# satnogs_send FRAMES.json MHZ: the decoded frames to SatNOGS DB as telemetry (satnogs_sids.py)
+satnogs_send() {
+  local norad res
+  norad=$(python3 "$IMAGE_PROC_DIR/../tools/ham_sats.py" norad "$SAT_NAME" 2>/dev/null)
+  if [ -z "$norad" ] || [ -z "${CALLSIGN:-}" ]; then
+    log "${LABEL}: not sent to SatNOGS: $([ -z "${CALLSIGN:-}" ] && echo "set your callsign (Admin > Settings > SatNOGS)" || echo "no NORAD number")" "WARN"
+    return 0
+  fi
+  res=$(CALLSIGN="$CALLSIGN" LAT="$LAT" LON="$LON" START="${REC_START:-$EPOCH_START}" \
+        DOWNLINK_VERSION="$(cat "$DOWNLINK_HOME/VERSION" 2>/dev/null)" \
+        timeout 300 python3 "$IMAGE_PROC_DIR/../tools/satnogs_sids.py" "$1" "$norad" 2>> "$DOWNLINK_LOG")
+  log "${LABEL}: ${res%% *} frame(s) from ${2} MHz sent to SatNOGS DB$([ "${res##* }" != "0" ] && [ -n "$res" ] && echo ", ${res##* } failed")" "INFO"
+}

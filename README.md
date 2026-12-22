@@ -93,6 +93,16 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.9: the station learns from its passes</b></summary>
+
+- Each RTL-SDR's frequency error is measured on the passes and corrected on the next ones.
+- A recording that stops early says why and records the rest of the pass.
+- Of two overlapping passes, the one more likely to decode stays.
+- A public **Statistics** page; decoded data frames can be shared with the SatNOGS DB.
+
+</details>
+
+<details>
 <summary><b>1.8: decode a data pass again</b></summary>
 
 - The raw signal of the passes of the satellites that send pictures and telemetry as data (Geoscan,
@@ -263,12 +273,15 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 - Schedules the ISS's passes and those of the amateur satellites you pick with `at`, from CelesTrak orbits (backups: the TLE API, AMSAT, the SatNOGS DB).
 - Records the whole band around each satellite with `rtl_sdr` and demodulates its channels on the way, with the Doppler shift followed: SSTV (own decoder for Robot 36 and the PD modes, plus the `sstv` package), APRS (Dire Wolf), FM voice and repeaters (noise-filtered), pictures sent as data (GENESIS, SSDV, USP, Geoscan).
 - With two RTL-SDRs every ISS pass listens on 70 cm and 2 m at once.
+- Learns each RTL-SDR's frequency correction from the passes, picks up a recording that stopped early, and of two overlapping passes keeps the one more likely to decode.
+- Optionally shares decoded data frames with the SatNOGS DB.
 
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
 - **Home:** status, the next passes, the best pass of the day, the newest pictures and the day's map, sun and moon, SSTV events, and, if you switch it on, the space weather (Kp index).
 - **Passes:** passes by day with frequency, receiver and gain, and a live panel while a pass is recorded (spectra, Doppler, APRS list, SSTV picture, a live map).
 - **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer, APRS station maps and playable voice.
 - **Daily map:** a live map of today's passes (the satellites move while in range), and every earlier day with what each pass gave: tap a pass for its details.
+- **Statistics:** each satellite's record over 7, 30 or 90 days: passes recorded, decoded, what they gave.
 - **Satellites:** a live ground-track map of every satellite the station records, APRS stations live, details and the coming passes.
 - **About:** the station and its version, the ISS and its SSTV events, an **Antennas** tab with calculators for ten antennas (live drawing, cut list, printable build sheet, coax connection, gain pattern, feed line and front end), the changes and the sources.
 - **Phone app:** install the panel on a phone's home screen, with notifications before a pass and for new pictures (HTTPS).
@@ -276,7 +289,7 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 **The Admin panel** (`/admin/passes`, behind a sign-in)
 - **Passes** and **Captures** to delete, and **Settings**: every station setting, in tabs by section ([how](docs/admin_settings.md)).
 - **Band scan:** a waterfall and spectrum of five bands or a range you set ([how](docs/band_scan.md)).
-- **Reception:** a self-test of each RTL-SDR and a gain sweep that suggests each receiver's gain ([gain](docs/gain.md)).
+- **Reception:** a self-test of each RTL-SDR, a gain sweep that suggests each receiver's gain ([gain](docs/gain.md)), each RTL-SDR's frequency correction and the recordings that ended early.
 - **Analytics:** page views per day and hour, pages, countries on a world map, counted on the Pi.
 - **Security:** wrong sign-ins and banned addresses. **Live log:** CPU, temperature, memory, SDR, disk and the station log, live.
 

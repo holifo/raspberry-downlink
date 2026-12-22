@@ -33,6 +33,7 @@ MIGRATIONS=(
   "18_add_bans.sql                   bans            strikes"
   "19_add_geo.sql                    decoded_passes  sat_name"
   "20_add_stations.sql               decoded_passes  stations"
+  "21_add_freq_checks.sql            freq_checks     ideal_ppm"
 )
 
 applied=0

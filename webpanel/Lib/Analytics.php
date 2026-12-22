@@ -21,6 +21,7 @@ class Analytics {
     'captures'  => ['index', 'listImages'],
     'daily'     => ['index'],
     'satellite' => ['index'],
+    'stats'     => ['index'],
     'log'       => ['index'],
     'about'     => ['index'],
   ];

@@ -77,7 +77,7 @@ WIDE=false
 command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null && WIDE=true
 [ "$WIDE" == "true" ] || OTHER_BAND=""          # rtl_fm: the main band's anchor only
 
-declare -A B_IDX B_MODE B_GAIN B_TIME B_BIAS B_CH
+declare -A B_IDX B_MODE B_GAIN B_TIME B_BIAS B_CH B_SERIAL B_PPM B_PPM_FROM
 WORK_DIR=$(work_dir "sat-${FILENAME_BASE}")
 live_sstv_pid=""
 second_pid=""
@@ -151,6 +151,10 @@ prepare_band() {
   [ "$mode" == "shared" ] && shared_hold "$idx"      # Raspberry-SatWX stops it for a Meteor pass
   B_IDX[$band]=$idx
   B_MODE[$band]=$mode
+  # its frequency correction (v1.9.0): sdr_ppm, else learned from the passes it heard (ppm.py)
+  B_SERIAL[$band]=$(python3 "$TOOLS/rtlsdr_list.py" at "$idx" 2>/dev/null)
+  read -r "B_PPM[$band]" "B_PPM_FROM[$band]" <<< "$(ppm_tool for "${B_SERIAL[$band]}" "$band")"
+  [[ "${B_PPM[$band]}" =~ ^-?[0-9]+$ ]] || B_PPM[$band]=0
   B_CH[$band]=$(python3 "$TOOLS/ham_sats.py" channels "$SAT_NAME" "$band")
   anchor_mhz=$(head -1 <<< "${B_CH[$band]}" | cut -d' ' -f2)
   B_GAIN[$band]=$(sat_gain "$SAT_NAME" "$anchor_mhz" "$idx")
@@ -255,7 +259,7 @@ record_band() {
   center=$((target - 264600))                    # the anchor 264.6 kHz above the tuned centre
   if [ -n "$dop" ]; then
     # the Doppler shift through the pass, so the data channels follow the satellite
-    python3 - "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$EPOCH_START" "$secs" "$anchor" "$WORK_DIR/$band/doppler.json" "$IMAGE_PROC_DIR" <<'PY' 2>> "$DOWNLINK_LOG"
+    python3 - "$TLE_FILE" "$SAT_NAME" "$LAT" "$LON" "$EPOCH_START" "$CAPTURE_TIME" "$anchor" "$WORK_DIR/$band/doppler.json" "$IMAGE_PROC_DIR" <<'PY' 2>> "$DOWNLINK_LOG"
 import json, sys
 tle, sat, lat, lon, start, cap, mhz, out, proc = sys.argv[1:]
 sys.path.insert(0, proc)
@@ -268,18 +272,158 @@ PY
     [ -s "$WORK_DIR/$band/doppler.json" ] && args="$args --doppler $WORK_DIR/$band/doppler.json"
   fi
   live_info "$info" "$band" "$(mode_text "$band")" "$anchor" "$live" "$secs"
-  # (stdout is the audio pipe here: the log line goes to the log file only)
-  log "Recording ${LABEL} on $(band_label "$band") for ${secs} s on RTL-SDR #${idx}: $(cut -d' ' -f1,2 <<< "${B_CH[$band]}" | awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), toupper($1), $2 } END { print " MHz" }') (max elevation ${SAT_MAX_ELEVATION}°, gain ${gain} dB$([ "${B_MODE[$band]}" == shared ] && echo ", Raspberry-SatWX's dongle"))" "INFO" > /dev/null
-  if [ "$WIDE" == "true" ]; then
-    # shellcheck disable=SC2086
-    timeout $((secs + 10)) rtl_sdr -s 2381400 -f "$center" -g "$gain" -n $((2381400 * secs)) -d "$idx" $bias - 2>> "$DOWNLINK_LOG" |
-      python3 "$IMAGE_PROC_DIR/iq_fm.py" "$WORK_DIR/$band/spectrum.npz" "$center" "$target" $live $args 2>> "$DOWNLINK_LOG"
-  else
-    # rtl_fm prints "Tuned to" a frequency 252 kHz higher: it tunes to one side of the signal to
-    # keep the DC spike off it, and still listens on the frequency given
-    # shellcheck disable=SC2086
-    timeout "$secs" $RTL_FM -f "${anchor}M" -M fm -s 48000 -r $RATE -g "$gain" -E dc -d "$idx" $bias - 2>> "$DOWNLINK_LOG"
+  local ppm=${B_PPM[$band]:-0} p_args="" t_end part=1 started stopped left gap=0 log_at pargs npz stop why detail i
+  [ "$ppm" != "0" ] && p_args="-p $ppm"
+  # (stdout is the audio pipe here: the log lines go to the log file only)
+  log "Recording ${LABEL} on $(band_label "$band") for ${secs} s on RTL-SDR #${idx}: $(cut -d' ' -f1,2 <<< "${B_CH[$band]}" | awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), toupper($1), $2 } END { print " MHz" }') (max elevation ${SAT_MAX_ELEVATION}°, gain ${gain} dB$([ "$ppm" != 0 ] && echo ", ${ppm} ppm ${B_PPM_FROM[$band]}")$([ "${B_MODE[$band]}" == shared ] && echo ", Raspberry-SatWX's dongle"))" "INFO" > /dev/null
+  # A recording that ends early (v1.9.0) is logged with why, and the rest of the pass is recorded
+  # (up to 3 parts): the parts' files are joined with silence for the gap, so times still match
+  t_end=$(( $(date +%s) + secs ))
+  while :; do
+    started=$(date +%s)
+    left=$(( t_end - started ))
+    log_at=$(stat -c %s "$DOWNLINK_LOG" 2>/dev/null || echo 0)
+    if [ "$part" -eq 1 ]; then
+      pargs=$args npz="$WORK_DIR/$band/spectrum.npz"
+    else
+      pargs=$(sed -E "s/(\.raw|\.cs16)( |$)/\1.part${part}\2/g" <<< "$args") npz="$WORK_DIR/$band/spectrum.part${part}.npz"
+    fi
+    if [ "$WIDE" == "true" ]; then
+      # shellcheck disable=SC2086
+      timeout $((left + 10)) rtl_sdr -s 2381400 -f "$center" -g "$gain" $p_args -n $((2381400 * left)) -d "$idx" $bias - 2>> "$DOWNLINK_LOG" |
+        python3 "$IMAGE_PROC_DIR/iq_fm.py" "$npz" "$center" "$target" $live $pargs 2>> "$DOWNLINK_LOG"
+    else
+      # rtl_fm prints "Tuned to" a frequency 252 kHz higher: it tunes to one side of the signal to
+      # keep the DC spike off it, and still listens on the frequency given
+      # shellcheck disable=SC2086
+      timeout "$left" $RTL_FM -f "${anchor}M" -M fm -s 48000 -r $RATE -g "$gain" $p_args -E dc -d "$idx" $bias - 2>> "$DOWNLINK_LOG"
+    fi
+    stopped=$(date +%s)
+    [ "$part" -gt 1 ] && merge_part "$band" "$part" "$gap"
+    left=$(( t_end - stopped ))
+    [ "$left" -le 30 ] && break
+    stop=$(stop_reason "$band" "$idx" "$started" "$log_at")
+    why=${stop%%|*} detail=${stop#*|}
+    log "${LABEL} $(band_label "$band"): the recording on RTL-SDR #${idx} stopped $(( stopped - started )) s into part ${part}, ${left} s before the end: ${detail}" "WARN" > /dev/null
+    rec_stop "$band" "$secs" "$(( secs - left ))" "$why" "$detail"
+    case "$why" in satwx|other_pass) break ;; esac
+    { [ "$part" -ge 3 ] || [ "$left" -lt 40 ]; } && break
+    if [ "$why" == "usb_gone" ]; then           # back on USB, maybe at another index
+      i=""
+      for _ in $(seq 10); do
+        i=$(python3 "$TOOLS/rtlsdr_list.py" index "${B_SERIAL[$band]}" 2>/dev/null)
+        [ -n "$i" ] && break
+        sleep 3
+      done
+      if [ -z "$i" ]; then
+        log "${LABEL} $(band_label "$band"): RTL-SDR ${B_SERIAL[$band]} did not come back" "WARN" > /dev/null
+        break
+      fi
+      idx=$i
+      sed -i -E "s/^[0-9]+ /${idx} /" "${SAT_SDR_MARK}-$$-${band}" 2>/dev/null
+    else
+      sleep 3
+    fi
+    left=$(( t_end - $(date +%s) ))
+    [ "$left" -lt 30 ] && break
+    gap=$(( $(date +%s) - stopped ))
+    gap_noise "$gap"                              # the anchor's audio keeps its timing
+    part=$((part + 1))
+    $SQLITE3 "$DB_FILE" "UPDATE rec_stops SET resumed = 1 WHERE id = (SELECT max(id) FROM rec_stops WHERE pass_start = $EPOCH_START);" >> "$DOWNLINK_LOG" 2>&1
+    log "${LABEL} $(band_label "$band"): recording the rest of the pass (${left} s, part ${part})" "INFO" > /dev/null
+  done
+}
+
+# stop_reason BAND INDEX STARTED LOG_OFFSET: why a band's recording ended early, "reason|detail":
+# satwx (Raspberry-SatWX took its dongle for a Meteor pass), other_pass (another pass's main band
+# took it), usb_gone (the dongle left USB), sdr_error (rtl_sdr said so in the log), unknown
+stop_reason() {
+  local band=$1 idx=$2 started=$3 at=$4 m i who pid line
+  if [ "${B_MODE[$band]}" == "shared" ]; then
+    if meteor_sdr_busy || [ -f "$SHARED_DIR/satwx-live.json" ] ||
+       python3 -c 'import json,sys,time
+d=json.load(open(sys.argv[1])); t=int(sys.argv[2])
+sys.exit(0 if any(t - 120 <= p.get("start", 0) <= time.time() + 120 for p in d.get("passes", [])) else 1)' \
+         "$SHARED_DIR/satwx-passes.json" "$started" 2>/dev/null; then
+      echo "satwx|Raspberry-SatWX took it for a Meteor pass"
+      return
+    fi
   fi
+  for m in "${SAT_SDR_MARK}"-*; do
+    [ -f "$m" ] || continue
+    read -r i _ who < "$m"
+    pid=$(basename "$m" | sed -E 's/^sat-sdr-([0-9]+)-.*/\1/')
+    if [ "$i" == "$idx" ] && [ "$who" == "main" ] && [ "$pid" != "$$" ]; then
+      echo "other_pass|another pass needed it for its main band"
+      return
+    fi
+  done
+  if [ -n "${B_SERIAL[$band]}" ] && [ -z "$(python3 "$TOOLS/rtlsdr_list.py" index "${B_SERIAL[$band]}" 2>/dev/null)" ]; then
+    echo "usb_gone|RTL-SDR ${B_SERIAL[$band]} is no longer on USB (cable, power or hub)"
+    return
+  fi
+  line=$(tail -c +$((at + 1)) "$DOWNLINK_LOG" 2>/dev/null | grep -aE 'cb transfer status|Failed to submit|usb_claim_interface|Short read|async returned|LIBUSB_ERROR|Failed to open|No supported devices|Signal caught' | tail -1 | tr -d "'\"" | cut -c1-160)
+  if [ -n "$line" ]; then
+    echo "sdr_error|rtl_sdr: ${line}"
+    return
+  fi
+  echo "unknown|rtl_sdr ended without saying why"
+}
+
+# rec_stop BAND PLANNED GOT REASON DETAIL: keep a recording that ended early (Admin > Reception, /stats)
+rec_stop() {
+  local d=${5//\'/}
+  $SQLITE3 "$DB_FILE" "INSERT INTO rec_stops (ts, pass_start, sat_name, band, serial, planned, got, reason, detail) VALUES ($(date +%s), $EPOCH_START, '$SAT_NAME', '$1', '${B_SERIAL[$1]}', $2, $3, '$4', '${d:0:200}');" >> "$DOWNLINK_LOG" 2>&1
+}
+
+# gap_noise SECONDS: FM audio of no signal (the discriminator's noise, like rtl_fm's with nothing
+# there) on stdout, for the gap between two parts of a recording: silence would look like a carrier
+gap_noise() {
+  python3 -c 'import sys, numpy as np
+sys.stdout.buffer.write(np.clip(np.random.default_rng().normal(0, 9000, int(sys.argv[1]) * int(sys.argv[2])), -32767, 32767).astype("<i2").tobytes())' "$1" "$RATE"
+}
+
+# merge_part BAND PART GAP: join part PART's channel files and spectra onto the first part's,
+# with GAP seconds of no signal between (noise for FM audio, zeros for data channels' samples)
+merge_part() {
+  python3 - "$WORK_DIR/$1" "$2" "$3" "$RATE" <<'MERGE' 2>> "$DOWNLINK_LOG"
+import glob, os, sys
+import numpy as np
+d, part, gap, rate = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
+suffix = '.part' + part
+
+
+def noise(n):
+    return np.clip(np.random.default_rng().normal(0, 9000, n), -32767, 32767).astype('<i2').tobytes()
+
+
+for f in glob.glob(os.path.join(d, '*' + suffix)):
+    base = f[:-len(suffix)]
+    per_s = rate * 2 if base.endswith('.raw') else 44100 * 4       # s16 audio, complex int16 IQ
+    with open(base, 'ab') as o:
+        if base.endswith('.raw'):        # FM audio with no signal is noise, not silence
+            o.write(noise(gap * rate))
+        else:
+            o.write(b'\0' * (gap * per_s))
+        with open(f, 'rb') as i:
+            while True:
+                b = i.read(1 << 20)
+                if not b:
+                    break
+                o.write(b)
+    os.remove(f)
+p, first = os.path.join(d, 'spectrum' + suffix + '.npz'), os.path.join(d, 'spectrum.npz')
+if os.path.isfile(p):
+    if os.path.isfile(first):
+        a, b = dict(np.load(first)), dict(np.load(p))
+        for k in ('t', 'fft', 'zt', 'zoom'):
+            if k in a and k in b:
+                a[k] = np.concatenate((a[k], b[k]))
+        np.savez_compressed(first, **a)
+        os.remove(p)
+    else:
+        os.replace(p, first)
+MERGE
 }
 
 # --- the dongles -------------------------------------------------------------------------------
@@ -421,8 +565,25 @@ voice_channel() {
 
 . "$SCRIPTS_DIR/digital_channel.sh"     # digital_channel (shared with redecode_digital.sh)
 
+# freq_check BAND: where the satellite's signal sat in the band's anchor channel (freq_offset.py),
+# kept per RTL-SDR so its frequency correction is learned (ppm.py, v1.9.0)
+freq_check() {
+  local band=$1 out off snr mhz ideal
+  [ -s "$WORK_DIR/$band/spectrum.npz" ] || return 0
+  out=$(nice -n 10 python3 "$IMAGE_PROC_DIR/freq_offset.py" npz "$WORK_DIR/$band/spectrum.npz" "$TLE_FILE" \
+          "$SAT_NAME" "$LAT" "$LON" 2>> "$DOWNLINK_LOG")
+  read -r off snr mhz <<< "$(python3 -c 'import json,sys; d=json.loads(sys.argv[1] or "{}"); print(d.get("offset_hz", ""), d.get("snr", ""), d.get("mhz", ""))' "$out" 2>/dev/null)"
+  if [ -z "$off" ] || [ -z "$mhz" ]; then
+    log "${LABEL} $(band_label "$band"): no signal clear enough to check RTL-SDR #${B_IDX[$band]}'s frequency" "DEBUG"
+    return 0
+  fi
+  ideal=$(ppm_tool record "$EPOCH_START" "$SAT_NAME" "$band" "${B_SERIAL[$band]}" "$mhz" "$off" "$snr" "${B_PPM[$band]:-0}")
+  log "${LABEL} $(band_label "$band"): the signal sat ${off} Hz from its expected frequency (recorded at ${B_PPM[$band]:-0} ppm; this pass suggests ${ideal} ppm for RTL-SDR ${B_SERIAL[$band]:-#${B_IDX[$band]}})" "INFO"
+}
+
 for band in $MAIN_BAND $OTHER_BAND; do
   band_spectrogram "$band"
+  freq_check "$band"
   while read -r kind mhz proto grsat vf; do
     [ -n "$kind" ] || continue
     case "$kind" in

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block og_title %}{{ lang['st_title']|default('Station record') }} · {{ constant('Config\\Config::STATION_TITLE') }}{% endblock %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/stats.css') }}">
+{% endblock %}
+
+{% block body %}
+{# Statistics (/stats, v1.9.0, App\Models\Stats): per satellite over the period, the passes that were
+   due, recorded and decoded, and when it last gave anything #}
+{% set t = stats.total %}
+<div class="page-head">
+  <h1 class="page-title"><i class="fas fa-chart-bar" aria-hidden="true"></i> {{ lang['st_title']|default('Station record') }}
+    <span class="page-sub">{{ (lang['rx_days']|default('last {d} days'))|replace({'{d}': stats.days}) }}</span></h1>
+  <div class="st-days" role="group" aria-label="{{ lang['st_period']|default('Period') }}">
+    {% for d in day_options %}
+      <a class="st-day{% if d == stats.days %} is-on{% endif %}" href="/stats?days={{ d }}">{{ (lang['st_n_days']|default('{d} days'))|replace({'{d}': d}) }}</a>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="ov-kpis st-kpis">
+  <div class="kpi"><span class="kpi-v">{{ t.recorded }}<small> / {{ t.due }}</small></span><span class="kpi-l">{{ lang['st_k_recorded']|default('passes recorded / due') }}</span></div>
+  <div class="kpi"><span class="kpi-v">{{ t.rate }}<small> %</small></span><span class="kpi-l">{{ lang['st_k_rate']|default('recorded passes with something decoded') }}</span></div>
+  <div class="kpi"><span class="kpi-v"><i class="fas fa-image" aria-hidden="true"></i>{{ t.pictures }}</span><span class="kpi-l">{{ lang['st_k_pictures']|default('pictures') }}</span></div>
+  <div class="kpi"><span class="kpi-v"><i class="fas fa-map-marker-alt" aria-hidden="true"></i>{{ t.stations }}</span><span class="kpi-l">{{ lang['st_k_stations']|default('APRS stations heard') }}</span></div>
+</div>
+
+{% if stats.sats %}
+<div class="st-table-wrap">
+  <table class="st-table">
+    <thead>
+      <tr>
+        <th>{{ lang['rx_sat']|default('Satellite') }}</th>
+        <th class="st-bar-h">{{ lang['st_decoded']|default('Decoded') }}</th>
+        <th class="num">{{ lang['st_recorded']|default('Recorded') }}</th>
+        <th class="num st-hide-sm">{{ lang['st_got']|default('Pictures · APRS') }}</th>
+        <th class="st-hide-xs">{{ lang['st_last']|default('Last success') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for s in stats.sats %}
+      <tr class="{{ s.decoded == 0 ? 'st-none' : '' }}">
+        <th scope="row"><span class="sat-dot sat-{{ s.sat == 'ISS' ? 'iss' : 'ham' }}"></span>{{ s.sat }}</th>
+        <td class="st-bar-c">
+          <span class="st-bar" title="{{ s.decoded }} / {{ s.recorded }}"><span style="width: {{ s.rate }}%"></span></span>
+          <span class="st-pct">{{ s.decoded }} · {{ s.rate }} %</span>
+        </td>
+        <td class="num">{{ s.recorded }}<small class="st-due" title="{{ lang['st_due_hint']|default('passes due; the others were skipped or not recorded') }}"> / {{ s.due }}</small></td>
+        <td class="num st-hide-sm">{{ s.pictures }} · {{ s.stations }}</td>
+        <td class="st-hide-xs">{% if s.last_ok %}{{ s.last_ok|date(constant('Config\\Config::PASSES_DATE_FORMAT')) }}{% else %}<span class="st-never">{{ lang['st_never']|default('never') }}</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="st-note">{{ lang['st_note']|default('Decoded: a recorded pass gave pictures, APRS stations, voice or telemetry. Most passes of a weak satellite give nothing, so a low share is normal; it shows where the station does well and where a better antenna or a preamplifier would help.') }}
+  {% if t.cut %} {{ (lang['st_cut']|default('{n} recording(s) ended early in this period; the rest of each pass was recorded where the receiver allowed.'))|replace({'{n}': t.cut}) }}{% endif %}</p>
+{% else %}
+<p class="st-note">{{ lang['st_none']|default('No passes in this period yet.') }}</p>
+{% endif %}
+{% endblock %}

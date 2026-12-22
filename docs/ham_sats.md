@@ -199,17 +199,23 @@ are scheduled again. It refuses while a pass is being recorded.
    outside their dates are skipped. A pass that starts the same second as another pass is skipped
    too (the database keys passes by their start).
 3. **Overlaps:** passes are compared per main-band dongle (`sat-sdr.json`); of two that overlap
-   the higher one stays (Raspberry-SatWX's Meteor passes always win on its dongle). A pass's other
+   the one more likely to give something stays: each satellite's share of decoded passes on this
+   station over 60 days, weighed with the pass's height (`clash_rule: history`; `elevation` keeps
+   the higher one). Raspberry-SatWX's Meteor passes always win on its dongle. A pass's other
    band isn't compared: when a pass starts, its main band takes the dongle from another pass's
    second band, which then ends early and is decoded up to that point.
 4. **Recording:** `receive_sat.sh` records the main band and, at the same time, the other band on
    its own dongle (when there is a second one), each the whole 2.38 MHz with `rtl_sdr`; a dongle
    that is busy or missing leaves that band out. Without `rtl_sdr` or scipy it falls back to
-   `rtl_fm` on the main band's anchor only.
+   `rtl_fm` on the main band's anchor only. Each dongle records with its learned frequency
+   correction ([user guide](USER_GUIDE.md#frequency-correction)); a recording that stops early is
+   logged with its reason and the rest of the pass recorded after it.
 5. **Decoding:** every channel of both bands: SSTV pictures (numbered on across the bands), APRS
    from both bands on one map, voice and repeaters, data pictures and telemetry. Each band gets its
    spectrogram (`-spectrogram.png`, the other band `-spectrogram-2m.png` or `-spectrogram-70cm.png`).
-6. **Nothing decoded:** the pass keeps its spectrogram; a pass with no recording at all leaves
+6. **Frequency check:** where a band's signal stood out, how far it sat from where the orbit put
+   it is noted for that dongle (Admin > Reception > Frequency).
+7. **Nothing decoded:** the pass keeps its spectrogram; a pass with no recording at all leaves
    nothing behind.
 
 ## On the site

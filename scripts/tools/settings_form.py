@@ -44,6 +44,7 @@ FORM = [
     ('satellites', 'r', 'Satellites', 'Recorded on every pass, the ISS like the others. Names separated by spaces, each plain (every pass) or NAME@YYYY-MM-DD..YYYY-MM-DD (only those days, e.g. an ARISS SSTV event). Every pass records all the satellite\'s downlinks (SSTV, APRS, FM voice and repeaters, pictures as data), both bands at once when each band has its own RTL-SDR. ISS: APRS 437.825 / 145.825, SSTV 437.550 / 145.800, voice 145.800, repeater 437.800. SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3, LOBACHEVSKY, QMR-KWT-2, GALAPAGOS, SONATE-2, IO-86; APRS: SONATE-2, NO-44, IO-86; FM voice repeaters: SO-50, AO-123, PO-101, SO-131, QMR-KWT-2 (when switched on); pictures as data: HADES-SA (SSDV), AO-123 (SSDV), HYPERVIEW-1G, LUCA, the Space-pi SSTV satellites (USP), GEOSCAN-2, GEOSCAN-4, GEOSCAN-5, 239ALFEROV (Geoscan). scripts/satellite.sh list shows them all.'),
     ('min_elevation', 'r', 'Minimum elevation', 'Passes whose highest point is lower than this (degrees) are not recorded.'),
     ('select_best_overlapping_passes', 'r', 'Pick the best of overlapping passes', 'When two passes overlap on one RTL-SDR, keep the higher one. Off: both stay and you delete one yourself.'),
+    ('clash_rule', 'r', 'Which overlapping pass to keep', 'history: the satellite this station decodes more often (the last 60 days), weighed with how high the pass goes; with no history yet, the higher pass. elevation: always the higher pass.'),
     ('days_to_schedule_passes', 'r', 'Days to schedule', 'How many days ahead the passes are scheduled (today counts as 1).'),
     ('keep_recordings', '', 'Recordings to keep', 'The newest N recordings stay for download, per satellite: its audio (.wav) (0 = none).'),
     ('keep_data_recordings', 'a', 'Data signals to keep', 'The raw signal of the data channels (Geoscan, USP, SSDV) of the newest N passes per satellite, about 120 MB each, so scripts/redecode_digital.sh can decode a pass again, e.g. after a gain change (0 = none).'),
@@ -58,6 +59,8 @@ FORM = [
     ('default_gain', '', 'Gain', 'The RTL-SDRs\' gain (dB) when Gain per receiver and Gain per satellite say nothing.'),
     ('sdr_gains', 'r', 'Gain per receiver', 'WHICH=dB, space-separated: 70cm or 2m (the band\'s RTL-SDR), amateur (any of this station\'s), meteor (Raspberry-SatWX\'s dongle, when a band borrows it) or an RTL-SDR\'s serial; dB 0-49.6 or max. Every recording on that receiver uses it, over the gain above (a satellite\'s entry in Gain per satellite still wins). Admin > Reception > Gain sweep suggests values. Example: 70cm=30 2m=max.'),
     ('sat_gains', 'r', 'Gain per satellite or band', 'Overrides the gains above: NAME=dB, space-separated; NAME is a satellite (ISS, UMKA-1, …) or a band (2m, 70cm), a satellite\'s own entry wins. Example: 2m=36 70cm=44 SO-50=40.'),
+    ('auto_ppm', '', 'Learn the frequency correction', 'Measure each RTL-SDR\'s frequency error from where the satellites\' signals sit on every pass, and record with the correction it learned (once 3 passes of 2 satellites agree). Admin > Reception > Frequency shows it.'),
+    ('sdr_ppm', 'a', 'Frequency correction per receiver', 'Fixed ppm corrections that win over the learned ones: WHICH=ppm, space-separated, WHICH a band (70cm, 2m) or an RTL-SDR\'s serial. Example: 70cm=-5. Empty = learned (or none).'),
     ('test_gain', 'a', 'Test scripts: gain', 'Gain used by the scripts in scripts/testing.'),
     ('test_sdr_device_id', 'a', 'Test scripts: SDR index', 'SDR used by the scripts in scripts/testing.'),
     ('test_enable_bias_tee', 'a', 'Test scripts: bias tee', 'Bias tee for the scripts in scripts/testing.'),
@@ -92,6 +95,10 @@ FORM = [
     ('discord_images', '', 'Images per post', '0-9.'),
     ('discord_sky_track', '', 'Post the sky track', 'Add the sky track graph to each post.'),
     ('discord_alerts', '', 'Station alerts', 'A message when the station needs a look (a missing receiver, a full disk, a hot Pi, old orbits) and when it is fine again.'),
+  ]),
+  ('satnogs', [
+    ('satnogs_upload', '', 'Send decoded frames to SatNOGS', 'The data frames this station decodes (Geoscan, USP, SSDV, GENESIS) go to SatNOGS DB as telemetry (SiDS, no account), with your callsign and the station\'s latitude and longitude, public on db.satnogs.org. Frames only: SatNOGS takes no recordings from stations outside its network.'),
+    ('callsign', '', 'Callsign', 'Your amateur radio callsign, sent with the frames (SatNOGS shows it as the source).'),
   ]),
   ('housekeeping', [
     ('delete_older_than_n', '', 'Delete captures older than', 'Days (0 = keep).'),

@@ -370,3 +370,10 @@ print(json.dumps({"made": int(time.time()), "passes": rows}))' \
 # one), say so, so its Meteor pass stops it (holds/<pid of this script>)
 shared_hold() { echo "$1 ${SATWX_METEOR_SERIAL:-}" > "$SHARED_DIR/holds/$$" 2>/dev/null; }
 shared_unhold() { rm -f "$SHARED_DIR/holds/$$"; }
+
+# ppm_tool ARGS: scripts/tools/ppm.py with the station's settings (v1.9.0: each RTL-SDR's frequency
+# correction, learned from the satellites it hears, or fixed by sdr_ppm)
+ppm_tool() {
+  DB_FILE="$DB_FILE" AUTO_PPM="${AUTO_PPM:-true}" SDR_PPM="${SDR_PPM:-}" \
+    python3 "$DOWNLINK_HOME/scripts/tools/ppm.py" "$@" 2>> "$DOWNLINK_LOG"
+}

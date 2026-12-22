@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Pictures sent as data by amateur satellites, from a pass's recorded channel (iq_fm.py --iq).
 
-    digital_decode.py IQ.cs16 RATE PROTO GRSAT OUT_PREFIX [--kiss KEEP.kss]
+    digital_decode.py IQ.cs16 RATE PROTO GRSAT OUT_PREFIX [--kiss KEEP.kss] [--start EPOCH]
+                      [--frames FRAMES.json]
 
 IQ.cs16     the channel as complex int16 at RATE (44 100), Doppler taken out
 PROTO       genesis     HADES-SA's GENESIS FSK SSDV (genesis.py)
@@ -12,6 +13,9 @@ GRSAT       gr-satellites SatYAML file name for the last three (config/satyaml/ 
             files gr-satellites came with), "-" for genesis
 OUT_PREFIX  pictures go to OUT_PREFIX-DIGI_<n>.jpg; OUT_PREFIX-digital.json lists them
 --kiss      keep the decoded frames (KISS) there, to decode the pass again later
+--start     the recording's start (Unix time): gr-satellites stamps its KISS frames from it
+--frames    write the decoded frames there as JSON [{"t": Unix time or null, "hex": ...}], for
+            SatNOGS (satnogs_sids.py, v1.9.0)
 
 stdout      one JSON line per picture {"file", "what", "bytes"|"packets"}, then a last line
             {"frames": frames decoded, "pictures": n, "proto": PROTO, "tlm": telemetry messages}
@@ -91,9 +95,39 @@ def read_kiss(path):
     return frames
 
 
-def run_grsat(iq, rate, yml, kss):
+def read_kiss_timed(path):
+    """[(Unix time or None, frame)]: gr-satellites puts a timestamp frame (control byte 9, ms since
+    the epoch, big-endian) before each data frame when it knows the recording's start."""
+    out, cur, esc, t = [], bytearray(), False, None
+    try:
+        data = open(path, 'rb').read()
+    except OSError:
+        return out
+    for c in data:
+        if c == 0xC0:
+            if len(cur) == 9 and cur[0] == 0x09:
+                t = int.from_bytes(bytes(cur[1:9]), 'big') / 1000.0
+            elif len(cur) > 1 and (cur[0] & 0x0F) == 0:
+                out.append((t, bytes(cur[1:])))
+                t = None
+            cur = bytearray()
+        elif esc:
+            cur.append(0xC0 if c == 0xDC else 0xDB if c == 0xDD else c)
+            esc = False
+        elif c == 0xDB:
+            esc = True
+        else:
+            cur.append(c)
+    return out
+
+
+def run_grsat(iq, rate, yml, kss, start=None):
     cmd = [GRSAT_PY, GRSAT, yml, '--rawint16', iq, '--samp_rate', str(rate), '--iq',
                            '--kiss_out', kss, '--ignore_unknown_args']
+    if start:
+        import datetime
+        cmd[-1:-1] = ['--start_time', datetime.datetime.fromtimestamp(
+            float(start), datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S')]
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
     except FileNotFoundError:
@@ -312,6 +346,9 @@ def main(argv):
         return 1
     iq, rate, proto, grsat, prefix = argv[0], int(argv[1]), argv[2], argv[3], argv[4]
     keep = argv[argv.index('--kiss') + 1] if '--kiss' in argv else None
+    start = argv[argv.index('--start') + 1] if '--start' in argv else None
+    frames_out = argv[argv.index('--frames') + 1] if '--frames' in argv else None
+    timed = []                              # [(time, frame)] for --frames
     tmp = tempfile.mkdtemp(prefix='digital-')
     pics, frames, lines, extra = [], 0, [], {}
     try:
@@ -325,6 +362,7 @@ def main(argv):
             for d in genesis.write_pictures(found, os.path.join(tmp, 'g'), SSDV):
                 pics.append((d['file'], f"SSDV image {d['image_id']}: {d['packets']} of {d['of']} packets"
                              + (f", {heard} baud" if heard else '')))
+            timed = [(None, found[k]) for k in sorted(found)]
             if keep and found:
                 with open(keep.replace('.kss', '.ssdv'), 'wb') as f:
                     for k in sorted(found):
@@ -332,8 +370,9 @@ def main(argv):
         else:
             yml = satyaml(grsat)
             kss = os.path.join(tmp, 'frames.kss')
-            if run_grsat(iq, rate, yml, kss):
+            if run_grsat(iq, rate, yml, kss, start):
                 fr = read_kiss(kss)
+                timed = read_kiss_timed(kss)
                 frames = len(fr)
                 if keep and fr:
                     shutil.copyfile(kss, keep)
@@ -355,6 +394,10 @@ def main(argv):
             dest = f'{prefix}-DIGI_{n}.jpg'
             shutil.copyfile(p, dest)
             lines.append({'file': dest, 'what': what})
+        if frames_out and timed:
+            with open(frames_out, 'w') as f:
+                json.dump([{'t': t if t else (float(start) if start else None), 'hex': b.hex().upper()}
+                           for t, b in timed], f)
         summary = {'frames': frames, 'pictures': len(lines), 'proto': proto, 'list': lines}
         summary.update(extra)                     # genesis: packets by kind, the baud rate heard
         if lines or frames:

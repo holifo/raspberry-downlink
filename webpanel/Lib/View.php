@@ -29,6 +29,12 @@ class View {
       $twig->addGlobal('downlink_repo', 'https://github.com/holifo/raspberry-downlink');
       $twig->addGlobal('csrf_token', Security::token());
       $twig->addGlobal('sats_on', Sats::names());   # the satellites recorded (setting satellites, v1.5.0)
+      # this site's own address, for the link previews' absolute URLs (v1.9.0): the host the visitor
+      # used, if it is a plain host name or address
+      $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+      $twig->addGlobal('site_url', preg_match('/^[A-Za-z0-9.-]+(:[0-9]{1,5})?$|^\[[0-9a-fA-F:]+\](:[0-9]{1,5})?$/', $host)
+                                   ? (Security::https() ? 'https://' : 'http://') . $host : '');
+      $twig->addGlobal('page_path', (string) (parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/'));
       $twig->addGlobal('log_admin', Security::isAdmin());   # Home's status pill links to the Live log only for the admin (v2.20.1)
       # weekday(ts) / weekday(ts, 'EEEE'): the weekday name in the page's language
       $twig->addFilter(new \Twig\TwigFilter('weekday', function ($ts, $pattern = 'EEE') {

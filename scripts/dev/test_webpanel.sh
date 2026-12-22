@@ -32,7 +32,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /admin/analytics /admin/analytics?days=7 /admin/security /log"
+PAGES="/ /home /passes /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /stats /stats?days=7 /admin/analytics /admin/analytics?days=7 /admin/security /log"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
 
 while getopts ":o:kp:" opt; do
@@ -501,6 +501,21 @@ if os.environ.get('TEST_RECEPTION', '1') == '1':
             [(0, 'meteor+iss', 'Blog V4', 137.5, '49.6', 0.08, 25.4, 7.7, ['overload_high']),
              (1, 'iss', 'RTL2838UHIDIR', 436.5, '30', 0.01, 42.1, 6.7, [])]]}},
         open(os.path.join(srv, 'images', 'live', 'selftest.json'), 'w'))
+# Admin > Reception > Frequency and recordings cut short (v1.9.0)
+if os.environ.get('TEST_RECEPTION', '1') == '1':
+    for i, (sat, band, serial, mhz, off, applied) in enumerate([
+            ('ISS', '70cm', '00000002', 437.825, 2210, 0), ('GEOSCAN-5', '70cm', '00000002', 436.2, 1920, 0),
+            ('UMKA-1', '70cm', '00000002', 437.625, 2390, 0), ('NO-44', '2m', '00000001', 145.825, -310, 0),
+            ('ISS', '70cm', '00000002', 437.825, 40, -5)]):
+        db.execute('INSERT INTO freq_checks (ts, sat_name, band, serial, mhz, offset_hz, snr, applied_ppm, ideal_ppm) '
+                   'VALUES (?,?,?,?,?,?,?,?,?)', (now - (5 - i) * 20000, sat, band, serial, mhz, off, 2.4, applied,
+                                                   round(applied - off / mhz, 2)))
+    db.execute('INSERT INTO rec_stops (ts, pass_start, sat_name, band, serial, planned, got, reason, detail, resumed) '
+               'VALUES (?,?,?,?,?,?,?,?,?,?)', (now - 50000, now - 50045, 'NO-44', '2m', '00000001', 540, 45,
+                                               'satwx', 'Meteor pass METEOR-M2 4', 0))
+    db.execute('INSERT INTO rec_stops (ts, pass_start, sat_name, band, serial, planned, got, reason, detail, resumed) '
+               'VALUES (?,?,?,?,?,?,?,?,?,?)', (now - 9000, now - 9120, 'ISS', '70cm', '00000002', 600, 120,
+                                               'usb_gone', 'cb transfer status: 5', 1))
 # Admin > Security (v2.20.0): wrong sign-ins and bans, TEST_SECURITY=0 leaves them out
 if os.environ.get('TEST_SECURITY', '1') == '1':
     for i, (ip, user) in enumerate([('203.0.113.7', 'admin'), ('203.0.113.7', 'root'), ('198.51.100.20', 'admin'),

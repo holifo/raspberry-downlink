@@ -269,3 +269,7 @@
 .rx-sw-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .rx-sw-apply code { font-size: 0.85rem; }
 .rx-sw-apply .rx-note { flex-basis: 100%; margin: 0; }
+
+/* Admin > Reception > Frequency and Station record (v1.9.0) */
+.rx-dim { color: var(--pl-dim); }
+.rx-h3 { font-size: 0.95rem; font-weight: 600; margin: 14px 0 4px; }

@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Tests of the station's signal tools on real and made-up recordings (v1.9.0).
+
+    scripts/dev/test_decoders.py [-v]
+
+Runs on the dev machine or in CI, needs numpy (and ephem for the Doppler test; a test whose tool
+is missing is skipped, not failed). What it checks:
+
+  freq_offset.py iq   a real GEOSCAN-5 recording (fixtures/geoscan5-packets.cs16, 8 s at 44.1 kHz
+                      around two 9600-baud packets, 19/12/2026, dongle about 5 ppm off):
+                      the packets sit about +2.2 kHz from where the orbit put them
+  freq_offset.py iq   a made-up burst 1.5 kHz low, and plain noise (no answer)
+  freq_offset.py npz  a pass's channel spectra with the ISS's Doppler and a 2.3 kHz error
+  ppm.py              learning a correction from three passes of two satellites
+  select_best_...py   two overlapping passes: history keeps the satellite that decodes
+  genesis             a made-up HADES-SA picture through digital_decode.py (needs ssdv)
+
+Exit status 0 when nothing failed.
+"""
+import json
+import os
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.normpath(os.path.join(HERE, '..', '..'))
+IP = os.path.join(REPO, 'scripts', 'image_processors')
+TOOLS = os.path.join(REPO, 'scripts', 'tools')
+FIX = os.path.join(HERE, 'fixtures')
+RATE = 44100
+VERBOSE = '-v' in sys.argv
+results = []
+
+
+def run(*args, env=None, check=True):
+    e = dict(os.environ)
+    e.update(env or {})
+    p = subprocess.run([sys.executable, '-I'] + list(args), capture_output=True, text=True, env=e)
+    if VERBOSE:
+        print('   $', ' '.join(os.path.basename(a) if a.startswith(REPO) else a for a in args))
+        print('   ', (p.stdout + p.stderr).strip()[:400])
+    if check and p.returncode:
+        raise RuntimeError((p.stderr or p.stdout).strip()[-300:])
+    return p.stdout.strip()
+
+
+def test(name):
+    def deco(fn):
+        try:
+            msg = fn()
+            ok = 'skip' if isinstance(msg, str) and msg.startswith('skip') else 'pass'
+        except AssertionError as e:
+            ok, msg = 'FAIL', str(e)
+        except Exception as e:  # a tool that crashed is a failure too
+            ok, msg = 'FAIL', '%s: %s' % (type(e).__name__, e)
+        results.append(ok)
+        colour = {'pass': '32', 'skip': '33', 'FAIL': '31'}[ok]
+        print('  \033[%sm%-4s\033[0m  %s%s' % (colour, ok.upper() if ok != 'pass' else 'PASS', name,
+                                              ('  (%s)' % msg) if msg else ''))
+        return fn
+    return deco
+
+
+def last_json(out):
+    lines = [l for l in out.splitlines() if l.startswith('{')]
+    return json.loads(lines[-1]) if lines else {}
+
+
+def write_cs16(z, path):
+    a = np.empty(2 * len(z), dtype=np.int16)
+    a[0::2] = np.clip(z.real, -32767, 32767)
+    a[1::2] = np.clip(z.imag, -32767, 32767)
+    a.tofile(path)
+
+
+def noise(n, rng, level=900.0):
+    return (rng.normal(0, level, n) + 1j * rng.normal(0, level, n))
+
+
+tmp = tempfile.mkdtemp(prefix='rd1-dec-')
+
+
+@test('freq_offset iq: real GEOSCAN-5 packets, about +2.2 kHz')
+def _():
+    out = last_json(run(os.path.join(IP, 'freq_offset.py'), 'iq', os.path.join(FIX, 'geoscan5-packets.cs16')))
+    assert out, 'no offset found'
+    assert 1500 <= out['offset_hz'] <= 3000, 'offset %s Hz' % out['offset_hz']
+    return '%+d Hz, snr %s' % (out['offset_hz'], out['snr'])
+
+
+@test('freq_offset iq: made-up bursts 1.5 kHz low')
+def _():
+    rng = np.random.default_rng(5)
+    n = 8 * RATE
+    z = noise(n, rng)
+    for start in (1.0, 3.5, 6.0):                        # 9600-baud 2-FSK bursts of 0.2 s, 7 dB up
+        a, b = int(start * RATE), int((start + 0.2) * RATE)
+        bits = rng.integers(0, 2, int(0.2 * 9600) + 2)
+        dev = np.repeat(bits * 2 - 1, RATE // 9600 + 1)[:b - a] * 2400
+        ph = 2 * np.pi * np.cumsum(-1500 + dev) / RATE
+        z[a:b] += 2000 * np.exp(1j * ph)
+    f = os.path.join(tmp, 'low.cs16')
+    write_cs16(z, f)
+    out = last_json(run(os.path.join(IP, 'freq_offset.py'), 'iq', f))
+    assert out, 'no offset found'
+    assert abs(out['offset_hz'] + 1500) <= 400, 'offset %s Hz' % out['offset_hz']
+    return '%+d Hz' % out['offset_hz']
+
+
+@test('freq_offset iq: plain noise gives no answer')
+def _():
+    f = os.path.join(tmp, 'noise.cs16')
+    write_cs16(noise(6 * RATE, np.random.default_rng(9)), f)
+    out = last_json(run(os.path.join(IP, 'freq_offset.py'), 'iq', f))
+    assert out == {}, 'found %s' % out
+
+
+@test('freq_offset npz: ISS pass with Doppler and a +2.3 kHz error')
+def _():
+    try:
+        import ephem  # noqa: F401
+    except ImportError:
+        return 'skip: no ephem'
+    sys.path.insert(0, IP)
+    import spectrogram
+    import ephem
+    import datetime
+    tle = os.path.join(FIX, 'orbits.tle')
+    lat, lon = 37.98, 23.73
+    lines = [l.strip() for l in open(tle) if l.strip()]
+    i = lines.index('ISS')
+    sat = ephem.readtle(*lines[i:i + 3])
+    o = ephem.Observer()
+    o.lat, o.lon = str(lat), str(lon)
+    o.date = ephem.Date(datetime.datetime.fromtimestamp(time.time(), datetime.timezone.utc).replace(tzinfo=None))
+    r = o.next_pass(sat)
+    utc = datetime.timezone.utc
+    aos = ephem.Date(r[0]).datetime().replace(tzinfo=utc).timestamp()
+    los = ephem.Date(r[4]).datetime().replace(tzinfo=utc).timestamp()
+    target = 437.825e6
+    zt = np.arange(aos, los, 0.2)
+    dop = spectrogram.doppler(tle, 'ISS', lat, lon, zt, target)
+    n = 1024
+    f = (np.arange(n) - n / 2) * RATE / n
+    rng = np.random.default_rng(3)
+    zoom = 10 * np.log10(rng.exponential(1, (len(zt), n)) * 0.05 + 1e-12)
+    for k in range(0, len(zt) - 3, 150):              # a 0.6 s FM burst every 30 s, 8 kHz wide
+        for j in range(3):
+            band = np.abs(f - (2300 + dop[k + j])) < 4000
+            zoom[k + j, band] = 10 * np.log10(0.05 * (1 + rng.exponential(1, band.sum()) * 0.8))
+    for k in range(len(zt)):                           # a fixed carrier the Doppler doesn't move
+        zoom[k, np.argmin(np.abs(f + 6000))] += 15
+    npz = os.path.join(tmp, 'iss.npz')
+    np.savez_compressed(npz, zt=zt, zoom=zoom.astype(np.float16), zoom_rate=RATE, target_hz=target,
+                        t=zt[::3], fft=np.zeros((1, 8)), rate=2381400, center_hz=target - 264600)
+    out = last_json(run(os.path.join(IP, 'freq_offset.py'), 'npz', npz, tle, 'ISS', str(lat), str(lon)))
+    assert out, 'no offset found'
+    assert abs(out['offset_hz'] - 2300) <= 300, 'offset %s Hz' % out['offset_hz']
+    return '%+d Hz from %d rows' % (out['offset_hz'], out['rows'])
+
+
+@test('ppm.py: three passes of two satellites teach -5 ppm')
+def _():
+    db = os.path.join(tmp, 'ppm.db')
+    open(db, 'a').close()                                  # ppm.py works only with the station's database
+    env = {'DB_FILE': db, 'AUTO_PPM': 'true', 'SDR_PPM': ''}
+    now = int(time.time())
+    for k, (sat, mhz, off) in enumerate([('ISS', 437.825, 2200), ('UMKA-1', 437.625, 2190), ('ISS', 437.8, 2180)]):
+        run(os.path.join(TOOLS, 'ppm.py'), 'record', str(now - k * 3600), sat, '70cm', '00000002', str(mhz),
+            str(off), '2.0', '0', env=env)
+    got = run(os.path.join(TOOLS, 'ppm.py'), 'for', '00000002', '70cm', env=env).split()
+    assert got == ['-5', 'learned'], 'got %s' % got
+    got = run(os.path.join(TOOLS, 'ppm.py'), 'for', '00000002', '70cm', env=dict(env, SDR_PPM='70cm=-3')).split()
+    assert got == ['-3', 'manual'], 'manual: got %s' % got
+    got = run(os.path.join(TOOLS, 'ppm.py'), 'for', '00000002', '70cm', env=dict(env, AUTO_PPM='false')).split()
+    assert got == ['0', 'none'], 'off: got %s' % got
+
+
+@test('select_best_overlapping_passes: history keeps the satellite that decodes')
+def _():
+    def fresh():
+        db = os.path.join(tmp, 'sel-%d.db' % len(os.listdir(tmp)))
+        c = sqlite3.connect(db)
+        for f in sorted(os.listdir(os.path.join(REPO, 'db_migrations'))):
+            if f.endswith('.sql'):
+                c.executescript(open(os.path.join(REPO, 'db_migrations', f)).read())
+        now = int(time.time())
+        for k in range(6):                                 # GEOSCAN-5: six passes, none decoded
+            s = now - (k + 1) * 86400
+            c.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, sat_name) '
+                      'VALUES (?,?,1,5,0,0,?)', (s, 'amateur/GEOSCAN-5/x/%d' % k, 'GEOSCAN-5'))
+            c.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, decoded, sat_name) '
+                      'VALUES (?,?,1,5,1,1,?)', (s + 7, 'amateur/HADES-SA/x/%d' % k, 'HADES-SA'))
+        start = now + 3600
+        c.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, at_job_id) '
+                  'VALUES (?,?,?,?,1,101)', ('GEOSCAN-5', start, start + 600, 70))
+        c.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, at_job_id) '
+                  'VALUES (?,?,?,?,1,102)', ('HADES-SA', start + 120, start + 700, 40))
+        c.commit()
+        c.close()
+        return db
+    bin_dir = os.path.join(tmp, 'bin')                     # a dropped pass's `at` job: atrm does nothing here
+    os.makedirs(bin_dir, exist_ok=True)
+    with open(os.path.join(bin_dir, 'atrm'), 'w') as f:
+        f.write('#!/bin/sh\nexit 0\n')
+    os.chmod(os.path.join(bin_dir, 'atrm'), 0o755)
+    left = {}
+    for rule in ('history', 'elevation'):
+        db = fresh()
+        run(os.path.join(REPO, 'scripts', 'select_best_overlapping_passes.py'), db,
+            'GEOSCAN-5=0,HADES-SA=0', env={'CLASH_RULE': rule, 'PATH': bin_dir + os.pathsep + os.environ.get('PATH', '')})
+        left[rule] = [r[0] for r in sqlite3.connect(db).execute('SELECT sat_name FROM predict_passes')]
+    assert left['history'] == ['HADES-SA'], 'history kept %s' % left['history']
+    assert left['elevation'] == ['GEOSCAN-5'], 'elevation kept %s' % left['elevation']
+
+
+@test('genesis: a made-up HADES-SA picture decodes')
+def _():
+    if not shutil.which('ssdv'):
+        return 'skip: no ssdv tool'
+    try:
+        from PIL import Image
+    except ImportError:
+        return 'skip: no Pillow'
+    jpg = os.path.join(tmp, 'pic.jpg')
+    y, x = np.mgrid[0:96, 0:128]
+    Image.fromarray(np.stack([x * 2, y * 2, (x + y)], -1).astype(np.uint8)).save(jpg, quality=80)
+    iq = os.path.join(tmp, 'genesis.cs16')
+    run(os.path.join(HERE, 'fake_genesis.py'), jpg, iq, '--snr', '14')
+    out = run(os.path.join(IP, 'digital_decode.py'), iq, str(RATE), 'genesis', '-', os.path.join(tmp, 'g'))
+    last = last_json(out)
+    assert last.get('pictures', 0) >= 1, 'got %s' % last
+    return '%s frames' % last.get('frames')
+
+
+shutil.rmtree(tmp, ignore_errors=True)
+failed = results.count('FAIL')
+print('%d passed, %d skipped, %d failed' % (results.count('pass'), results.count('skip'), failed))
+sys.exit(1 if failed else 0)

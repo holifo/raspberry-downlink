@@ -33,15 +33,18 @@ flowchart LR
     E --> W[Web panel]
     C --> S[Spectrogram<br/>every pass]
     S --> W
+    S --> F[Frequency check<br/>ppm learned]
+    F -.->|next passes| C
+    E -.->|optional| N[SatNOGS DB]
 ```
 
 | Piece | What it does |
 |---|---|
 | **Orbits** | `schedule.sh` downloads the satellites' orbits (TLEs) from CelesTrak every night; if CelesTrak can't be reached, from the backups in this order: the TLE API (tle.ivanstanojevic.me), AMSAT's daily file, the SatNOGS DB. If every source fails, it keeps the previous ones. |
-| **Scheduling** | Every pass above `min_elevation` (20°) for the next 7 days, as `at` jobs. Overlapping passes on one RTL-SDR: the higher one stays. |
-| **Recording** | `rtl_sdr` records 2.38 MHz around the satellite on each of its bands at once (70 cm and 2 m, one RTL-SDR per band); `iq_fm.py` demodulates its channels on the way, following the Doppler shift. Without `rtl_sdr` or scipy, `rtl_fm` records the one channel. |
+| **Scheduling** | Every pass above `min_elevation` (20°) for the next 7 days, as `at` jobs. Overlapping passes on one RTL-SDR: the one more likely to give something stays, from each satellite's record on this station and the pass's height (`clash_rule`). |
+| **Recording** | `rtl_sdr` records 2.38 MHz around the satellite on each of its bands at once (70 cm and 2 m, one RTL-SDR per band); `iq_fm.py` demodulates its channels on the way, following the Doppler shift. Without `rtl_sdr` or scipy, `rtl_fm` records the one channel. A recording that stops early is logged with the reason and picked up again for the rest of the pass. |
 | **Decoding** | SSTV (the station's own decoder for Robot 36 and the PD modes, plus the `sstv` package), APRS (Dire Wolf), FM voice and repeaters (noise-filtered), pictures sent as data (GENESIS, SSDV, USP, Geoscan). |
-| **Every pass** | A whole-band spectrogram, the channel with the Doppler removed, a sky track and an elevation/azimuth graph; a pass with nothing decoded keeps them too. |
+| **Every pass** | A whole-band spectrogram, the channel with the Doppler removed, a sky track and an elevation/azimuth graph; a pass with nothing decoded keeps them too. Where the signal stood out, the station also notes how far off the RTL-SDR's frequency was, and learns its correction ([below](#frequency-correction)). |
 | **Web panel** | nginx + PHP on the Pi; public at the station's address. |
 
 ## The web panel
@@ -214,6 +217,9 @@ the web panel: it saves to the same `settings.local.yml` and applies most settin
 | `sat_gains`, `sdr_gains` | "" | Gain per satellite or band, and per receiver ([gain](gain.md)) |
 | `days_to_schedule_passes` | 7 | How far ahead passes are scheduled |
 | `keep_recordings` | 5 | How many recordings to keep per satellite (0 = none) |
+| `auto_ppm`, `sdr_ppm` | true, "" | Learn each RTL-SDR's frequency correction from the passes; or fix it (`70cm=-5`, `00000002=-5`) ([below](#frequency-correction)) |
+| `clash_rule` | history | Two overlapping passes on one RTL-SDR: `history` keeps the one more likely to decode, `elevation` the higher |
+| `satnogs_upload`, `callsign` | false, "" | Send the decoded data frames to the SatNOGS DB ([below](#sharing-frames-with-satnogs)) |
 | `keep_data_recordings` | 3 | How many passes per satellite keep their data channels' raw signal, for `scripts/redecode_digital.sh` (0 = none) |
 | `delete_older_than_n` | 30 | Captures older than this many days are deleted |
 | `storage` | sd | What the Pi runs from: `sd` records on a RAM disk to spare the SD card |
@@ -223,6 +229,44 @@ the web panel: it saves to the same `settings.local.yml` and applies most settin
 
 **The clock.** Passes are scheduled to the second, so the station keeps its clock with ntpsec
 (`ntp_server`, a pool by default). A Pi that already runs chrony or openntpd keeps it.
+
+## Frequency correction
+
+An RTL-SDR's crystal is a little off, a few parts per million (ppm): at 437 MHz, 5 ppm puts every
+satellite 2.2 kHz away from where the station listens. FM voice and APRS cope with some of that, but
+9600-baud data and SSTV get worse, and a dongle warms up and drifts.
+
+So after each pass the station looks at the channel with the Doppler shift taken out and, where the
+signal stood out from the noise, notes how far off it was (`freq_offset.py`). Once three passes of
+at least two satellites agree on an RTL-SDR, the next recordings use that correction (`rtl_sdr -p`),
+the median of the last 20 checks; it keeps learning as the dongle ages. **Admin > Reception >
+Frequency** shows each dongle's checks and what it uses. To fix it yourself instead, set
+`sdr_ppm` (`70cm=-5`, a serial `00000002=-5`, or `2m=3`); `auto_ppm: false` stops the learning.
+
+## When a recording stops early
+
+A recording can end before the pass does: Raspberry-SatWX took a shared dongle for a Meteor pass,
+another pass needed it, the RTL-SDR dropped off USB (cable, power, a hub), or `rtl_sdr` stopped with
+an error. The station logs which (a WARN line), waits a moment and records the rest of the pass,
+up to three parts joined into one recording; it doesn't fight Raspberry-SatWX or another pass for
+the dongle. **Admin > Reception** lists the recordings that ended early with the reason. Many
+"left USB" lines point at the cable or the power supply.
+
+## Statistics
+
+The **Statistics** page (`/stats`, public) shows each satellite's record over 7, 30 or 90 days:
+passes due and recorded, how many gave something (pictures, APRS, voice or telemetry), what they
+gave, and the last success. A low share for a weak satellite is normal; it shows where a better
+antenna or a preamplifier would help. Links shared in chats and social media show the station's
+name and, for a capture, its picture.
+
+## Sharing frames with SatNOGS
+
+With `satnogs_upload: true` and your `callsign`, the data frames the station decodes (USP, Geoscan,
+SSDV) are sent to the [SatNOGS DB](https://db.satnogs.org/) as telemetry, the way other ground
+stations share theirs (no account; it sends your callsign, the station's latitude and longitude,
+and the frames, and SatNOGS shows them publicly). Off by default. `scripts/redecode_digital.sh --satnogs` sends frames
+from a pass decoded again.
 
 ## Troubleshooting
 

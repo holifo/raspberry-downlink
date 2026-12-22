@@ -145,4 +145,65 @@
       {% endif %}
     {% endif %}
   </section>
+  {# ---- frequency (v1.9.0) --------------------------------------------------------------------- #}
+  <section class="set-sec rx-sec" id="freq">
+    <h2>{{ lang['rx_fq_title']|default('Frequency') }} <small>{{ (lang['rx_days']|default('last {d} days'))|replace({'{d}': 60}) }}</small></h2>
+    <p class="rx-note">{{ lang['rx_fq_intro']|default('On every pass the station looks where the satellite\'s signal sat after the Doppler shift: an RTL-SDR whose crystal is off shows every satellite a little too high or too low. Once 3 passes of 2 satellites agree, the next recordings use that correction (setting Learn the frequency correction; Frequency correction per receiver fixes it instead).') }}</p>
+    {% if freq %}
+      <table class="rx-table">
+        <thead><tr><th>RTL-SDR</th><th>{{ lang['rx_fq_used']|default('Correction used') }}</th><th>{{ lang['rx_fq_checks']|default('Passes checked') }}</th><th>{{ lang['rx_fq_last']|default('Last pass') }}</th></tr></thead>
+        <tbody>
+        {% for d in freq %}
+          {% set c = d.checks|first %}
+          <tr>
+            <td>{{ d.serial }}</td>
+            <td>{% if d.learned is not null and constant('Config\\Config::AUTO_PPM') %}<b>{{ d.learned }} ppm</b>{% else %}<span class="rx-dim">{{ lang['rx_fq_none']|default('none yet') }}</span>{% endif %}
+                {% if d.median is not null %}<br><small>{{ lang['rx_fq_median']|default('median') }} {{ d.median|round(1) }} ppm</small>{% endif %}</td>
+            <td>{{ d.checks|length }} · {{ (lang['rx_fq_sats']|default('{n} satellite(s)'))|replace({'{n}': d.sats}) }}</td>
+            <td>{% if c %}{{ c.sat_name }} {{ c.ts|date(datetime_format) }}<br><small>{{ c.offset_hz > 0 ? '+' : '' }}{{ c.offset_hz }} Hz {{ lang['rx_fq_at']|default('at') }} {{ c.mhz }} MHz ({{ c.applied_ppm }} ppm) → {{ c.ideal_ppm }} ppm</small>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="rx-advice">{{ lang['rx_fq_wait']|default('No pass has had a signal clear enough to check yet.') }}</p>
+    {% endif %}
+    {% if constant('Config\\Config::SDR_PPM') %}<p class="rx-note">{{ lang['rx_fq_fixed']|default('Fixed in Settings') }}: <code>{{ constant('Config\\Config::SDR_PPM') }}</code></p>{% endif %}
+  </section>
+
+  {# ---- the station's record and the recordings cut short (v1.9.0) -------------------------------- #}
+  <section class="set-sec rx-sec" id="record">
+    <h2>{{ lang['st_title']|default('Station record') }} <small>{{ (lang['rx_days']|default('last {d} days'))|replace({'{d}': record.days}) }}</small></h2>
+    {% if record.sats %}
+      <table class="rx-table">
+        <thead><tr><th>{{ lang['rx_sat']|default('Satellite') }}</th><th>{{ lang['st_recorded']|default('Recorded') }}</th><th>{{ lang['st_decoded']|default('Decoded') }}</th><th>{{ lang['st_cut_h']|default('Cut short') }}</th><th>{{ lang['st_last']|default('Last success') }}</th></tr></thead>
+        <tbody>
+        {% for s in record.sats %}
+          <tr><td>{{ s.sat }}</td><td>{{ s.recorded }} / {{ s.due }}</td><td>{{ s.decoded }} ({{ s.rate }} %)</td><td>{{ s.cut }}</td><td>{{ s.last_ok ? s.last_ok|date(datetime_format) : '–' }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      <p class="rx-note"><a href="/stats">{{ lang['rx_st_public']|default('The public Statistics page') }}</a></p>
+    {% endif %}
+    <h3 class="rx-h3">{{ lang['rx_stops_title']|default('Recordings that ended early') }}</h3>
+    {% if stops %}
+      {% set why = {'satwx': lang['rx_why_satwx']|default('Raspberry-SatWX took the dongle for a Meteor pass'),
+                    'other_pass': lang['rx_why_other']|default('another pass needed the dongle'),
+                    'usb_gone': lang['rx_why_usb']|default('the RTL-SDR left USB (cable, power or hub)'),
+                    'sdr_error': lang['rx_why_sdr']|default('rtl_sdr reported an error'),
+                    'unknown': lang['rx_why_unknown']|default('no reason given')} %}
+      <table class="rx-table">
+        <thead><tr><th>{{ lang['rx_stop_when']|default('When') }}</th><th>{{ lang['rx_sat']|default('Satellite') }}</th><th>{{ lang['rx_stop_got']|default('Recorded') }}</th><th>{{ lang['rx_stop_why']|default('Why') }}</th></tr></thead>
+        <tbody>
+        {% for x in stops %}
+          <tr><td>{{ x.ts|date(datetime_format) }}</td><td>{{ x.sat_name }}<br><small>{{ x.band }} · {{ x.serial }}</small></td>
+              <td>{{ x.got }} / {{ x.planned }} s{% if x.resumed %}<br><small>{{ lang['rx_stop_resumed']|default('the rest recorded after it') }}</small>{% endif %}</td>
+              <td>{{ why[x.reason]|default(x.reason) }}<br><small>{{ x.detail }}</small></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="rx-advice">{{ lang['rx_stops_none']|default('None in the last 30 days.') }}</p>
+    {% endif %}
+  </section>
 {% endblock %}
