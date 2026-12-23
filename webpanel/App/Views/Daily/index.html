@@ -64,8 +64,9 @@
       <button type="button" id="dm-zreset" title="{{ lang['dm_fit']|default('Show the whole area') }}" aria-label="{{ lang['dm_fit']|default('Show the whole area') }}"><i class="fas fa-crosshairs"></i></button>
     </div>
     <div class="dm-legend">
-      <span><i class="dm-key iss"></i>ISS</span>
-      <span><i class="dm-key ham"></i>{{ lang['ham_short']|default('Other satellites') }}</span>
+      {% for n in passes|map(p => p.sat)|reduce((u, n) => n in u ? u : u|merge([n]), []) %}
+      <span><i class="dm-key" style="border-color: {{ sat_hex(n, true) }}"></i>{{ n }}</span>
+      {% endfor %}
       <span><i class="dm-key dash"></i>{{ lang['dm_key_dash']|default('to come / nothing decoded') }}</span>
       <span><i class="dm-key aprs"></i>APRS</span>
       <span><i class="fas fa-star dm-star"></i>{{ lang['dm_station']|default('This station') }}</span>
@@ -84,7 +85,7 @@
     <ol class="dm-list" id="dm-list">
       {% for p in passes %}
         <li><button type="button" class="dm-row st-{{ p.state }}" data-i="{{ loop.index0 }}">
-          <span class="sat-dot {{ p.iss ? 'iss' : 'ham' }}"></span>
+          <span class="sat-dot {{ sat_cls(p.sat) }}"></span>
           <span class="dm-r-sat">{{ p.sat }}</span>
           <span class="dm-r-time">{{ p.start|date('H:i') }}<small>–{{ p.end|date('H:i') }}</small></span>
           <span class="dm-r-el">{{ p.max_elev }}°</span>
@@ -110,7 +111,7 @@
   <h2 class="dm-h2">{{ lang['dm_pictures']|default("The day's pictures") }}{% if npics %} <small>({{ npics }})</small>{% endif %}</h2>
   <div class="cap-grid daily-grid" data-viewer id="dm-pics">
     {% for p in passes %}{% for pic in p.pictures %}
-      <a class="cap-card daily-card sat-{{ p.iss ? 'iss' : 'ham' }}" href="{{ pic.image }}">
+      <a class="cap-card daily-card {{ sat_cls(p.sat) }}" href="{{ pic.image }}">
         <div class="cap-img daily-img"><img src="{{ pic.thumb }}" alt="{{ p.sat }} SSTV" loading="lazy"></div>
         <div class="cap-body"><div class="cap-top">
           <span class="sat-chip">{{ p.sat }}</span>

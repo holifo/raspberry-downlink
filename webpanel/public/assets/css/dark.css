@@ -49,8 +49,7 @@ html[data-theme="dark"] .table .thead-light th { background-color: #1c2a3d; colo
 html[data-theme="dark"] {
   --m23: #f2b33d; --m23-bg: rgba(242,179,61,0.16); --m23-text: #f2b33d;
   --m24: #4fd1c5; --m24-bg: rgba(79,209,197,0.16); --m24-text: #4fd1c5;
-  --iss: #a78bfa; --iss-bg: rgba(167,139,250,0.16); --iss-text: #b9a3fb;
-  --ham: #f472b6; --ham-bg: rgba(244,114,182,0.16); --ham-text: #f69ac8;
+  --accent: #a78bfa; --accent-bg: rgba(167,139,250,0.16); --accent-text: #b9a3fb;
   --geo: #60a5fa; --geo-bg: rgba(96,165,250,0.15); --geo-text: #93c5fd;
   --pl-line: #1f2d40; --pl-dim: #8fa3b8; --pl-faint: #5f7187; --pl-track: #1c2a3d;
   --pl-low: #4a5d74; --pl-hover: #131f30; --pl-card: #0e1826; --rec: #ff6b6b;
@@ -129,3 +128,17 @@ html[data-theme="dark"] .t-fail { color: #ff8b7e; }
 
 /* geostationary dish (v2.21.0) */
 
+/* satellite colours (site.css .sc-N) */
+html[data-theme="dark"] .sc-0 { --sc: #a78bfa; }
+html[data-theme="dark"] .sc-1 { --sc: #f472b6; }
+html[data-theme="dark"] .sc-2 { --sc: #2dd4bf; }
+html[data-theme="dark"] .sc-3 { --sc: #fbbf24; }
+html[data-theme="dark"] .sc-4 { --sc: #60a5fa; }
+html[data-theme="dark"] .sc-5 { --sc: #4ade80; }
+html[data-theme="dark"] .sc-6 { --sc: #fb923c; }
+html[data-theme="dark"] .sc-7 { --sc: #22d3ee; }
+html[data-theme="dark"] .sc-8 { --sc: #f87171; }
+html[data-theme="dark"] .sc-9 { --sc: #a3e635; }
+html[data-theme="dark"] .sc-10 { --sc: #818cf8; }
+html[data-theme="dark"] .sc-11 { --sc: #e879f9; }
+html[data-theme="dark"] .sat-c { --sc-bg: color-mix(in srgb, var(--sc) 16%, transparent); --sc-text: color-mix(in srgb, var(--sc) 82%, #fff); }

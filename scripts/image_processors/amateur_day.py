@@ -90,7 +90,7 @@ def pass_info(row, out, tle_dir, lat, lon):
 
 
 def colour(sat):
-  return pp.SAT_COLOURS.get(sat, pp.HAM_C)
+  return pp.sat_colours.colour(sat)
 
 
 RANGE = 27       # degrees of great circle: what a satellite at 400-800 km can be seen from
@@ -129,7 +129,7 @@ def draw(png, date, passes, tracks, lat, lon):
   day = datetime.datetime.strptime(date, '%Y-%m-%d')
   pics = sum(len(p['pictures']) for p in passes)
   calls = {st['call'] for p in passes for st in p['stations']}
-  fig.text(0.04, 0.965, 'Amateur satellites', fontsize=17, fontweight='bold', color='#a78bfa', va='top')
+  fig.text(0.04, 0.965, 'Amateur satellites', fontsize=17, fontweight='bold', color='#dbe4ee', va='top')
   fig.text(0.96, 0.965, day.strftime('%a %d/%m/%Y'), fontsize=12, color=pp.DIM, va='top', ha='right')
   bits = ['{} pass{}'.format(len(passes), '' if len(passes) == 1 else 'es')]
   if pics:

@@ -6,7 +6,6 @@
   under each day, so the results stay in front.
 #}
 {% block body %}
-{% set sat_colours = {'ISS': 'iss'} %}
 {% set now_s = 'now'|date('U') %}
 {% set today = now_s|date('Y-m-d') %}
 {% set yesterday = (now_s - 86400)|date('Y-m-d') %}
@@ -45,8 +44,8 @@
       <div class="ov-chart-head">
         <strong>{{ lang['ov_chart_amateur']|default('Pictures and stations of each pass') }}</strong>
         <span class="ov-legend">
-          <span><span class="sw iss"></span>ISS</span><span><span class="sw ham"></span>{{ lang['ham_short']|default('Other sats') }}</span>
-          <span><span class="sw ham aprs"></span>APRS</span><span><span class="sw voice"></span>{{ lang['voice_tag']|default('voice') }}</span>
+          {% for n in hist|map(h => h.sat_name|default(''))|filter(n => n)|reduce((u, n) => n in u ? u : u|merge([n]), []) %}<span><span class="sw {{ sat_cls(n) }}"></span>{{ n }}</span>{% endfor %}
+          <span><span class="sw aprs" style="background: var(--pl-dim)"></span>APRS</span><span><span class="sw voice"></span>{{ lang['voice_tag']|default('voice') }}</span>
           <span><span class="sw empty"></span>{{ empty_word }}</span>
         </span>
       </div>
@@ -61,13 +60,12 @@
           <line class="ov-axis" x1="0" y1="{{ H }}" x2="{{ W }}" y2="{{ H }}"/>
           {% for h in hist %}
             {% set x = ((h.pass_start - since) / span * W)|round(1) %}
-            {% set colour = sat_colours[h.sat_name]|default('ham') %}
             {% set val = h.img_count %}
             {% set tip = h.pass_start|date('d/m H:i') ~ ' ' ~ h.sat_name|default('') ~ (h.img_count ? ' · ' ~ h.img_count ~ (h.sat_type == 4 ? ' APRS' : ' SSTV') : '') ~ (h.sat_type == 3 and h.stations ? ' · ' ~ h.stations ~ ' APRS' : '') ~ (h.decoded ? '' : ' · ' ~ empty_word) ~ (h.max_elev ? ' · ' ~ h.max_elev ~ '°' : '') %}
             <a href="/captures/listImages?pass_id={{ h.id }}" class="ov-mark"><title>{{ tip }}</title>
             {% if h.decoded and val > 0 %}
               {% set bh = (val / ymax * (H - 6))|round(1) %}
-              <rect class="ov-bar {{ colour }}{% if h.sat_type == 4 %} aprs{% endif %}" x="{{ x - 2 }}" y="{{ H - bh }}" width="4" height="{{ bh }}" rx="1"/>
+              <rect class="ov-bar {{ sat_cls(h.sat_name) }}{% if h.sat_type == 4 %} aprs{% endif %}" x="{{ x - 2 }}" y="{{ H - bh }}" width="4" height="{{ bh }}" rx="1"/>
               {% if h.voice %}<circle class="ov-voice" cx="{{ x }}" cy="{{ H - bh - 5 }}" r="3"/>{% endif %}
             {% else %}
               {% if h.voice %}<circle class="ov-voice" cx="{{ x }}" cy="{{ H - 5 }}" r="3"/>{% endif %}
@@ -105,8 +103,10 @@
 <div class="cap-tools" id="cap-tools" hidden>
   <div class="cap-filters" role="group">
     <button type="button" class="cap-f is-on" data-f="all">{{ lang['all']|default('All') }}</button>
-      <button type="button" class="cap-f" data-f="iss"><span class="sat-dot iss"></span>ISS</button>
-      <button type="button" class="cap-f" data-f="ham"><span class="sat-dot ham"></span>{{ lang['ham_short']|default('Other sats') }}</button>
+      {# one chip per satellite on this page (v1.12.0: the ISS is one of them) #}
+      {% for n in capture.list|map(c => c.sat_name|default(''))|filter(n => n)|reduce((u, n) => n in u ? u : u|merge([n]), [])|sort %}
+      <button type="button" class="cap-f" data-f="s-{{ n }}"><span class="sat-dot {{ sat_cls(n) }}"></span>{{ n }}</button>
+      {% endfor %}
       <button type="button" class="cap-f" data-f="sstv"><i class="fas fa-tv"></i> SSTV</button>
       <button type="button" class="cap-f" data-f="aprs"><i class="fas fa-satellite-dish"></i> APRS</button>
       <button type="button" class="cap-f" data-f="voice"><i class="fas fa-microphone"></i> {{ lang['voice_tag']|default('voice')|capitalize }}</button>
@@ -133,12 +133,11 @@
       <span class="day-date">{{ first.pass_start|date(dfmt) }}</span>
       <span class="cap-sum">
         <span class="cap-count">{{ items|length }} {{ items|length == 1 ? lang['pass_lower']|default('pass') : lang['passes_lower']|default('passes') }}</span>
-          {% set niss = items|filter(c => c.sat_name == 'ISS')|length %}
-          {% set nham = items|length - niss %}
           {% set pics = items|filter(c => c.sat_type == 3)|reduce((a, c) => a + c.img_count, 0) %}
           {% set stations = items|reduce((a, c) => a + c.stations, 0) %}
-          {% if niss %}<span class="sum-sat"><span class="sat-dot iss"></span>{{ niss }}</span>{% endif %}
-          {% if nham %}<span class="sum-sat"><span class="sat-dot ham"></span>{{ nham }}</span>{% endif %}
+          {% for n in items|map(c => c.sat_name|default(''))|filter(n => n)|reduce((u, n) => n in u ? u : u|merge([n]), []) %}
+          <span class="sum-sat" title="{{ n }}"><span class="sat-dot {{ sat_cls(n) }}"></span>{{ items|filter(c => c.sat_name == n)|length }}</span>
+          {% endfor %}
           {% if pics %}<span class="sum-sat"><i class="fas fa-tv"></i> {{ pics }}</span>{% endif %}
           {% if stations %}<span class="sum-sat"><i class="fas fa-satellite-dish"></i> {{ stations }}</span>{% endif %}
         {% if bad|length %}<span class="sum-empty" title="{{ empty_word }}"><i class="fas fa-stream"></i> {{ bad|length }}</span>{% endif %}
@@ -153,14 +152,13 @@
     {% if good|length %}
     <div class="cap-grid">
     {% for c in good %}
-      {% set colour = sat_colours[c.sat_name]|default('ham') %}
-      {% set tags = [colour] %}
+      {% set tags = ['s-' ~ c.sat_name|default('')] %}
       {% if c.sat_type == 3 and c.img_count %}{% set tags = tags|merge(['sstv']) %}{% endif %}
       {% if c.stations %}{% set tags = tags|merge(['aprs']) %}{% endif %}
       {% if c.voice %}{% set tags = tags|merge(['voice']) %}{% endif %}
       {% if not c.decoded %}{% set tags = tags|merge(['empty']) %}{% endif %}
       {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ c.file_path ~ '-website-thumbnail.jpg' %}
-      <a class="cap-card sat-{{ colour }}" href="/captures/listImages?pass_id={{ c.id }}"
+      <a class="cap-card {{ sat_cls(c.sat_name) }}" href="/captures/listImages?pass_id={{ c.id }}"
          data-tags="{{ tags|join(' ') }}">
         <div class="cap-img"><img src="{{ thumb }}" alt="{{ c.sat_name }} {{ c.pass_start|date('H:i') }}" loading="lazy">
             <span class="cap-badges">
@@ -197,9 +195,8 @@
         {{ lang['empties_amateur']|default('passes with nothing decoded: their spectrograms') }}</summary>
       <div class="cap-grid mini">
       {% for c in bad %}
-        {% set colour = sat_colours[c.sat_name]|default('ham') %}
-        <a class="cap-card is-empty sat-{{ colour }}" href="/captures/listImages?pass_id={{ c.id }}"
-           data-tags="{{ colour }} empty" title="{{ empty_word }}">
+        <a class="cap-card is-empty {{ sat_cls(c.sat_name) }}" href="/captures/listImages?pass_id={{ c.id }}"
+           data-tags="s-{{ c.sat_name|default('') }} empty" title="{{ empty_word }}">
           <div class="cap-img spectro"><img src="{{ constant('Config\\Config::THUMB_PATH') ~ '/' ~ c.file_path ~ '-website-thumbnail.jpg' }}" alt="{{ lang['spectrogram']|default('Spectrogram') }}" loading="lazy"></div>
           <div class="cap-body">
             <div class="cap-top">

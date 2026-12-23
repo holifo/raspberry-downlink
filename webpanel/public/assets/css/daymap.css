@@ -22,8 +22,8 @@
   border: 1px solid var(--pl-line); border-radius: 0.5rem; color: var(--pl-dim); background: var(--pl-card); font-size: 0.72rem; line-height: 1.2; }
 .dm-chip b { font-size: 1rem; color: var(--pl-text, inherit); }
 .dm-chip:hover { text-decoration: none; background: var(--pl-hover); }
-.dm-chip.is-today { border-color: var(--iss); }
-.dm-chip.is-cur { background: var(--iss); border-color: var(--iss); color: #fff; }
+.dm-chip.is-today { border-color: var(--accent); }
+.dm-chip.is-cur { background: var(--accent); border-color: var(--accent); color: #fff; }
 .dm-chip.is-cur b { color: #fff; }
 
 .dm-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 1rem; align-items: start; }
@@ -43,8 +43,7 @@
 .dm-ring { fill: none; stroke: #3a5574; stroke-width: 0.8px; stroke-dasharray: 3 5; vector-effect: non-scaling-stroke; }
 
 .dm-track { fill: none; stroke-width: 2.6px; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: opacity 0.2s; }
-.dm-track.iss { stroke: #a78bfa; }
-.dm-track.ham { stroke: #f472b6; }
+.dm-track { stroke: var(--sc, #a78bfa); }   /* --sc set per pass by daymap.js (dark palette) */
 .dm-track.dashed { stroke-dasharray: 6 5; stroke-width: 1.8px; opacity: 0.75; }
 .dm-track.st-nothing, .dm-track.st-missed, .dm-track.st-failed, .dm-track.st-skipped { opacity: 0.5; }
 .dm-track.faded { opacity: 0.18; }
@@ -53,23 +52,19 @@
 .dm-hit { fill: none; stroke: transparent; stroke-width: 16px; vector-effect: non-scaling-stroke; cursor: pointer; }
 
 .dm-pass.faded { opacity: 0.25; }
-.dm-pass.iss .dm-tip { fill: #a78bfa; }
-.dm-pass.ham .dm-tip { fill: #f472b6; }
+.dm-pass .dm-tip { fill: var(--sc, #a78bfa); }
 .dm-label { font: 600 11.5px/1 system-ui, sans-serif; paint-order: stroke; stroke: #0b1220; stroke-width: 3.5px; cursor: pointer; }
-.dm-pass.iss .dm-label { fill: #c4b5fd; }
-.dm-pass.ham .dm-label { fill: #f9a8d4; }
+.dm-pass .dm-label { fill: color-mix(in srgb, var(--sc, #a78bfa) 65%, #fff); }
 .dm-pass.is-sel .dm-label { font-size: 13px; }
 .dm-aprs { fill: #9fd3ff; stroke: #0b1220; stroke-width: 1px; }
 .dm-call { font: 10px/1 system-ui, sans-serif; fill: #b6c6d8; paint-order: stroke; stroke: #0b1220; stroke-width: 3px; }
 .dm-home { fill: #ffd166; stroke: #0b1220; stroke-width: 1.2px; }
 
 .dm-fp { stroke-width: 1px; vector-effect: non-scaling-stroke; }
-.dm-fp.iss { fill: rgba(167, 139, 250, 0.1); stroke: rgba(167, 139, 250, 0.7); }
-.dm-fp.ham { fill: rgba(244, 114, 182, 0.1); stroke: rgba(244, 114, 182, 0.7); }
+.dm-fp { fill: color-mix(in srgb, var(--sc, #a78bfa) 10%, transparent); stroke: color-mix(in srgb, var(--sc, #a78bfa) 70%, transparent); }
 .dm-now { cursor: pointer; }
 .dm-now .dm-dot { stroke: #fff; stroke-width: 2px; }
-.dm-now.iss .dm-dot, .dm-now.iss .dm-pulse { fill: #a78bfa; }
-.dm-now.ham .dm-dot, .dm-now.ham .dm-pulse { fill: #f472b6; }
+.dm-now .dm-dot, .dm-now .dm-pulse { fill: var(--sc, #a78bfa); }
 .dm-pulse { opacity: 0.6; transform-box: fill-box; transform-origin: center; animation: dm-pulse 1s ease-out infinite; }
 @keyframes dm-pulse { from { transform: scale(1); opacity: 0.6; } to { transform: scale(3); opacity: 0; } }
 .dm-now-label { font: 700 12px/1 system-ui, sans-serif; fill: #fff; paint-order: stroke; stroke: #0b1220; stroke-width: 3.5px; }
@@ -80,8 +75,7 @@
 .dm-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; margin-top: 0.4rem; font-size: 0.8rem; color: var(--pl-dim); }
 .dm-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .dm-key { display: inline-block; width: 1.4rem; height: 0; border-top: 3px solid; }
-.dm-key.iss { border-color: var(--iss); }
-.dm-key.ham { border-color: var(--ham); }
+.dm-key.sat-c { border-color: var(--sc); }
 .dm-key.dash { border-top: 2px dashed var(--pl-faint); }
 .dm-key.aprs { width: 0.6rem; height: 0.6rem; border: 0; border-radius: 50%; background: #5fb3f0; }
 .dm-star { color: #e7b43d; }
@@ -112,7 +106,7 @@
 .dm-row { display: grid; grid-template-columns: 0.7rem minmax(0, 1fr) auto 2.6rem 3.4rem; align-items: center; gap: 0.5rem; width: 100%;
   padding: 0.45rem 0.5rem; border: 0; border-bottom: 1px solid var(--pl-line); background: none; color: inherit; text-align: left; font-size: 0.9rem; }
 .dm-row:hover { background: var(--pl-hover); }
-.dm-row.is-sel { background: var(--pl-hover); box-shadow: inset 3px 0 0 var(--iss); }
+.dm-row.is-sel { background: var(--pl-hover); box-shadow: inset 3px 0 0 var(--accent); }
 .dm-row.is-past:not(.is-sel) { opacity: 0.72; }
 .dm-row.is-now { box-shadow: inset 3px 0 0 var(--rec, #e5484d); }
 .dm-r-sat { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

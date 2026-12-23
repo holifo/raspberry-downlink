@@ -10,8 +10,7 @@
 .st-table thead th { font-size: .78rem; color: var(--pl-dim); font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
 .st-table tbody th { font-weight: 600; }
 .st-table .num { text-align: right; font-variant-numeric: tabular-nums; }
-.st-table .sat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--ham, #d6477a); }
-.st-table .sat-dot.sat-iss { background: var(--iss, #7c5cd6); }
+.st-table .sat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--sc, #888); }
 .st-bar-c { width: 40%; }
 .st-bar { display: inline-block; width: calc(100% - 3.6em); height: 10px; border-radius: 5px; background: var(--pl-hover); vertical-align: middle; overflow: hidden; }
 .st-bar > span { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #2fa0a0, #4fd1c5); }

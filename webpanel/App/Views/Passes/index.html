@@ -43,8 +43,8 @@
   <section class="live-card iss-live" id="iss-card" hidden aria-live="off">
     <div class="live-head">
       <span class="live-dot"></span>
-      <span class="live-title" id="il-title">{{ lang['il_title']|default('ISS live') }}</span>
-      <span class="sat-chip sat-iss" id="il-sat">ISS</span>
+      <span class="live-title" id="il-title">{{ lang['il_title_other']|default('Amateur satellite live') }}</span>
+      <span class="sat-chip" id="il-sat"></span>
       <span class="il-mode" id="il-mode"></span>
       <span class="live-state" id="il-state">{{ lang['il_wait']|default('Waiting for the receiver…') }}</span>
       <span class="live-left" id="il-left"></span>
@@ -132,7 +132,6 @@
 {% endblock %}
 
 {% block body %}
-{% set sat_colours = {'ISS': 'iss'} %}
 {% set now_s = 'now'|date('U') %}
 {% set today = now_s|date('Y-m-d') %}
 {% set tomorrow = (now_s + 86400)|date('Y-m-d') %}
@@ -160,8 +159,6 @@
          data-t-planned="{{ lang['tl_planned']|default('scheduled')|e('html_attr') }}"
          data-t-skipped="{{ lang['skipped_pass']|default('Not scheduled')|e('html_attr') }}"
          data-t-twilight="{{ lang['tl_twilight']|default('twilight')|e('html_attr') }}"
-         data-t-iss="ISS"
-         data-t-ham="{{ lang['ham_legend']|default('Other amateur sats')|e('html_attr') }}"
          data-t-hint="{{ lang['tl_hint']|default('Bar height is the pass\'s highest elevation. Tap a pass to open it.')|e('html_attr') }}"></div>
     {% if pass.list|length <= 0 %}
       <div class="no-passes">{{ lang['no_passes']|default('No passes scheduled') }}</div>
@@ -191,11 +188,10 @@
           {% set last_day = day %}
         {% endif %}
 
-        {% set colour = sat_colours[p.sat_name]|default('ham') %}
         {% set mins = ((p.pass_end - p.pass_start) / 60)|round %}
         {% set az = p.pass_start_azimuth %}
         {% set why = p.fail_reason ? fail_text[p.fail_reason]|default(p.fail_reason) : '' %}
-        <div class="pass-row sat-{{ colour }}{% if p.is_active == false %} skipped{% endif %}{% if conflict %} conflict{% endif %}{% if why %} failed{% endif %}"{% if why %} data-fail="{{ why }}"{% endif %}
+        <div class="pass-row {{ sat_cls(p.sat_name) }}{% if p.is_active == false %} skipped{% endif %}{% if conflict %} conflict{% endif %}{% if why %} failed{% endif %}"{% if why %} data-fail="{{ why }}"{% endif %}
              data-sat="{{ p.sat_name }}" data-start="{{ p.pass_start }}" data-end="{{ p.pass_end }}"
              data-elev="{{ p.max_elev }}" data-dir="{{ p.direction }}"
              {% if p.id %}data-capture="/captures/listImages?pass_id={{ p.id }}"{% endif %}
@@ -252,8 +248,7 @@
   </div>
 
   <div class="pass-legend">
-    {% if 'ISS' in sats_on %}<span title="{{ lang['iss_hint']|default('ISS: APRS, SSTV during ARISS events, voice and the cross-band repeater, on 70 cm and 2 m') }}"><span class="sat-dot sat-iss"></span>ISS</span>{% endif %}
-    {% if sats_on|filter(n => n != 'ISS')|length %}<span title="{{ lang['ham_hint']|default('Other amateur satellites: SSTV, pictures as data, APRS and FM repeaters') }}"><span class="sat-dot sat-ham"></span>{{ lang['ham_legend']|default('Other amateur sats') }}</span>{% endif %}
+    {% for n in sats_on %}<span><span class="sat-dot {{ sat_cls(n) }}"></span>{{ n }}</span>{% endfor %}
     <span><span class="elev-bar low mini"><span style="width:60%"></span></span>{{ lang['low_pass']|default('under 30°') }}</span>
     <span class="legend-tip">{{ lang['tap_pass_hint']|default('Tap a pass to show it on the map') }}</span>
   </div>

@@ -34,6 +34,9 @@ import matplotlib.pyplot as plt
 import matplotlib.patheffects as pe
 import numpy as np
 from matplotlib.patches import FancyBboxPatch
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import sat_colours  # noqa: E402
 
 # web panel / Passes map palette
 BG = '#0a1220'
@@ -44,8 +47,6 @@ TEXT = '#dbe4ee'
 DIM = '#8fa3b8'
 AOS_C = '#5fd38a'
 LOS_C = '#ff6b6b'
-SAT_COLOURS = {'ISS': '#a78bfa'}
-HAM_C = '#f472b6'          # the other amateur satellites (ham_sats), pink like the web panel
 DEFAULT_C = '#9fd3ff'
 
 plt.rcParams.update({
@@ -143,7 +144,7 @@ def glow(colour):
 
 
 def direction_plot(t, az, el, sat_name, min_el, direction, lat, lon, out_file):
-  colour = SAT_COLOURS.get(sat_name, HAM_C)
+  colour = sat_colours.colour(sat_name)
   aos, imax, los = key_points(t, el, min_el)
   fig, png = new_figure(out_file, 7.2, 8.0)
   header(fig, sat_name, colour, 'Sky track', t[aos if aos is not None else 0], el[imax], direction, lat, lon, min_el)
@@ -209,7 +210,7 @@ def direction_plot(t, az, el, sat_name, min_el, direction, lat, lon, out_file):
 
 
 def azel_plot(t, az, el, sat_name, min_el, direction, lat, lon, out_file):
-  colour = SAT_COLOURS.get(sat_name, HAM_C)
+  colour = sat_colours.colour(sat_name)
   aos, imax, los = key_points(t, el, min_el)
   fig, png = new_figure(out_file, 8.0, 5.6)
   header(fig, sat_name, colour, 'Elevation & azimuth', t[aos if aos is not None else 0], el[imax],

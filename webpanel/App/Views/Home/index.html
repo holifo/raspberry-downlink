@@ -10,7 +10,6 @@
 {% endblock %}
 
 {% block body %}
-{% set sat_colours = {'ISS': 'iss'} %}
 {% set tf = 'H:i' %}
 {% set df = constant('Config\\Config::PASSES_DATE_FORMAT') %}
 {% set now_s = 'now'|date('U') %}
@@ -75,11 +74,10 @@
         </div>
         {% if upcoming %}
           {% set p = upcoming[0] %}
-          {% set col = sat_colours[p.sat_name]|default('ham') %}
           <a class="hm-next" href="/satellite#pass={{ p.sat_name|url_encode }}|{{ p.pass_start }}|{{ p.pass_end }}"
              data-start="{{ p.pass_start }}" data-end="{{ p.pass_end }}">
             <span class="hm-count" id="hm-count">{{ p.pass_start|date(tf) }}</span>
-            <span class="hm-next-sat"><span class="hm-dot c-{{ col }}"></span>{{ p.sat_name }}
+            <span class="hm-next-sat"><span class="hm-dot {{ sat_cls(p.sat_name) }}"></span>{{ p.sat_name }}
               {% if p.plan and p.plan.down is defined and p.plan.down %}<span class="hm-mode">{{ p.plan.down[0].mode|default('') }}</span>{% endif %}</span>
             <span class="hm-next-meta">{{ p.pass_start|date(tf) }}–{{ p.pass_end|date(tf) }} · {{ p.max_elev }}°{% if p.direction %} · {{ p.direction }}{% endif %}</span>
             <span class="hm-bar"><span id="hm-bar"></span></span>
@@ -87,10 +85,9 @@
           {% if upcoming|length > 1 %}
           <ul class="hm-list">
             {% for p in upcoming|slice(1) %}
-              {% set col = sat_colours[p.sat_name]|default('ham') %}
               <li>
                 <a href="/satellite#pass={{ p.sat_name|url_encode }}|{{ p.pass_start }}|{{ p.pass_end }}">
-                  <span class="hm-dot c-{{ col }}"></span><span class="hm-name">{{ p.sat_name }}</span>
+                  <span class="hm-dot {{ sat_cls(p.sat_name) }}"></span><span class="hm-name">{{ p.sat_name }}</span>
                   <span class="hm-dim">{% if p.pass_start|date('Y-m-d') != today %}{{ p.pass_start|weekday }} {% endif %}{{ p.pass_start|date(tf) }} · {{ p.max_elev }}°</span>
                 </a>
               </li>
@@ -104,11 +101,10 @@
 
       {# the highest pass of the next 24 hours #}
       {% if best %}
-      {% set col = sat_colours[best.sat_name]|default('ham') %}
       <section class="hm-card hm-best">
         <div class="hm-card-head"><h2><i class="fas fa-star" aria-hidden="true"></i> {{ lang['home_best']|default('Best pass in the next 24 h') }}</h2></div>
         <a href="/satellite#pass={{ best.sat_name|url_encode }}|{{ best.pass_start }}|{{ best.pass_end }}">
-          <span class="hm-dot c-{{ col }}"></span><strong>{{ best.sat_name }}</strong>
+          <span class="hm-dot {{ sat_cls(best.sat_name) }}"></span><strong>{{ best.sat_name }}</strong>
           <span class="hm-dim">{% if best.pass_start|date('Y-m-d') != today %}{{ best.pass_start|weekday }} {% endif %}{{ best.pass_start|date(tf) }} · {{ best.max_elev }}°{% if best.direction %} · {{ best.direction }}{% endif %}</span>
           <span class="hm-elev"><span class="elev-bar"><span style="width: {{ (best.max_elev / 90 * 100)|round }}%"></span></span></span>
         </a>
@@ -137,7 +133,7 @@
           {% if c %}
             <a class="hm-pic" href="/captures/listImages?pass_id={{ c.id }}">
               <img src="{{ constant('Config\\Config::THUMB_PATH') ~ '/' ~ c.file_path ~ '-website-thumbnail.jpg' }}" alt="{{ c.sat_name }}" loading="lazy">
-              <span class="hm-pic-cap"><span class="hm-dot c-{{ sat_colours[c.sat_name]|default('ham') }}"></span>{{ c.sat_name }} · {{ c.pass_start|date(c.pass_start|date('Y-m-d') == today ? tf : 'd/m ' ~ tf) }}</span>
+              <span class="hm-pic-cap"><span class="hm-dot {{ sat_cls(c.sat_name) }}"></span>{{ c.sat_name }} · {{ c.pass_start|date(c.pass_start|date('Y-m-d') == today ? tf : 'd/m ' ~ tf) }}</span>
             </a>
           {% else %}
             <div class="hm-pic is-none"><span>{{ lang['home_no_capture']|default('no captures yet') }}</span></div>

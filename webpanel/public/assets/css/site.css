@@ -7,12 +7,9 @@
   --m24: #22a99c;        /* METEOR-M2 4, teal (map: #4fd1c5) */
   --m24-bg: #d9f5f2;
   --m24-text: #0f6b62;
-  --iss: #7c5cd6;        /* ISS SSTV, violet (map: #a78bfa) */
-  --ham: #d6477a;        /* other amateur satellites (ham_sats), pink (map: #f472b6) */
-  --ham-bg: #fbe4ee;
-  --ham-text: #a3204f;
-  --iss-bg: #ece6fb;
-  --iss-text: #4b2fa3;
+  --accent: #7c5cd6;     /* the site's accent (violet); satellites have their own colours, .sc-N */
+  --accent-bg: #ece6fb;
+  --accent-text: #4b2fa3;
   --geo: #2f6fd6;        /* geostationary dish (geo_sat), blue (map: #60a5fa) */
   --geo-bg: #e1ebfb;
   --geo-text: #1d4a96;
@@ -229,22 +226,30 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
   .cap-peek img { height: 36px; width: 48px; }
 }
 
-/* ISS SSTV (ARISS events): the same components in violet */
-.sat-iss .sat-chip, .sat-chip.sat-iss { background: var(--iss-bg); color: var(--iss-text); }
-.sat-iss .sat-dot, .sat-dot.sat-iss, .sat-dot.iss { background: var(--iss); }
-.sat-iss .elev-bar span { background: var(--iss); }
-.sat-iss .elev-bar.low span { background: var(--pl-low); }
-a.cap-card.sat-iss:hover { border-color: var(--iss); }
-/* the other amateur satellites (ham_sats): the same components in pink */
-.sat-ham .sat-chip, .sat-chip.sat-ham { background: var(--ham-bg); color: var(--ham-text); }
-.sat-ham .sat-dot, .sat-dot.sat-ham, .sat-dot.ham { background: var(--ham); }
-.sat-ham .elev-bar span { background: var(--ham); }
-.sat-ham .elev-bar.low span { background: var(--pl-low); }
-a.cap-card.sat-ham:hover { border-color: var(--ham); }
-.sstv-count { color: var(--iss-text); font-weight: 600; }
-.sstv-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--iss-bg); color: var(--iss-text); font-size: .9rem; }
+/* Satellite colours (v1.12.0): every satellite, the ISS too, has its own colour from one palette,
+   by its place in the satellites setting (Lib\Sats::colour, rd1Sc in base.html). An element gets
+   `sat-c sc-N` (Twig sat_cls(name)); dark values in dark.css. */
+.sc-0 { --sc: #7c5cd6; }
+.sc-1 { --sc: #d6477a; }
+.sc-2 { --sc: #0f9488; }
+.sc-3 { --sc: #b7790f; }
+.sc-4 { --sc: #2f6fd6; }
+.sc-5 { --sc: #3f8f2a; }
+.sc-6 { --sc: #d9622b; }
+.sc-7 { --sc: #0e8fb3; }
+.sc-8 { --sc: #c53030; }
+.sc-9 { --sc: #6b8f12; }
+.sc-10 { --sc: #4f46e5; }
+.sc-11 { --sc: #a21caf; }
+.sat-c { --sc-bg: color-mix(in srgb, var(--sc) 15%, transparent); --sc-text: color-mix(in srgb, var(--sc) 70%, #000); }
+.sat-c .sat-chip, .sat-chip.sat-c { background: var(--sc-bg); color: var(--sc-text); }
+.sat-c .sat-dot, .sat-dot.sat-c { background: var(--sc); }
+.sat-c .elev-bar span { background: var(--sc); }
+.sat-c .elev-bar.low span { background: var(--pl-low); }
+a.cap-card.sat-c:hover { border-color: var(--sc); }
+.sstv-count { color: var(--accent-text); font-weight: 600; }
+.sstv-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; background: var(--accent-bg); color: var(--accent-text); font-size: .9rem; }
 .sstv-note a { color: inherit; text-decoration: underline; }
-.sstv-note.ham-note { background: var(--ham-bg); color: var(--ham-text); }
 /* ISS APRS pass (sat_type 4): stations heard, packets as received; colours from the shared variables */
 /* ISS voice on a capture's page (Captures/show.html, assets/js/voice.js) */
 .voice-box { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--pl-line); border-radius: 10px; background: var(--pl-card); }
@@ -253,9 +258,9 @@ a.cap-card.sat-ham:hover { border-color: var(--ham); }
 .voice-filter { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; font-size: .88rem; cursor: pointer; }
 .voice-segs { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; }
 .voice-segs li { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 16px;
-  background: var(--iss-bg); color: var(--iss-text); font-size: .85rem; font-variant-numeric: tabular-nums; }
+  background: var(--accent-bg); color: var(--accent-text); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .voice-segs button { border: 0; border-radius: 14px; padding: 2px 8px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
-.voice-segs button:hover, .voice-segs li.playing button { background: var(--iss); color: #fff; }
+.voice-segs button:hover, .voice-segs li.playing button { background: var(--accent); color: #fff; }
 .voice-segs .fa-play { font-size: .7em; margin-right: 2px; }
 .voice-dur { opacity: .8; }
 .voice-kind { margin-left: .4em; padding: 0 .45em; border-radius: 8px; font-size: .78em; background: rgba(224, 137, 43, .16); color: #b4661a; }
@@ -263,7 +268,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .aprs-list { margin: 18px 0 8px; }
 .aprs-h { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }
 .aprs-n { display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 10px; text-align: center;
-  background: var(--iss-bg); color: var(--iss-text); font-size: .85rem; }
+  background: var(--accent-bg); color: var(--accent-text); font-size: .85rem; }
 .aprs-table-wrap { overflow-x: auto; border: 1px solid var(--pl-line); border-radius: 8px; background: var(--pl-card); }
 .aprs-table { width: 100%; border-collapse: collapse; font-size: .88rem; font-variant-numeric: tabular-nums; }
 .aprs-table th { text-align: left; font-weight: 600; color: var(--pl-dim); font-size: .78rem;
@@ -272,7 +277,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .aprs-table tr:first-child td { border-top: 0; }
 .aprs-table .num { text-align: right; white-space: nowrap; }
 .aprs-table .call { font-weight: 600; white-space: nowrap; }
-.aprs-table .call a { color: var(--iss-text); }
+.aprs-table .call a { color: var(--accent-text); }
 .aprs-table .cmt { color: var(--pl-dim); word-break: break-word; }
 .aprs-direct { font-size: .72rem; font-weight: 500; color: var(--pl-dim); border: 1px solid var(--pl-line);
   border-radius: 6px; padding: 0 4px; }
@@ -304,7 +309,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .ov-legend { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font-size: .76rem; }
 .ov-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
  
-.sw.iss { background: var(--iss); } .sw.ham { background: var(--ham); } .sw.ham.aprs { opacity: .5; }
+.sw.sat-c { background: var(--sc); } .sw.aprs { opacity: .5; }
 .sw.avg { height: 0; border-top: 2px dashed var(--pl-dim); border-radius: 0; vertical-align: 3px; }
 .sw.voice { border-radius: 50%; background: #e0a526; }
 .sw.empty { background: var(--rec); opacity: .55; height: 5px; vertical-align: 1px; }
@@ -315,7 +320,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .ov-axis { stroke: var(--pl-low); stroke-width: 1; vector-effect: non-scaling-stroke; }
 
  
-.ov-bar.iss { fill: var(--iss); } .ov-bar.ham { fill: var(--ham); }
+.ov-bar.sat-c { fill: var(--sc); }
 .ov-bar.aprs { fill-opacity: .55; }
 .ov-voice { fill: #e0a526; }
 .ov-empty { fill: var(--rec); fill-opacity: .5; }
@@ -364,7 +369,6 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
   .kpi-v { font-size: 1.15rem; }
 }
 
-.sw.ham.aprs { background: linear-gradient(90deg, var(--iss), var(--ham)); opacity: .5; }
 
 /* Daily map, Amateur half (v2.1.0, Daily/amateur.html): the pass chips carry their SSTV / APRS /
    voice counts; a pass with nothing decoded is faded */

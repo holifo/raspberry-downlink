@@ -146,7 +146,7 @@ def draw_map(out_file, stations, track, lat, lon, start, n_packets, freq=437.825
     s, n = max(s - pad, -85), min(n + pad, 85)
 
   fig, png = pp.new_figure(out_file, 10, 7.4)
-  colour = pp.SAT_COLOURS.get(sat, pp.HAM_C)
+  colour = pp.sat_colours.colour(sat)
   fig.text(0.04, 0.965, sat, fontsize=17, fontweight='bold', color=colour, va='top')
   fig.text(0.96, 0.965, 'APRS {:.3f} MHz'.format(freq), fontsize=11, color=pp.DIM, va='top', ha='right')
   fig.text(0.04, 0.915, '{}  ·  {} station{} heard  ·  {} packet{}'.format(
@@ -178,7 +178,7 @@ def draw_map(out_file, stations, track, lat, lon, start, n_packets, freq=437.825
   ax.grid(color=pp.GRID, linewidth=0.5)
   unplaced = [st['call'] for st in stations if st['lat'] is None]
   note = 'Track of the {0} during the pass  ·  ★ this station  ·  dots: stations heard through the {0}'.format(
-    sat if sat == 'ISS' else 'satellite')
+    sat)
   if unplaced:
     note += '  ·  no position: ' + ', '.join(unplaced[:8]) + (' …' if len(unplaced) > 8 else '')
   fig.text(0.5, 0.015, note, fontsize=8.5, color=pp.RING_TXT, ha='center', va='bottom')

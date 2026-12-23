@@ -48,6 +48,9 @@ class View {
       }));
       # asset('/assets/js/x.js') adds the file's modification time, so browsers fetch a
       # changed file after an update instead of using their cached copy
+      $twig->addFunction(new \Twig\TwigFunction('sat_cls', function ($name) { return Sats::cls($name); }));
+      $twig->addFunction(new \Twig\TwigFunction('sat_hex', function ($name, $dark = false) { return Sats::PALETTE[Sats::colour($name)][$dark ? 1 : 0]; }));
+      $twig->addGlobal('sat_sc', Sats::forJs());
       $twig->addFunction(new \Twig\TwigFunction('asset', function ($path) {
         $mtime = @filemtime(dirname(__DIR__) . '/public' . $path);
         return $mtime ? $path . '?v=' . $mtime : $path;

@@ -21,7 +21,7 @@
 
 <nav class="subnav ab-tabs" role="tablist">
   <a href="#station" data-pane="station" role="tab"><i class="fas fa-satellite-dish"></i> {{ lang['about_jump_station']|default('Station') }}</a>
-  {% if iss %}<a href="#iss" data-pane="iss" role="tab"><span class="sat-dot iss"></span> ISS</a>{% endif %}
+  {% if iss %}<a href="#iss" data-pane="iss" role="tab"><span class="sat-dot {{ sat_cls('ISS') }}"></span> ISS</a>{% endif %}
   <a href="#antennas" data-pane="antennas" role="tab"><i class="fas fa-broadcast-tower"></i> {{ lang['ant_tab']|default('Antennas') }}</a>
   {% if changes %}<a href="#changes" data-pane="changes" role="tab"><i class="fas fa-history"></i> {{ lang['about_changes']|default('Changes') }}</a>{% endif %}
   <a href="#sources" data-pane="sources" role="tab"><i class="fas fa-book"></i> {{ lang['mi_sources']|default('Sources') }}</a>
@@ -91,7 +91,7 @@
 <h2 class="mi-h mi-h1">{{ lang['iss_h']|default('The International Space Station') }}</h2>
 <p class="mi-intro">{{ lang['iss_intro']|default("During ARISS events the ISS sends slow-scan TV pictures; on its other passes this station records the APRS packets its digipeater relays, the crew's voice and its cross-band repeater. It flies low, so its passes are short (about 10 minutes).") }}</p>
 <div class="mi-two">
-  <div class="mi-card sat-iss">
+  <div class="mi-card {{ sat_cls('ISS') }}">
     <div class="mi-card-head">
       <span class="sat-dot iss"></span>
       <span class="mi-name">{{ iss.name }}</span>
@@ -150,7 +150,7 @@
       <input id="ant-freq" type="number" inputmode="decimal" step="0.001" min="25" max="3000" class="form-control form-control-sm" value="{{ ant.freq }}"></label>
     <div class="ant-err" id="ant-err" hidden>{{ lang['ant_out_range']|default('Enter a frequency between 25 and 3000 MHz.') }}</div>
     <div class="ant-presets">
-      {% for pr in ant.presets %}<button type="button" class="ant-preset sat-{{ pr.c }}" data-f="{{ pr.f }}"{% if pr.type %} data-type="{{ pr.type }}"{% endif %}><span class="sat-dot {{ pr.c }}"></span> {{ pr.name }} <small>{{ pr.f }}</small></button>{% endfor %}
+      {% for pr in ant.presets %}<button type="button" class="ant-preset" data-f="{{ pr.f }}"{% if pr.type %} data-type="{{ pr.type }}"{% endif %}><i class="fas fa-broadcast-tower"></i> {{ pr.name }} <small>{{ pr.f }}</small></button>{% endfor %}
     </div>
     <div class="ant-field"><span>{{ lang['ant_units']|default('Units') }}</span>
       <div class="ant-unit btn-group btn-group-sm" id="ant-unit" role="group">

@@ -185,6 +185,14 @@
       // the page's strings for scripts: tr('key', 'English default')
       window.RD1_LANG = {{ lang|json_encode|raw }};
       window.RD1_LOCALE = '{{ lang_locale }}';
+      // satellite colours (Lib\Sats): by place in the satellites setting, else a hash of the name
+      window.RD1_SC = {{ sat_sc|json_encode|raw }};
+      window.rd1Sc = function (name, dark) {
+        var S = window.RD1_SC, n = String(name || '').toUpperCase().trim(), i = S.names.indexOf(n), k;
+        if (i < 0) { i = 0; for (k = 0; k < n.length; k++) { i = (i * 31 + n.charCodeAt(k)) >>> 0; } }
+        i = i % S.light.length;
+        return dark === undefined ? i : (dark ? S.dark : S.light)[i];
+      };
       window.tr = function (key, def) { return (window.RD1_LANG && window.RD1_LANG[key]) || def; };
       (function () {
         Array.prototype.forEach.call(document.querySelectorAll('.lang-menu [data-lang]'), function (b) {

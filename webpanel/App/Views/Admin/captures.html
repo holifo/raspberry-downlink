@@ -35,7 +35,6 @@
 
   <p class="note"><i class="fas fa-exclamation-triangle"></i>{{ lang['admin_capture_delete_warning'] }}</p>
 
-  {% set sat_colours = {'ISS': 'iss'} %}
 
   {# bulk selection form: the row checkboxes submit to /admin/deleteSelectedCaptures;
      page_no keeps the admin on the same page after deleting #}
@@ -53,7 +52,7 @@
     <div class="admin-list" id="admin-capture-list" data-ret="&amp;page_no={{ cur_page }}">
       {% for capture in capture.list %}
         {% set thumb = constant('Config\\Config::THUMB_PATH') ~ '/' ~ capture.file_path ~ '-website-thumbnail.jpg' %}
-        <div class="admin-row capture sat-{{ capture.sat_type < 3 ? 'old' : sat_colours[capture.sat_name]|default('ham') }}">
+        <div class="admin-row capture {{ capture.sat_type < 3 ? 'sat-old' : sat_cls(capture.sat_name) }}">
           <input type="checkbox" class="bulk-select-item" name="capture_ids[]" value="{{ capture.id }}" aria-label="{{ lang['select']|default('Select') }}">
           <button type="button" class="btn-icon delete-capture" data-toggle="modal"
                   data-capture-id="{{ capture.id }}"

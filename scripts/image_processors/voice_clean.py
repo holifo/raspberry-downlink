@@ -38,6 +38,8 @@ import time
 
 import numpy as np
 from scipy import signal
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sat_colours  # noqa: E402
 
 FRAME_S = 0.04          # analysis frames (40 ms, 20 ms apart)
 HOP_S = 0.02
@@ -253,7 +255,7 @@ def card(out_png, rate, total_s, start, segs, kinds, cleaned, freq, sat, label=N
     import matplotlib.pyplot as plt
     from matplotlib.patches import FancyBboxPatch
     bg, panel, grid, text, dim = '#0a1220', '#07101c', '#1c2d44', '#dbe4ee', '#8fa3b8'
-    colour = '#a78bfa' if sat == 'ISS' else '#f472b6'
+    colour = sat_colours.colour(sat)
     fig = plt.figure(figsize=(8, 4.4), dpi=150)
     fig.patch.set_alpha(0)
     fig.patches.append(FancyBboxPatch((0.005, 0.005), 0.99, 0.99, boxstyle='round,pad=0,rounding_size=0.03',

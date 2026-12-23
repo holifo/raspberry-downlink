@@ -41,7 +41,7 @@
   border: 1px solid var(--pl-line); border-radius: 8px; background: var(--pl-card); }
 .st-switch .sat-dot { flex: none; margin: 0; }
 
-.st-switch.sw-iss { --sw-on: var(--iss); }
+.st-switch.sw-iss { --sw-on: var(--accent); }
 
 .st-switch:not(.is-on) .sat-dot { opacity: 0.4; }
 .sw-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }

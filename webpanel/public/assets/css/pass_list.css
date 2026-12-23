@@ -162,11 +162,8 @@
   .live-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-.next-card.sat-iss { border-left-color: var(--iss); }
-.pass-row.sat-iss.selected { box-shadow: inset 3px 0 0 var(--iss); }
-.next-card.sat-ham { border-left-color: var(--ham); }
-.pass-row.sat-ham.selected { box-shadow: inset 3px 0 0 var(--ham); }
-.iss-live.is-ham { border-left-color: #f472b6; }
+.next-card.sat-c { border-left-color: var(--sc); }
+.pass-row.sat-c.selected { box-shadow: inset 3px 0 0 var(--sc); }
 
 /* why a pass gave nothing (v1.40.0) and the station warning after several such passes */
 .t-fail { font-size: 0.74rem; color: #c0392b; opacity: 0.85; }
@@ -183,7 +180,7 @@
 @media (max-width: 575.98px) { .t-plan .tp-m { display: none; } }
 
 /* ISS live panel (v1.43.0): the ISS on its own RTL-SDR, from /passes/isslive */
-.iss-live { border-left: 4px solid #a78bfa; }
+.iss-live { border-left: 4px solid var(--sc, #a78bfa); }
 .il-mode { font-size: .78rem; padding: 1px 8px; border-radius: 999px; background: rgba(167,139,250,.18); color: #cdbdff; }
 #il-wide { height: 110px; }
 #il-wide-wf, #il-zoom-wf { height: 170px; margin-top: 4px; background: #0b1220; }
@@ -252,9 +249,8 @@
 .tl-day.is-today .tl-lab b { color: var(--tl-accent); }
 .tl-track { position: relative; height: 46px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
 .tl-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(127, 140, 160, .25); }
-.tl-pass { position: absolute; bottom: 0; min-width: 4px; border-radius: 3px 3px 0 0; background: var(--ham); cursor: pointer;
+.tl-pass { position: absolute; bottom: 0; min-width: 4px; border-radius: 3px 3px 0 0; background: var(--sc, var(--pl-low)); cursor: pointer;
   opacity: .55; transition: transform .12s, opacity .12s; transform-origin: bottom; }
-.tl-pass.sat-iss { background: var(--iss); }
 .tl-pass.done { opacity: 1; box-shadow: 0 0 0 1px rgba(255, 255, 255, .7); }
 .tl-pass.failed { opacity: 1; background-image: repeating-linear-gradient(135deg, rgba(229, 72, 77, .95) 0 3px, transparent 3px 6px);
   box-shadow: 0 0 0 1px var(--rec); }
@@ -290,3 +286,6 @@ html[data-theme="dark"] .tl-track { box-shadow: inset 0 0 0 1px rgba(255, 255, 2
 }
 @media (prefers-reduced-motion: reduce) { .tl-pass.live { animation: none; } }
 .pass-list.tl-on + .pass-legend { display: none; }
+
+/* the live panel is always dark: its satellite chip reads light (v1.12.0) */
+.iss-live.sat-c { --sc-text: color-mix(in srgb, var(--sc) 55%, #fff); --sc-bg: color-mix(in srgb, var(--sc) 22%, transparent); }

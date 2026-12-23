@@ -109,7 +109,6 @@ class DailyController extends \Lib\Controller {
       'dir' => (string) ($r['direction'] ?? ''), 'state' => $state, 'fail' => (string) ($r['fail_reason'] ?? ''),
       'id' => $id, 'quality' => isset($r['quality']) ? $r['quality'] : null,
       'pictures' => $pics, 'stations' => $stations, 'voice' => !empty($saved['voice']), 'track' => $track,
-      'iss' => strtoupper((string) $r['sat_name']) === 'ISS',
     );
   }
 

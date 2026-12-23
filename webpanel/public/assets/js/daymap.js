@@ -12,6 +12,8 @@
  * strokes; markers and labels are placed in screen space (toScreen) at a fixed size.
  */
 (function () {
+  // each satellite's colour (base.html rd1Sc), from the dark palette: the map is always dark
+  var SC = function (name) { return window.rd1Sc ? window.rd1Sc(name, true) : '#a78bfa'; };
   'use strict';
   var box = document.getElementById('dm-map');
   if (!box || !window.d3) { return; }
@@ -94,8 +96,8 @@
     PASSES.forEach(function (p, i) {
       if (!p.track || p.track.length < 2) { return; }
       var d = path({ type: 'LineString', coordinates: p.track });
-      var cls = 'dm-track ' + (p.iss ? 'iss' : 'ham') + (p.dashed ? ' dashed' : '') + ' st-' + p.state;
-      gTracks.append('path').attr('class', cls).attr('data-i', i).attr('d', d);
+      var cls = 'dm-track' + (p.dashed ? ' dashed' : '') + ' st-' + p.state;
+      gTracks.append('path').attr('class', cls).attr('data-i', i).attr('d', d).style('--sc', SC(p.sat));
       gTracks.append('path').attr('class', 'dm-hit').attr('data-i', i).attr('d', d)
         .on('click', function (ev) { ev.stopPropagation(); pick(i, true); });
     });
@@ -134,7 +136,7 @@
     PASSES.forEach(function (p, i) {
       if (!p.track || p.track.length < 2) { return; }
       var faded = sel >= 0 && sel !== i;
-      var g = gTop.append('g').attr('class', 'dm-pass ' + (p.iss ? 'iss' : 'ham') + (faded ? ' faded' : '') + (sel === i ? ' is-sel' : ''));
+      var g = gTop.append('g').attr('class', 'dm-pass' + (faded ? ' faded' : '') + (sel === i ? ' is-sel' : '')).style('--sc', SC(p.sat));
       var a = toScreen(p.track[p.track.length - 2]), b = toScreen(p.track[p.track.length - 1]);
       if (a && b) {
         var ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
@@ -183,11 +185,11 @@
         if (!p.rec || now < p.start - 30 || now > p.end + 30) { return; }
         var w = where(p.rec, now);
         if (!w) { return; }
-        foot.append('path').attr('class', 'dm-fp ' + (p.iss ? 'iss' : 'ham'))
+        foot.append('path').attr('class', 'dm-fp').style('--sc', SC(p.sat))
           .attr('d', path(d3.geoCircle().center([w.lon, w.lat]).radius(footprint(w.alt))()));
         var xy = toScreen([w.lon, w.lat]);
         if (!xy) { return; }
-        var g = gTop.append('g').attr('class', 'dm-now ' + (p.iss ? 'iss' : 'ham'))
+        var g = gTop.append('g').attr('class', 'dm-now').style('--sc', SC(p.sat))
           .attr('transform', 'translate(' + xy[0] + ',' + xy[1] + ')')
           .on('click', function (ev) { ev.stopPropagation(); pick(i, true); });
         g.append('circle').attr('class', 'dm-pulse').attr('r', 7);
@@ -236,7 +238,7 @@
     var p = PASSES[sel], now = Date.now() / 1000, state = p.state;
     if (state === 'scheduled' && DAY.today && now >= p.start && now <= p.end) { state = 'recording'; }
     var st = STATE[state] || STATE.missed;
-    var h = '<div class="dm-d-head"><span class="sat-chip sat-' + (p.iss ? 'iss' : 'ham') + '">' + esc(p.sat) + '</span>' +
+    var h = '<div class="dm-d-head"><span class="sat-chip sat-c sc-' + window.rd1Sc(p.sat) + '">' + esc(p.sat) + '</span>' +
             '<span class="dm-d-time">' + hm(p.start) + '–' + hm(p.end) + '</span>' +
             '<button type="button" class="dm-d-close" aria-label="' + esc(T('dm_all', 'Show all')) + '">&times;</button></div>';
     var stText = st[1];

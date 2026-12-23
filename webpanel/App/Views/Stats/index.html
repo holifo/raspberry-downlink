@@ -42,7 +42,7 @@
     <tbody>
     {% for s in stats.sats %}
       <tr class="{{ s.decoded == 0 ? 'st-none' : '' }}">
-        <th scope="row"><span class="sat-dot sat-{{ s.sat == 'ISS' ? 'iss' : 'ham' }}"></span>{{ s.sat }}</th>
+        <th scope="row"><span class="sat-dot {{ sat_cls(s.sat) }}"></span>{{ s.sat }}</th>
         <td class="st-bar-c">
           <span class="st-bar" title="{{ s.decoded }} / {{ s.recorded }}"><span style="width: {{ s.rate }}%"></span></span>
           <span class="st-pct">{{ s.decoded }} · {{ s.rate }} %</span>
@@ -64,7 +64,7 @@
 <h2 class="st-h2"><i class="fas fa-heart" style="color:#e0245e"></i> {{ lang['likes_top']|default('Most liked pictures') }}</h2>
 <div class="cap-grid st-liked">
   {% for l in top_liked %}
-  <a class="cap-card sat-{{ l.sat_name == 'ISS' ? 'iss' : 'ham' }}" href="/captures/listImages?pass_id={{ l.pass_id }}">
+  <a class="cap-card {{ sat_cls(l.sat_name) }}" href="/captures/listImages?pass_id={{ l.pass_id }}">
     <div class="cap-img"><img src="{{ constant('Config\\Config::THUMB_PATH') }}/{{ l.file_path }}{{ l.image }}" alt="{{ l.sat_name }}" loading="lazy">
       <span class="cap-badges"><span class="cap-likes"><i class="fas fa-heart"></i> {{ l.n }}</span></span></div>
     <div class="cap-body"><div class="cap-top"><span class="sat-chip">{{ l.sat_name }}</span>

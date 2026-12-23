@@ -1,5 +1,23 @@
 # Changelog
 
+## Raspberry-Downlink v1.12.0 (2026-12-23)
+
+### Changed
+- **Every satellite alike, the ISS too.** The ISS no longer has its own violet while the others
+  share one pink: each satellite now has its own colour from one palette, by its place in your
+  satellite list (an old capture of a satellite no longer listed gets one from its name). The same
+  colour is used on every page, the maps, the live panel and the drawn pictures (sky tracks,
+  spectrograms, APRS and day maps, voice cards).
+- **Filters per satellite.** Captures has one chip per satellite on the page instead of "ISS" and
+  "Other sats"; the legends of Passes, the timeline, the Captures chart and the Daily map list each
+  satellite; a day's summary counts passes per satellite.
+- **Satellites page:** one list of all satellites (no separate ISS tab); the map shows each
+  satellite the same way (marker, footprint while above the horizon), and APRS stations heard on any
+  satellite's pass.
+- When two passes record at once, the Passes page shows the higher one (it preferred the ISS).
+- The Antennas tab's presets are the two satellite bands (70 cm, 2 m) instead of three ISS
+  frequencies; the live panel's title no longer says "ISS".
+
 ## Raspberry-Downlink v1.11.2 (2026-12-23)
 
 ### Security

@@ -64,12 +64,11 @@ class AboutController extends \Lib\Controller {
       'checked' => strtotime(self::CHECKED . ' 12:00'))));
   }
 
-  # Frequency presets for the Antennas tab (antennas.js): the ISS's downlinks on both bands (the
-  # catalogue in scripts/tools/ham_sats.py). It opens on 70 cm with a QFH.
+  # Frequency presets for the Antennas tab (antennas.js): the middle of the two satellite bands,
+  # no satellite favoured (v1.12.0). It opens on 70 cm with a QFH.
   private static function antennaPresets($args) {
-    $p = array(array('name' => 'ISS SSTV 70 cm', 'f' => '437.550', 'c' => 'iss', 'type' => null),
-               array('name' => 'ISS APRS 70 cm', 'f' => '437.825', 'c' => 'iss', 'type' => null),
-               array('name' => 'ISS voice / 2 m', 'f' => '145.800', 'c' => 'ham', 'type' => null));
+    $p = array(array('name' => '70 cm · 435–438', 'f' => '436.500', 'type' => null),
+               array('name' => '2 m · 145.8–146', 'f' => '145.900', 'type' => null));
     return array('presets' => $p, 'freq' => $p[0]['f'], 'type' => 'qfh');
   }
 

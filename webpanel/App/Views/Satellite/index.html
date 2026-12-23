@@ -15,8 +15,7 @@
 {% endblock %}
 
 {% block body %}
-{% set sat_colours = {'ISS': 'iss'} %}
-{# the other amateur satellites (ham_sats): pink, picked from a list beside the tabs #}
+{# the satellites (the ISS like the others, v1.12.0), each in its own colour, picked from one list #}
 {% set now_s = 'now'|date('U') %}
 {% set today = now_s|date('Y-m-d') %}
 {% set tomorrow = (now_s + 86400)|date('Y-m-d') %}
@@ -36,10 +35,9 @@
     {# the pass picked in the list or linked from the Passes page: what it records (v2.13.0) #}
     <div class="si-pass" id="si-pass" hidden></div>
     <div class="si-tabs" role="tablist">
-      {% if 'ISS' in sats_on %}<button type="button" class="si-tab sat-iss" data-sat="ISS" role="tab"><span class="sat-dot"></span>ISS</button>{% endif %}
       {% if ham|length %}
-      <select class="si-tab si-ham sat-ham" id="si-ham" aria-label="{{ lang['ham_legend']|default('Other amateur sats') }}">
-        <option value="">{{ lang['ham_short']|default('Other sats') }}</option>
+      <select class="si-tab si-ham" id="si-ham" aria-label="{{ lang['nav_satellites']|default('Satellites') }}">
+        <option value="">{{ lang['nav_satellites']|default('Satellites') }}</option>
         {% for n in ham|keys %}<option value="{{ n }}">{{ n }}</option>{% endfor %}
       </select>
       {% endif %}
@@ -59,11 +57,10 @@
     {% else %}
       <ul class="sat-passes" id="sat-passes">
       {% for p in passes %}
-        {% set colour = sat_colours[p.sat_name]|default('ham') %}
         {% set day = p.pass_start|date('Y-m-d') %}
         {% set mins = ((p.pass_end - p.pass_start) / 60)|round %}
         <li>
-          <button type="button" class="sat-pass sat-{{ colour }}{% if p.is_active == false %} skipped{% endif %}"
+          <button type="button" class="sat-pass {{ sat_cls(p.sat_name) }}{% if p.is_active == false %} skipped{% endif %}"
                   data-sat="{{ p.sat_name }}" data-start="{{ p.pass_start }}" data-end="{{ p.pass_end }}"
                   title="{{ lang['show_on_map']|default('Show this pass on the map') }}">
             <span class="sp-top">

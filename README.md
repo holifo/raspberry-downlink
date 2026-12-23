@@ -93,6 +93,15 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.12: every satellite alike</b></summary>
+
+- Every satellite, the ISS too, has its own colour, the same on every page, map and picture.
+- Captures filters by satellite; the legends and day summaries list each satellite.
+- The Satellites page picks from one list of all satellites.
+
+</details>
+
+<details>
 <summary><b>1.11: likes</b></summary>
 
 - Viewers can like the pictures, once per browser; the Statistics page shows the most liked.

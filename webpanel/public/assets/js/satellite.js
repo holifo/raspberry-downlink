@@ -3,6 +3,8 @@
 // to (#pass=<satellite>|<aos>|<los>, Unix seconds), and fills in the selected satellite's
 // details from the map's 'rd1-sat-state' messages.
 (function () {
+  // a satellite's colour classes (site.css .sat-c .sc-N; base.html rd1Sc)
+  var satCls = function (name) { return 'sat-c sc-' + (window.rd1Sc ? window.rd1Sc(name) : 0); };
   'use strict';
   var frame = document.getElementById('sat-map-frame');
   if (!frame) { return; }
@@ -63,8 +65,7 @@
     var p = sel ? PASSES[String(Math.round(sel.aos / 1000))] : null;
     if (!p) { passEl.hidden = true; passEl.innerHTML = ''; return; }
     var now = Date.now(), aos = p.start * 1000, los = p.end * 1000, h = '';
-    var colour = p.sat === 'ISS' ? 'iss' : 'ham';
-    h += '<div class="pp-head sat-' + colour + '"><span class="sat-dot"></span><b>' + pesc(p.sat) + '</b> · ' +
+    h += '<div class="pp-head ' + satCls(p.sat) + '"><span class="sat-dot"></span><b>' + pesc(p.sat) + '</b> · ' +
          pesc(PT.title || 'Pass details') + '<button type="button" class="pp-close" aria-label="' + pesc(PT.close || 'Clear track') + '">&times;</button></div>';
     h += '<dl>';
     h += prow(PT.when || 'When', pesc(dayLabel(aos) + ' ' + hhmm(aos) + ' – ' + hhmm(los)));
@@ -189,7 +190,6 @@
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.si-tab'));
   // the ISS's downlinks (scripts/tools/ham_sats.py): every pass records them all, both bands
   var DOWNLINK = { 'ISS': '437.825 MHz APRS · 437.550 SSTV (ARISS events) · 437.800 repeater · 145.825 APRS · 145.800 voice / SSTV' };
-  var COLOUR = { 'ISS': 'iss' };
   // the other amateur satellites (ham_sats, window.RD1_HAM from SatelliteController): downlinks
   var HAM = window.RD1_HAM || {};
   Object.keys(HAM).forEach(function (n) {
@@ -203,7 +203,7 @@
       if (!d) { return; }
       parts.push((+d.mhz).toFixed(3) + ' MHz ' + d.proto + ' (' + (d.what === 'SSDV' ? 'SSDV' : tr('si_pictures_data', 'pictures as data')) + ')');
     });
-    DOWNLINK[n] = parts.join(' · ') + (h.call ? ' · ' + h.call : '');
+    if (parts.length) { DOWNLINK[n] = parts.join(' · ') + (h.call ? ' · ' + h.call : ''); }
   });
   var hamSel = document.getElementById('si-ham');
   var lastState = null;
@@ -259,9 +259,7 @@
       var r = sats.filter(function (x) { return x.name === rec.dataset.sat; })[0];
       if (r) { return r; }
     }
-    // otherwise the ISS: another amateur satellite only when picked or being recorded
-    var main = sats.filter(function (x) { return !x.ham; });
-    if (main.length) { sats = main; }
+    // otherwise a satellite in range, else the next to rise: every satellite alike (v1.12.0)
     var live = sats.filter(function (x) { return x.inRange; })[0];
     if (live) { return live; }
     return sats.slice().sort(function (a, b) {
@@ -272,9 +270,9 @@
   function render(state) {
     var s = current(state), now = state.time;
     if (hamSel) {
-      var isHam = !!s && !!s.ham;
-      hamSel.classList.toggle('active', isHam);
-      if (isHam) { hamSel.value = s.name; } else if (document.activeElement !== hamSel) { hamSel.value = ''; }
+      hamSel.classList.toggle('active', !!s);
+      hamSel.className = hamSel.className.replace(/\b(sat-c|sc-\d+)\b/g, '').trim() + (s ? ' ' + satCls(s.name) : '');
+      if (s && document.activeElement !== hamSel) { hamSel.value = s.name; }
     }
     tabs.forEach(function (t) {
       if (t === hamSel) { return; }
@@ -284,7 +282,7 @@
     });
     if (!s) { return; }
     var o = s.orbit, html = '';
-    html += '<div class="si-name sat-' + (s.ham ? 'ham' : (COLOUR[s.short] || 'iss')) + '"><span class="sat-dot"></span>' + esc(s.name) +
+    html += '<div class="si-name ' + satCls(s.name) + '"><span class="sat-dot"></span>' + esc(s.name) +
       (s.inRange ? '<span class="si-badge on">' + esc(T.in_range || 'In range') + '</span>'
                  : '<span class="si-badge">' + esc(T.below || 'Below the horizon') + '</span>') + '</div>';
     html += '<dl>';

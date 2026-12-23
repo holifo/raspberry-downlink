@@ -16,8 +16,10 @@ import datetime
 import sys
 
 import numpy as np
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+import sat_colours  # noqa: E402
 
-SAT_COLOURS = {'ISS': '#a78bfa'}
 BG, PANEL, GRID, TEXT, DIM, FAINT = '#0a1220', '#07101c', '#1c2d44', '#dbe4ee', '#8fa3b8', '#5d7390'
 LOCK = '#5fd38a'
 
@@ -177,7 +179,7 @@ def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode=
   for k in range(mid - w, mid + w + 1):
     fft[:, k] = (fft[:, mid - w - 1] + fft[:, mid + w + 1]) / 2
   lo, hi = np.percentile(fft, 5), np.percentile(fft, 99.8)
-  colour = SAT_COLOURS.get(sat_name, '#f472b6')
+  colour = sat_colours.colour(sat_name)
 
   local = [datetime.datetime.fromtimestamp(x).astimezone() for x in t]
   start, end = local[0], local[-1]

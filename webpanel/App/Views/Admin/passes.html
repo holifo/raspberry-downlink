@@ -40,7 +40,6 @@
 
   <p class="note"><i class="fas fa-exclamation-triangle"></i>{{ lang['admin_pass_delete_warning'] }}</p>
 
-  {% set sat_colours = {'ISS': 'iss'} %}
   {% set now_s = 'now'|date('U') %}
   {% set today = now_s|date('Y-m-d') %}
   {% set tomorrow = (now_s + 86400)|date('Y-m-d') %}
@@ -76,7 +75,7 @@
         {% endif %}
         {% set dongle = sat_sdrs[pass.sat_name]|default('d-') %}
         {% set conflict = ends[dongle]|default(0) >= pass.pass_start %}
-        <div class="admin-row sat-{{ sat_colours[pass.sat_name]|default('ham') }}{% if pass.is_active == false or pass.pass_end < now_s %} inactive{% endif %}">
+        <div class="admin-row {{ sat_cls(pass.sat_name) }}{% if pass.is_active == false or pass.pass_end < now_s %} inactive{% endif %}">
           <input type="checkbox" class="bulk-select-item" name="pass_start_ids[]" value="{{ pass.pass_start }}" aria-label="{{ lang['select']|default('Select') }}">
           <button type="button" class="btn-icon delete-capture" data-toggle="modal"
                   data-pass-start-id="{{ pass.pass_start }}"

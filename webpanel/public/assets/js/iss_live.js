@@ -17,8 +17,9 @@
   if (!card) { return; }
   var T = window.RD1_ISS_LIVE_TEXT || {};
   var $ = function (id) { return document.getElementById(id); };
-  // the ISS's passes and the other amateur satellites' (ham_sats), which record the same way
-  var rows = Array.prototype.slice.call(document.querySelectorAll('.pass-row.sat-iss[data-start], .pass-row.sat-ham[data-start]'));
+  // every satellite's passes (they all record the same way)
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.pass-row[data-start]'));
+  var COL = '#a78bfa';   // the satellite's colour (dark palette: the panel is dark)
   var satName = 'ISS', issTitle = document.getElementById('il-title').textContent;
   var C = {};
   ['il-wide', 'il-wide-wf', 'il-zoom', 'il-zoom-wf', 'il-hist', 'il-audio',
@@ -226,14 +227,15 @@
 
   function show(d) {
     card.hidden = false;
-    // which satellite: the ISS, or another amateur satellite (pink, its name in the chip)
+    // which satellite: its name in the chip and its own colour (v1.12.0: the ISS like the others)
     satName = d.sat || 'ISS';
-    var ham = satName !== 'ISS';
-    card.classList.toggle('is-ham', ham);
+    var sc = window.rd1Sc ? window.rd1Sc(satName) : 0;
+    card.className = card.className.replace(/\b(sat-c|sc-\d+)\b/g, '').trim() + ' sat-c sc-' + sc;
+    COL = window.rd1Sc ? window.rd1Sc(satName, true) : '#a78bfa';
     $('il-sat').textContent = satName;
-    $('il-sat').className = 'sat-chip ' + (ham ? 'sat-ham' : 'sat-iss');
-    $('il-title').textContent = ham && T.title_other ? T.title_other : issTitle;
-    $('il-chan').textContent = ham ? $('il-chan').dataset.other : $('il-chan').dataset.iss;
+    $('il-sat').className = 'sat-chip';
+    $('il-title').textContent = T.title_other || issTitle;
+    $('il-chan').textContent = $('il-chan').dataset.other;
     showMap(d);
     showVoice(d.voice);
     if (d.voice) { $('il-tag').textContent = bandName(d.frequency); }
@@ -292,14 +294,14 @@
       var w = d.wide.slice(), mid = w.length / 2;
       w[mid] = (w[mid - 1] + w[mid + 1]) / 2;       // the dongle's DC spike
       var rg = range('wide', w);
-      line(C['il-wide'], C['il-wideX'], w, rg, '#a78bfa', [{ f: fIss, c: 'rgba(167,139,250,0.6)', dash: [3, 4] }]);
+      line(C['il-wide'], C['il-wideX'], w, rg, COL, [{ f: fIss, c: COL, dash: [3, 4] }]);
       waterfall(C['il-wide-wf'], C['il-wide-wfX'], w, rg, [], 1);
     }
     // ISS channel: ±22.05 kHz around the ISS frequency, the expected Doppler marked
     if (d.zoom && d.zoom.length) {
       var zs = d.zoom_span || 44100, fd = 0.5 + (dop || 0) / zs;
       var rz = range('zoom', d.zoom);
-      line(C['il-zoom'], C['il-zoomX'], d.zoom, rz, '#a78bfa',
+      line(C['il-zoom'], C['il-zoomX'], d.zoom, rz, COL,
            [{ f: 0.5, c: 'rgba(159,179,200,0.35)' }, { f: fd, c: 'rgba(242,179,61,0.8)', dash: [3, 3] }]);
       waterfall(C['il-zoom-wf'], C['il-zoom-wfX'], d.zoom, rz, dop === null ? [] : [{ f: fd, rgb: [242, 179, 61] }], 1);
     }

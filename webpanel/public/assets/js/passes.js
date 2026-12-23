@@ -1,6 +1,8 @@
 // Passes page: station bar, next pass / recording card, live row states, day/night
 // icons, folding of earlier passes, and a tapped pass opens on the Satellites tab's map.
 (function () {
+  // a satellite's colour classes (site.css .sat-c .sc-N; base.html rd1Sc)
+  var satCls = function (name) { return 'sat-c sc-' + (window.rd1Sc ? window.rd1Sc(name) : 0); };
   'use strict';
   var T = window.RD1_PASS_TEXT || {};
   var tr = window.tr || function (k, d) { return d; };
@@ -130,14 +132,15 @@
     var key = day.dataset.day;
     setDay(day, key in dayState ? dayState[key] : day === openByDefault);
     // summary shown while closed: number of passes per satellite and the best elevation
-    var rowsOfDay = day.querySelectorAll('.pass-row:not(.skipped)'), best = 0, per = {};
+    var rowsOfDay = day.querySelectorAll('.pass-row:not(.skipped)'), best = 0, per = {}, order = [];
     Array.prototype.forEach.call(rowsOfDay, function (r) {
       best = Math.max(best, parseInt(r.dataset.elev, 10) || 0);
-      var c = /sat-(iss|ham)\b/.exec(r.className); c = c ? c[1] : 'ham';
-      per[c] = (per[c] || 0) + 1;
+      var n = r.dataset.sat || '';
+      if (!per[n]) { per[n] = 0; order.push(n); }
+      per[n] += 1;
     });
     var html = rowsOfDay.length + ' ' + tr('passes_lower', 'passes');
-    ['iss', 'ham'].filter(function (c) { return per[c]; }).forEach(function (c) { html += '<span class="sat-dot sat-' + c + '"></span>' + per[c]; });
+    order.forEach(function (n) { html += '<span class="sat-dot ' + satCls(n) + '" title="' + n + '"></span>' + per[n]; });
     if (best) { html += ' · ' + tr('best', 'best') + ' ' + best + '°'; }
     day.querySelector('.day-sum').innerHTML = html;
   });
@@ -163,7 +166,7 @@
         r.status.title = isLive ? T.recording : (isPast && !r.captured ? (r.el.dataset.fail || T.missed) : '');
       }
       // two passes at once (one on each RTL-SDR): the card shows the ISS, like the live panel
-      if (isLive && (!live || (live.sat !== 'ISS' && r.sat === 'ISS'))) { live = r; }
+      if (isLive && (!live || r.elev > live.elev)) { live = r; }   // two at once: the higher pass
       if (!r.skipped && now < r.start && !next) { next = r; }
     });
 
@@ -176,8 +179,7 @@
     }
     if (!show) { card.hidden = true; return; }
     card.hidden = false;
-    var nc = /sat-(iss|ham)\b/.exec(show.el.className);
-    card.className = 'next-card sat-' + (nc ? nc[1] : 'ham') + (live ? ' rec' : '');
+    card.className = 'next-card ' + satCls(show.el.dataset.sat) + (live ? ' rec' : '');
     el('next-label').textContent = live ? T.recording : T.next;
     el('next-count').textContent = live ? duration(show.end - now, true) + ' ' + T.left
                                         : tr('in_time', 'in') + ' ' + duration(show.start - now, false);
@@ -258,9 +260,8 @@
       }
       dr.forEach(function (r) {
         var b = document.createElement('span'), x0 = (r.start - day0) / 864e5 * 100, w = (r.end - r.start) / 864e5 * 100;
-        var c = /sat-(iss|ham)\b/.exec(r.el.className);
         var failed = r.el.classList.contains('failed'), dark = false;
-        b.className = 'tl-pass sat-' + (c ? c[1] : 'ham') + (r.skipped ? ' skipped' : '') +
+        b.className = 'tl-pass ' + satCls(r.sat) + (r.skipped ? ' skipped' : '') +
                       (r.captured && !failed && !dark ? ' done' : '') + (failed ? ' failed' : '') + (dark ? ' dark' : '') +
                       (r.elev < 30 ? ' low' : '');
         b.style.left = Math.max(0, x0) + '%';
@@ -283,9 +284,8 @@
     });
     var leg = document.createElement('div');
     leg.className = 'tl-legend';
-    var have = {}; tlRows.forEach(function (t) { have[/sat-(iss|ham)\b/.exec(t.el.className)[1]] = 1; });
-    leg.innerHTML = (have.iss ? '<span><span class="sat-dot sat-iss"></span>' + D.tIss + '</span>' : '') +
-      (have.ham ? '<span><span class="sat-dot sat-ham"></span>' + D.tHam + '</span>' : '') +
+    var have = []; tlRows.forEach(function (t) { if (have.indexOf(t.r.sat) < 0) { have.push(t.r.sat); } });
+    leg.innerHTML = have.map(function (n) { return '<span><span class="sat-dot ' + satCls(n) + '"></span>' + n + '</span>'; }).join('') +
       '<span><i class="tl-sw done"></i>' + D.tDone + '</span><span><i class="tl-sw failed"></i>' + D.tFailed + '</span>' +
       '<span><i class="tl-sw planned"></i>' + D.tPlanned + '</span>' +
       '<span><i class="tl-sky day"></i>' + T.day + '</span><span><i class="tl-sky tw"></i>' + D.tTwilight + '</span>' +

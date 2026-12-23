@@ -52,7 +52,7 @@ class SatelliteController extends \Lib\Controller {
   public static function hamSats() {
     $names = array();
     foreach (\Lib\Sats::names() as $n) {
-      if ($n !== 'ISS' && preg_match('/^[A-Z0-9-]+$/', $n)) { $names[$n] = true; }
+      if (preg_match('/^[A-Z0-9-]+$/', $n)) { $names[$n] = true; }
     }
     if (!$names) { return array(); }
     $file = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/ham-sats.json'), true);
@@ -83,10 +83,9 @@ class SatelliteController extends \Lib\Controller {
       'label' => 'GROUND STATION',
     ));
     $inject = "<script>window.RD1_OBSERVER = " . $observer . ";";
-    # the ISS (when recorded, with its live APRS stations) and the other satellites, in pink
-    $iss = \Lib\Sats::on('ISS') ? 'true' : 'false';
-    $inject .= "\nwindow.RD1_ISS = " . $iss . ";";
-    $inject .= "\nwindow.RD1_APRS = " . $iss . ";";
+    # the satellites, the ISS like the others (v1.12.0), each in its own colour; live APRS stations
+    $inject .= "\nwindow.RD1_APRS = " . (\Lib\Sats::names() ? 'true' : 'false') . ";";
+    $inject .= "\nwindow.RD1_SC = " . json_encode(\Lib\Sats::forJs(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
     $inject .= "\nwindow.RD1_HAM = " . json_encode((object) self::hamSats(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
     # the visitor's language for the map's own text
     $inject .= "\nwindow.RD1_LANG = " . json_encode(\Lib\Lang::strings(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ";";
