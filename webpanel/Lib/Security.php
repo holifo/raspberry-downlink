@@ -7,13 +7,13 @@ use Config\Config;
 # The admin pages' protection (v2.17.0):
 # - the login check compares in constant time and slows down guessing (and since v2.20.0
 #   repeat offenders are banned, see BAN_STEPS);
-# - every form that changes something carries a token (rd1_csrf) made from the admin login
-#   and the day, so a page on another site can't make the browser post it, even with the
+# - every form that changes something carries a token (rd1_csrf) of the day,
+#   signed with key(), so a page on another site can't make the browser post it, even with the
 #   login cached (the Origin/Referer check stays as a second test);
 # - pages get headers that stop other sites framing them and browsers guessing file types.
 # Since v2.19.0 the admin pages sign in with a form (/admin/login) instead of the browser's
 # password box, so they can sign out (/admin/logout): a signed cookie, rd1_admin, holds an expiry
-# and a random part with an HMAC made from the admin login, so changing the password signs every
+# and a random part with an HMAC (key()); changing the password signs every
 # browser out. HttpOnly, SameSite=Lax, Secure over HTTPS.
 class Security {
   const COOKIE = 'rd1_admin';
@@ -22,8 +22,22 @@ class Security {
   const LOGIN_MAX = 10;
   const LOGIN_WINDOW = 900;
 
+  # What the cookies and form tokens are signed with (v1.11.2): 32 random bytes made at the first
+  # visit and kept in the database (secrets, migration 23), with the login mixed in, so a new
+  # password signs every browser out. The tokens are on public pages: made from the login alone, as
+  # before, they let anyone try passwords offline. Without the table every page makes its own
+  # secret, so nobody gets in.
   private static function key() {
-    return Config::ADMIN_USER . "\0" . Config::ADMIN_PASS . "\0" . Config::DOWNLINK_HOME;
+    static $secret = null;
+    if ($secret === null) {
+      $secret = bin2hex(random_bytes(32));
+      if (($db = self::db()) && ($st = @$db->prepare("INSERT OR IGNORE INTO secrets (name, value) VALUES ('web', :v)"))) {
+        $st->bindValue(':v', $secret);
+        @$st->execute();
+        $secret = @$db->querySingle("SELECT value FROM secrets WHERE name = 'web'") ?: bin2hex(random_bytes(32));
+      }
+    }
+    return $secret . "\0" . Config::ADMIN_USER . "\0" . Config::ADMIN_PASS;
   }
 
   # today's token; yesterday's is accepted too, so a page left open over midnight still works
@@ -41,7 +55,7 @@ class Security {
   }
 
   public static function credentialsOk($user, $pass) {
-    return is_string($user) && is_string($pass)
+    return is_string($user) && is_string($pass) && Config::ADMIN_PASS !== ''      # no password set: nobody
         && hash_equals((string)Config::ADMIN_USER, $user)
         && hash_equals((string)Config::ADMIN_PASS, $pass);
   }
@@ -173,6 +187,7 @@ class Security {
   }
 
   public static function signedIn() {
+    if (Config::ADMIN_PASS === '') { return false; }
     $c = $_COOKIE[self::COOKIE] ?? '';
     if (!is_string($c) || !preg_match('/^(\d{9,12})\.([0-9a-f]{32})\.([0-9a-f]{64})$/', $c, $m)) { return false; }
     return (int)$m[1] > time() && hash_equals(self::sign($m[1], $m[2]), $m[3]);

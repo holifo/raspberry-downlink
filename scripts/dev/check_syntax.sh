@@ -37,5 +37,8 @@ for f in db_migrations/[0-9]*.sql; do
   grep -q "\"$(basename "$f") " db_migrations/update_database.sh || fail "$(basename "$f") is not in db_migrations/update_database.sh"
 done
 python3 -I scripts/tools/validate_yaml.py config/settings.yml config/settings_schema.json >/dev/null || fail "config/settings.yml against the schema"
+# the admin sign-in, and what the uninstall leaves for the sibling projects (v1.11.2)
+if php -m 2>/dev/null | grep -q '^sqlite3$'; then php scripts/dev/test_security.php || fail "scripts/dev/test_security.php"; fi
+scripts/dev/test_uninstall.sh || fail "scripts/dev/test_uninstall.sh"
 [ $bad -eq 0 ] && echo "All syntax checks passed"
 exit $bad

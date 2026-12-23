@@ -1,5 +1,19 @@
 # Changelog
 
+## Raspberry-Downlink v1.11.2 (2026-12-23)
+
+### Security
+- **The admin password can't be guessed offline any more.** The forms on public pages carried a
+  token made from the admin login, so anyone could try passwords against it without the bans
+  noticing. Tokens and sign-in cookies are now signed with a random secret made on your station.
+  **Everyone has to sign in once more after the update. Change the admin password if it was short
+  or used elsewhere** (`./install_and_upgrade.sh`, answer n to "Keep these settings?").
+- **Without an admin password nobody can sign in.** An empty one used to be accepted.
+
+### Fixed
+- **The uninstall** keeps nginx, PHP and the RTL-SDR driver when Raspberry-AeroLink is on the same Pi,
+  as it does for Raspberry-SatWX.
+
 ## Raspberry-Downlink v1.11.1 (2026-12-22)
 
 ### Fixed
