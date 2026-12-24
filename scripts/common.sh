@@ -348,6 +348,40 @@ own_jobs() {
   done
 }
 
+# clock_behind [REF…]: is the clock behind the newest of these files (default the log and the
+# database), by over two minutes? Right after a boot, a computer without a battery-backed clock
+# (a Raspberry Pi) starts at the time it last saved and only corrects it from the network a little
+# later: passes scheduled before that would be placed days in the past (and `at` runs a job set in
+# the past at once). Prints how many seconds behind.
+clock_behind() {
+  local newest=0 f m
+  [ $# -eq 0 ] && set -- "${DOWNLINK_LOG:-}" "${DB_FILE:-}"
+  for f in "$@"; do
+    [ -n "$f" ] && [ -e "$f" ] || continue
+    m=$(stat -c %Y "$f" 2>/dev/null) || continue
+    [ "$m" -gt "$newest" ] && newest=$m
+  done
+  local now; now=$(date +%s)
+  [ $((newest - now)) -gt 120 ] && { echo $((newest - now)); return 0; }
+  return 1
+}
+
+# wait_for_clock [MAX_S]: wait (default up to 10 min) until the clock has caught up (clock_behind);
+# 1 when it hasn't
+wait_for_clock() {
+  local max=${1:-600} waited=0 behind
+  while behind=$(clock_behind); do
+    if [ $waited -ge "$max" ]; then
+      log "The clock is still ${behind} s behind the station's own files after ${waited} s: is the time synchronised (timedatectl)?" "ERROR"
+      return 1
+    fi
+    [ $waited -eq 0 ] && log "The clock is ${behind} s behind the station's own files (just booted, time not set from the network yet?) - waiting for it" "WARN"
+    sleep 10; waited=$((waited + 10))
+  done
+  [ $waited -gt 0 ] && log "The clock is right again after ${waited} s" "INFO"
+  return 0
+}
+
 # shared_claims: write this project's dongle (the amateur one) to the shared folder
 shared_claims() {
   python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" claims "$PROJECT" "$STATUS_DIR/sdr.json" \

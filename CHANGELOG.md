@@ -1,5 +1,15 @@
 # Changelog
 
+## Raspberry-Downlink v1.15.1 (2026-12-24)
+
+### Fixed
+- **Scheduling right after a boot.** A computer without a battery-backed clock (a Raspberry Pi)
+  starts at the time it last saved and only sets the right time from the network a little later.
+  The scheduling run at boot could start in that gap (a log line dated 12/12 between lines of
+  23/12, public issue #12), and with a clock days behind it would put passes in the wrong days or
+  in the past. It now waits, up to 10 minutes, until the clock has caught up with the station's own
+  files, and logs it; if the clock is still behind it schedules nothing and says so.
+
 ## Raspberry-Downlink v1.15.0 (2026-12-24)
 
 ### Added

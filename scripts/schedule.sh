@@ -51,6 +51,9 @@ while getopts ":tx" opt; do
   esac
 done
 
+# a clock still behind (just booted, not yet set from the network) would place every pass in the past
+wait_for_clock || exit 1
+
 # download the orbits anyway (as with -t) when they are over a day old: a Pi that was off at 00:01
 # would otherwise wait for the nightly run (public issue #2). Missing ones are fetched below anyway.
 if [ "$update_tle" = 0 ] && [ -n "$sat_names" ] && [ -n "$(find "$SAT_TLE" -mmin +1560 2>/dev/null)" ]; then
