@@ -82,6 +82,7 @@
               <td class="num">{{ p.max_elev|round }}°</td>
               <td>
                 {% if not plan.enable %}–
+                {% elseif p.use == 'off' %}<span class="rot-use-clash">{{ lang['rot_use_off']|default('No: not in its satellite list') }}</span>
                 {% elseif p.use == 'track' %}<span class="rot-use-track">{{ lang['rot_use_track']|default('Follows it') }}</span>
                 {% else %}<span class="rot-use-clash">{{ (lang['rot_use_clash']|default('No: {sat} is higher'))|replace({'{sat}': p.by.sat}) }}</span>{% endif %}
               </td>

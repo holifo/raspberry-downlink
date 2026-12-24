@@ -32,11 +32,10 @@ back after the install:
 - `~/raspberry-downlink/db/panel.db` (the capture list)
 - `/srv/images` and `/srv/audio/amateur` (images and recordings)
 
+Or let [the nightly backup and `restore.sh`](backups.md) carry them over.
 
-## Not done yet
+## Notes
 
-- **Tested on a real Trixie Pi:** the changes were tested on Bookworm-like systems, the web panel on
-  PHP 8.4; the first Trixie install is the first full test.
 - **A 64-bit PC (amd64) on Trixie:** the bundled `predict` package for amd64 needs ncurses 5, which
   Trixie doesn't have, so the install builds `predict` 2.2.5 from
   [its author's repository](https://github.com/kd2bd/predict) into a package instead (a few

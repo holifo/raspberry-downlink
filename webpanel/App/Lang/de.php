@@ -125,7 +125,7 @@ return array(
   "iss_r_voice" => "Sprechfunk der Crew",
   "iss_n_radio" => "Das Funkgerät im Servicemodul, das die SSTV-Bilder sendet, fiel im November 2025 aus; ARISS testet es seitdem, mit APRS auf 437,825 MHz.",
   "iss_events" => "SSTV-Aktionen in diesem Jahr",
-  "iss_next" => "Die nächste Aktion ist noch nicht angekündigt. ARISS kündigt sie einige Wochen vorher auf ariss.org und in den sozialen Medien an; stelle iss_sstv_frequency passend ein.",
+  "iss_next" => "Die nächste Aktion ist noch nicht angekündigt. ARISS kündigt sie einige Wochen vorher auf ariss.org und in den sozialen Medien an; jeder ISS-Überflug wird auf SSTV geprüft, es ist nichts einzustellen.",
   "about_jump_station" => "Station",
   "about_changes" => "Änderungen",
   "about_changes_intro" => "Was sich in jeder Version der Stationssoftware geändert hat, die neueste zuerst.",
@@ -1099,5 +1099,6 @@ return array(
   "rot_coming" => "Kommende Überflüge",
   "rot_use_track" => "Folgt ihm",
   "rot_use_clash" => "Nein: {sat} ist höher",
+  "rot_use_off" => "Nein: nicht in seiner Satellitenliste",
   "rot_none" => "Keine Überflüge in den nächsten 36 Stunden.",
 );

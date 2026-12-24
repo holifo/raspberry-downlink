@@ -5,16 +5,13 @@ script, `~/raspberry-downlink/support.sh`, and paste its output (also saved to `
 
 # Log Output
 
-The `at` jobs log their output and you will receive a linux mail in the `pi` user's mailbox with the script
-results after the pass and processing completes. Use the `mail` application on the command line to view the mail
-messages and investigate the log outputs for any indications of errors.
-
-In addition, all detailed log output is now captured in the directory `/var/log/raspberry-downlink/` as well - check
-the `output.log` files in this directory for detailed capture and processing information!
+Everything the station does is in `/var/log/raspberry-downlink/output.log`: open **Live log** in the web panel
+(an Admin tab), or run `tail -f /var/log/raspberry-downlink/output.log`. What a pass's job prints besides also goes
+to your user's mailbox on the Pi (`mail` reads it), unless `disable_at_mail` is on.
 
 # USB Access Permission
 
-If you inspect the mail output from your scheduled runs and see a message related to the following, it likely means
+If the log or the job mail shows a message like the following, it likely means
 the udev rules put in place by the installer are not active (likely because you have not activated them or, more
 specifically, rebooted your Pi after the initial installation). An error will look similar to the following:
 
@@ -72,9 +69,13 @@ a pass that starts stops it, and the partial scan is still drawn.
 # Schedule
 
 This project uses [crontab](https://crontab.guru/) to schedule pass collections. To view the schedule of the scheduler,
-run `crontab -l`, which will show the frequency of scheduling using the `schedule.sh` script (by default, midnight each
-day). This script also downloads the kepler elements from the internet and creates [at](https://linux.die.net/man/1/at)
-jobs for each pass for the current day.
+run `crontab -l`, which will show the frequency of scheduling using the `schedule.sh` script (at 00:01 each
+day, and after a boot). This script also downloads the orbits from the internet and creates
+[at](https://linux.die.net/man/1/at) jobs for each pass of the next `days_to_schedule_passes` days (7).
+
+If the last day is missing, the Pi may have started with an old time: it has no clock battery. Since v1.17.0 the
+station waits after a boot for the time from the network. `timedatectl` shows whether the clock is synchronised, and
+`./scripts/schedule.sh` schedules what is missing.
 
 To view the jobs created for each of the passes, execute the `atq` command. This will list all of the jobs and their
 respective job ID. You can get specific details about the job (such as the command being executed) by running
@@ -85,11 +86,9 @@ start time of the pass.
 
 # Setting Gain
 
-`rtl_test`
-
-will output all of your SDRs available gain settings. Pick one that works, start in the middle if you don't have a reference,
-and put it into your `config/settings.yml` file, then re-run `./install_and_upgrade.sh`. Setting gain to 0 will enable autogain
-settings.
+**Admin > Reception > Run the gain sweep** measures each RTL-SDR and suggests its gain; **Use these gains** saves it
+(`sdr_gains`, for example `70cm=30 2m=max`). A satellite can have its own in `sat_gains`. A fixed gain is better than
+the automatic one, which follows the strongest signal in the band. All of it is in [gain](gain.md).
 
 # Setting PPM
 
@@ -133,29 +132,30 @@ Below are some useful commands in a more summary fashion:
 * Location of the tmp directory: `~/raspberry-downlink/tmp/`
 * Location of the recordings: the ISS and amateur satellites (`.wav`) in `/srv/audio/amateur/<SAT>`
 * Location of the database: `~/raspberry-downlink/db/panel.db`
-* Location of the images: `/srv/images` (by category, satellite and day; see [folders](folders.md))
+* Location of the images: `/srv/images` (by satellite and day; see [folders](folders.md))
 
 # Webpanel Expired Certificate
 
-If you have enabled TLS for your webpanel and when visiting your webpanel the browser blocks you due to an expired certificate,
+If you have enabled TLS for your webpanel (with `tls_auto` the certificate renews itself; see [HTTPS](tls_webserver.md)) and when visiting your webpanel the browser blocks you due to an expired certificate,
 simply re-run the `install_and_upgrade.sh` script. This script has the ability to detect expired certificates (or expiring
 within the next 24 hours) and will automatically remediate the problem by creating new certificates and installing them
 appropriately. After running this script, you should be able to resume accessing the webpanel, but you will also likely need
-to follw the instructions in the [TLS Webserver](tls_webserver.md) document regarding bypassing self-signed blocks in certain
+to follow the instructions in the [TLS Webserver](tls_webserver.md) document regarding bypassing self-signed blocks in certain
 browsers the very first time you access the webpanel since the certificate will be brand new to the browser.
 
-# ngix Debugging Shortcuts
+# nginx Debugging Shortcuts
 
 * Access log: `/var/log/nginx/access.log`
 * Error log: `/var/log/nginx/error.log`
+* PHP is 8.2 on Bookworm and 8.4 on Trixie: use that number below
 * FPM log: `/var/log/php8.2-fpm.log`
 * Check for PHP-FPM: `sudo ps aux | grep 'php'`
-* Check if the FPM service is installed: `sudo systemctl list-unit-files | grep -E 'php[^fpm]*fpm'`
-* Check if the FPM service is running: `sudo systemctl is-active php7.4-fpm.service`
-* Restart FPM service: `systemctl restart php7.4-fpm.service`
+* Check if the FPM service is installed: `sudo systemctl list-unit-files | grep fpm`
+* Check if the FPM service is running: `sudo systemctl is-active php8.2-fpm.service`
+* Restart FPM service: `sudo systemctl restart php8.2-fpm.service`
 * Detailed check on the service: `systemctl status nginx`
-* Start service: `systemctl start nginx`
+* Start service: `sudo systemctl start nginx`
 * Check syntax `sudo nginx -t`
-* Restart service: `systemctl restart nginx`
+* Restart service: `sudo systemctl restart nginx`
 * Filter error logs: `tail -f /var/log/nginx/error.log`
-* Check if nginx is binding to the ports: `netstat -plant | grep '80\|443'`
+* Check if nginx is binding to the ports: `sudo ss -ltnp | grep nginx`

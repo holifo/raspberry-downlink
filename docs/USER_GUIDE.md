@@ -8,11 +8,16 @@ split (v1.0.0); both can run on one Pi ([two projects](two_projects.md)).
 
 - [How the station works](#how-the-station-works)
 - [The web panel](#the-web-panel)
-- [The ISS and the other amateur satellites](#the-iss-and-the-other-amateur-satellites)
+- [The satellites](#the-satellites)
+- [Antenna rotator](#antenna-rotator)
 - [Backups, alerts and a full disk](#backups-alerts-and-a-full-disk)
 - [Posting to Discord](#posting-to-discord)
 - [Commands](#commands)
 - [Settings worth knowing](#settings-worth-knowing)
+- [Frequency correction](#frequency-correction)
+- [When a recording stops early](#when-a-recording-stops-early)
+- [Statistics](#statistics) and [likes](#likes)
+- [Sharing frames with SatNOGS](#sharing-frames-with-satnogs)
 - [Troubleshooting](#troubleshooting)
 - [Files and paths](#files-and-paths)
 
@@ -51,24 +56,28 @@ flowchart LR
 
 | Page | Address | What it shows |
 |---|---|---|
-| **Home** | `/` or `/home` | Station status (receivers, temperature, disk; red while recording, with a link to the live view), the next pass with a countdown and the five after it, the best pass of the next 24 hours, the newest pictures and today's daily map, today's passes decoded, sunrise, sunset and the moon, the space weather (NOAA SWPC's Kp index, with `space_weather: true`), and notes: station alerts, an update, ARISS or amateur SSTV events in the next 30 days. At the bottom, **Phone app**: install the panel on your phone's home screen and turn on notifications (needs HTTPS) |
-| **Passes** | `/passes` | Station bar (name, grid square, Recording / Waiting), next pass countdown, the live panel while recording, passes grouped by day with frequency, mode, receiver and gain |
-| **Captures** | `/captures` | The last 30 days (passes, SSTV pictures, APRS stations, voice; a chart with one mark per pass), then the passes by day with filters (ISS, other satellites, SSTV, APRS, voice, nothing decoded) |
+| **Home** | `/` or `/home` | Station status (receivers, temperature, disk; red while recording, with a link to the live view), the next pass with a countdown and the five after it, the best pass of the next 24 hours, the newest pictures and today's daily map, today's passes decoded, sunrise, sunset and the moon, the space weather (NOAA SWPC's Kp index, with `space_weather: true`), and notes: station alerts, an update, a satellite gone quiet, ARISS or amateur SSTV events in the next 30 days. At the bottom, **Phone app**: install the panel on your phone's home screen and turn on notifications (needs HTTPS) |
+| **Passes** | `/passes` | Station bar (name, grid square, Recording / Waiting), next pass countdown, the live panel while recording, passes grouped by day with frequency, mode, receiver and gain, as a **List** or a **Timeline** |
+| **Captures** | `/captures` | The last 30 days (passes, SSTV pictures, APRS stations, voice; a chart with one mark per pass), then the passes by day with filters (a chip per satellite, SSTV, APRS, voice, nothing decoded) |
 | **One capture** | click a card | Pass details, the pictures (zoomable viewer), the APRS map, stations and packets, the voice to play, spectrograms, graphs and the recording |
+| **Statistics** | `/stats` | Each satellite's passes, decodes and results over 7, 30 or 90 days, and the most liked pictures ([below](#statistics)) |
 | **Daily map** | `/daily` | A live map of the day's passes: today every pass, those to come too, with the satellites moving while in range; the arrows, the date box and the strip of days go back to earlier days. Tap a pass on the map or in the list for its result, APRS stations and pictures |
 | **Satellites** | `/satellite` | Live map of the satellites the station records (APRS stations live), the selected one's details, the coming passes |
 | **Live log** | `/log` | CPU, temperature, memory, the RTL-SDRs and what each records, disks, next pass, and the station log live; after signing in to Admin (or `live_log_public`), from the Admin tabs |
 | **About** | `/about` | The installed version and the daily update check, credits, a photo of your station if you add one (`./scripts/station_photo.sh`); tabs: Station, ISS (orbit, frequencies, the year's ARISS SSTV events), Antennas (calculators, a 3D model with the radiation pattern and the feed point up close, matching to 50 Ω, what to buy, and printable build sheets), Changes and Sources |
-| **Admin** | `/admin/passes` (type it) | Delete passes and captures, **Settings** (every station setting, in tabs; [how](admin_settings.md)), **Band scan** ([how](band_scan.md)), **Reception** (a self-test of each RTL-SDR and a gain sweep; [gain](gain.md)), **Security** (wrong sign-ins, bans) and **Analytics** (page views, countries); needs the admin password, asked on a sign-in page. Use it over HTTPS ([HTTPS](tls_webserver.md)) |
+| **Admin** | `/admin/passes` (type it) | Delete passes and captures, **Settings** (every station setting, in tabs; [how](admin_settings.md)), **Band scan** ([how](band_scan.md)), **Rotator** (when one is set up; [how](rotator.md)), **Reception** (a self-test of each RTL-SDR, a gain sweep, frequency checks and recordings that ended early; [gain](gain.md)), **Security** (wrong sign-ins, bans) and **Analytics** (page views, countries); needs the admin password, asked on a sign-in page. Use it over HTTPS ([HTTPS](tls_webserver.md)) |
 
 **On every page:** the language menu (flag, top right: English, Deutsch, Français, Italiano,
 Español, Ελληνικά, 中文, हिन्दी, العربية), the moon / sun button for dark mode, and the UTC and local
-clocks. The browser remembers your language and theme. The top menu has an icon for each page; on
-a phone it shows only the icons (hold or hover for the name). The footer shows the station's
+clocks. The browser remembers your language and theme. The top menu names each page; on
+a phone or a narrow window it shows icons instead (hold or hover for the name). The footer shows the station's
 version, linked to the project on GitHub, and says "vX available" when an update is out.
 
 **Passes page**
 
+- **List or Timeline:** the switch above the passes. The timeline draws each day as a 24-hour strip
+  with night, twilight and day shaded and every pass a bar at its time, as tall as its highest
+  elevation, in its satellite's colour. The browser remembers which one you used.
 - **Each pass** shows, under its times, the frequency and mode it records (e.g. 437.825 APRS) and
   the RTL-SDR it uses (#index and model; an amber chip means it borrows Raspberry-SatWX's Meteor
   dongle, so a Meteor pass comes first).
@@ -77,7 +86,9 @@ version, linked to the project on GitHub, and says "vX available" when an update
   it records, the decoders, receiver, gain, the largest Doppler shift to expect).
 - **Live panel** (while a pass is recorded): the whole band and the satellite's channel with its
   Doppler track, the signal level, the APRS stations as they come in or the SSTV picture being
-  received, and a live map of the pass. An ISS pass recorded on both bands shows the 2 m band too.
+  received, and a live map of the pass. A pass recorded on both bands shows
+  the other band in a second row; when two passes record at once it shows the higher one. With an
+  [antenna rotator](#antenna-rotator), a small sky shows where the antenna points.
 
 **Satellites page**
 
@@ -86,10 +97,10 @@ version, linked to the project on GitHub, and says "vX available" when an update
   screen**. Double-click zooms in; Ctrl + wheel zooms with a mouse; pinch on a phone.
 - **While a satellite is in range** a panel next to it shows how far through the pass it is,
   its elevation and the time left.
-- **Details** of the selected satellite (M2 3 / M2 4 tabs, or the pass you tapped): position,
+- **Details** of the selected satellite (pick it from the list, or tap a pass): position,
   altitude, speed, direction and elevation from the station, distance, sunlight or shadow, the
   current or next pass, and its orbit (number, period, inclination, height, IDs, downlink, age of
-  the orbit data).
+  the orbit data), and what the SatNOGS DB says about it.
 - **Coming passes:** tap one to draw its track with its AOS and LOS times.
 
 Tap any picture to open the viewer: zoom with the buttons, the wheel or a pinch, move with a drag,
@@ -127,7 +138,9 @@ With a rotator (any one Hamlib's `rotctld` drives), the station points the anten
 it turns to the rise point a minute before, follows the satellite and parks afterwards. **Admin >
 Rotator** shows where it points, moves it by hand (click the sky, then **Point**; **Park**; **Stop**)
 and lists the coming passes it will follow; the Passes page shows a small sky while it follows one.
-One rotator can be shared with Raspberry-SatWX, on this computer or another: when passes overlap, the
+To turn it only for some
+satellites, list them in *Satellites that use it* (`rotator_sats`, e.g. `SO-50 AO-123`); the others
+record without it. One rotator can be shared with Raspberry-SatWX, on this computer or another: when passes overlap, the
 higher one gets it. Settings in Admin > Settings, *Antenna rotator*; the whole story, and the
 commands, in [rotator.md](rotator.md).
 
@@ -136,7 +149,7 @@ commands, in [rotator.md](rotator.md).
 - **Backups** (v2.17.0): set `backup_dir` to a mounted USB stick or share and the station backs up
   its database, settings and recent pictures every night; `scripts/restore.sh FILE` puts one back
   ([how](backups.md)).
-- **Alerts:** every 10 minutes `scripts/alerts.sh` looks for trouble (failing passes, a missing
+- **Alerts:** every 10 minutes `scripts/alerts.sh` looks for trouble (a missing
   receiver, a full disk, heat, under-voltage, old orbits, the HTTPS certificate). The Home tab shows
   it; with a Discord webhook it is posted too ([how](discord.md#alerts)).
 - **Full disk:** with `prune_disk_percent` (default 90) the oldest captures are deleted hourly
@@ -201,6 +214,9 @@ Run them on the Pi as your normal user (not with `sudo`).
 | Record a satellite | `./scripts/satellite.sh list`, then `./scripts/satellite.sh NO-44` (every pass) or `./scripts/satellite.sh UMKA-1 2026-12-05 2026-12-08` (those days); `--off NAME` stops it ([how](ham_sats.md)) |
 | See the scheduled passes (local time) | `atq \| sort -k6,6n -k3,3M -k4,4n -k5,5` |
 | Download orbits and reschedule now | `./scripts/schedule.sh -t` (`-x` redoes the whole schedule) |
+| Check whether your satellites are still on the air | `./scripts/sat_status.sh` |
+| Decode a pass's data signal again | `./scripts/redecode_digital.sh` to list them, then `./scripts/redecode_digital.sh 1` |
+| Move the antenna rotator by hand | `./scripts/rotator.sh goto 180 45`, `park`, `stop`, `status` ([how](rotator.md)) |
 | Redraw the amateur daily maps | `./scripts/amateur_day.sh --all` |
 | Check the receiver's drivers | `./scripts/tools/verification_tool/verification.sh quick` |
 | Show a photo of your station on About | copy it to the Pi, then `./scripts/station_photo.sh ~/station.jpg "Turnstile on the roof"`; `--remove` takes it off |
@@ -237,11 +253,15 @@ the web panel: it saves to the same `settings.local.yml` and applies most settin
 | `delete_older_than_n` | 30 | Captures older than this many days are deleted |
 | `storage` | sd | What the Pi runs from: `sd` records on a RAM disk to spare the SD card |
 | `maintenance_reboot`, `maintenance_hour` | never, 3 | Reboot now and then in a gap between passes |
+| `sat_status_check` | true | Ask the SatNOGS DB weekly whether your satellites are still active |
+| `rotator_enable`, `rotator_sats` | false, "" | Turn an antenna rotator through the passes; only for these satellites (empty = all) ([rotator](rotator.md)) |
 | `station_title`, `lang_setting` | | Name in the station bar; language for visitors who haven't picked one |
 | `discord_webhook`, `discord_site_url`, `discord_images`, `discord_sky_track` | , , 2, true | Discord posts ([Discord](discord.md)) |
 
 **The clock.** Passes are scheduled to the second, so the station keeps its clock with ntpsec
 (`ntp_server`, a pool by default). A Pi that already runs chrony or openntpd keeps it.
+A Raspberry Pi has no clock battery and starts at the time it was switched off, so after a boot the
+station waits (up to 10 minutes) for the time from the network before it schedules.
 
 ## Frequency correction
 
@@ -269,7 +289,7 @@ the dongle. **Admin > Reception** lists the recordings that ended early with the
 
 The **Statistics** page (`/stats`, public) shows each satellite's record over 7, 30 or 90 days:
 passes due and recorded, how many gave something (pictures, APRS, voice or telemetry), what they
-gave, and the last success. A low share for a weak satellite is normal; it shows where a better
+gave, and the last success, and below it the most liked pictures of the period. A low share for a weak satellite is normal; it shows where a better
 antenna or a preamplifier would help. Links shared in chats and social media show the station's
 name and, for a capture, its picture.
 
@@ -296,6 +316,7 @@ from a pass decoded again.
 | A trace, but nothing decoded | The satellite sent nothing that pass (SSTV only during events) or the signal was too weak | Check the satellite's schedule; try another gain (`sat_gains`) |
 | "usb_claim_interface error -6" in the log | Another program held the RTL-SDR | The log names it; a band scan or self-test stops for a pass, a recording on the same dongle doesn't |
 | No passes scheduled after a new install | The orbit download failed, or `satellites` is empty | `./scripts/satellite.sh ISS`; `./scripts/schedule.sh -t` |
+| The last day of the schedule is missing | The Pi started with an old time (before v1.17.0) | Update; `./scripts/schedule.sh` schedules it now; `timedatectl` says whether the time is set |
 | No Discord post after a pass | No webhook, a wrong one, or Discord refused it | `./scripts/push_discord.sh --test`; the log says why |
 | The install stops at step 1 | A capture is running, or a tracked file was edited on the Pi | Wait for the pass; `git status` shows the edited file |
 
@@ -311,7 +332,7 @@ More in [troubleshooting.md](troubleshooting.md).
 | Pass pictures | `/srv/images/amateur/<SAT>/<date>/` (thumbnails the same under `/srv/images/thumb/`); see [folders](folders.md) |
 | Daily maps | `/srv/images/daily/amateur` |
 | Status files for the live panels | `/srv/images/live` |
-| Recordings | `/srv/audio/amateur/<SAT>/*.wav` (the ISS repeater channel in `/srv/audio/amateur/ISS/repeater`) |
-| Orbits | `~/raspberry-downlink/tmp/iss.tle`, `tmp/ham.tle` |
+| Recordings | `/srv/audio/amateur/<SAT>/*.wav`, data signals `*.cs16` |
+| Orbits | `~/raspberry-downlink/tmp/sats.tle` |
 | Shared with Raspberry-SatWX on the same Pi | `~/.ground-station` ([two projects](two_projects.md)) |
 | Web panel | `/var/www/wx-new` |

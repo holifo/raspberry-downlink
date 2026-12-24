@@ -8,6 +8,7 @@
 #   rotator.sh --web goto                 Admin > Rotator, as the station user (sudo rule
 #                                         030_www-data-switch); goto reads {"az": .., "el": ..} on stdin
 #   rotator.sh status|stop|park|plan|goto AZ EL   by hand, over SSH
+#   rotator.sh uses SAT                  "yes" when that satellite uses the rotator (rotator_sats)
 
 # the station's settings (set -a: exported to rotator.py); without them, as in the web panel test on
 # a dev machine, the environment's. No common.sh: nothing of it is needed here.
@@ -25,6 +26,9 @@ case "${1:-}" in
   track)
     [ "$#" -eq 5 ] || { echo "usage: rotator.sh track TLE SAT START END" >&2; exit 2; }
     exec python3 "$TOOL" track "$2" "$3" "$4" "$5" 2>>"$LOG"
+    ;;
+  uses)
+    exec python3 "$TOOL" uses "${2:-}" 2>>"$LOG"
     ;;
   status|stop|park|plan)
     exec python3 "$TOOL" "$1" 2>>"$LOG"

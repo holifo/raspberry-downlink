@@ -14,6 +14,7 @@ needs no Hamlib library of its own.
   rotator.py stop                       stop at once (also ends a pass being followed)
   rotator.py park                       go to ROTATOR_PARK
   rotator.py plan [HOURS]               JSON: the coming passes of both projects, and which get it
+  rotator.py uses SAT                   "yes" when this satellite's passes use the rotator, else "no"
 
 Sharing: each project's web panel lists its passes at /rotator/plan. Before a pass, the tracker
 reads the other project's list (ROTATOR_PEER, its web panel's address) and its own database, and
@@ -23,7 +24,8 @@ the satellite's. Both stations reach the same answer on their own, so they never
 
 Settings (from the project's conf, through scripts/rotator.sh): ROTATOR_ENABLE, ROTATOR_HOST,
 ROTATOR_PORT, ROTATOR_AZ_MIN, ROTATOR_AZ_MAX, ROTATOR_EL_MAX, ROTATOR_AZ_OFFSET, ROTATOR_PARK,
-ROTATOR_PARK_AFTER, ROTATOR_LEAD, ROTATOR_TOLERANCE, ROTATOR_PEER; LAT, LON, ALT; DB_FILE,
+ROTATOR_PARK_AFTER, ROTATOR_LEAD, ROTATOR_TOLERANCE, ROTATOR_PEER, ROTATOR_SATS (the satellites
+that use it, empty = all; a name's spaces as dashes: METEOR-M2-3); LAT, LON, ALT; DB_FILE,
 STATUS_DIR, PROJECT.
 '''
 import json
@@ -62,6 +64,20 @@ def num(name, default):
     return float(default)
 
 
+def sat_key(name):
+  '''A satellite's name as ROTATOR_SATS writes it: METEOR-M2 3 -> METEOR-M2-3.'''
+  return '-'.join(str(name).upper().split())
+
+
+def sat_list(setting):
+  return {sat_key(w) for w in (setting or '').replace(',', ' ').split()}
+
+
+def uses(cfg, sat):
+  '''Do this satellite's passes use the rotator (ROTATOR_SATS; empty = every satellite)?'''
+  return not cfg.sats or sat_key(sat) in cfg.sats
+
+
 class Config:
   '''The rotator's settings, from the environment.'''
   def __init__(self):
@@ -81,6 +97,7 @@ class Config:
     self.lead = max(0, int(num('ROTATOR_LEAD', 60)))
     self.tolerance = max(0.1, num('ROTATOR_TOLERANCE', 2))
     self.peer = env('ROTATOR_PEER').strip().rstrip('/')
+    self.sats = sat_list(env('ROTATOR_SATS'))
     self.lat, self.lon, self.alt = num('LAT', 0), num('LON', 0), num('ALT', 0)
     self.db = env('DB_FILE')
     self.status_dir = env('STATUS_DIR')
@@ -273,8 +290,9 @@ def pass_points(cfg, body, start, end, step=SAMPLE):
 # ---------------------------------------------------------------------------------------------
 # who gets the rotator
 
-def own_passes(cfg, since, until):
-  '''This project's scheduled passes between since and until, as plan entries.'''
+def own_passes(cfg, since, until, every=False):
+  '''This project's scheduled passes between since and until, as plan entries: those that use the
+  rotator (ROTATOR_SATS), or all of them with every.'''
   if not cfg.db or not os.path.exists(cfg.db):
     return []
   try:
@@ -286,7 +304,7 @@ def own_passes(cfg, since, until):
   except sqlite3.Error:
     return []
   return [{'project': cfg.project, 'sat': r[0], 'start': int(r[1]), 'end': int(r[2]),
-           'max_elev': float(r[3] or 0), 'lead': cfg.lead} for r in rows]
+           'max_elev': float(r[3] or 0), 'lead': cfg.lead} for r in rows if every or uses(cfg, r[0])]
 
 
 def peer_plan(cfg, timeout=6):
@@ -473,12 +491,15 @@ def cmd_park(cfg, force=False):
 
 def cmd_plan(cfg, hours=36):
   t = now()
-  own = own_passes(cfg, t - 3600, t + hours * 3600)
+  own = own_passes(cfg, t - 3600, t + hours * 3600, every=True)
+  off = [dict(p, use='off') for p in own if not uses(cfg, p['sat'])]     # not in ROTATOR_SATS
+  own = [p for p in own if uses(cfg, p['sat'])]
   peer, note = peer_plan(cfg)
   peer = [p for p in peer if p['end'] >= t - 3600 and p['start'] <= t + hours * 3600]
-  passes = sorted(own + peer, key=lambda p: p['start'])
+  passes = own + peer
+  passes = sorted((decide(passes) if cfg.enable else passes) + off, key=lambda p: p['start'])
   return {'project': cfg.project, 'enable': cfg.enable, 'peer': cfg.peer, 'peer_note': note,
-          'passes': decide(passes) if cfg.enable else passes}
+          'passes': passes}
 
 
 def sleep_until(t, cfg, start):
@@ -507,6 +528,9 @@ def cmd_track(cfg, tle_file, sat, start, end):
   start, end = int(start), int(end)
   base = {'sat': sat, 'start': start, 'end': end, 'pid': os.getpid(), 'lead': cfg.lead}
   if not cfg.enable:
+    return 0
+  if not uses(cfg, sat):                       # taken off ROTATOR_SATS since it was scheduled
+    log('%s does not use the rotator (rotator_sats)' % sat, 'INFO')
     return 0
   if now() > end:
     log('%s: the pass is over already' % sat, 'WARN')
@@ -639,6 +663,9 @@ def main(argv):
   try:
     if cmd == 'track' and len(argv) == 6:
       return cmd_track(cfg, argv[2], argv[3], argv[4], argv[5])
+    if cmd == 'uses' and len(argv) == 3:
+      print('yes' if uses(cfg, argv[2]) else 'no')
+      return 0
     if cmd == 'status':
       out = cmd_status(cfg)
     elif cmd == 'goto' and len(argv) >= 3 and argv[2] == '-':     # the web panel: JSON on stdin

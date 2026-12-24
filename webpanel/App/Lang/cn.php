@@ -125,7 +125,7 @@ return array(
   "iss_r_voice" => "乘员语音",
   "iss_n_radio" => "发送 SSTV 图像的服务舱电台自 2025 年 11 月起故障；ARISS 此后一直在测试，APRS 使用 437.825 MHz。",
   "iss_events" => "今年的 SSTV 活动",
-  "iss_next" => "下一次活动尚未公布。ARISS 会提前几周在 ariss.org 和社交媒体上公布；请相应设置 iss_sstv_frequency。",
+  "iss_next" => "下一次活动尚未公布。ARISS 会提前几周在 ariss.org 和社交媒体上公布；每次 ISS 过境都会解码 SSTV，无需任何设置。",
   "about_jump_station" => "站点",
   "about_changes" => "更新记录",
   "about_changes_intro" => "站点软件每个版本的变化，最新的在前。",
@@ -1099,5 +1099,6 @@ return array(
   "rot_coming" => "即将到来的过境",
   "rot_use_track" => "跟踪",
   "rot_use_clash" => "否：{sat} 更高",
+  "rot_use_off" => "否：不在其卫星列表中",
   "rot_none" => "未来 36 小时内没有过境。",
 );

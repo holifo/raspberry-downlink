@@ -47,7 +47,7 @@ test_enable_bias_tee: false
 test_freq_offset: 0
 
 # select_best_overlapping_passes - when two passes overlap on one dongle, keep the better one
-#   (the ISS before the other amateur satellites, else the higher pass); false = you delete one
+#   (clash_rule below says which); false = you delete one
 # storage - what the Pi runs from, asked by the install: 'sd' (SD card) or 'ssd' (SSD/USB disk).
 #   sd: each pass is decoded on a RAM disk (/var/ramfs), so its working files are never written
 #       to the card (it falls back to the disk when memory is short).
@@ -158,8 +158,8 @@ backup_keep: 7
 backup_images_days: 2
 
 # Discord alerts (scripts/alerts.sh, every 10 minutes): with a discord_webhook, a message when the
-# station needs a look: 3 failed passes in a row, a receiver missing, a full disk, a hot Pi, or
-# orbits older than two days. One message per problem, and one when it is fixed.
+# station needs a look: a receiver missing, a full disk, a hot or under-powered Pi, orbits older than
+# two days, or an HTTPS certificate about to run out. One message per problem, and one when it is fixed.
 discord_alerts: true
 
 # SatNOGS DB (db.satnogs.org, v1.9.0): send the data frames this station decodes (Geoscan, USP,
@@ -169,7 +169,7 @@ satnogs_upload: false
 callsign: ''
 
 # delete the oldest captures when the image disk is fuller than this many percent (0 = never),
-# on top of delete_older_than_n (scripts/prune_disk.sh, hourly)
+# on top of delete_older_than_n (scripts/prune_scripts/prune_disk.sh, hourly)
 prune_disk_percent: 90
 
 # a reboot now and then, in a gap between passes (scripts/maintenance.sh, run by cron every 15
@@ -244,8 +244,7 @@ web_datetime_format: 'd/m/Y H:i:s'
 #                     it in config/settings.local.yml (not tracked), not here.
 #   discord_site_url - the web panel's address as seen from the internet, for a link to the
 #                      capture's page in the post (empty = no link)
-#   discord_images - how many images to post (0-9), picked in the order of the day or night
-#                    thumbnail list, then the day or night enhancement list
+#   discord_images - how many pictures to post (0-9): SSTV first, then pictures sent as data
 #   discord_sky_track - also post the sky-track graph
 discord_webhook: ''
 discord_site_url: ''
@@ -266,7 +265,9 @@ disable_at_mail: false
 # Antenna rotator (docs/rotator.md): any rotator Hamlib's rotctld drives (SPID, Yaesu GS-232,
 # K3NG, ...), on this computer or on another one. One rotator can be shared with Raspberry-SatWX:
 # when their passes overlap, the higher pass gets it (both stations work that out on their own).
-#   rotator_enable     - point the antenna through every pass (an `at` job rotator_lead s before it)
+#   rotator_enable     - point the antenna through the passes (an `at` job rotator_lead s before each)
+#   rotator_sats       - the satellites that use it, separated by spaces ("SO-50 AO-123"); the others
+#                        record without turning it. Empty = every satellite
 #   rotator_host/port  - where rotctld listens: 127.0.0.1 when the rotator is plugged into this computer
 #   rotator_model      - the Hamlib model number of a rotator plugged into THIS computer (rotctl -l);
 #                        the install then runs rotctld here for both projects. 0 = none plugged in here
@@ -278,6 +279,7 @@ disable_at_mail: false
 #   rotator_tolerance  - degrees the satellite moves before the rotator is told again
 #   rotator_peer       - the other project's web panel (e.g. http://192.168.1.20), to share the rotator
 rotator_enable: false
+rotator_sats: ""
 rotator_host: 127.0.0.1
 rotator_port: 4533
 rotator_model: 0

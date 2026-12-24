@@ -80,6 +80,7 @@ class Config {
   const ROTATOR_ON = {{ 'true' if rotator_enable|default(false) else 'false' }};
   const ROTATOR_TAB = {{ 'true' if (rotator_enable|default(false) or rotator_model|default(0)|int > 0) else 'false' }};
   const ROTATOR_LEAD = {{ rotator_lead|default(60)|int }};
+  const ROTATOR_SATS = '{{ rotator_sats|default('')|string|upper|replace('\\', '\\\\')|replace("'", "\\'") }}';
   const ROTATOR_PEER = '{{ rotator_peer|default('')|string|replace('\\', '\\\\')|replace("'", "\\'") }}';
 }
 

@@ -51,7 +51,8 @@ while getopts ":tx" opt; do
   esac
 done
 
-# a clock still behind (just booted, not yet set from the network) would place every pass in the past
+# a clock still behind (just booted, not yet set from the network) would place every pass in the past,
+# or, a night behind, schedule yesterday and today and leave out the last day
 wait_for_clock || exit 1
 
 # download the orbits anyway (as with -t) when they are over a day old: a Pi that was off at 00:01
@@ -166,7 +167,7 @@ rm -f "${STATUS_DIR}/iss-sdr.json"
 # that added satellites, satellites, the dongles), schedule everything again. Without this a
 # station whose days were already scheduled kept the old list until those days had passed.
 SCHED_SIG_FILE="${DOWNLINK_HOME}/tmp/schedule.sig"
-sched_sig="sats1|${SATWX_METEOR_SERIAL:-}|${SDR_GAINS:-}|${SAT_GAINS:-}|${DEFAULT_GAIN:-}|${SATELLITES}|${MIN_ELEVATION}|${SDR_70CM_DEVICE:-}|${SDR_2M_DEVICE:-}|${SAT_SDRS:-}|${BIAS_TEE_70CM:-}|${BIAS_TEE_2M:-}|${DAYS_TO_SCHEDULE_PASSES}|${CLASH_RULE:-history}|rot:${ROTATOR_ENABLE:-false}:${ROTATOR_LEAD:-60}|${DOWNLINK_HOME}"
+sched_sig="sats1|${SATWX_METEOR_SERIAL:-}|${SDR_GAINS:-}|${SAT_GAINS:-}|${DEFAULT_GAIN:-}|${SATELLITES}|${MIN_ELEVATION}|${SDR_70CM_DEVICE:-}|${SDR_2M_DEVICE:-}|${SAT_SDRS:-}|${BIAS_TEE_70CM:-}|${BIAS_TEE_2M:-}|${DAYS_TO_SCHEDULE_PASSES}|${CLASH_RULE:-history}|rot:${ROTATOR_ENABLE:-false}:${ROTATOR_LEAD:-60}${ROTATOR_SATS:+:$ROTATOR_SATS}|${DOWNLINK_HOME}"
 if [ "${wipe_existing}" != "1" ] && [ "$(cat "$SCHED_SIG_FILE" 2>/dev/null)" != "$sched_sig" ]; then
   log "The satellites to record changed since the last schedule - scheduling every pass again" "INFO"
   wipe_existing=1

@@ -373,6 +373,11 @@
       "minimum": 0.1,
       "maximum": 20
     },
+    "rotator_sats": {
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "^[A-Za-z0-9., -]*$"
+    },
     "rotator_peer": {
       "type": "string",
       "maxLength": 200,
@@ -464,6 +469,7 @@
     "rotator_park_after",
     "rotator_lead",
     "rotator_tolerance",
+    "rotator_sats",
     "rotator_peer"
   ]
 }

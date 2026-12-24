@@ -25,8 +25,6 @@ echo "Current date/time (ms):  ${START_TIME}"
 echo "Raspberry-Downlink:      v$(cat VERSION 2>/dev/null)"
 echo "Repo git hash:           ${LATEST_GIT_HASH}"
 echo "OS:                      $(. /etc/os-release; echo "${PRETTY_NAME}")"
-echo "Receiver:                $(grep -hE '^receiver_type:' config/settings.yml config/settings.local.yml 2>/dev/null | tail -1 | awk '{print $2}' | tr -d "'\"")"
-echo "SatDump:                 $(dpkg-query -W -f='${Version}' satdump 2>/dev/null)"
 echo "Raspberry Pi Model:      ${RPI_MODEL}"
 echo "Architecture:            ${ARCH}"
 echo "Num CPUs:                ${CPUS}"
@@ -44,7 +42,7 @@ done < <(atq)
 AT_COMMANDS=()
 for job in "${atq_jobs[@]}"; do
   job_id=$(echo "${job}" | awk '{print $1}')
-  cmd=$(at -c $job_id | grep -oE "receive_(meteor|iss)\.sh.*")
+  cmd=$(at -c $job_id | grep -oE "receive_(sat|iss)\.sh.*")
   AT_COMMANDS+=("[${job}] -> ${cmd}")
 done
 

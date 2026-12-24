@@ -29,7 +29,11 @@ class RotatorController extends \Lib\Controller {
       $q->bindValue(':to', time() + self::PLAN_HOURS * 3600, SQLITE3_INTEGER);
       if (self::SKIP !== '') { $q->bindValue(':skip', self::SKIP, SQLITE3_TEXT); }
       $res = $q ? $q->execute() : false;
+      # only the satellites that use the rotator (rotator_sats; empty = all), so that a pass that
+      # doesn't never takes it from the other project
+      $sats = preg_split('/[\s,]+/', Config::ROTATOR_SATS, -1, PREG_SPLIT_NO_EMPTY);
       while ($res && ($r = $res->fetchArray(SQLITE3_ASSOC))) {
+        if ($sats && !in_array(preg_replace('/\s+/', '-', strtoupper($r['sat_name'])), $sats, true)) { continue; }
         $out['passes'][] = array('sat' => $r['sat_name'], 'start' => (int) $r['pass_start'],
                                  'end' => (int) $r['pass_end'], 'max_elev' => (float) $r['max_elev'],
                                  'lead' => (int) Config::ROTATOR_LEAD);

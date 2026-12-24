@@ -16,7 +16,7 @@ and the space weather when it is switched on.
 ## Passes
 
 The station bar, the next-pass card (here while a pass is being recorded) and today's passes.
-Tapping a pass opens it on the Satellites tab. Dark and light mode follow the device unless chosen with the button.
+Tapping a finished pass opens its capture, any other one the Satellites tab. Dark and light mode follow the device unless chosen with the button.
 
 ![Passes, dark](assets/screenshots/passes-dark.jpg)
 
@@ -26,6 +26,11 @@ Today is open; the other days are folded to one line with their passes per satel
 elevation. Times are local, as the note above the list says.
 
 ![Passes by day](assets/screenshots/passes-days.jpg)
+
+The same passes as a timeline: each day a 24-hour strip with night and day shaded, every pass a bar at
+its time, as tall as its highest elevation, in its satellite's colour:
+
+![Passes, timeline](assets/screenshots/passes-timeline.jpg)
 
 The language menu in the top bar (English, German, French, Italian, Spanish, Greek, Chinese, Hindi, Arabic):
 
@@ -41,8 +46,8 @@ On a phone:
 
 While a pass is being recorded, a live panel appears under the next-pass card: the whole band
 and the satellite's channel with the expected Doppler, the signal level, the APRS stations as they
-come in (or the SSTV picture being received) and a live map; an ISS pass recorded on both bands
-shows the 2 m band too. (Taken with sample data.)
+come in (or the SSTV picture being received) and a live map; a pass recorded on both bands
+shows the other band too. (Taken with sample data.)
 
 ![Live ISS pass](assets/screenshots/live-iss.jpg)
 
@@ -78,15 +83,16 @@ cut list and the hardware to buy. A Feed view shows the coax connection at true 
 
 ## ISS APRS
 
-Between ARISS SSTV events the station records the ISS's APRS digipeater (437.825 MHz). Each pass
-gets a page with a map of the stations heard and the ISS's track, the list of stations and the
+Every ISS pass records its APRS digipeater (437.825 MHz, and 145.825 MHz with a 2 m RTL-SDR). A pass
+with packets gets a page with a map of the stations heard and the ISS's track, the list of stations and the
 packets as received; while a pass is recorded, the stations also show up live on the Satellites map.
 
 ![An ISS APRS pass](assets/screenshots/iss-aprs.jpg)
 
 ## Captures
 
-A month's overview of the ISS and other amateur satellite passes, then the passes by day:
+A month's overview of the passes, each satellite in its own colour, then the passes by day with a filter
+per satellite and kind:
 
 ![Captures](assets/screenshots/captures.jpg)
 
@@ -98,6 +104,13 @@ spectrograms, the elevation/azimuth graph and the sky track.
 Clicking an image opens the viewer (zoom, pan, previous/next):
 
 ![Image viewer](assets/screenshots/image-viewer.jpg)
+
+## Statistics
+
+Each satellite's passes, how many gave something and what, over 7, 30 or 90 days, and the pictures your
+viewers liked most:
+
+![Statistics](assets/screenshots/statistics.jpg)
 
 ## Daily map
 
@@ -130,6 +143,12 @@ changes, and "Find a setting" searches them all ([how](admin_settings.md)).
 
 ![Admin, settings](assets/screenshots/admin-settings.jpg)
 
-**Reception**: the self-test of each RTL-SDR and the gain sweep ([gain](gain.md)).
+**Reception**: the self-test of each RTL-SDR and the gain sweep ([gain](gain.md)), with the frequency
+checks and the recordings that ended early.
 
 ![Admin, reception](assets/screenshots/admin-reception.jpg)
+
+**Rotator** (when one is set up): where the antenna points, a sky to click, and the coming passes with
+the ones it will follow ([antenna rotator](rotator.md)).
+
+![Admin, rotator](assets/screenshots/admin-rotator.jpg)

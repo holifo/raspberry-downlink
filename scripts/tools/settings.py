@@ -308,6 +308,14 @@ def check_value(key, raw):
         if problems:
             raise ValueError('satellites: ' + '; '.join(problems))
         value = ' '.join(value.upper().split())
+    if key == 'rotator_sats':             # names from the catalogue
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import ham_sats
+        names = value.upper().replace(',', ' ').split()
+        wrong = [n for n in names if n not in ham_sats.SATS]
+        if wrong:
+            raise ValueError('rotator_sats: %s is not a satellite this knows' % ', '.join(wrong))
+        value = ' '.join(names)
     if key == 'sat_sdrs':
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import ham_sats

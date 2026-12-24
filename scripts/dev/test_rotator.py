@@ -44,7 +44,7 @@ def cfg(**kw):
   c.az_min, c.az_max, c.el_max, c.offset = 0, 360, 90, 0
   c.lead, c.tolerance, c.park, c.park_after = 60, 2, (0.0, 0.0), True
   c.lat, c.lon, c.alt, c.peer, c.project = 36.1, 28.08, 125, '', 'satwx'
-  c.enable = True
+  c.enable, c.sats = True, set()
   for k, v in kw.items():
     setattr(c, k, v)
   return c
@@ -101,6 +101,29 @@ def test_rule():
     w1 = rotator.winner(one, [one, two]) is None
     w2 = rotator.winner(two, [one, two]) is None
     check(w1 != w2, 'exactly one of %s / %s gets it' % (one['sat'], two['sat']))
+
+
+def test_sats():
+  '''ROTATOR_SATS: only the satellites on the list use the rotator (public issue #13).'''
+  every, some = cfg(), cfg(sats=rotator.sat_list('meteor-m2-3, SO-50'))
+  check(rotator.uses(every, 'ISS'), 'an empty list: every satellite')
+  check(rotator.uses(some, 'METEOR-M2 3') and rotator.uses(some, 'SO-50') and not rotator.uses(some, 'ISS'),
+        'a list: only those on it, spaces as dashes, any case')
+  tmp = tempfile.mkdtemp()
+  t = int(time.time())
+  db = os.path.join(tmp, 'panel.db')
+  make_db(db, [('ISS', t + 1000, t + 1600, 80), ('SO-50', t + 1200, t + 1900, 30)])
+  c = cfg(db=db, sats=some.sats, status_dir=tmp)
+  got = {x['sat']: x['use'] for x in rotator.cmd_plan(c)['passes']}
+  check(got == {'ISS': 'off', 'SO-50': 'track'},
+        'a higher pass of a satellite off the list does not take the rotator (%s)' % got)
+  got = {x['sat']: x['use'] for x in rotator.cmd_plan(cfg(db=db))['passes']}
+  check(got == {'ISS': 'track', 'SO-50': 'clash'}, 'without a list the higher pass wins (%s)' % got)
+  check([x['sat'] for x in rotator.own_passes(c, t, t + 7200)] == ['SO-50'],
+        'the pass that decides about parking is one that uses the rotator')
+  check(rotator.cmd_track(c, tle_path, 'ISS', t + 1000, t + 1600) == 0 and not rotator.read_status(c),
+        'a job left for a satellite off the list does nothing')
+  shutil.rmtree(tmp, ignore_errors=True)
 
 
 def free_port():
@@ -243,6 +266,7 @@ if __name__ == '__main__':
     f.write(TLE)
   test_geometry()
   test_rule()
+  test_sats()
   test_live()
   shutil.rmtree(tmpd, ignore_errors=True)
   print('rotator tests: %d failures' % len(FAILS))

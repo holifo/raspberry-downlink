@@ -19,7 +19,8 @@ Nothing to set up: each project uses its own RTL-SDRs and knows nothing of the o
 
 One thing they can share across two computers: an **antenna rotator**. Plugged into one of them,
 it is driven by `rotctld` there; each project points at that computer and at the other's web panel,
-and the higher pass gets it when two overlap ([rotator.md](rotator.md)).
+and the higher pass gets it when two overlap. Each project can limit it to some satellites
+([rotator.md](rotator.md)).
 
 ## Both on one Pi
 

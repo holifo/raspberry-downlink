@@ -54,4 +54,7 @@ The choice is made when passes are scheduled and again when each pass starts. Wi
 unplugged, both bands fall to the one left (the main band only), and the **Live log** shows the
 missing dongle in its SDR card.
 
+With an [antenna rotator](rotator.md) carrying only one of the two antennas (say a 70 cm Yagi, the 2 m
+antenna fixed), list the satellites that need it in `rotator_sats`; the others record without turning it.
+
 See also: [satellites](ham_sats.md), [ISS](iss_sstv.md), [gain](gain.md).

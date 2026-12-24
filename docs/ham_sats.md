@@ -206,7 +206,8 @@ are scheduled again. It refuses while a pass is being recorded.
    second band, which then ends early and is decoded up to that point.
 4. **Recording:** `receive_sat.sh` records the main band and, at the same time, the other band on
    its own dongle (when there is a second one), each the whole 2.38 MHz with `rtl_sdr`; a dongle
-   that is busy or missing leaves that band out. Without `rtl_sdr` or scipy it falls back to
+   that is busy or missing leaves that band out. With an [antenna rotator](rotator.md), a second job
+   turns the antenna for the satellites that use it (`rotator_sats`). Without `rtl_sdr` or scipy it falls back to
    `rtl_fm` on the main band's anchor only. Each dongle records with its learned frequency
    correction ([user guide](USER_GUIDE.md#frequency-correction)); a recording that stops early is
    logged with its reason and the rest of the pass recorded after it.
@@ -234,7 +235,7 @@ for each satellite. Nothing changes by itself: take a satellite off your list wi
   (the whole band and the satellite's channel with the expected Doppler, the signal level, a live
   map of that satellite, the SSTV picture or the APRS stations, and a second row for the other
   band), capture cards with a filter chip per satellite on Captures. When two passes are recorded at once the
-  panel shows the one that started first.
+  panel shows the higher one.
 - The **Satellites** tab has them on its map: a marker and label in the satellite's colour, with the
   footprint and track while the satellite is above the horizon or one of its passes is shown, and
   one legend line with the next one to rise. Their passes are in the list (tap one for its track),

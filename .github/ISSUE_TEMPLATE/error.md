@@ -14,9 +14,10 @@ Raspberry-Downlink version (the web panel's footer, or `cat ~/raspberry-downlink
 **Station**
  - Computer: [e.g. Raspberry Pi 4, 4 GB]
  - OS: [e.g. Raspberry Pi OS Bookworm 64-bit, Debian Trixie]
- - Receiver: [e.g. RTL-SDR Blog V4, Airspy Mini, SDRplay RSP1A, rtl_tcp]
- - Antenna and LNA: [e.g. QFH, Nooelec SAWbird NOAA]
- - Using: [Meteor / ISS / other amateur satellites]
+ - Receiver: [e.g. one RTL-SDR Blog V4, or two: 70 cm and 2 m]
+ - Antenna and LNA: [e.g. 70 cm turnstile, no LNA]
+ - Satellites: [e.g. ISS, SO-50, UMKA-1]
+ - Also on this computer: [Raspberry-SatWX / Raspberry-AeroLink / nothing]
 
 **Logs and screenshots**
 The lines around the problem from the Live log page (`/log`) or

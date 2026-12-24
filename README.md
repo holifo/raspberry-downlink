@@ -9,7 +9,7 @@
 
 <p align="center">
   <b>Turn a Raspberry Pi and an RTL-SDR into an amateur-satellite ground station.</b><br>
-  The ISS's SSTV pictures, APRS and voice, and 24 other amateur satellites: SSTV, APRS, FM repeaters and pictures sent as data.<br>
+  The ISS's SSTV pictures, APRS and voice, and 23 other amateur satellites: SSTV, APRS, FM repeaters and pictures sent as data.<br>
   Free and open source. Raspberry Pi OS Bookworm or Trixie, 64-bit.
 </p>
 
@@ -54,6 +54,11 @@
     <td align="center" width="33%"><a href="docs/assets/screenshots/iss-aprs.jpg"><img src="docs/assets/screenshots/iss-aprs.jpg" width="300" alt="ISS APRS"></a><br><sub><b>ISS APRS</b>: the stations heard, on a map</sub></td>
     <td align="center" width="33%"><a href="docs/assets/screenshots/captures.jpg"><img src="docs/assets/screenshots/captures.jpg" width="300" alt="Captures"></a><br><sub><b>Captures</b>: 30-day overview and every pass by day</sub></td>
   </tr>
+  <tr>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/passes-timeline.jpg"><img src="docs/assets/screenshots/passes-timeline.jpg" width="300" alt="Timeline of the passes"></a><br><sub><b>Timeline</b>: each day as a 24-hour strip</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/statistics.jpg"><img src="docs/assets/screenshots/statistics.jpg" width="300" alt="Statistics"></a><br><sub><b>Statistics</b>: what each satellite gave</sub></td>
+    <td align="center" width="33%"><a href="docs/assets/screenshots/admin-rotator.jpg"><img src="docs/assets/screenshots/admin-rotator.jpg" width="300" alt="Antenna rotator"></a><br><sub><b>Rotator</b>: the antenna follows the passes</sub></td>
+  </tr>
 </table>
 <sub>Screenshots use sample passes. Click one to enlarge; <a href="docs/webpanel_screenshots.md">every view</a>.</sub>
 </div>
@@ -94,6 +99,16 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.17: choose the satellites that turn the rotator</b></summary>
+
+- A list of satellites that use the rotator; the others record without turning it.
+- A Pi that was off overnight waits for the right time before it schedules, so the last day of the
+  schedule is no longer missing.
+- The user guide, the other docs and their screenshots brought up to date.
+
+</details>
+
+<details>
 <summary><b>1.16: an antenna rotator</b></summary>
 
 - With a rotator (any one Hamlib drives) the antenna turns to every pass, follows the satellite and parks.
@@ -107,6 +122,22 @@ graph, also when it gave nothing.
 
 - Once a week the station asks SatNOGS DB whether your satellites and their downlinks are still active,
   and the Home tab tells you when one has re-entered or gone quiet.
+
+</details>
+
+<details>
+<summary><b>1.14: one command updates everything</b></summary>
+
+- `station-update` updates Raspberry-Downlink, Raspberry-SatWX and Raspberry-AeroLink on the computer.
+- The live panel, stuck at "Waiting for the receiver" since 1.12, works again.
+
+</details>
+
+<details>
+<summary><b>1.13: works better beside Raspberry-AeroLink</b></summary>
+
+- Raspberry-AeroLink keeps listening through the passes that don't need its RTL-SDR.
+- The pages name your machine (a Raspberry Pi, a BRIX, a PC, …).
 
 </details>
 
@@ -265,7 +296,8 @@ cd raspberry-downlink
 > The folder must be `~/raspberry-downlink`.
 
 A first install asks about your station: name, location (latitude, longitude, altitude), SD card or
-SSD, whether to record the ISS, web panel port, admin login and an optional Discord webhook. Enter keeps the value shown. The answers are saved in
+SSD, web panel port, admin login, and optionally a Discord webhook, HTTPS (DuckDNS) and a Cloudflare
+Tunnel. Enter keeps the value shown. It records the ISS until you pick more satellites. The answers are saved in
 `config/settings.local.yml` (not in git), which overrides `config/settings.yml`. The install then
 checks the system, runs Ansible, sets up the web panel, schedules the passes and prints the web
 panel's address.
@@ -308,8 +340,8 @@ cd ~ && git clone https://github.com/holifo/raspberry-aerolink && cd raspberry-a
 
 ## Quick start
 
-1. Install as above, open the address the install prints, and switch the ISS on in **Admin > Passes**
-   (or add amateur satellites in Admin > Settings > Amateur).
+1. Install as above and open the address the install prints. The ISS is recorded from the start; add
+   other satellites in **Admin > Settings > Satellites** (or with `./scripts/satellite.sh NO-44`).
 2. **Home** shows the next pass with a countdown; **Passes** lists the coming days.
 3. When a pass starts, **Passes** shows it live: the band, the channel with the Doppler track, APRS
    stations as they come in and the SSTV picture so far.
@@ -324,24 +356,27 @@ cd ~ && git clone https://github.com/holifo/raspberry-aerolink && cd raspberry-a
 **Recording and decoding**
 - Schedules the ISS's passes and those of the amateur satellites you pick with `at`, from CelesTrak orbits (backups: the TLE API, AMSAT, the SatNOGS DB).
 - Records the whole band around each satellite with `rtl_sdr` and demodulates its channels on the way, with the Doppler shift followed: SSTV (own decoder for Robot 36 and the PD modes, plus the `sstv` package), APRS (Dire Wolf), FM voice and repeaters (noise-filtered), pictures sent as data (GENESIS, SSDV, USP, Geoscan).
-- With two RTL-SDRs every ISS pass listens on 70 cm and 2 m at once.
+- With an RTL-SDR per band, a satellite that sends on both (the ISS, SONATE-2, IO-86) records 70 cm and 2 m at once.
+- Turns an antenna rotator (any one Hamlib drives) through the passes, for every satellite or the ones you list, and can share it with Raspberry-SatWX ([how](docs/rotator.md)).
+- Checks weekly with the SatNOGS DB whether your satellites are still on the air.
 - Learns each RTL-SDR's frequency correction from the passes, picks up a recording that stopped early, and of two overlapping passes keeps the one more likely to decode.
 - Optionally shares decoded data frames with the SatNOGS DB.
 
 **The web panel** (nine languages: English, Deutsch, Français, Italiano, Español, Ελληνικά, 中文, हिन्दी, العربية; light or dark)
 - **Home:** status, the next passes, the best pass of the day, the newest pictures and the day's map, sun and moon, SSTV events, and, if you switch it on, the space weather (Kp index).
 - **Passes:** passes by day with frequency, receiver and gain, as a list or a 24-hour timeline, and a live panel while a pass is recorded (spectra, Doppler, APRS list, SSTV picture, a live map).
-- **Captures:** a 30-day overview and every pass by day, with a zoomable image viewer, APRS station maps and playable voice.
+- **Captures:** a 30-day overview and every pass by day, filtered by satellite or kind, with a zoomable image viewer, APRS station maps, playable voice and likes from your viewers.
 - **Daily map:** a live map of today's passes (the satellites move while in range), and every earlier day with what each pass gave: tap a pass for its details.
-- **Statistics:** each satellite's record over 7, 30 or 90 days: passes recorded, decoded, what they gave.
+- **Statistics:** each satellite's record over 7, 30 or 90 days (passes recorded, decoded, what they gave) and the most liked pictures.
 - **Satellites:** a live ground-track map of every satellite the station records, APRS stations live, details and the coming passes.
-- **About:** the station and its version, the ISS and its SSTV events, an **Antennas** tab with calculators for ten antennas (live drawing, cut list, printable build sheet, coax connection, gain pattern, feed line and front end), the changes and the sources.
+- **About:** the station and its version, the ISS and its SSTV events, an **Antennas** tab with calculators for ten antennas (3D model, drawing, cut list, printable build sheet, coax connection, gain pattern, feed line and front end), the changes and the sources.
 - **Phone app:** install the panel on a phone's home screen, with notifications before a pass and for new pictures (HTTPS).
 
 **The Admin panel** (`/admin/passes`, behind a sign-in)
 - **Passes** and **Captures** to delete, and **Settings**: every station setting, in tabs by section ([how](docs/admin_settings.md)).
-- **Band scan:** a waterfall and spectrum of five bands or a range you set ([how](docs/band_scan.md)).
+- **Band scan:** a waterfall and spectrum of four bands or a range you set ([how](docs/band_scan.md)).
 - **Reception:** a self-test of each RTL-SDR, a gain sweep that suggests each receiver's gain ([gain](docs/gain.md)), each RTL-SDR's frequency correction and the recordings that ended early.
+- **Rotator** (when one is set up): where the antenna points, buttons to point, park and stop it, and the passes it will follow.
 - **Analytics:** page views per day and hour, pages, countries on a world map, counted on the Pi.
 - **Security:** wrong sign-ins and banned addresses. **Live log:** CPU, temperature, memory, SDR, disk and the station log, live.
 
@@ -413,9 +448,9 @@ without asking. About > Station and the footer say when an update is out.
 
 | Topic | Pages |
 |---|---|
-| **Start here** | [User guide](docs/USER_GUIDE.md) · [two projects](docs/two_projects.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
-| **Station** | [hardware](docs/hardware.md) · [antenna rotator](docs/rotator.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
-| **Satellites** | [satellites](docs/ham_sats.md) · [the ISS](docs/iss_sstv.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) |
+| **Start here** | [User guide](docs/USER_GUIDE.md) · [the sibling projects](docs/two_projects.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
+| **Station** | [hardware](docs/hardware.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [antenna rotator](docs/rotator.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
+| **Satellites** | [satellites](docs/ham_sats.md) · [the ISS](docs/iss_sstv.md) |
 | **Web panel** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [posting to Discord](docs/discord.md) |
 | **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) · [Cloudflare Tunnel](docs/cloudflare_tunnel.md) |
 

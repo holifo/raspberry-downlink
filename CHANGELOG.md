@@ -1,5 +1,29 @@
 # Changelog
 
+## Raspberry-Downlink v1.17.0 (2026-12-24)
+
+### Added
+- **Choose the satellites that use the antenna rotator** (public issue #13). *Satellites that use
+  it* in Admin > Settings, *Antenna rotator* (`rotator_sats`, for example `SO-50 AO-123`): only
+  their passes turn the antenna; the others record as usual without it and never take the rotator
+  from a pass that needs it, in this project or in Raspberry-SatWX. Admin > Rotator says which
+  passes are left out. Empty, as before, means every satellite.
+
+### Fixed
+- **The last day missing from the schedule** (public issue #12). A Raspberry Pi has no clock battery:
+  switched off overnight, it starts with yesterday evening's time, and the scheduling run at boot
+  then covered yesterday and today only. v1.15.1's check didn't see that, since such a clock is not
+  behind the station's own files. After a boot the station now also waits, up to 10 minutes, until
+  the time is set from the network; without a network it schedules with the time it has.
+- `support.sh` lists the scheduled passes again (it looked for the recorder's name before v1.5.0).
+- About > ISS no longer tells you to set `iss_sstv_frequency`, which v1.5.0 removed: every ISS pass
+  is decoded for SSTV.
+
+### Changed
+- **Docs brought up to date** with v1.16.1: the README, the user guide and every page in `docs/`
+  (the timeline, Statistics, likes, the rotator, the filters per satellite, the settings tabs, the
+  Discord posts, sign-in bans, troubleshooting), and new screenshots.
+
 ## Raspberry-Downlink v1.16.1 (2026-12-24)
 
 ### Fixed

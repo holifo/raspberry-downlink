@@ -44,7 +44,7 @@ FORM = [
   ('amateur', [
     ('satellites', 'r', 'Satellites', 'Recorded on every pass, the ISS like the others. Names separated by spaces, each plain (every pass) or NAME@YYYY-MM-DD..YYYY-MM-DD (only those days, e.g. an ARISS SSTV event). Every pass records all the satellite\'s downlinks (SSTV, APRS, FM voice and repeaters, pictures as data), both bands at once when each band has its own RTL-SDR. ISS: APRS 437.825 / 145.825, SSTV 437.550 / 145.800, voice 145.800, repeater 437.800. SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3, LOBACHEVSKY, QMR-KWT-2, GALAPAGOS, SONATE-2, IO-86; APRS: SONATE-2, NO-44, IO-86; FM voice repeaters: SO-50, AO-123, PO-101, SO-131, QMR-KWT-2 (when switched on); pictures as data: HADES-SA (SSDV), AO-123 (SSDV), HYPERVIEW-1G, LUCA, the Space-pi SSTV satellites (USP), GEOSCAN-2, GEOSCAN-4, GEOSCAN-5, 239ALFEROV (Geoscan). scripts/satellite.sh list shows them all.'),
     ('min_elevation', 'r', 'Minimum elevation', 'Passes whose highest point is lower than this (degrees) are not recorded.'),
-    ('select_best_overlapping_passes', 'r', 'Pick the best of overlapping passes', 'When two passes overlap on one RTL-SDR, keep the higher one. Off: both stay and you delete one yourself.'),
+    ('select_best_overlapping_passes', 'r', 'Pick the best of overlapping passes', 'When two passes overlap on one RTL-SDR, keep the better one (the next setting says which). Off: both stay and you delete one yourself.'),
     ('clash_rule', 'r', 'Which overlapping pass to keep', 'history: the satellite this station decodes more often (the last 60 days), weighed with how high the pass goes; with no history yet, the higher pass. elevation: always the higher pass.'),
     ('days_to_schedule_passes', 'r', 'Days to schedule', 'How many days ahead the passes are scheduled (today counts as 1).'),
     ('keep_recordings', '', 'Recordings to keep', 'The newest N recordings stay for download, per satellite: its audio (.wav) (0 = none).'),
@@ -103,6 +103,7 @@ FORM = [
   ]),
   ('rotator', [
     ('rotator_enable', 'r', 'Point the antenna', 'Turn the rotator to each pass a little before it starts, follow the satellite, then park. Admin > Rotator moves it by hand.'),
+    ('rotator_sats', 'r', 'Satellites that use it', 'Only these turn the rotator, separated by spaces, e.g. SO-50 AO-123; the others record without it. Empty = every satellite.'),
     ('rotator_host', '', 'rotctld address', 'The computer Hamlib\'s rotctld runs on: 127.0.0.1 when the rotator is plugged into this {machine}, else that computer\'s address.'),
     ('rotator_port', '', 'rotctld port', 'Usually 4533.'),
     ('rotator_model', 'i', 'Rotator plugged in here', 'Its Hamlib model number (rotctl -l lists them; 1 = a dummy for testing): the install then runs rotctld on this {machine} for both projects. 0 = none plugged in here.'),

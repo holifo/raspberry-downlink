@@ -4,10 +4,10 @@
 > the admin login travels with every request, so use it over HTTPS ([TLS](tls_webserver.md)) if the
 > web panel can be reached from the internet, and keep `lock_admin_page: true`.
 
-`/admin/settings` shows every setting of `config/settings.yml` in ten tabs, one per section:
-Station, Receiver, Amateur, Images, Web panel, Discord and
-Housekeeping. Each section folds its rarely used settings (test scripts, SDR indexes, frequency
-offsets, ...) under **Advanced**. The search box finds a setting by its name, key or help text.
+`/admin/settings` shows every setting of `config/settings.yml` in nine tabs, one per section:
+Station, Satellites, Receiver, Images, Web panel, Discord, SatNOGS, Antenna rotator and
+Housekeeping. Each section folds its rarely used settings (test scripts, fixed frequency
+corrections, the rotator's limits, ...) under **Advanced**. The search box finds a setting by its name, key or help text.
 
 ## Saving
 
@@ -20,15 +20,16 @@ it is marked in red with what you typed. Otherwise:
 - `~/.raspberry-downlink.conf` and the web panel's `Config.php` are written again from the same
   templates the install uses (`scripts/tools/render_config.py`), so most settings work from the
   next pass or page;
-- settings marked **reschedules** (which satellites, minimum elevations, days ahead, ISS dates,
-  ...) schedule the passes again in the background (`schedule.sh -t -x`);
+- settings marked **reschedules** (which satellites, the minimum elevation, days ahead, the
+  RTL-SDRs and gains, the rotator's satellites, ...) schedule the passes again in the background (`schedule.sh -t -x`);
 - saving is refused while a pass is being recorded;
 - the Live log notes which settings changed.
 
 ## Settings that need the install
 
 Some settings change things only the install can: nginx (`web_port`, `enable_tls`, ...), the clock (`ntp_server`),
-predict's location (`latitude`, `longitude`, `altitude`), the RAM disk (`storage`) and `disable_wifi_power_mgmt`. They are marked
+predict's location (`latitude`, `longitude`, `altitude`), GNU Radio (`ham_digital`), the Cloudflare Tunnel,
+a rotator plugged in here (`rotator_model`), the RAM disk (`storage`) and `disable_wifi_power_mgmt`. They are marked
 **needs the install**. They are saved, but the station keeps using the installed values until you run
 
 ```bash
@@ -40,7 +41,7 @@ Until then the page lists them as **waiting for the install** (the installed val
 
 ## Never on the page
 
-The admin password and the Discord webhook are shown only as "Set" / "Not set", and the admin user
+The admin password, the Discord webhook and the DuckDNS and Cloudflare tokens are shown only as "Set" / "Not set", and the admin user
 name and `lock_admin_page` are shown but can't be changed here: a mistake there could lock you out
 or open the admin pages to everyone. Change them over SSH: the install's setup questions ask for
 them, or edit `config/settings.local.yml` and run the install.
@@ -77,8 +78,8 @@ sqlite3 ~/raspberry-downlink/db/panel.db "UPDATE bans SET until = 0 WHERE ip = '
 
 ## How it runs
 
-The web server (www-data) may run exactly two commands as the station user, through the sudo rule
-in `/etc/sudoers.d/030_www-data-switch`: `scripts/settings_web.sh show` and
+For this page the web server (www-data) may run exactly two commands as the station user, through
+the sudo rule in `/etc/sudoers.d/030_www-data-switch`: `scripts/settings_web.sh show` and
 `scripts/settings_web.sh apply` (the changes come as JSON on standard input). The page only
 accepts posts from its own site (Origin / Referer check). Values with line breaks or control
 characters are refused, and the templates quote every text value, so text such as a station name

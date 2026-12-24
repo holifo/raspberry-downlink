@@ -34,6 +34,10 @@ The **About > Antennas** tab calculates these, draws them to scale and prints a 
 
 QFH building guides: [John Coppens' QFH calculator](http://jcoppens.com/ant/qfh/index.en.php).
 
+A small Yagi on an **antenna rotator** follows the passes by itself: the station drives any rotator
+Hamlib knows (SPID, Yaesu with GS-232, K3NG, SatNOGS, …), for every satellite or only the ones you list
+([rotator](rotator.md)).
+
 ## In the antenna line
 
 - An **LNA** near the antenna for the band you record (powered on its own or by the dongle's bias

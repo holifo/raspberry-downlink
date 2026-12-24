@@ -4,7 +4,7 @@
 SSH. It is behind the admin login, and its pictures are shown **only** there: they are kept in
 `/srv/scans`, which the web server does not serve, and the page hands them out after the login.
 
-## The five bands
+## The bands
 
 | Band | Range | What it is for |
 |---|---|---|

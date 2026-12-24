@@ -20,6 +20,9 @@ rotator can be plugged into either computer.
      `ground-station-rotctld` (port 4533), one for both projects.
 2. **In each project that should use it**:
    - *Point the antenna*: on.
+   - *Satellites that use it*: empty for every satellite, or a list such as `SO-50 AO-123`
+     (in Raspberry-SatWX a dash stands for the space in a name: `METEOR-M2-3`). The other
+     satellites record as usual without turning the antenna.
    - *rotctld address*: `127.0.0.1` on the computer the rotator is plugged into, else that
      computer's address on your home network.
    - *Raspberry-SatWX* or *Raspberry-Downlink* (the other project's web panel): its address, for
@@ -33,7 +36,7 @@ reach it: don't forward its port (4533) at the router.
 
 ## What it does before, during and after a pass
 
-- Each scheduled pass gets a second job, *Point early by* seconds (60) before it starts. It
+- Each scheduled pass of a satellite that uses the rotator gets a second job, *Point early by* seconds (60) before it starts. It
   reads which passes compete for the rotator (below), turns to the rise point and then sends the
   satellite's position every second, whenever it has moved more than *Move every* degrees (2).
 - **Crossing the rotator's stop.** A pass that crosses the point where the rotator cannot turn
@@ -41,12 +44,14 @@ reach it: don't forward its port (4533) at the router.
   below 0 or *Azimuth to* above 360, for example -180 to 540), or, with *Elevation up to* 180, by
   tipping over the top. Otherwise it swings round once where the pass crosses the stop.
 - **Afterwards** it parks at *Park position* ("0 0", or "0 90" to point up), unless this
-  project's next pass starts within five minutes.
+  project's next pass for the rotator starts within five minutes: then it stays, and turns to that
+  pass's rise point. *Point early by* 120 gives a slow rotator two minutes.
 - **Stop** in Admin > Rotator stops it at once and ends the pass it follows; the recording goes on.
 
 ## Sharing it
 
-Each web panel lists its passes of the next 36 hours at `/rotator/plan`. Before a pass, the
+Each web panel lists the passes that use the rotator in the next 36 hours at `/rotator/plan`; a
+satellite left off *Satellites that use it* never takes the rotator from another one. Before a pass, the
 station reads the other project's list and its own, and follows the pass only if it beats every
 pass it overlaps (from the early pointing to 30 seconds after the end):
 
@@ -59,7 +64,7 @@ each other during a pass. Within one project the same rule picks between two sat
 (Raspberry-Downlink can record two). A pass that loses still records, with the antenna wherever
 the winner points it. If the other project's web panel cannot be reached, the station goes ahead.
 
-Admin > Rotator lists the coming passes of both projects and which ones it will follow. During
+Admin > Rotator lists the coming passes of both projects and which ones it will follow, or why not. During
 a pass the Passes page shows a small sky with the pass, the satellite and where the antenna
 points.
 

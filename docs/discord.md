@@ -1,15 +1,16 @@
 # Posting passes to Discord
 
-The station can post each pass that made images to a Discord channel: a short message (satellite,
-time, maximum elevation, direction, day or night, station name, a link to the capture's page) with
-the pass's best images and its sky track.
+The station can post each pass that made pictures (SSTV, or pictures sent as data) to a Discord
+channel: a short message (satellite, time, maximum elevation, direction, length, station name, a link
+to the capture's page) with the first pictures and the sky track. An APRS pass posts its map of the
+stations heard.
 
 ```
 🛰️ ISS · 15/11/2026 10:42 (08:42 UTC)
-Max elevation 67° · northbound · day pass · 15 min
+Max elevation 67° · northbound · pictures · 10 min
 My station
 http://my-station.example.org:8080/captures/listImages?pass_id=123
-[MSA image] [AVHRR 221 image] [sky track]
+[SSTV 1] [SSTV 2] [sky track]
 ```
 
 It is off until you give it a webhook.
@@ -35,7 +36,7 @@ It is off until you give it a webhook.
    ./scripts/push_discord.sh --test
    ```
 
-   A test message appears in the channel. The next pass with images is posted by itself.
+   A test message appears in the channel. The next pass with pictures or APRS stations is posted by itself.
 
 **Keep the webhook URL private.** Anyone who has it can post to your channel. The install keeps it
 in `config/settings.local.yml` (not in git, readable by you only) and `~/.raspberry-downlink.conf`
@@ -63,12 +64,11 @@ one every few seconds. A capture whose images were already deleted is skipped.
 |---|---|---|
 | `discord_webhook` | empty | The webhook URL (asked by the install, kept in `settings.local.yml`); empty = don't post |
 | `discord_site_url` | empty | The web panel's public address, for the link to the capture (empty = no link) |
-| `discord_images` | 2 | How many images to post (0–9), picked in the order of the day or night thumbnail list, then the day or night image list |
+| `discord_images` | 2 | How many pictures to post (0–9): SSTV first, then pictures sent as data |
 | `discord_sky_track` | true | Also post the sky-track graph |
-
 | `discord_alerts` | true | Also post station alerts (below) |
 
-Change the last three in `config/settings.yml` or Admin > Settings.
+Change all but the webhook in `config/settings.yml` or Admin > Settings.
 
 ## Alerts
 

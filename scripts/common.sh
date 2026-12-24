@@ -366,11 +366,32 @@ clock_behind() {
   return 1
 }
 
-# wait_for_clock [MAX_S]: wait (default up to 10 min) until the clock has caught up (clock_behind);
-# 1 when it hasn't
+# clock_unset: has this computer just started (under 30 min ago) without its time set from the network
+# yet? A Raspberry Pi switched off overnight starts at yesterday evening's time: that is not behind
+# its own files, so clock_behind can't see it, but the schedule would cover yesterday and today only
+# (public issue #12). Without systemd's timedatectl it says no.
+clock_unset() {
+  local up
+  up=$(cut -d. -f1 /proc/uptime 2>/dev/null)
+  [ "${up:-999999}" -lt 1800 ] || return 1
+  [ "$(timedatectl show -p NTPSynchronized --value 2>/dev/null)" == "no" ]
+}
+
+# wait_for_clock [MAX_S]: wait (default up to 10 min) until the clock is set from the network after a
+# boot (clock_unset) and has caught up with the station's files (clock_behind). 1 when it is still
+# behind the files; a clock only not confirmed by then (no network) is used as it is
 wait_for_clock() {
   local max=${1:-600} waited=0 behind
-  while behind=$(clock_behind); do
+  while behind=$(clock_behind) || clock_unset; do
+    if [ -z "$behind" ]; then
+      if [ $waited -ge "$max" ]; then
+        log "The time is not set from the network after ${waited} s (timedatectl) - scheduling with the clock as it is" "WARN"
+        return 0
+      fi
+      [ $waited -eq 0 ] && log "Just started, the time is not set from the network yet - waiting for it before scheduling" "INFO"
+      sleep 10; waited=$((waited + 10))
+      continue
+    fi
     if [ $waited -ge "$max" ]; then
       log "The clock is still ${behind} s behind the station's own files after ${waited} s: is the time synchronised (timedatectl)?" "ERROR"
       return 1

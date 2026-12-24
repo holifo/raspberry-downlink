@@ -73,12 +73,11 @@ and run the install. The station serves HTTPS once the files are there; renewing
 
 ## What protects the admin pages
 
-- **Login:** `lock_admin_page`, `admin_username`, `admin_password` (8 characters or more). The
-  check is in constant time; after **10 wrong logins within 15 minutes** from one address, that
-  address gets "Too many wrong logins" until 15 minutes have passed (the Live log shows each wrong
-  login with its address).
-- **Forged requests:** every admin form carries a token made from the admin login and the date, and
-  must come from the panel's own pages; a link or a form on another site can't make your browser
+- **Login:** `lock_admin_page`, `admin_username`, `admin_password` (8 characters or more). Without
+  a password nobody can sign in. After **10 wrong sign-ins within 15 minutes** an address is banned,
+  longer each time ([bans](admin_settings.md#wrong-sign-ins-and-bans)); **Admin > Security** lists them.
+- **Forged requests:** every admin form carries a token of the day, signed with a random secret made on
+  your station (since v1.11.2; before, it was made from the admin login), and must come from the panel's own pages; a link or a form on another site can't make your browser
   delete captures or change settings, even while you are logged in. Deleting one capture or pass is
   a form, not a link.
 - **Pages:** other sites can't show the panel in a frame; no folder listings; no files starting

@@ -124,7 +124,7 @@ return array(
   "iss_r_voice" => "Crew voice",
   "iss_n_radio" => "The Service Module radio that sends the SSTV pictures was out from November 2025; ARISS has been testing it since, with APRS on 437.825 MHz.",
   "iss_events" => "SSTV events this year",
-  "iss_next" => "The next event is not announced yet. ARISS announces them a few weeks ahead on ariss.org and its social media; set iss_sstv_frequency to match.",
+  "iss_next" => "The next event is not announced yet. ARISS announces them a few weeks ahead on ariss.org and its social media; every ISS pass is decoded for SSTV, so there is nothing to set.",
   "about_jump_station" => "Station",
   "about_changes" => "Changes",
   "about_changes_intro" => "What changed in each release of the station software, newest first.",
@@ -1098,5 +1098,6 @@ return array(
   "rot_coming" => "Coming passes",
   "rot_use_track" => "Follows it",
   "rot_use_clash" => "No: {sat} is higher",
+  "rot_use_off" => "No: not in its satellite list",
   "rot_none" => "No passes in the next 36 hours.",
 );

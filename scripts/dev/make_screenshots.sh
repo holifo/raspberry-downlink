@@ -33,13 +33,21 @@ log=$(TEST_LIVE_ISS=aprs "$REPO/scripts/dev/test_webpanel.sh" -k -p "/passes" -o
 WORK=$(echo "$log" | sed -n 's/^Kept test copy: //p' | tail -1)
 [ -d "$WORK/wp" ] || fail "No test copy"
 PORT=""
-trap '[ -n "$PHP_PID" ] && kill $PHP_PID 2>/dev/null; rm -rf "$WORK"' EXIT
+ROT_PID=""
+trap '[ -n "$PHP_PID" ] && kill $PHP_PID 2>/dev/null; [ -n "$ROT_PID" ] && kill $ROT_PID 2>/dev/null; rm -rf "$WORK"' EXIT
 SRV="$WORK/srv"
 
 # ---- serve ---------------------------------------------------------------------------
 PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
 # the same environment as test_webpanel.sh's server, so the Admin pages find the scans and self-test
-(cd "$WORK/wp" && SCAN_DIR="$WORK/srv/scans" DB_FILE="$WORK/panel.db" IMAGE_OUTPUT="$WORK/srv/images" \
+# Admin > Rotator: Hamlib's dummy rotator, pointing somewhere, for some of the satellites
+ROT_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+if command -v rotctld >/dev/null; then
+  rotctld -m 1 -T 127.0.0.1 -t "$ROT_PORT" >/dev/null 2>&1 & ROT_PID=$!
+  sleep 1
+  ROTATOR_HOST=127.0.0.1 ROTATOR_PORT="$ROT_PORT" python3 "$REPO/scripts/tools/rotator.py" goto 268 61 --force >/dev/null
+fi
+(cd "$WORK/wp" && ROTATOR_HOST=127.0.0.1 ROTATOR_PORT="$ROT_PORT" ROTATOR_ENABLE=true ROTATOR_SATS="ISS NO-44" SCAN_DIR="$WORK/srv/scans" DB_FILE="$WORK/panel.db" IMAGE_OUTPUT="$WORK/srv/images" \
   RD1_FAKE_RTLSDR="Realtek|RTL2838UHIDIR|00000001;RTLSDRBlog|Blog V4|00000002" \
   exec php -d date.timezone=Europe/Athens -S "127.0.0.1:$PORT" -t public router.php >"$WORK/php.log" 2>&1) &
 PHP_PID=$!
@@ -79,6 +87,7 @@ const [base, out, exe] = process.argv.slice(2);
   await page({ name: 'passes-dark', url: '/passes' });
   await page({ name: 'passes-light', url: '/passes', theme: 'light' });
   await page({ name: 'passes-days', url: '/passes', before: async p => { await p.evaluate(() => window.scrollTo(0, document.querySelector('.pass-list').getBoundingClientRect().top + window.scrollY - 80)); await p.waitForTimeout(300); } });
+  await page({ name: 'passes-timeline', url: '/passes?view=timeline', before: async p => { await p.evaluate(() => window.scrollTo(0, document.querySelector('#pass-tl').getBoundingClientRect().top + window.scrollY - 130)); await p.waitForTimeout(500); } });
   await page({ name: 'passes-greek', url: '/passes', lang: 'gr' });
   await page({ name: 'language-menu', url: '/passes', before: async p => { await p.click('#lang-btn'); await p.waitForTimeout(400); } });
   await page({ name: 'live-iss', url: '/passes', wait: 6000, before: async p => {
@@ -97,6 +106,8 @@ const [base, out, exe] = process.argv.slice(2);
     await p.click('.iv [data-z="in"]'); await p.waitForTimeout(500); } });
   await page({ name: 'iss-aprs', url: '/captures/listImages?pass_id=3', full: true });
   await page({ name: 'about-iss', url: '/about#iss', viewport: { width: 1280, height: 1100 } });
+  await page({ name: 'about-antennas', url: '/about#antennas', viewport: { width: 1280, height: 1100 }, wait: 6000 });
+  await page({ name: 'statistics', url: '/stats', viewport: { width: 1280, height: 1000 } });
   await page({ name: 'daily', url: '/daily', viewport: { width: 1400, height: 900 }, wait: 3000, before: async p => {
     // the sample APRS pass of the ISS is a day or two back: open its day and pick it
     for (let i = 0; i < 3; i++) {
@@ -109,6 +120,7 @@ const [base, out, exe] = process.argv.slice(2);
   await page({ name: 'admin-passes', url: '/admin/passes' });
   await page({ name: 'admin-captures', url: '/admin/captures?page_no=1' });
   await page({ name: 'admin-settings', url: '/admin/settings#amateur', viewport: { width: 1280, height: 900 } });
+  await page({ name: 'admin-rotator', url: '/admin/rotator', viewport: { width: 1280, height: 900 }, wait: 4000 });
   await page({ name: 'admin-reception', url: '/admin/reception', viewport: { width: 1280, height: 1000 }, before: async p => {
     await p.evaluate(() => { const s = document.getElementById('sweep'); if (s) window.scrollTo(0, s.getBoundingClientRect().top + window.scrollY - 140); });
     await p.waitForTimeout(300); } });

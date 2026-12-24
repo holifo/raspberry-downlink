@@ -15,7 +15,7 @@ are Raspberry-SatWX's (`/srv/satwx`) since the split ([two projects](two_project
 ├── daily/
 │   └── amateur/                           the amateur daily maps (<date>.png, .json, thumb/)
 ├── live/                                  small status files the web panel reads while passes run
-│                                          (live.json, iss-live*.json, aprs-live.*, sdr.json, update.json…)
+│                                          (iss-live*.json, aprs-live.*, sdr.json, rotator.json, update.json…)
 └── station/                               the station photo (About page)
 
 /srv/audio/                               recordings (download links at /recordings/)
