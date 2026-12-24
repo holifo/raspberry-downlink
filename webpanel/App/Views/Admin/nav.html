@@ -3,6 +3,7 @@
   <a class="{% if admin_action == 'captures' %}active{% endif %}" {% if admin_action == 'captures' %}aria-current="page"{% endif %} href="/admin/captures">{{ lang['captures'] }}</a>
   <a class="{% if admin_action == 'settings' %}active{% endif %}" {% if admin_action == 'settings' %}aria-current="page"{% endif %} href="/admin/settings">{{ lang['settings']|default('Settings') }}</a>
   <a class="{% if admin_action == 'scan' %}active{% endif %}" {% if admin_action == 'scan' %}aria-current="page"{% endif %} href="/admin/scan">{{ lang['scan_tab']|default('Band scan') }}</a>
+  {% if constant('Config\\Config::ROTATOR_TAB') %}<a class="{% if admin_action == 'rotator' %}active{% endif %}" {% if admin_action == 'rotator' %}aria-current="page"{% endif %} href="/admin/rotator">{{ lang['rot_tab']|default('Rotator') }}</a>{% endif %}
   <a class="{% if admin_action == 'reception' %}active{% endif %}" {% if admin_action == 'reception' %}aria-current="page"{% endif %} href="/admin/reception">{{ lang['rx_tab']|default('Reception') }}</a>
   <a class="{% if admin_action == 'analytics' %}active{% endif %}" {% if admin_action == 'analytics' %}aria-current="page"{% endif %} href="/admin/analytics">{{ lang['an_tab']|default('Analytics') }}</a>
   <a class="{% if admin_action == 'security' %}active{% endif %}" {% if admin_action == 'security' %}aria-current="page"{% endif %} href="/admin/security">{{ lang['sec_tab']|default('Security') }}</a>

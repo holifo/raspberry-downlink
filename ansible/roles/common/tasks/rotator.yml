@@ -1,0 +1,66 @@
+# The antenna rotator (docs/rotator.md). With rotator_model > 0 the rotator is plugged into this
+# computer: Hamlib's rotctld runs here as ground-station-rotctld, one service for every project on
+# this computer and on others (rotator_host/rotator_port point at it). It listens on the network so
+# the other project can share it: keep its port closed at the router.
+- name: Hamlib (rotctld)
+  become: yes
+  apt:
+    name: libhamlib-utils
+    state: present
+    update_cache: no
+  when: rotator_model|default(0)|int > 0
+
+- name: Station user may open serial ports
+  become: yes
+  user:
+    name: "{{ target_user }}"
+    groups: dialout
+    append: yes
+  when: rotator_model|default(0)|int > 0
+
+- name: Rotator service
+  become: yes
+  copy:
+    content: |
+      # Raspberry-Downlink: the antenna rotator (rotator_model {{ rotator_model }}), shared by the ground station's projects
+      [Unit]
+      Description=Antenna rotator (Hamlib rotctld, model {{ rotator_model }})
+      After=network-online.target
+
+      [Service]
+      User={{ target_user }}
+      ExecStart=/usr/bin/rotctld -m {{ rotator_model|int }} -r {{ rotator_device|quote }} -s {{ rotator_speed|int }} -T 0.0.0.0 -t {{ rotator_port|int }}
+      Restart=always
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/ground-station-rotctld.service
+    mode: 0644
+  when: rotator_model|default(0)|int > 0
+
+- name: Rotator service started
+  become: yes
+  systemd:
+    name: ground-station-rotctld
+    enabled: yes
+    state: restarted
+    daemon_reload: yes
+  changed_when: false
+  when: rotator_model|default(0)|int > 0
+
+# rotator_model 0: no rotator plugged in here. Stop the service only if this project set it up
+# (the other project on this computer may still drive one)
+- name: Rotator service off (none plugged in here)
+  become: yes
+  shell: |
+    f=/etc/systemd/system/ground-station-rotctld.service
+    if [ -f "$f" ] && head -1 "$f" | grep -q "^# Raspberry-Downlink:"; then
+      systemctl disable --now ground-station-rotctld >/dev/null 2>&1
+      rm -f "$f" && systemctl daemon-reload && echo removed
+    fi
+  args:
+    executable: /bin/bash
+  register: rot_off
+  changed_when: "'removed' in rot_off.stdout"
+  when: rotator_model|default(0)|int == 0

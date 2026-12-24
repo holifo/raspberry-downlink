@@ -1,0 +1,66 @@
+/* The antenna rotator: the live box on the Passes page (always dark, like the live cards) and
+   Admin > Rotator. The same file in Raspberry-SatWX and Raspberry-Downlink (rotator.js). */
+.rot-live { margin: 0 0 16px; border-radius: 12px; background: #0f1828; color: #dbe5ef; padding: 12px 14px;
+  border: 1px solid #1f2d42; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.rot-live[hidden] { display: none; }
+.rot-live .rot-sky { width: 150px; height: 150px; flex: 0 0 auto; }
+.rot-live-text { flex: 1 1 200px; min-width: 0; }
+.rot-head { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 4px; }
+.rot-head .fas { color: #7fb4ff; }
+.rot-dot { width: 10px; height: 10px; border-radius: 50%; background: #6b7785; flex: 0 0 auto; }
+.rot-live.is-on .rot-dot { background: #46c37b; animation: rot-pulse 1.4s ease-in-out infinite; }
+@keyframes rot-pulse { 50% { opacity: .35; } }
+.rot-state { color: #9fb3c8; font-size: .9rem; margin-bottom: 6px; }
+.rot-rows { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: .9rem; }
+.rot-rows dt { color: #9fb3c8; }
+.rot-rows dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rot-trow { display: contents; }
+.rot-rows [hidden] { display: none; }
+.rot-key { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 6px; vertical-align: 1px; }
+.rot-key-ant { background: #ffb347; }
+.rot-key-sat { background: #7fb4ff; }
+
+/* the sky plot */
+.rot-sky { display: block; overflow: visible; }
+.rot-grid circle, .rot-grid line { fill: none; stroke: currentColor; stroke-opacity: .22; stroke-width: 1; }
+.rot-grid circle:first-child { stroke-opacity: .45; }
+.rot-card { fill: currentColor; fill-opacity: .7; font-size: 11px; text-anchor: middle; dominant-baseline: central; }
+.rot-track { fill: none; stroke: #7fb4ff; stroke-width: 2.5; stroke-opacity: .55; stroke-linejoin: round; }
+.rot-sat { fill: #7fb4ff; stroke: #0f1828; stroke-width: 2; }
+.rot-ant { fill: #ffb347; stroke: #0f1828; stroke-width: 2; transition: cx .8s linear, cy .8s linear; }
+.rot-beam { stroke: #ffb347; stroke-width: 2; stroke-opacity: .6; transition: x2 .8s linear, y2 .8s linear; }
+
+/* Admin > Rotator */
+.rot-admin { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 720px) { .rot-admin { grid-template-columns: 1fr; } }
+.rot-admin .rot-sky { width: 100%; max-width: 340px; height: auto; aspect-ratio: 1; cursor: crosshair;
+  color: var(--pl-dim, #667); }
+.rot-admin .rot-sat, .rot-admin .rot-ant { stroke: var(--pl-card, #fff); }
+.rot-panel { display: flex; flex-direction: column; gap: 12px; }
+.rot-conn { font-size: .9rem; padding: 6px 10px; border-radius: 8px; background: var(--pl-hover, #f2f4f7); }
+.rot-conn.is-ok::before { content: "● "; color: #2e9d5b; }
+.rot-conn.is-bad::before { content: "● "; color: #d64545; }
+.rot-now { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.rot-now .rot-a { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rot-admin .rot-state { color: var(--pl-dim, #667); margin: 0; }
+.rot-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+.rot-form label { display: flex; flex-direction: column; font-size: .85rem; gap: 2px; color: var(--pl-dim, #667); }
+.rot-form input[type=number] { width: 7em; padding: 6px 8px; font: inherit; }
+.rot-form button { padding: 7px 14px; font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--pl-line, #ccd);
+  background: var(--pl-card, #fff); color: inherit; }
+.rot-form .rot-go { background: var(--accent, #3b6fd8); border-color: var(--accent, #3b6fd8); color: #fff; }
+.rot-form .rot-stop { border-color: #d64545; color: #d64545; }
+.rot-form.is-busy .rot-go, .rot-form.is-busy .rot-park { opacity: .45; }
+.rot-msg { min-height: 1.2em; font-size: .9rem; }
+.rot-msg.is-ok { color: #2e9d5b; }
+.rot-msg.is-bad { color: #d64545; }
+.rot-hint, .rot-note { font-size: .88rem; color: var(--pl-dim, #667); }
+.rot-note { padding: 8px 10px; border-inline-start: 3px solid var(--accent, #3b6fd8); background: var(--pl-hover, #f2f4f7); border-radius: 6px; }
+.rot-passes { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.rot-passes th, .rot-passes td { text-align: start; padding: 5px 8px; border-bottom: 1px solid var(--pl-line, #e3e6ea); }
+.rot-passes td.num { font-variant-numeric: tabular-nums; }
+.rot-use-track { color: #2e9d5b; font-weight: 600; }
+.rot-use-clash { color: var(--pl-dim, #667); }
+.rot-proj { font-size: .78rem; padding: 1px 6px; border-radius: 6px; background: var(--pl-hover, #eef1f5); white-space: nowrap; }
+.rot-h2 { font-size: 1.05rem; margin: 10px 0 4px; }
+@media (max-width: 480px) { .rot-passes { font-size: .82rem; } .rot-passes th, .rot-passes td { padding: 4px 5px; } }

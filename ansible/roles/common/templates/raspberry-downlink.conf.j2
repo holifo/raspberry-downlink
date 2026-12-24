@@ -88,3 +88,18 @@ WEBPANEL_PORT={{ web_port }}
 WEBPANEL_TLS_PORT={{ web_tls_port }}
 ENABLE_TLS={{ enable_tls|lower }}
 ENABLE_NON_TLS={{ enable_non_tls|lower }}
+
+# antenna rotator (scripts/rotator.sh, scripts/tools/rotator.py; docs/rotator.md)
+ROTATOR_ENABLE={{ 'true' if rotator_enable|default(false) else 'false' }}
+ROTATOR_HOST={{ rotator_host|default('127.0.0.1')|string|quote }}
+ROTATOR_PORT={{ rotator_port|default(4533)|int }}
+ROTATOR_MODEL={{ rotator_model|default(0)|int }}
+ROTATOR_AZ_MIN={{ rotator_az_min|default(0)|float }}
+ROTATOR_AZ_MAX={{ rotator_az_max|default(360)|float }}
+ROTATOR_EL_MAX={{ rotator_el_max|default(90)|float }}
+ROTATOR_AZ_OFFSET={{ rotator_az_offset|default(0)|float }}
+ROTATOR_PARK={{ rotator_park|default('0 0')|string|quote }}
+ROTATOR_PARK_AFTER={{ 'true' if rotator_park_after|default(true) else 'false' }}
+ROTATOR_LEAD={{ rotator_lead|default(60)|int }}
+ROTATOR_TOLERANCE={{ rotator_tolerance|default(2)|float }}
+ROTATOR_PEER={{ rotator_peer|default('')|string|quote }}

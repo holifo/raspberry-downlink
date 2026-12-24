@@ -45,6 +45,7 @@ python3 scripts/dev/test_machine.py || fail "scripts/dev/test_machine.py"
 python3 scripts/dev/test_sat_status.py || fail "scripts/dev/test_sat_status.py"
 scripts/dev/test_clock.sh || fail "scripts/dev/test_clock.sh"
 scripts/dev/test_station_update.sh || fail "station-update"
+python3 scripts/dev/test_rotator.py || fail "scripts/dev/test_rotator.py"
 scripts/dev/lint_js.sh || fail "undefined names in scripts"
 [ $bad -eq 0 ] && echo "All syntax checks passed"
 exit $bad

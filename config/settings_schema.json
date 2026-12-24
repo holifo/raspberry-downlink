@@ -299,6 +299,84 @@
     "callsign": {
       "type": "string",
       "pattern": "^[A-Za-z0-9/-]{0,15}$"
+    },
+    "rotator_enable": {
+      "type": "boolean"
+    },
+    "rotator_host": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^[A-Za-z0-9.:_-]+$"
+    },
+    "rotator_port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "rotator_model": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99999
+    },
+    "rotator_device": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^/dev/[A-Za-z0-9_./:-]+$"
+    },
+    "rotator_speed": {
+      "type": "integer",
+      "enum": [
+        1200,
+        2400,
+        4800,
+        9600,
+        19200,
+        38400,
+        57600,
+        115200
+      ]
+    },
+    "rotator_az_min": {
+      "type": "number",
+      "minimum": -360,
+      "maximum": 0
+    },
+    "rotator_az_max": {
+      "type": "number",
+      "minimum": 180,
+      "maximum": 900
+    },
+    "rotator_el_max": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 180
+    },
+    "rotator_az_offset": {
+      "type": "number",
+      "minimum": -180,
+      "maximum": 180
+    },
+    "rotator_park": {
+      "type": "string",
+      "pattern": "^ *-?[0-9]{1,3}(\\.[0-9]+)? *[ ,] *[0-9]{1,3}(\\.[0-9]+)? *$"
+    },
+    "rotator_park_after": {
+      "type": "boolean"
+    },
+    "rotator_lead": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 600
+    },
+    "rotator_tolerance": {
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 20
+    },
+    "rotator_peer": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^(https?://[A-Za-z0-9.:\\[\\]_-]+(/[A-Za-z0-9._~/-]*)?)?$"
     }
   },
   "required": [
@@ -371,6 +449,21 @@
     "sdr_ppm",
     "clash_rule",
     "satnogs_upload",
-    "callsign"
+    "callsign",
+    "rotator_enable",
+    "rotator_host",
+    "rotator_port",
+    "rotator_model",
+    "rotator_device",
+    "rotator_speed",
+    "rotator_az_min",
+    "rotator_az_max",
+    "rotator_el_max",
+    "rotator_az_offset",
+    "rotator_park",
+    "rotator_park_after",
+    "rotator_lead",
+    "rotator_tolerance",
+    "rotator_peer"
   ]
 }

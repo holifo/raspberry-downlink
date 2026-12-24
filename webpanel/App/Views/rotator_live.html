@@ -1,0 +1,29 @@
+{# The antenna rotator on the Passes page (docs/rotator.md): shown by assets/js/rotator.js while it
+   follows, points at or has just finished a pass (/rotator/live, RotatorController). The same file
+   in Raspberry-SatWX and Raspberry-Downlink. #}
+{% if constant('Config\\Config::ROTATOR_ON') %}
+<link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/rotator.css') }}">
+<section class="rot-live" id="rot-live" hidden aria-live="off"
+         data-t-st-waiting="{{ lang['rot_st_waiting']|default('Waiting for the pass') }}"
+         data-t-st-pointing="{{ lang['rot_st_pointing']|default('Turning to where {sat} rises') }}"
+         data-t-st-tracking="{{ lang['rot_st_tracking']|default('Following {sat}') }}"
+         data-t-st-clash="{{ lang['rot_st_clash']|default('{project} uses it for {sat}, a higher pass') }}"
+         data-t-st-parked="{{ lang['rot_st_parked']|default('Pass over, parked') }}"
+         data-t-st-done="{{ lang['rot_st_done']|default('Pass over') }}"
+         data-t-st-stopped="{{ lang['rot_st_stopped']|default('Stopped by hand') }}"
+         data-t-st-error="{{ lang['rot_st_error']|default('Could not follow the pass') }}"
+         data-t-noconn-short="{{ lang['rot_noconn_short']|default('no answer from rotctld') }}"
+         data-t-mode-flip="{{ lang['rot_mode_flip']|default('over the top') }}"
+         data-t-mode-jump="{{ lang['rot_mode_jump']|default('turns round once at its stop') }}">
+  <svg class="rot-sky" role="img" aria-label="{{ lang['rot_sky']|default('Sky: the pass, the satellite and where the antenna points') }}"></svg>
+  <div class="rot-live-text">
+    <div class="rot-head"><span class="rot-dot"></span><i class="fas fa-satellite-dish" aria-hidden="true"></i> {{ lang['rot_live_title']|default('Antenna rotator') }}</div>
+    <div class="rot-state"></div>
+    <dl class="rot-rows">
+      <dt><span class="rot-key rot-key-ant"></span>{{ lang['rot_antenna']|default('Antenna') }}</dt><dd class="rot-a">–</dd>
+      <div class="rot-trow"><dt><span class="rot-key rot-key-sat"></span>{{ lang['rot_target']|default('Satellite') }}</dt><dd class="rot-t">–</dd></div>
+    </dl>
+  </div>
+</section>
+<script src="{{ asset('/assets/js/rotator.js') }}" defer></script>
+{% endif %}

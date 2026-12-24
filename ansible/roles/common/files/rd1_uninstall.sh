@@ -211,6 +211,16 @@ web_site() {
 # kill any RD1 AT processes as part of clean up, otherwise danglers 
 # may have the RTL-SDR open and verification dryrun test will fail
 
+# the antenna rotator's rotctld (v1.16.0): shared by both projects, so only when this one set it up
+# and Raspberry-SatWX is not on this computer too
+ROT_UNIT=/etc/systemd/system/ground-station-rotctld.service
+if [ -f "$ROT_UNIT" ] && [ "$SATWX" != "true" ] && head -1 "$ROT_UNIT" | grep -q "^# Raspberry-Downlink:"; then
+  loggit "INFO" "Stopping and removing the antenna rotator service (ground-station-rotctld)"
+  sudo systemctl disable --now ground-station-rotctld 2>/dev/null
+  sudo rm -f "$ROT_UNIT"
+  sudo systemctl daemon-reload
+fi
+
 # the geostationary receiver service (v2.21.0) first, or systemd would start it again
 if [ -f /etc/systemd/system/rd1-cloudflared.service ]; then
   loggit "INFO" "Stopping and removing the Cloudflare Tunnel service (rd1-cloudflared)"

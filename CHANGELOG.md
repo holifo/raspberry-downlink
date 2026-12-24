@@ -1,5 +1,22 @@
 # Changelog
 
+## Raspberry-Downlink v1.16.0 (2026-12-24)
+
+### Added
+- **Antenna rotator.** With a rotator that Hamlib's rotctld drives (SPID, Yaesu GS-232, K3NG and
+  many more), the station points the antenna at every pass: it turns to where the satellite rises
+  a minute before the pass, follows it, and parks afterwards. A pass across the rotator's stop is
+  followed without a swing when it has overlap or can tip over the top. Settings in Admin >
+  Settings, *Antenna rotator*; with *Rotator plugged in here* the install runs rotctld on this
+  computer. See docs/rotator.md.
+- **One rotator for both projects.** Raspberry-SatWX can use the same rotator, on this computer or another:
+  each web panel lists its coming passes at `/rotator/plan`, and when passes overlap the higher
+  one gets the rotator. Both stations work that out on their own, so they always agree.
+- **Admin > Rotator:** where the antenna points, a sky to click for a direction, Point, Park and
+  Stop, and the coming passes of both projects with the ones it will follow.
+- **On the Passes page,** while it follows a pass: a small sky with the pass, the satellite and
+  where the antenna points.
+
 ## Raspberry-Downlink v1.15.1 (2026-12-24)
 
 ### Fixed

@@ -1,8 +1,9 @@
 # The web panel's settings page (Admin > Settings),
-# its band scan (Admin > Band scan), its capture deletion (Admin > Captures) and its receiver self-test (Admin > Reception): www-data may run only these ten commands, as the station user. The scripts and the settings
+# its band scan (Admin > Band scan), its capture deletion (Admin > Captures), its receiver self-test (Admin > Reception) and its antenna rotator (Admin > Rotator): www-data may run only these commands, as the station user. The scripts and the settings
 # belong to that user, not to www-data.
 Cmnd_Alias RD1_SETTINGS = {{ downlink_home }}/scripts/settings_web.sh show, {{ downlink_home }}/scripts/settings_web.sh apply
 Cmnd_Alias RD1_SCAN = {{ downlink_home }}/scripts/band_scan.sh status, {{ downlink_home }}/scripts/band_scan.sh start, {{ downlink_home }}/scripts/band_scan.sh stop, {{ downlink_home }}/scripts/band_scan.sh delete
 Cmnd_Alias RD1_DELETE = {{ downlink_home }}/scripts/delete_captures.sh --web
 Cmnd_Alias RD1_SELFTEST = {{ downlink_home }}/scripts/selftest.sh status, {{ downlink_home }}/scripts/selftest.sh start, {{ downlink_home }}/scripts/selftest.sh sweep
-www-data ALL=({{ target_user }}) NOPASSWD: RD1_SETTINGS, RD1_SCAN, RD1_DELETE, RD1_SELFTEST
+Cmnd_Alias RD1_ROTATOR = {{ downlink_home }}/scripts/rotator.sh --web status, {{ downlink_home }}/scripts/rotator.sh --web stop, {{ downlink_home }}/scripts/rotator.sh --web park, {{ downlink_home }}/scripts/rotator.sh --web plan, {{ downlink_home }}/scripts/rotator.sh --web goto
+www-data ALL=({{ target_user }}) NOPASSWD: RD1_SETTINGS, RD1_SCAN, RD1_DELETE, RD1_SELFTEST, RD1_ROTATOR

@@ -5,4 +5,5 @@
 - import_tasks: sdr.yml
 - import_tasks: decoders.yml
 - import_tasks: tools.yml
+- import_tasks: rotator.yml
 - import_tasks: ramfs.yml

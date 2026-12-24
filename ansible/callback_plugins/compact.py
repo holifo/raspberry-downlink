@@ -28,6 +28,7 @@ PARTS = {
     'sdr.yml': 'SDR drivers',
     'decoders.yml': 'Amateur picture decoders',
     'tools.yml': 'Scheduler and folders',
+    'rotator.yml': 'Antenna rotator',
     'ramfs.yml': 'RAM disk',
     'main.yml': 'Web server',
     'tls.yml': 'HTTPS certificate',

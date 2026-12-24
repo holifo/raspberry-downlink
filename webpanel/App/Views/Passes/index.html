@@ -37,6 +37,8 @@
     <div class="next-bar"><div class="next-bar-fill" id="next-bar"></div></div>
   </div>
 
+  {% include 'rotator_live.html' %}
+
   {# the pass being recorded: the whole band, the satellite's channel and what it carries, live
      from /passes/isslive (PassesController::issliveAction), drawn by assets/js/iss_live.js #}
   {% if sats_on %}

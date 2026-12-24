@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/rotator.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+
+  {# Admin > Rotator (docs/rotator.md): where the antenna points, move it by hand, the coming passes
+     of this project and the other one and which of them gets the rotator. AdminController::
+     rotatorAction runs scripts/rotator.sh --web as the station user; assets/js/rotator.js polls the
+     position and sends the buttons. The same page in Raspberry-SatWX and Raspberry-Downlink. #}
+  <p class="set-intro">{{ lang['rot_intro']|default('The antenna rotator (Hamlib rotctld): it turns to each pass a little before it starts, follows the satellite and parks afterwards. Move it by hand here.') }}</p>
+
+  {% if not rotator_on %}
+    <p class="rot-note">{{ lang['rot_off_note']|default('Following passes is off (Admin > Settings, Antenna rotator). The rotator can still be moved here.') }}</p>
+  {% endif %}
+
+  <div class="rot-admin" id="rot-admin" data-addr="{{ addr }}"
+       data-t-conn="{{ lang['rot_conn']|default('Connected to rotctld at {addr}') }}"
+       data-t-noconn="{{ lang['rot_noconn']|default('No answer from rotctld at {addr}') }}"
+       data-t-fail="{{ lang['rot_r_fail']|default('Could not reach the station\'s rotator tool.') }}"
+       data-t-r-ok="{{ lang['rot_r_ok']|default('Sent.') }}"
+       data-t-r-fail="{{ lang['rot_r_fail']|default('Could not reach the station\'s rotator tool.') }}"
+       data-t-r-tracking="{{ lang['rot_r_tracking']|default('It is following a pass now: press Stop first.') }}"
+       data-t-r-range="{{ lang['rot_r_range']|default('Azimuth 0 to 360°, elevation 0 to 90°.') }}"
+       data-t-r-bad_request="{{ lang['rot_r_range']|default('Azimuth 0 to 360°, elevation 0 to 90°.') }}"
+       data-t-r-rotctld="{{ lang['rot_r_rotctld']|default('rotctld did not take the command.') }}"
+       data-t-st-waiting="{{ lang['rot_st_waiting']|default('Waiting for the pass') }}"
+       data-t-st-pointing="{{ lang['rot_st_pointing']|default('Turning to where {sat} rises') }}"
+       data-t-st-tracking="{{ lang['rot_st_tracking']|default('Following {sat}') }}"
+       data-t-st-clash="{{ lang['rot_st_clash']|default('{project} uses it for {sat}, a higher pass') }}"
+       data-t-st-parked="{{ lang['rot_st_parked']|default('Pass over, parked') }}"
+       data-t-st-done="{{ lang['rot_st_done']|default('Pass over') }}"
+       data-t-st-stopped="{{ lang['rot_st_stopped']|default('Stopped by hand') }}"
+       data-t-st-error="{{ lang['rot_st_error']|default('Could not follow the pass') }}"
+       data-t-noconn-short="{{ lang['rot_noconn_short']|default('no answer from rotctld') }}"
+       data-t-mode-flip="{{ lang['rot_mode_flip']|default('over the top') }}"
+       data-t-mode-jump="{{ lang['rot_mode_jump']|default('turns round once at its stop') }}">
+    <div>
+      <svg class="rot-sky" role="img" aria-label="{{ lang['rot_sky']|default('Sky: the pass, the satellite and where the antenna points') }}"></svg>
+      <p class="rot-hint">{{ lang['rot_click']|default('Click the sky to pick a direction.') }}</p>
+    </div>
+    <div class="rot-panel">
+      <div class="rot-conn" id="rot-conn">…</div>
+      <div class="rot-now">
+        <span><span class="rot-key rot-key-ant"></span>{{ lang['rot_antenna']|default('Antenna') }}</span>
+        <span class="rot-a">–</span>
+      </div>
+      <p class="rot-state" hidden></p>
+      <form class="rot-form" id="rot-form" method="post" action="/admin/rotator">
+        <input type="hidden" name="{{ csrf_name }}" value="{{ csrf_token }}">
+        <label>{{ lang['rot_az']|default('Azimuth') }} °<input type="number" name="az" min="0" max="360" step="0.1" value="{{ park[0] }}" required></label>
+        <label>{{ lang['rot_el']|default('Elevation') }} °<input type="number" name="el" min="0" max="90" step="0.1" value="{{ park[1] }}" required></label>
+        <button type="submit" class="rot-go"><i class="fas fa-location-arrow" aria-hidden="true"></i> {{ lang['rot_goto']|default('Point') }}</button>
+        <button type="button" class="rot-park"><i class="fas fa-parking" aria-hidden="true"></i> {{ lang['rot_park']|default('Park') }}</button>
+        <button type="button" class="rot-stop"><i class="fas fa-stop" aria-hidden="true"></i> {{ lang['rot_stop']|default('Stop') }}</button>
+      </form>
+      <div class="rot-msg" id="rot-msg" role="status"></div>
+
+      <p class="rot-hint">
+        {% if peer %}
+          {{ (lang['rot_peer']|default('Shared with the other project at {addr}: when passes overlap, the higher one gets the rotator.'))|replace({'{addr}': peer}) }}
+          {% if plan and plan.peer_note %}<br><strong>{{ lang['rot_peer_err']|default('The other project could not be reached: its passes are not known now.') }}</strong>{% endif %}
+        {% else %}
+          {{ lang['rot_peer_none']|default('Not shared: no address of the other project is set (Admin > Settings, Antenna rotator).') }}
+        {% endif %}
+      </p>
+
+      <h2 class="rot-h2">{{ lang['rot_coming']|default('Coming passes') }}</h2>
+      {% if plan and plan.passes %}
+        <table class="rot-passes">
+          <thead><tr><th>{{ lang['pass_start']|default('Pass Start') }}</th><th>{{ lang['satellite']|default('Satellite') }}</th><th>{{ lang['max_elev']|default('Max Elevation') }}</th><th>{{ lang['rot_tab']|default('Rotator') }}</th></tr></thead>
+          <tbody>
+          {% for p in plan.passes|filter(p => p.end >= now) %}
+            {% if loop.index <= 40 %}
+            <tr>
+              <td class="num">{{ p.start|date('D H:i') }}</td>
+              <td>{{ p.sat }} {% if p.project != project %}<span class="rot-proj">{{ names[p.project]|default(p.project) }}</span>{% endif %}</td>
+              <td class="num">{{ p.max_elev|round }}°</td>
+              <td>
+                {% if not plan.enable %}–
+                {% elseif p.use == 'track' %}<span class="rot-use-track">{{ lang['rot_use_track']|default('Follows it') }}</span>
+                {% else %}<span class="rot-use-clash">{{ (lang['rot_use_clash']|default('No: {sat} is higher'))|replace({'{sat}': p.by.sat}) }}</span>{% endif %}
+              </td>
+            </tr>
+            {% endif %}
+          {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="rot-hint">{{ lang['rot_none']|default('No passes in the next 36 hours.') }}</p>
+      {% endif %}
+    </div>
+  </div>
+  <script src="{{ asset('/assets/js/rotator.js') }}" defer></script>
+{% endblock %}

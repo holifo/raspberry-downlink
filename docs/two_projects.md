@@ -17,6 +17,10 @@ same Pi.
 
 Nothing to set up: each project uses its own RTL-SDRs and knows nothing of the other.
 
+One thing they can share across two computers: an **antenna rotator**. Plugged into one of them,
+it is driven by `rotctld` there; each project points at that computer and at the other's web panel,
+and the higher pass gets it when two overlap ([rotator.md](rotator.md)).
+
 ## Both on one Pi
 
 Install both, one after the other, each from its own clone:

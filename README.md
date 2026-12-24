@@ -94,6 +94,15 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.16: an antenna rotator</b></summary>
+
+- With a rotator (any one Hamlib drives) the antenna turns to every pass, follows the satellite and parks.
+- One rotator can be shared with Raspberry-SatWX, on one computer or two: the higher pass gets it.
+- Admin > Rotator moves it by hand; the Passes page shows where it points during a pass.
+
+</details>
+
+<details>
 <summary><b>1.15: still on the air?</b></summary>
 
 - Once a week the station asks SatNOGS DB whether your satellites and their downlinks are still active,
@@ -405,7 +414,7 @@ without asking. About > Station and the footer say when an update is out.
 | Topic | Pages |
 |---|---|
 | **Start here** | [User guide](docs/USER_GUIDE.md) · [two projects](docs/two_projects.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
-| **Station** | [hardware](docs/hardware.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
+| **Station** | [hardware](docs/hardware.md) · [antenna rotator](docs/rotator.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
 | **Satellites** | [satellites](docs/ham_sats.md) · [the ISS](docs/iss_sstv.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) |
 | **Web panel** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [posting to Discord](docs/discord.md) |
 | **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) · [Cloudflare Tunnel](docs/cloudflare_tunnel.md) |

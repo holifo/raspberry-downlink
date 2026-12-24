@@ -295,6 +295,55 @@ class AdminController extends \Lib\Controller {
   # receiver self-test (scripts/selftest.sh status|start as the station user, sudo rule
   # 030_www-data-switch). POST act=selftest starts one, then back to /admin/reception?r=<result>.
   const RECEPTION_RESULTS = ['started', 'running', 'scan', 'no_device', 'fail', 'gains_saved', 'gains_busy', 'gains_fail', 'sweep_started'];
+  # Admin > Rotator (v1.16.0, docs/rotator.md): scripts/rotator.sh --web status|stop|park|plan|goto as
+  # the station user (sudo rule 030_www-data-switch). The page's script (assets/js/rotator.js) polls
+  # ?json=status and POSTs act=goto (az, el), stop or park with the page's token; both answer JSON.
+  const ROT_ACTS = ['goto', 'stop', 'park'];
+  public function rotatorAction($args) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      $act = $_POST['act'] ?? '';
+      $out = ['ok' => false, 'error' => 'bad_request'];
+      if ($this->postOk() && in_array($act, self::ROT_ACTS, true)) {
+        $input = '';
+        if ($act === 'goto') {
+          $az = str_replace(',', '.', trim((string) ($_POST['az'] ?? '')));
+          $el = str_replace(',', '.', trim((string) ($_POST['el'] ?? '')));
+          if (!is_numeric($az) || !is_numeric($el)) { $this->rotJson(['ok' => false, 'error' => 'range']); }
+          $input = json_encode(['az' => (float) $az, 'el' => (float) $el]);
+        }
+        list($res, $code) = $this->stationRun('rotator.sh', '--web ' . $act, $input);
+        $out = is_array($res) ? $res : ['ok' => false, 'error' => 'fail'];
+      }
+      $this->rotJson($out);
+    }
+    if (($args['json'] ?? '') === 'status') {
+      list($res, $code) = $this->stationRun('rotator.sh', '--web status');
+      $this->rotJson(is_array($res) ? $res : ['connected' => false, 'error' => 'fail']);
+    }
+    list($plan, $code) = $this->stationRun('rotator.sh', '--web plan');
+    list($status, $c2) = $this->stationRun('rotator.sh', '--web status');
+    $park = (is_array($status) && isset($status['park'])) ? $status['park'] : [0, 0];
+    $args = array_merge($args, array(
+      'plan' => is_array($plan) ? $plan : null,
+      'park' => $park,
+      'addr' => is_array($status) ? (($status['host'] ?? '') . ':' . ($status['port'] ?? '')) : '',
+      'rotator_on' => (bool) Config::ROTATOR_ON,
+      'peer' => Config::ROTATOR_PEER,
+      'project' => 'downlink',
+      'names' => ['satwx' => 'Raspberry-SatWX', 'downlink' => 'Raspberry-Downlink'],
+      'csrf_name' => 'rd1_csrf',
+      'now' => time(),
+      'admin_action' => 'rotator'));
+    View::renderTemplate('Admin/rotator.html', $args);
+  }
+
+  private function rotJson($data) {
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($data);
+    exit;
+  }
+
   public function receptionAction($args) {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $r = 'fail';

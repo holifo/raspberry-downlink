@@ -98,6 +98,16 @@ while [ "$(date --date="@${end_epoch_time}" +"%s")" -le "${END_TIME_MS}" ]; do
 
       # update database with scheduled pass
       $SQLITE3 $DB_FILE "INSERT OR REPLACE INTO predict_passes (sat_name,pass_start,pass_end,max_elev,is_active,pass_start_azimuth,azimuth_at_max,direction,at_job_id) VALUES (\"${OBJ_NAME}\",$start_epoch_time,$end_epoch_time,$max_elev,1,$starting_azimuth,$azimuth_at_max,'$direction',$at_job_id);"
+      # the antenna rotator (rotator_enable, docs/rotator.md): its own job ROTATOR_LEAD s before the
+      # pass, to turn to the rise point in time; scripts/rotator.sh decides then whether this pass
+      # gets the rotator (not when it was deleted, or a higher pass of either project overlaps it)
+      if [ "${ROTATOR_ENABLE:-false}" == "true" ]; then
+        rot_at=$((start_epoch_time - ${ROTATOR_LEAD:-60}))
+        printf -v rot_cmd '%q ' "${DOWNLINK_HOME}/scripts/rotator.sh" track "${TLE_FILE}" "${OBJ_NAME}" "${start_epoch_time}" "${end_epoch_time}"
+        if ! echo "${rot_cmd}" | at "$(date --date="@${rot_at}" +"%H:%M %D")" ${mail_arg} >/dev/null 2>&1; then
+          log "Could not schedule the rotator for ${OBJ_NAME} at ${start_epoch_time}" "WARN"
+        fi
+      fi
       # what the pass will record (frequencies, modes, the RTL-SDR of each band, gains, decoders)
       # for the Passes page and the Satellites tab (v2.13.0); schedule.sh sets PLAN_WIDE/PLAN_GRSAT
       plan=$(python3 "$SCRIPTS_DIR/tools/pass_plan.py" "$OBJ_NAME" "$start_epoch_time" "${PLAN_WIDE:-false}" "${PLAN_GRSAT:-false}" 2>>"$DOWNLINK_LOG")

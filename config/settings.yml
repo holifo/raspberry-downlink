@@ -262,4 +262,34 @@ log_level: DEBUG
 #   disable_at_mail - if you do not want "at" to send mail after job execution
 disable_wifi_power_mgmt: false
 disable_at_mail: false
+
+# Antenna rotator (docs/rotator.md): any rotator Hamlib's rotctld drives (SPID, Yaesu GS-232,
+# K3NG, ...), on this computer or on another one. One rotator can be shared with Raspberry-SatWX:
+# when their passes overlap, the higher pass gets it (both stations work that out on their own).
+#   rotator_enable     - point the antenna through every pass (an `at` job rotator_lead s before it)
+#   rotator_host/port  - where rotctld listens: 127.0.0.1 when the rotator is plugged into this computer
+#   rotator_model      - the Hamlib model number of a rotator plugged into THIS computer (rotctl -l);
+#                        the install then runs rotctld here for both projects. 0 = none plugged in here
+#   rotator_device/speed - its serial port and speed
+#   rotator_az_min/max - its azimuth range in its own degrees (0..360, or e.g. -180..540 with overlap)
+#   rotator_el_max     - 90, or 180 when it can tip over the top (then no swing at its stop)
+#   rotator_az_offset  - degrees added to every azimuth, when its 0 is not true north
+#   rotator_park       - "azimuth elevation" to rest at; rotator_park_after parks after each pass
+#   rotator_tolerance  - degrees the satellite moves before the rotator is told again
+#   rotator_peer       - the other project's web panel (e.g. http://192.168.1.20), to share the rotator
+rotator_enable: false
+rotator_host: 127.0.0.1
+rotator_port: 4533
+rotator_model: 0
+rotator_device: /dev/ttyUSB0
+rotator_speed: 9600
+rotator_az_min: 0
+rotator_az_max: 360
+rotator_el_max: 90
+rotator_az_offset: 0
+rotator_park: "0 0"
+rotator_park_after: true
+rotator_lead: 60
+rotator_tolerance: 2
+rotator_peer: ""
 ...
