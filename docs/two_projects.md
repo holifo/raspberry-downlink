@@ -1,14 +1,16 @@
-# Two projects: Raspberry-SatWX and Raspberry-Downlink
+# The sibling projects: Raspberry-SatWX, Raspberry-Downlink and Raspberry-AeroLink
 
 Until December 2026 one project, **Raspberry-Downlink** (v2.x), recorded everything: the Meteor
-weather satellites, a geostationary dish and the amateur satellites. It is now two:
+weather satellites, a geostationary dish and the amateur satellites. It is now two, and a third,
+Raspberry-AeroLink, listens to aircraft:
 
 | Project | Records | Repository |
 |---|---|---|
 | **Raspberry-SatWX** | Meteor-M LRPT (137.9 MHz), a geostationary satellite's LRIT / HRIT (1.7 GHz, on a dish) | [holifo/raspberry-satwx](https://github.com/holifo/raspberry-satwx) |
 | **Raspberry-Downlink** | The ISS (SSTV, APRS, voice, the repeater) and the other amateur satellites (SSTV, APRS, FM repeaters, pictures sent as data) | [holifo/raspberry-downlink](https://github.com/holifo/raspberry-downlink) |
+| **Raspberry-AeroLink** | Aircraft data messages: VDL Mode 2 (near 137 MHz) and classic ACARS (near 131 MHz) | [holifo/raspberry-aerolink](https://github.com/holifo/raspberry-aerolink) |
 
-Each one is a complete station: install only the one you want, on its own Pi, or both on the
+Each one is a complete station: install only the one you want, on its own Pi, or several on the
 same Pi.
 
 ## On their own Pis
@@ -57,6 +59,14 @@ With two dongles there is nothing to share: one for the Meteors (and the dish, i
 one or two for the amateur satellites (one per band). With Raspberry-Downlink's
 `sdr_2m_device: meteor` its 2 m recordings borrow the Meteor dongle and antenna: such a recording is cut short or skipped before a Meteor pass, and a Meteor
 pass that starts stops such a recording (Meteor passes come first, as they always did).
+
+### Raspberry-AeroLink on the same Pi
+
+[Raspberry-AeroLink](https://github.com/holifo/raspberry-aerolink) can listen on the 2 m or Meteor dongle
+and antenna between the passes. It reads `downlink-passes.json` and `satwx-passes.json`, lets go of the
+dongle two minutes before a pass that needs it and starts again after it. A 70 cm pass on another dongle
+doesn't stop it. With a dongle of its own it never pauses. Its folder is `~/raspberry-aerolink` and its
+web panel gets the next free port.
 
 Maintenance reboots, re-processing and band scans wait for both projects' passes.
 

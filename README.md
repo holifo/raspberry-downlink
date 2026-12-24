@@ -30,7 +30,7 @@
   <a href="docs/webpanel_screenshots.md"><b>Screenshots</b></a>&nbsp;·&nbsp;
   <a href="docs/hardware.md"><b>Hardware</b></a>&nbsp;·&nbsp;
   <a href="docs/troubleshooting.md"><b>Troubleshooting</b></a>&nbsp;·&nbsp;
-  <a href="docs/two_projects.md"><b>With Raspberry-SatWX</b></a>&nbsp;·&nbsp;
+  <a href="docs/two_projects.md"><b>With SatWX and AeroLink</b></a>&nbsp;·&nbsp;
   <a href="CHANGELOG.md"><b>Changelog</b></a>&nbsp;·&nbsp;
   <a href="https://github.com/holifo/raspberry-downlink/issues"><b>Issues</b></a>
 </p>
@@ -69,7 +69,8 @@
 Raspberry-Downlink is built on [raspberry-noaa-v2](https://github.com/jekhokie/raspberry-noaa-v2) and
 reworked for the amateur satellites. Until v2.24.0 it recorded the weather satellites too; since the
 split (v1.0.0) they are **[Raspberry-SatWX](https://github.com/holifo/raspberry-satwx)**'s, which can
-run beside it on the same Pi ([two projects](docs/two_projects.md)).
+run beside it on the same Pi ([sibling projects](docs/two_projects.md)). A third project,
+**[Raspberry-AeroLink](https://github.com/holifo/raspberry-aerolink)**, listens to aircraft data messages.
 
 | Family | Satellites | What you get |
 |---|:---:|---|
@@ -277,6 +278,16 @@ cd raspberry-satwx && ./install_and_upgrade.sh
 Each keeps its own folder, settings, pictures, web panel (Raspberry-SatWX on port 8080 when this one
 has 80) and passes; they share the RTL-SDRs and never record on the same one at once. See
 [two projects](docs/two_projects.md).
+
+### Aircraft messages: Raspberry-AeroLink
+
+[Raspberry-AeroLink](https://github.com/holifo/raspberry-aerolink) shows the data messages airliners send
+near 137 MHz (VDL Mode 2), and classic ACARS with a second RTL-SDR: the flights heard, their messages in
+plain words, a map and statistics. It can use the 2 m RTL-SDR and antenna of this station between the passes, or its own:
+
+```bash
+cd ~ && git clone https://github.com/holifo/raspberry-aerolink && cd raspberry-aerolink && ./install_and_upgrade.sh
+```
 
 ## Quick start
 
