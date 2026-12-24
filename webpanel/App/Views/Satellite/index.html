@@ -100,6 +100,16 @@
   <script>
     window.RD1_HAM = {{ (ham ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
     window.RD1_PASSES = {{ (pass_info ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
+    // what SatNOGS DB says about each satellite (scripts/sat_status.sh, weekly)
+    window.RD1_SAT_STATUS = {{ (sat_status ?: {})|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_FORCE_OBJECT'))|raw }};
+    window.RD1_SAT_STATUS_TEXT = {
+      title: {{ lang['ss_title']|default('SatNOGS DB')|json_encode|raw }},
+      ok: {{ lang['ss_ok']|default('on the air')|json_encode|raw }},
+      gone: {{ lang['ss_gone']|default('re-entered')|json_encode|raw }},
+      dead: {{ lang['ss_dead']|default('marked dead')|json_encode|raw }},
+      tx_off: {{ lang['ss_tx_off']|default('{mhz} MHz marked inactive')|json_encode|raw }},
+      tx_unknown: {{ lang['ss_tx_unknown']|default('{mhz} MHz not listed')|json_encode|raw }}
+    };
     window.RD1_FAIL_TEXT = {
       {% for k in ['sdr_busy', 'no_sdr'] %}
       {{ k|json_encode|raw }}: {{ (lang['fail_' ~ k]|default(k))|json_encode|raw }}{% if not loop.last %},{% endif %}

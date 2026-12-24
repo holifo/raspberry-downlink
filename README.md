@@ -94,6 +94,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.15: still on the air?</b></summary>
+
+- Once a week the station asks SatNOGS DB whether your satellites and their downlinks are still active,
+  and the Home tab tells you when one has re-entered or gone quiet.
+
+</details>
+
+<details>
 <summary><b>1.12: every satellite alike</b></summary>
 
 - Every satellite, the ISS too, has its own colour, the same on every page, map and picture.

@@ -51,6 +51,7 @@ DISABLE_AT_MAIL={{ disable_at_mail|lower }}
 
 # Extras
 UPDATE_CHECK={{ 'true' if update_check|default(true) else 'false' }}
+SAT_STATUS_CHECK={{ 'true' if sat_status_check|default(true) else 'false' }}
 SPACE_WEATHER={{ 'true' if space_weather|default(false) else 'false' }}
 PAGE_ANALYTICS={{ 'true' if page_analytics|default(false) else 'false' }}
 BACKUP_DIR={{ backup_dir|default('')|quote }}

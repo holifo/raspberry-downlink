@@ -1,5 +1,20 @@
 # Changelog
 
+## Raspberry-Downlink v1.15.0 (2026-12-24)
+
+### Added
+- **Still on the air?** Once a week the station asks SatNOGS DB about every satellite you record and
+  compares its transmitters with the downlinks the station listens to. The Home tab says when a
+  satellite has re-entered or is marked dead, or when a downlink you record is marked inactive (the
+  ISS's SSTV, on only during events, is left out); the Satellites tab's details have a "SatNOGS DB"
+  line per satellite. Nothing is changed by itself. Setting `sat_status_check` (on); run it now with
+  `./scripts/sat_status.sh`. It sends nothing about the station: two small requests per satellite.
+
+### Changed
+- The web panel test now opens every page in a real browser and fails on a script error, so a page
+  that looks fine but whose script stops (public issue #12) is caught before a release.
+- Docs: the colour notes describe v1.12.0's one colour per satellite.
+
 ## Raspberry-Downlink v1.14.0 (2026-12-24)
 
 ### Added

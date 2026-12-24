@@ -329,6 +329,8 @@ fi
 # the About page's update status (git fetch only; daily from cron too)
 ./scripts/update_check.sh >/dev/null 2>&1 || true
 ./scripts/space_weather.sh >/dev/null 2>&1 || true      # Home tab's Kp index (space_weather)
+# what SatNOGS DB says about the satellites (sat_status_check; weekly from cron), in the background
+( setsid nohup nice -n 19 ./scripts/sat_status.sh >/dev/null 2>&1 </dev/null & )
 # Admin > Analytics' country table (page_analytics), 20 MB from db-ip.com, only when it's missing
 [ -s "$(dirname "$DB_FILE" 2>/dev/null)/geoip.sqlite" ] || [ ! -f "$HOME/.raspberry-downlink.conf" ] ||
   ( setsid nohup nice -n 19 ./scripts/geoip_update.sh >/dev/null 2>&1 </dev/null & )

@@ -36,7 +36,7 @@ the About tab lists the year's events and the Home tab shows the next one.
   are `SSTV 1`, `SSTV 2`, … on the pass's page.
 - **APRS** ([Dire Wolf](https://github.com/wb2osz/direwolf)): radio amateurs send short position
   and message packets (1200 baud AFSK) and the ISS repeats them (via `RS0ISS` / `ARISS`). The main
-  band's packets are decoded live: the **Satellites** map shows each station as a violet dot with
+  band's packets are decoded live: the **Satellites** map shows each station as a dot with
   its call sign (grey: heard directly, not through the ISS), and each packet is written to the log
   (`APRS heard N0CALL-7 via RS0ISS · 38.25 N 21.73 E · "…"`). After the pass the page has a map of
   the stations and the ISS's track, a table of the stations (call sign linked to aprs.fi, time,

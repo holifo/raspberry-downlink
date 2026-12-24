@@ -42,6 +42,7 @@ class HomeController extends \Lib\Controller {
     }
     foreach ($this->alerts($now) as $a) { $notes[] = $a; }
     foreach ($this->events($now) as $e) { $notes[] = $e; }
+    foreach (\Lib\SatStatus::notes() as $s) { $notes[] = $s; }
 
     View::renderTemplate('Home/index.html', array_merge($args, array(
       'page' => 'home',

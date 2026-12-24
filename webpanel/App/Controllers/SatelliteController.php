@@ -42,7 +42,7 @@ class SatelliteController extends \Lib\Controller {
     }
     View::renderTemplate('Satellite/index.html', array_merge($args, array(
       'page' => 'satellite', 'passes' => array_slice($coming, 0, 12), 'ham' => self::hamSats(),
-      'pass_info' => $info)));
+      'pass_info' => $info, 'sat_status' => \Lib\SatStatus::all())));
   }
 
   # The satellites the station records besides the ISS (setting satellites; the map and the page

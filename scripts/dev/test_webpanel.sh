@@ -359,6 +359,13 @@ if kp != 'none':
     json.dump({'kp': float(kp), 'kp_time': now - 5400, 'max24': max(float(kp), 4.0), 'forecast': 5.33,
                'made': now - 600, 'source': 'NOAA SWPC'},
               open(os.path.join(srv, 'images', 'live', 'space.json'), 'w'))
+# what SatNOGS DB says about the satellites (scripts/sat_status.sh): TEST_SAT_STATUS=0 leaves it out
+if os.environ.get('TEST_SAT_STATUS', '1') != '0':
+    json.dump({'made': now - 86400, 'source': 'db.satnogs.org', 'sats': {
+        'ISS': {'norad': 25544, 'status': 'alive', 'problems': []},
+        'MONITOR-4': {'norad': 57182, 'status': 'alive', 'problems': [{'what': 'tx_off', 'mhz': 436.08, 'kind': 'sstv'}]},
+        'NO-44': {'norad': 26931, 'status': 'alive', 'problems': [{'what': 'tx_unknown', 'mhz': 145.825, 'kind': 'aprs'}]}}},
+              open(os.path.join(srv, 'images', 'live', 'sat-status.json'), 'w'))
 # TEST_SDRS=1: two RTL-SDRs (schedule.sh's sdr.json), the Meteors and 2 m on the Blog V4, 70 cm on the
 # other; the dev machine has neither on USB, so the card shows them as missing
 if os.environ.get('TEST_SDRS') == '1':
@@ -684,6 +691,14 @@ for page in $PAGES; do
       "http://127.0.0.1:$PORT$page" >/dev/null 2>&1
   done
 done
+
+# script errors in a real browser (a page can render and still have a script that throws)
+python3 "$REPO/scripts/dev/js_errors.py" "http://127.0.0.1:$PORT" "$CHROME" $PAGES
+case $? in
+  0) say "No script errors" ;;
+  2) say "Script check skipped (needs the playwright Python package and a browser it can start)" ;;
+  *) FAILED=1 ;;
+esac
 
 if grep -q -i -E "PHP (Fatal|Warning|Parse)" "$WORK/php.log"; then
   echo "PHP server log errors:"; grep -i -E "PHP (Fatal|Warning|Parse)" "$WORK/php.log" | head -5

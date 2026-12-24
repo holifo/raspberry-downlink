@@ -25,6 +25,8 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q php-cli php-sqlite3 php-mbstring php-intl composer sqlite3 imagemagick \
             python3-yaml python3-jinja2 python3-numpy python3-matplotlib python3-ephem python3-pil python3-scipy
+          # the page test's script check drives the runner's Chrome with playwright
+          pip install --user --break-system-packages -q playwright
       - name: Syntax
         run: scripts/dev/check_syntax.sh
       - name: Decoders

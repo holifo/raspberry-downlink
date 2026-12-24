@@ -97,6 +97,9 @@
     "space_weather": {
       "type": "boolean"
     },
+    "sat_status_check": {
+      "type": "boolean"
+    },
     "page_analytics": {
       "type": "boolean"
     },
@@ -324,6 +327,7 @@
     "bias_tee_2m",
     "update_check",
     "space_weather",
+    "sat_status_check",
     "page_analytics",
     "live_log_public",
     "tls_auto",

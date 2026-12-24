@@ -218,18 +218,28 @@ are scheduled again. It refuses while a pass is being recorded.
 7. **Nothing decoded:** the pass keeps its spectrogram; a pass with no recording at all leaves
    nothing behind.
 
+## Still on the air?
+
+Satellites fall silent and re-enter. Once a week (Monday 06:13, setting `sat_status_check`) the
+station asks [SatNOGS DB](https://db.satnogs.org) about every satellite in `satellites` and compares
+its transmitters with the downlinks it records. The Home tab then says when a satellite has
+re-entered or is marked dead, or when a downlink it records is marked inactive (the ISS's SSTV,
+on only during events, is left out of that); the Satellites tab's details have a "SatNOGS DB" line
+for each satellite. Nothing changes by itself: take a satellite off your list with
+`./scripts/satellite.sh --off NAME` if you agree. `./scripts/sat_status.sh` checks now.
+
 ## On the site
 
-- Rows on the Passes page (the ISS violet, the others pink), a live panel while one is recorded
+- Rows on the Passes page, each satellite (the ISS too) in its own colour, the same on every page, a live panel while one is recorded
   (the whole band and the satellite's channel with the expected Doppler, the signal level, a live
   map of that satellite, the SSTV picture or the APRS stations, and a second row for the other
-  band), capture cards with filter chips on Captures. When two passes are recorded at once the
+  band), capture cards with a filter chip per satellite on Captures. When two passes are recorded at once the
   panel shows the one that started first.
-- The **Satellites** tab has them on its map: a smaller pink marker and label, with the
+- The **Satellites** tab has them on its map: a marker and label in the satellite's colour, with the
   footprint and track while the satellite is above the horizon or one of its passes is shown, and
   one legend line with the next one to rise. Their passes are in the list (tap one for its track),
-  and "Other sats" beside the M2 3 / M2 4 / ISS tabs picks one for its details (position, next
-  pass, orbit, downlink). Tapping a row on the Passes page opens it there, with what the pass
+  and the list above the details picks one (position, next pass, orbit, downlink, and what SatNOGS
+  DB says about it). Tapping a row on the Passes page opens it there, with what the pass
   will record: each downlink, and each band's RTL-SDR, gain and bias tee.
 - SSTV passes: the pictures, like the ISS. APRS passes: the map of the stations heard and the
   packet list. Pictures as data: a "Pictures sent as data" box (frames and pictures per channel)

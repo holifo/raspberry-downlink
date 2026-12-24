@@ -110,12 +110,14 @@ the USP/Geoscan decoders need `ham_digital`, which installs GNU Radio), carry an
   2 m antenna (`sdr_2m_device`), a satellite that sends on both (the ISS, SONATE-2, IO-86) records
   both at the same time; a 2 m pass and a 70 cm pass can also record at once. `sdr_2m_device:
   meteor` borrows Raspberry-SatWX's Meteor dongle and antenna on the same Pi (its passes come first).
-- **Where to see them:** the ISS in violet, the others in pink, on the Passes page (with a live
+- **Where to see them:** each satellite in its own colour, the same everywhere, on the Passes page (with a live
   panel while one records), on Captures (filter chips) and on the Satellites tab.
 - **The command:** `./scripts/satellite.sh` shows what is recorded and each band's dongle,
   `./scripts/satellite.sh list` every satellite it knows, `./scripts/satellite.sh NO-44` adds one,
   `./scripts/satellite.sh UMKA-1 2026-12-05 2026-12-08` only on an event's days, `--off NAME`
   stops one.
+- **Still on the air?** Once a week the station asks SatNOGS DB about them; the Home tab says
+  when one has re-entered or a downlink it records is marked inactive (`sat_status_check`).
 
 More in [satellites](ham_sats.md), [the ISS](iss_sstv.md) and [two RTL-SDRs](two_rtlsdrs.md).
 

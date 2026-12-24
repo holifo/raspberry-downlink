@@ -317,6 +317,14 @@
     html += row(T.height || 'Perigee / apogee', num(o.perigee, 0) + ' / ' + num(o.apogee, 0) + ' km');
     html += row(T.ids || 'NORAD / COSPAR', o.norad + ' / ' + esc(o.cospar));
     html += row(T.downlink || 'Downlink', esc(DOWNLINK[s.name] || '–'));
+    var st = (window.RD1_SAT_STATUS || {})[s.name], ST = window.RD1_SAT_STATUS_TEXT || {};
+    if (st) {
+      // JSON_FORCE_OBJECT turns the list into {"0": …}: take its values either way
+      var said = Object.keys(st.problems || {}).map(function (k) { return st.problems[k]; }).map(function (p) {
+        return String(ST[p.what] || p.what).replace('{mhz}', p.mhz ? Number(p.mhz).toFixed(3) : '');
+      });
+      html += row(ST.title || 'SatNOGS DB', esc(said.length ? said.join(' · ') : (ST.ok || 'on the air')));
+    }
     var days = (now - o.epoch) / 86400000;
     html += row(T.tle_age || 'Orbit data age', (days < 1 ? span(now - o.epoch) : num(days, 1) + ' d'),
                 days > 4 ? 'si-warn' : '');
