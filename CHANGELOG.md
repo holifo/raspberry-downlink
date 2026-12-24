@@ -1,5 +1,18 @@
 # Changelog
 
+## Raspberry-Downlink v1.14.0 (2026-12-24)
+
+### Added
+- **One command updates every project:** `station-update` finds Raspberry-Downlink, Raspberry-SatWX
+  and Raspberry-AeroLink on the computer and installs those with something new. `--check` only
+  looks. Each install puts the command in `/usr/local/bin`; it never reboots.
+
+### Fixed
+- **The live panel works again** (issue #12). Since v1.12.0 it stayed at "Waiting for the receiver"
+  with empty spectra and no Doppler during every pass. The recordings themselves were not affected.
+- **An update waits for a pass again.** Since v1.5.0 the install no longer noticed its own recordings
+  and could start in the middle of one.
+
 ## Raspberry-Downlink v1.13.0 (2026-12-23)
 
 ### Changed

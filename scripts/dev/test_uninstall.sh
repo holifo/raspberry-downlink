@@ -7,8 +7,8 @@ part=$(sed -n '/^SHARED_PATHS=/,/^SITES=/p' "$f" | sed '$d')
 for left in "" satwx aerolink; do
   home=$(mktemp -d); [ -n "$left" ] && touch "$home/.raspberry-$left.conf"
   out=$(HOME=$home PACKAGES=predict PATHS=/srv/own bash -c "$part"$'\necho "$PATHS|sibling=$SIBLING"')
-  if [ -z "$left" ]; then [[ "$out" == *rtlsdr.conf* && "$out" == *"sibling=" ]]
-  else [[ "$out" != *rtlsdr.conf* && "$out" != *"sibling=" ]]; fi || { echo "FAIL uninstall with '$left' left: $out"; bad=1; }
+  if [ -z "$left" ]; then [[ "$out" == *rtlsdr.conf* && "$out" == *bin/station-update* && "$out" == *"sibling=" ]]
+  else [[ "$out" != *rtlsdr.conf* && "$out" != *bin/station-update* && "$out" != *"sibling=" ]]; fi || { echo "FAIL uninstall with '$left' left: $out"; bad=1; }
   rm -rf "$home"
 done
 grep -q 'elif ask_remove "Remove the web server' "$f" && grep -q '^if \[ -n "$SIBLING" \]; then' "$f" || { echo "FAIL $f asks about nginx although a sibling needs it"; bad=1; }

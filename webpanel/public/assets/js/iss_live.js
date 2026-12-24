@@ -249,7 +249,7 @@
     $('il-aprs').hidden = !aprs;
     $('il-sstv').hidden = aprs || !sstv;   // the audio shown is the APRS channel's when both
     $('il-pic').hidden = !sstv;
-    $('il-pic-wait').textContent = ham ? (T.pic_wait_other || $('il-pic-wait').textContent) : (T.pic_wait || $('il-pic-wait').textContent);
+    $('il-pic-wait').textContent = T.pic_wait_other || $('il-pic-wait').textContent;
     if (sstv) { showPicture(d); }
     $('il-count-t').textContent = aprs ? (T.stations || 'Stations heard') : 'SSTV';
     if (aprs) { showAprs(d.stations); } else { $('il-count').textContent = '–'; }
@@ -326,7 +326,7 @@
       if (!d.active) { return; }
       if (d.start !== lastPass) { lastPass = d.start; reset(); }
       show(d); seen = true;
-    }).catch(function () {}).then(function () {
+    }).catch(function (e) { if (window.console) { console.error('live panel:', e); } }).then(function () {
       if (polling) { timer = setTimeout(poll, document.hidden ? 5000 : 1000); }
     });
   }

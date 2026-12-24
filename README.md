@@ -352,6 +352,17 @@ has 80) and passes; they share the RTL-SDRs and never record on the same one at 
 
 ## Update
 
+One command updates every Raspberry project on the computer (Raspberry-Downlink, Raspberry-SatWX,
+Raspberry-AeroLink):
+
+```bash
+station-update
+```
+
+It installs only what is new, waits for a pass that is being recorded and never reboots;
+`station-update --check` only says what is new. The command comes with this version: to get it, update
+once with
+
 ```bash
 cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh
 ```

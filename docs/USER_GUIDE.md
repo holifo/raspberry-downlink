@@ -183,7 +183,8 @@ Run them on the Pi as your normal user (not with `sudo`).
 
 | To… | Run |
 |---|---|
-| Update the station | `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh` |
+| Update every Raspberry project on this computer | `station-update` (`--check` only looks) |
+| Update only this one, by hand | `cd ~/raspberry-downlink && git pull && ./install_and_upgrade.sh` |
 | Change your station's answers | `./install_and_upgrade.sh`, answer `n` to "Keep these settings?" |
 | Record a satellite | `./scripts/satellite.sh list`, then `./scripts/satellite.sh NO-44` (every pass) or `./scripts/satellite.sh UMKA-1 2026-12-05 2026-12-08` (those days); `--off NAME` stops it ([how](ham_sats.md)) |
 | See the scheduled passes (local time) | `atq \| sort -k6,6n -k3,3M -k4,4n -k5,5` |

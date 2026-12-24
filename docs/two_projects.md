@@ -36,6 +36,8 @@ They stay out of each other's way:
 | Scheduled passes | its own `at` jobs and database | its own `at` jobs and database |
 | Cron jobs | named `Raspberry-SatWX: …` | Raspberry-Downlink's own |
 
+`station-update` updates every project on the computer, one after the other (`--check` only looks).
+
 The setup questions suggest a free web panel port; HTTPS (`tls_auto`) and a Cloudflare Tunnel are
 set up per project, each with its own name and port.
 
