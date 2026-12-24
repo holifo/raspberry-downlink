@@ -1,5 +1,11 @@
 # Changelog
 
+## Raspberry-Downlink v1.16.1 (2026-12-24)
+
+### Fixed
+- **No sideways scrolling between phone and desktop width** (576-1080 px): the menu's labels, the
+  clocks and the language menu didn't fit, so the menu shows its icons there, as on phones.
+
 ## Raspberry-Downlink v1.16.0 (2026-12-24)
 
 ### Added

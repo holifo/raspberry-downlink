@@ -49,6 +49,14 @@ header ul.navbar-nav li a { white-space: nowrap; }
   header ul.navbar-nav li a { margin-right: 0.8rem; font-size: 0.92rem; }
   html[dir="rtl"] header ul.navbar-nav li a { margin-left: 0.8rem; }
 }
+/* tablets and narrow windows: seven labels, the clocks and the language menu don't fit below about
+   1080 px (Greek is the widest; the page scrolled sideways at 600-990 px), so the icons stand alone there too */
+@media (min-width: 576px) and (max-width: 1079.98px) {
+  header .nav-long { display: none; }
+  header .nav-ic { margin-inline-end: 0; font-size: 1.15rem; }
+  header ul.navbar-nav li a { padding-left: 0.35rem; padding-right: 0.35rem; margin-right: 0.9rem; }
+  html[dir="rtl"] header ul.navbar-nav li a { margin-left: 0.9rem; }
+}
 
 /* phones: keep the menu on one line (scrolls sideways if needed), drop the time zone */
 @media (max-width: 575.98px) {
