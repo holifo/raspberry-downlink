@@ -22,6 +22,7 @@ import sys
 import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import machine                  # noqa: E402  (scripts/tools/machine.py)
 import settings                 # noqa: E402  (scripts/tools/settings.py)
 import render_config            # noqa: E402
 
@@ -38,7 +39,7 @@ FORM = [
     ('longitude', 'ir', 'Longitude', 'Decimal degrees, east positive.'),
     ('altitude', 'ir', 'Altitude', 'Metres above sea level.'),
     ('lang_setting', '', 'Default language', 'The web panel\'s language for visitors who haven\'t picked one in the menu.'),
-    ('ntp_server', 'i', 'NTP server', 'Time server for ntpsec, e.g. a pool like pool.ntp.org or a local stratum-1 server. Not used when the Pi runs chrony or openntpd.'),
+    ('ntp_server', 'i', 'NTP server', 'Time server for ntpsec, e.g. a pool like pool.ntp.org or a local stratum-1 server. Not used when the {machine} runs chrony or openntpd.'),
   ]),
   ('amateur', [
     ('satellites', 'r', 'Satellites', 'Recorded on every pass, the ISS like the others. Names separated by spaces, each plain (every pass) or NAME@YYYY-MM-DD..YYYY-MM-DD (only those days, e.g. an ARISS SSTV event). Every pass records all the satellite\'s downlinks (SSTV, APRS, FM voice and repeaters, pictures as data), both bands at once when each band has its own RTL-SDR. ISS: APRS 437.825 / 145.825, SSTV 437.550 / 145.800, voice 145.800, repeater 437.800. SSTV: UMKA-1, VIZARD-METEO, SAKHACUBE, UTMN-2, MONITOR-4, MONITOR-3, LOBACHEVSKY, QMR-KWT-2, GALAPAGOS, SONATE-2, IO-86; APRS: SONATE-2, NO-44, IO-86; FM voice repeaters: SO-50, AO-123, PO-101, SO-131, QMR-KWT-2 (when switched on); pictures as data: HADES-SA (SSDV), AO-123 (SSDV), HYPERVIEW-1G, LUCA, the Space-pi SSTV satellites (USP), GEOSCAN-2, GEOSCAN-4, GEOSCAN-5, 239ALFEROV (Geoscan). scripts/satellite.sh list shows them all.'),
@@ -51,7 +52,7 @@ FORM = [
     ('ham_digital', 'i', 'Pictures sent as data', 'Install gr-satellites and GNU Radio for the satellites that send pictures as data (USP, Geoscan, 9k6 BPSK SSDV). Built at the install: about 30 minutes the first time on a Pi 4, several hundred MB. HADES-SA\'s SSDV works without it.'),
   ]),
   ('receiver', [
-    ('sdr_70cm_device', 'r', '70 cm RTL-SDR', 'The RTL-SDR on the 70 cm antenna (430-440 MHz), picked by its serial number from the RTL-SDRs on this Pi. Automatic = the first one Raspberry-SatWX doesn\'t use; meteor = Raspberry-SatWX\'s Meteor dongle, shared with its Meteor passes, which come first.'),
+    ('sdr_70cm_device', 'r', '70 cm RTL-SDR', 'The RTL-SDR on the 70 cm antenna (430-440 MHz), picked by its serial number from the RTL-SDRs on this {machine}. Automatic = the first one Raspberry-SatWX doesn\'t use; meteor = Raspberry-SatWX\'s Meteor dongle, shared with its Meteor passes, which come first.'),
     ('sdr_2m_device', 'r', '2 m RTL-SDR', 'The RTL-SDR on the 2 m antenna (144-146 MHz). Automatic = the second one Raspberry-SatWX doesn\'t use (the first when there is one); meteor = Raspberry-SatWX\'s Meteor dongle and antenna (a 137 MHz antenna with no filter hears 2 m well), shared with its Meteor passes, which come first. On a different RTL-SDR from the 70 cm one, satellites with both bands record both at once.'),
     ('sat_sdrs', 'r', 'RTL-SDR per satellite', 'A satellite\'s own RTL-SDR, over its band\'s: NAME=DONGLE or NAME/2m=DONGLE, NAME/70cm=DONGLE, space-separated; DONGLE a serial, an index, or meteor. Example: SO-50=3. Empty = the bands\' dongles.'),
     ('bias_tee_70cm', '', '70 cm bias tee', 'Power an LNA at the 70 cm antenna through the coax (a borrowed Meteor dongle keeps Raspberry-SatWX\'s setting).'),
@@ -94,7 +95,7 @@ FORM = [
     ('discord_site_url', '', 'Web panel address', 'The web panel as seen from the internet, for a link to each capture (empty = no link).'),
     ('discord_images', '', 'Images per post', '0-9.'),
     ('discord_sky_track', '', 'Post the sky track', 'Add the sky track graph to each post.'),
-    ('discord_alerts', '', 'Station alerts', 'A message when the station needs a look (a missing receiver, a full disk, a hot Pi, old orbits) and when it is fine again.'),
+    ('discord_alerts', '', 'Station alerts', 'A message when the station needs a look (a missing receiver, a full disk, a hot {machine}, old orbits) and when it is fine again.'),
   ]),
   ('satnogs', [
     ('satnogs_upload', '', 'Send decoded frames to SatNOGS', 'The data frames this station decodes (Geoscan, USP, SSDV, GENESIS) go to SatNOGS DB as telemetry (SiDS, no account), with your callsign and the station\'s latitude and longitude, public on db.satnogs.org. Frames only: SatNOGS takes no recordings from stations outside its network.'),
@@ -111,15 +112,16 @@ FORM = [
     ('live_log_public', '', 'Live log for everyone', 'Let anyone read the Live log page (/log). Off: only after signing in to Admin; the Home tab\'s station status stays public.'),
     ('page_analytics', '', 'Page analytics', 'Count the public pages\' views for Admin > Analytics, in the station\'s own database: no addresses kept, nothing sent anywhere.'),
     ('space_weather', '', 'Space weather', 'Fetch the planetary K index from NOAA SWPC (services.swpc.noaa.gov) once an hour for the Home tab.'),
-    ('maintenance_reboot', '', 'Reboot now and then', 'never, daily, weekly or monthly: once the Pi has been up that long, it reboots in a gap between passes (20 minutes with no pass, capture or install).'),
+    ('maintenance_reboot', '', 'Reboot now and then', 'never, daily, weekly or monthly: once the {machine} has been up that long, it reboots in a gap between passes (20 minutes with no pass, capture or install).'),
     ('maintenance_hour', '', 'Reboot from (hour)', 'Local hour from which that reboot may happen; it waits up to six hours for a gap.'),
     ('log_level', '', 'Log level', 'How much the scripts write to the Live log.'),
-    ('storage', 'i', 'The Pi runs from', 'sd: record on a RAM disk to spare the card; ssd: no RAM disk.'),
+    ('storage', 'i', 'The {machine} runs from', 'sd: record on a RAM disk to spare the card; ssd: no RAM disk.'),
     ('disable_wifi_power_mgmt', 'i', 'Wi-Fi power saving off', 'Keep wlan0 awake (needs a reboot after the install).'),
     ('disable_at_mail', 'a', 'No mail from at', 'Don\'t let the scheduled captures send local mail.'),
   ]),
 ]
 
+FORM = [(sec, [(k, fl, machine.fill(lb), machine.fill(hp)) for k, fl, lb, hp in items]) for sec, items in FORM]
 META = {key: (flags, label, hint) for _, items in FORM for key, flags, label, hint in items}
 
 

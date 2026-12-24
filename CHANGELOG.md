@@ -1,5 +1,15 @@
 # Changelog
 
+## Raspberry-Downlink v1.13.0 (2026-12-23)
+
+### Changed
+- **Raspberry-AeroLink keeps listening through passes that don't need its RTL-SDR.** The shared pass
+  list now names the RTL-SDRs each pass records with, so a 70 cm satellite no longer pauses it on the
+  2 m one.
+- **The texts name your machine.** "This Pi" is only said on a Raspberry Pi; elsewhere it is the
+  hardware's name, such as "this BRIX", or "this PC", in all languages. The install's summary shows
+  the model.
+
 ## Raspberry-Downlink v1.12.0 (2026-12-23)
 
 ### Changed

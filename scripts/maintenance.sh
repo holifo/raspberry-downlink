@@ -58,7 +58,7 @@ if [ -n "$busy" ]; then
 fi
 
 if $DRY; then
-  echo "Due and clear: the next run (every 15 minutes) reboots the Pi"
+  echo "Due and clear: the next run (every 15 minutes) reboots the $(python3 "$DOWNLINK_HOME/scripts/tools/machine.py")"
   exit 0
 fi
 

@@ -21,6 +21,9 @@ import sys
 
 import yaml
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import machine                  # noqa: E402  (scripts/tools/machine.py)
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BASE = os.path.join(REPO, 'config', 'settings.yml')
 LOCAL = os.path.join(REPO, 'config', 'settings.local.yml')
@@ -33,7 +36,7 @@ QUESTIONS = [
     ('latitude',                'Latitude in decimal degrees (north +)',             'number'),
     ('longitude',               'Longitude in decimal degrees (east +)',             'number'),
     ('altitude',                'Altitude in metres',                                'number'),
-    ('storage',                 'The Pi runs from (sd = SD card, ssd = SSD)',          'choice'),
+    ('storage',                 'The {machine} runs from (sd = SD card, ssd = SSD)',          'choice'),
     ('web_port',                'Web panel port',                                    'integer'),
     ('admin_username',          'Admin user name (for /admin/passes)',               'text'),
     ('admin_password',          'Admin password',                                    'password'),
@@ -47,6 +50,8 @@ QUESTIONS = [
     ('cloudflare_hostname',     'The tunnel\'s public hostname (e.g. station.example.com)', 'hostname'),
     ('cloudflare_token',        'The tunnel\'s token (Zero Trust > Networks > Tunnels > your tunnel)', 'secret'),
 ]
+
+QUESTIONS = [(k, machine.fill(q), t) for k, q, t in QUESTIONS]
 
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
 NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url',

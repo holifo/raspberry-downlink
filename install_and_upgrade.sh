@@ -73,6 +73,7 @@ if [ ! -L "$OLD_REPO" ] && [ -d "$OLD_REPO/.git" ] && [ ! -e "$REPO" ]; then
 fi
 [ -d "$REPO/.git" ] || die "The repository must be cloned to ~/raspberry-downlink"
 cd "$REPO" || die "Can't change to $REPO"
+MACHINE=$(python3 scripts/tools/machine.py 2>/dev/null || echo PC)     # Pi, BRIX, …: what the texts call it
 
 # only one install at a time
 exec 9>"/tmp/rd1-install.lock"
@@ -126,7 +127,7 @@ fi
 # local changes to tracked files block the next "git pull"
 changed=$(git status --porcelain --untracked-files=no)
 if [ -n "$changed" ]; then
-  warn "These repo files were changed on this Pi (the next 'git pull' may refuse to run):"
+  warn "These repo files were changed on this ${MACHINE} (the next 'git pull' may refuse to run):"
   echo "$changed" | sed 's/^/     /'
   warn "Undo with: git checkout -- <file>"
 fi
@@ -205,7 +206,7 @@ for f in "$sites/default" "$sites/default-tls"; do
   own_sites+=("$f")
 done
 if [ ${#own_sites[@]} -gt 0 ]; then
-  warn "nginx on this Pi already serves its own site, which the web panel would replace:"
+  warn "nginx on this ${MACHINE} already serves its own site, which the web panel would replace:"
   printf '     %s\n' "${own_sites[@]}"
   echo "   A copy is kept next to it as <name>.before-raspberry-downlink-$(date +%Y%m%d). To keep your"
   echo "   site running too, move it to a file of its own name in $sites first."
@@ -287,6 +288,7 @@ fi
 rsync -a --delete --exclude /Config/ --exclude /vendor/ --exclude /App/Static/orbits.tle \
   "$DOWNLINK_HOME"/webpanel/ "$WEB_HOME"/ || die "Copying the web panel failed"
 cp -f "$DOWNLINK_HOME"/VERSION "$WEB_HOME"/VERSION || die "Copying VERSION failed"   # shown in the footer
+echo "$MACHINE" > "$WEB_HOME"/MACHINE || die "Writing MACHINE failed"                     # Lib\Lang
 cp -f "$DOWNLINK_HOME"/CHANGELOG.md "$WEB_HOME"/CHANGELOG.md || warn "Copying CHANGELOG.md failed"   # About > Changes
 sudo chown -R "$USER":www-data "$WEB_HOME"/ || die "Setting web panel ownership failed"
 composer install -q --no-interaction -d "$WEB_HOME"/ || die "composer install failed"
@@ -343,6 +345,7 @@ secs=$(( $(date +%s) - START ))
 
 echo ""
 echo "${BOLD}${GREEN}✓ Install/upgrade complete${RESET} in $((secs / 60)) min $((secs % 60)) s"
+echo "   Machine   : $(python3 scripts/tools/machine.py full)"
 echo "   Web panel : http://$(hostname -I | awk '{print $1}'):${WEBPANEL_PORT}   (public name: ${WEB_SERVER_NAME})"
 if [ -f "$HOME/.raspberry-satwx.conf" ]; then     # the weather satellites' project on the same Pi
   echo "   SatWX     : http://$(hostname -I | awk '{print $1}'):$(sed -n 's/^WEBPANEL_PORT=//p' "$HOME/.raspberry-satwx.conf" | tr -d "'\"")   (Raspberry-SatWX: the weather satellites)"

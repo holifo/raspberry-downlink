@@ -28,7 +28,7 @@ esac
 WEB_PACKAGES="nginx php${PHP}-intl php${PHP}-sqlite3 php${PHP}-mbstring php${PHP}-fpm"
 WEB_SERVICES="phpsessionclean.service phpsessionclean.timer nginx.service"
 PATHS="/srv/audio /srv/images $HOME/raspberry-downlink $HOME/raspberry-lrpt $HOME/.raspberry-downlink.conf $HOME/.raspberry-lrpt.conf /var/log/raspberry-lrpt /etc/logrotate.d/raspberry-lrpt /usr/local/share/raspberry-downlink /usr/local/share/raspberry-lrpt /usr/local/bin/ssdv /var/log/raspberry-downlink /etc/logrotate.d/raspberry-downlink /etc/sudoers.d/020_www-data-atrm-nopasswd /etc/sudoers.d/030_www-data-switch /etc/sudoers.d/040_rd1-sdrplay-restart /etc/sudoers.d/050_rd1-maintenance-reboot /etc/sudoers.d/040_rl1-sdrplay-restart /etc/sudoers.d/050_rl1-maintenance-reboot /var/www/wx-new /usr/share/satdump/resources/lut/cal/rd1_rain.png /usr/share/satdump/resources/lut/cal/rl1_rain.png $HOME/.rl1_utils /usr/local/sbin/rd1-tls /etc/rd1-tls $HOME/.ground-station/claims-downlink.json $HOME/.ground-station/downlink-passes.json"
-# software and folders the sibling projects also use: only removed when none is on this Pi
+# software and folders the sibling projects also use: only removed when none is on this machine
 # (docs/two_projects.md)
 SHARED_PATHS="$HOME/.config/composer $HOME/.config/matplotlib $HOME/.config/satdump $HOME/.predict /usr/local/bin/rtl_* /tmp/rtl-sdr /etc/modprobe.d/rtlsdr.conf"
 SATWX=false; SIBLING=""
@@ -49,12 +49,13 @@ ask_remove() {
 }
 
 echo "Raspberry-Downlink uninstall: the station's programs, folders, settings and cron jobs go."
-echo "Two kinds of software may also be used by other programs on this Pi:"
+MACHINE=$(python3 "$HOME/raspberry-downlink/scripts/tools/machine.py" 2>/dev/null || echo computer)
+echo "Two kinds of software may also be used by other programs on this ${MACHINE}:"
 echo ""
 REMOVE_WEB=false
 if [ -n "$SIBLING" ]; then
-  echo "$SIBLING is on this Pi too: nginx, PHP and the RTL-SDR driver stay."
-elif ask_remove "Remove the web server too (nginx and PHP)? Other websites on this Pi would stop."; then
+  echo "$SIBLING is on this ${MACHINE} too: nginx, PHP and the RTL-SDR driver stay."
+elif ask_remove "Remove the web server too (nginx and PHP)? Other websites on this ${MACHINE} would stop."; then
   REMOVE_WEB=true; PACKAGES="${PACKAGES} ${WEB_PACKAGES}"
 fi
 if [ -z "$SIBLING" ] && dpkg -s rtl-sdr >/dev/null 2>&1 && ask_remove "Remove the RTL-SDR driver package (rtl-sdr)? Other SDR programs use it."; then

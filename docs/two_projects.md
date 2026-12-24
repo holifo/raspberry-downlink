@@ -47,6 +47,8 @@ Both projects run as the same user and meet in `~/.ground-station`:
   Each picks its own automatically from the rest, or by serial in its settings.
 - `satwx-passes.json`: the Meteor passes Raspberry-SatWX has scheduled, and its dongle.
   `satwx-live.json`: a Meteor recording holding that dongle now.
+- `downlink-passes.json`: Raspberry-Downlink's passes, each with the serial numbers of the RTL-SDRs it uses
+  (v1.13.0), so Raspberry-AeroLink pauses only for the passes that need its dongle.
 - `holds/<pid>`: a Raspberry-Downlink recording on Raspberry-SatWX's dongle.
 
 With two dongles there is nothing to share: one for the Meteors (and the dish, if any, on a third),

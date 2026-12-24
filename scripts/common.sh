@@ -358,11 +358,9 @@ shared_claims() {
 # shared_passes: this project's passes from now on, for Raspberry-SatWX's maintenance reboot and
 # re-processing (they wait for them)
 shared_passes() {
-  $SQLITE3 -json "$DB_FILE" "SELECT sat_name AS sat, pass_start AS start, pass_end AS end FROM predict_passes
+  $SQLITE3 -json "$DB_FILE" "SELECT sat_name AS sat, pass_start AS start, pass_end AS end, plan FROM predict_passes
      WHERE is_active = 1 AND pass_end > strftime('%s','now') ORDER BY pass_start;" 2>/dev/null |
-    python3 -c 'import json,sys,time
-rows=json.loads(sys.stdin.read() or "[]")
-print(json.dumps({"made": int(time.time()), "passes": rows}))' \
+    python3 "$DOWNLINK_HOME/scripts/tools/shared_passes.py" \
     > "$SHARED_DIR/downlink-passes.json.tmp" && mv "$SHARED_DIR/downlink-passes.json.tmp" "$SHARED_DIR/downlink-passes.json"
 }
 

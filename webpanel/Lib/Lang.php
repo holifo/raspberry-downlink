@@ -42,6 +42,13 @@ class Lang {
     return self::LOCALES[$c] ?? $c;
   }
 
+  # what this machine is called (scripts/tools/machine.py; the install writes the file): Pi, BRIX, …
+  public static function machine() {
+    $f = dirname(__DIR__) . '/MACHINE';
+    $m = is_readable($f) ? trim((string) file_get_contents($f)) : '';
+    return $m !== '' ? $m : 'Pi';
+  }
+
   # English strings first, so a key missing in the chosen language falls back to English
   public static function strings() {
     static $cache = [];
@@ -50,6 +57,10 @@ class Lang {
       $dir = dirname(__DIR__) . '/App/Lang/';
       $en = include($dir . 'en.php');
       $cache[$c] = ($c === 'en' || !is_file($dir . $c . '.php')) ? $en : array_merge($en, include($dir . $c . '.php'));
+      $m = self::machine();
+      foreach ($cache[$c] as $k => $v) {
+        if (is_string($v)) { $cache[$c][$k] = str_replace('{machine}', $m, $v); }
+      }
       # {freq}, {aprs_freq}: the ISS's 70 cm SSTV and APRS frequencies (the settings before v1.5.0)
       $freq = defined('Config\Config::ISS_SSTV_FREQ') ? \Config\Config::ISS_SSTV_FREQ : '437.550';
       $aprs = defined('Config\Config::ISS_APRS_FREQ') ? \Config\Config::ISS_APRS_FREQ : '437.825';

@@ -32,7 +32,7 @@
 
   {% if scan is null %}
     <div class="alert alert-danger">
-      {{ lang['scan_unread']|default('The band scan could not be reached. Run ./install_and_upgrade.sh on the Pi once: it adds the permission this page needs.') }}
+      {{ lang['scan_unread']|default('The band scan could not be reached. Run ./install_and_upgrade.sh on the station once: it adds the permission this page needs.') }}
     </div>
   {% else %}
     {% set run = scan.running %}

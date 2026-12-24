@@ -40,5 +40,7 @@ python3 -I scripts/tools/validate_yaml.py config/settings.yml config/settings_sc
 # the admin sign-in, and what the uninstall leaves for the sibling projects (v1.11.2)
 if php -m 2>/dev/null | grep -q '^sqlite3$'; then php scripts/dev/test_security.php || fail "scripts/dev/test_security.php"; fi
 scripts/dev/test_uninstall.sh || fail "scripts/dev/test_uninstall.sh"
+python3 scripts/dev/test_shared.py || fail "scripts/dev/test_shared.py"
+python3 scripts/dev/test_machine.py || fail "scripts/dev/test_machine.py"
 [ $bad -eq 0 ] && echo "All syntax checks passed"
 exit $bad

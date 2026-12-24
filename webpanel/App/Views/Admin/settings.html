@@ -66,14 +66,14 @@
     <div class="alert {{ result == 'saved' ? 'alert-success' : (result in ['none', 'busy'] ? 'alert-info' : 'alert-danger') }} alert-dismissible fade show" role="alert">
       {{ msg[result] }}
       {% if result == 'saved' and resched %} {{ lang['set_saved_sched']|default('The passes are being scheduled again; they appear in a minute or two.') }}{% endif %}
-      {% if result == 'saved' and install_n > 0 %} {{ lang['set_saved_install']|default('Some of them are applied by the install: run it on the Pi when convenient.') }}{% endif %}
+      {% if result == 'saved' and install_n > 0 %} {{ lang['set_saved_install']|default('Some of them are applied by the install: run it on the station when convenient.') }}{% endif %}
       <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
   {% endif %}
 
   {% if sections is null %}
     <div class="alert alert-danger">
-      {{ lang['set_unread']|default('The station\'s settings could not be read. Run ./install_and_upgrade.sh on the Pi once: it adds the permission this page needs.') }}
+      {{ lang['set_unread']|default('The station\'s settings could not be read. Run ./install_and_upgrade.sh on the station once: it adds the permission this page needs.') }}
     </div>
   {% else %}
     {% set pending = [] %}
@@ -82,12 +82,12 @@
       <div class="alert alert-info set-pending-note">
         <strong>{{ lang['set_pending_title']|default('Waiting for the install') }}:</strong>
         {% for k in pending %}<code>{{ k }}</code>{% if not loop.last %}, {% endif %}{% endfor %}.
-        {{ lang['set_pending_cmd']|default('They are saved; run this on the Pi to apply them:') }}
+        {{ lang['set_pending_cmd']|default('They are saved; run this on the station to apply them:') }}
         <code class="set-cmd">cd ~/raspberry-downlink &amp;&amp; ./install_and_upgrade.sh</code>
       </div>
     {% endif %}
 
-    <p class="set-intro">{{ lang['set_intro']|default('Every setting of config/settings.yml. Changes are kept in config/settings.local.yml on the Pi, so updates keep them. Most take effect at once.') }}</p>
+    <p class="set-intro">{{ lang['set_intro']|default('Every setting of config/settings.yml. Changes are kept in config/settings.local.yml on the station, so updates keep them. Most take effect at once.') }}</p>
 
     {% set icons = {'station': 'fa-map-marker-alt', 'receiver': 'fa-broadcast-tower', 'amateur': 'fa-satellite',
          'images': 'fa-image', 'web': 'fa-desktop', 'discord': 'fa-comments', 'satnogs': 'fa-globe', 'housekeeping': 'fa-broom'} %}

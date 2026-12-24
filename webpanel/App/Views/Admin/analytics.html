@@ -74,7 +74,7 @@
   <section class="set-sec rx-sec">
     <h2>{{ lang['an_countries']|default('Countries') }}</h2>
     {% if not an.geo %}
-      <p class="rx-note">{{ lang['an_geo_missing']|default('The country list isn\'t on the Pi yet: it is downloaded once a month (scripts/geoip_update.sh). Views before that have no country.') }}</p>
+      <p class="rx-note">{{ lang['an_geo_missing']|default('The country list isn\'t on the station yet: it is downloaded once a month (scripts/geoip_update.sh). Views before that have no country.') }}</p>
     {% endif %}
     <div class="an-geo">
       <div id="an-map" class="an-map" data-world="https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
@@ -94,7 +94,7 @@
         {% if an.countries|length > 15 %}<p class="rx-note">{{ (lang['an_more_cc']|default('and {n} more'))|replace({'{n}': an.countries|length - 15}) }}</p>{% endif %}
       </div>
     </div>
-    <p class="rx-note an-credit">{{ lang['an_geo_credit']|default('Countries looked up on the Pi with') }} <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</p>
+    <p class="rx-note an-credit">{{ lang['an_geo_credit']|default('Countries looked up on the station with') }} <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</p>
   </section>
   <script>window.RD1_AN_COUNTRIES = {{ an.map|json_encode|raw }};</script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
