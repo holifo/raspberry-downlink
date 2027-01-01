@@ -120,9 +120,9 @@ def roles():
 
 
 def scannable():
-    """roles() without the SDRplay receivers (v1.25.0): rtl_power and the gain sweep's limits are for
+    """roles() without the SDRplay, Airspy and MiriSDR receivers: rtl_power and the gain sweep's limits are for
     RTL-SDRs."""
-    return [d for d in roles() if d.get('maker') != 'SDRplay']
+    return [d for d in roles() if d.get('maker') not in ('SDRplay', 'Airspy', 'MiriSDR')]
 
 
 def running():

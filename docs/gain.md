@@ -33,7 +33,7 @@ The gain used is in the log ("gain 30 dB"), on the Passes page's plan line and o
 
 ## The gain sweep (Admin > Reception)
 
-An **SDRplay** takes the same numbers ([its gain](sdrplay.md#gain)).
+An **SDRplay**, **Airspy** or **MiriSDR** takes the same numbers ([SDRplay's gain](sdrplay.md#gain), [the others'](airspy_mirisdr.md#gain)).
 
 **Run the gain sweep** records two seconds at each gain step from 0.9 to 49.6 dB on every RTL-SDR,
 tuned to its own band (436.5 MHz for the 70 cm dongle, 145.9 MHz for the 2 m one), about 40

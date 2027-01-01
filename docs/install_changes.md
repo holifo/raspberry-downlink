@@ -24,6 +24,7 @@ dongle can't be used as a TV tuner.
 |---|---|
 | `dvb_usb_rtl28xxu`, `rtl2832`, `rtl2830` blocked and unloaded (`/etc/modprobe.d/rtlsdr.conf`; the initramfs is rebuilt when there is one) | RTL-SDR receiver |
 | `sdr_msi3101`, `msi001`, `msi2500` blocked and unloaded (`/etc/modprobe.d/rd1-sdrplay.conf`) | SDRplay receiver |
+| `airspy`, `sdr_msi3101`, `msi001`, `msi2500` blocked and unloaded (`/etc/modprobe.d/rd1-sdr.conf`), USB permissions (`/etc/udev/rules.d/66-rd1-sdr.rules`) | Airspy or MiriSDR receiver |
 
 ## Added
 
@@ -38,6 +39,7 @@ dongle can't be used as a TV tuner.
 | Cloudflare Tunnel (`cloudflare_tunnel` quick or named only): Cloudflare's apt repository and key, the `cloudflared` package and the service `rd1-cloudflared` (runs as your user; it keeps an outgoing connection to Cloudflare, no port is opened); the named tunnel's token readable by your user only. Turning the setting off removes the service and folder, not the package | `/etc/apt/sources.list.d/cloudflared.list`, `/usr/share/keyrings/cloudflare-main.gpg`, `/etc/systemd/system/rd1-cloudflared.service`, `/etc/rd1-cloudflared` |
 | Outgoing reports to SatNOGS DB (`satnogs_upload` only, off by default): after a pass, the data frames it decoded are sent to db.satnogs.org as telemetry (SiDS: the frame, its time, your `callsign` and the station's latitude and longitude, all public there) | nothing installed |
 | SDRplay only: SDRplay's API and its `sdrplay` service (downloaded from sdrplay.com once you accept its licence; not when Raspberry-SatWX installed it already), our recorder `rd1-sdrplay-rx` built against it, and a sudo rule letting the station user restart that service (`systemctl restart sdrplay`, nothing else), which a pass does when it lists no receiver | `/usr/local`, `/etc/systemd/system/sdrplay.service`, `/usr/local/bin/rd1-sdrplay-rx`, `/etc/sudoers.d/040_rd1-sdrplay-restart` |
+| Airspy or MiriSDR only: the driver library (`libairspy-dev`, `libmirisdr-dev`; not when you have your own libmirisdr in `/usr/local`) and our recorder `rd1-airspy-rx` or `rd1-mirisdr-rx` built against it ([Airspy and MiriSDR](airspy_mirisdr.md)) | `/usr/local/bin/rd1-airspy-rx`, `/usr/local/bin/rd1-mirisdr-rx` |
 | The command `station-update` (updates every Raspberry project on the computer when you run it), and the folder the projects share | `/usr/local/bin/station-update`, `~/.ground-station` |
 | Antenna rotator (`rotator_model` above 0 only): Hamlib's `libhamlib-utils`, your user in the `dialout` group, and the service `ground-station-rotctld`, which listens on the home network on port 4533 without a password. Setting it to 0 removes the service | apt, `/etc/systemd/system/ground-station-rotctld.service` |
 | A folder for the band scans, readable by the web panel but not served by nginx | `/srv/scans` |

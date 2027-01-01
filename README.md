@@ -103,6 +103,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.26: Airspy and MiriSDR receivers</b></summary>
+
+- An Airspy R2 or Mini, or a MiriSDR, records the satellites, on its own or beside RTL-SDRs ([how](docs/airspy_mirisdr.md)).
+- Plug it in and run the install: nothing to set.
+- Not yet tried on a real one: tell us how yours does.
+
+</details>
+<details>
 <summary><b>1.25: SDRplay receivers</b></summary>
 
 - 1.25.1: the ISS gets its passes also when CelesTrak can't be reached and the first backup sends an orbit from the future.
@@ -353,7 +361,7 @@ together; see the [changelog](CHANGELOG.md) for every release.
 | What | You need | How |
 |---|---|---|
 | **Computer** | Raspberry Pi 4 or 5, or a 64-bit Debian PC | Raspberry Pi OS **Bookworm** or **Trixie**, 64-bit ([Trixie](docs/trixie.md)) |
-| **Receiver** | An RTL-SDR, best two (one for 70 cm, one for 2 m), or an [SDRplay](docs/sdrplay.md) | The install builds the RTL-SDR Blog drivers ([two RTL-SDRs](docs/two_rtlsdrs.md)) |
+| **Receiver** | An RTL-SDR, best two (one for 70 cm, one for 2 m), or an [SDRplay](docs/sdrplay.md), [Airspy or MiriSDR](docs/airspy_mirisdr.md) | The install builds the RTL-SDR Blog drivers ([two RTL-SDRs](docs/two_rtlsdrs.md)) |
 | **Antenna** | A 2 m / 70 cm satellite antenna (a turnstile, QFH, eggbeater or a small Yagi) | The About > Antennas tab calculates one and prints a build sheet ([hardware](docs/hardware.md)) |
 
 ```bash
@@ -482,6 +490,7 @@ cd ~ && git clone https://github.com/holifo/raspberry-aerolink && cd raspberry-a
 |---|:---:|---|
 | RTL-SDR (Blog V3/V4, Nooelec and others) | ✅ | The install builds the RTL-SDR Blog drivers; two dongles are told apart by serial |
 | SDRplay RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx, RSPdx-R2 | 🧪 | New in 1.25, not yet tried on a real one. Needs SDRplay's API, which the install sets up ([how](docs/sdrplay.md)) |
+| Airspy R2, Airspy Mini, MiriSDR (MSi2500) | 🧪 | New in 1.26, not yet tried on a real one. The install sets them up when they are plugged in ([how](docs/airspy_mirisdr.md)) |
 | Airspy, HackRF, MiriSDR | ❌ | Not for amateur recordings; [Raspberry-SatWX](https://github.com/holifo/raspberry-satwx) uses them for the weather satellites |
 
 ✅ works · 🧪 new, reports welcome · ❌ not used here. More in [two RTL-SDRs](docs/two_rtlsdrs.md) and [hardware](docs/hardware.md).
@@ -522,7 +531,7 @@ without asking. About > Station and the footer say when an update is out.
 | Topic | Pages |
 |---|---|
 | **Start here** | [User guide](docs/USER_GUIDE.md) · [the sibling projects](docs/two_projects.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
-| **Station** | [hardware](docs/hardware.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [SDRplay](docs/sdrplay.md) · [antenna rotator](docs/rotator.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
+| **Station** | [hardware](docs/hardware.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [SDRplay](docs/sdrplay.md) · [Airspy and MiriSDR](docs/airspy_mirisdr.md) · [antenna rotator](docs/rotator.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
 | **Satellites** | [satellites](docs/ham_sats.md) · [the ISS](docs/iss_sstv.md) |
 | **Web panel** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [finding interference](docs/interference.md) · [posting to Discord](docs/discord.md) |
 | **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) · [Cloudflare Tunnel](docs/cloudflare_tunnel.md) |

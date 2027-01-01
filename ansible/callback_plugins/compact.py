@@ -27,6 +27,7 @@ PARTS = {
     'ntp.yml': 'Time (NTP)',
     'sdr.yml': 'SDR drivers',
     'sdrplay.yml': 'SDRplay',
+    'airspy_mirisdr.yml': 'Airspy and MiriSDR',
     'decoders.yml': 'Amateur picture decoders',
     'tools.yml': 'Scheduler and folders',
     'rotator.yml': 'Antenna rotator',

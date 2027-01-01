@@ -103,8 +103,8 @@
         var sd = sdrs[b], t = b ? '<b>' + (b === '70cm' ? '70 cm' : (b === '2m' ? '2 m' : pesc(b))) + '</b> ' : '';
         if (sd.index != null) {
           // by serial, like Admin > Settings' drop-downs; the USB position (rtl_sdr -d) after it
-          t += (sd.type === 'sdrplay' ? '' : 'RTL-SDR ') + (sd.serial ? pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '#' + sd.index) +
-               (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
+          t += (sd.type && sd.type !== 'rtlsdr' ? '' : 'RTL-SDR ') + (sd.serial ? pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '#' + sd.index) +
+               (sd.maker || sd.model ? ' · ' + pesc(sd.maker === sd.model ? sd.maker : ((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
                (sd.serial ? ' · USB #' + sd.index : '');
         } else { t += '–'; }
         var g = [];
@@ -115,7 +115,7 @@
                '<span class="pp-note">' + pesc(note || '') + '</span></div>';
       });
       if (rx.length) { h += prow(PT.sdr || 'Receiver', rx.join('')); }
-      var rec = plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }).replace(' (rtl_sdr)', (plan.sdr || {}).type === 'sdrplay' ? ' (SDRplay)' : ' (rtl_sdr)') :
+      var rec = plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }).replace(' (rtl_sdr)', ({ sdrplay: ' (SDRplay)', airspy: ' (Airspy)', mirisdr: ' (MiriSDR)' })[(plan.sdr || {}).type] || ' (rtl_sdr)') :
                 (plan.rec === 'rtl_fm' ? PT.rec_fm || 'FM audio (rtl_fm)' : '');
       if (rec) { h += prow(PT.rec || 'Recording', pesc(rec)); }
       if (plan.doppler) { h += prow(PT.doppler || 'Doppler', pesc(fill(PT.doppler_v || 'up to about ±{khz} kHz', { khz: plan.doppler }))); }

@@ -222,18 +222,20 @@ command -v gr_satellites >/dev/null && PLAN_GRSAT=true
 
 # create schedules to call respective receive scripts
 log "Scheduling new capture jobs..." "INFO"
-sdrplay_hint=""
-[ ! -x "$SDRPLAY_RX" ] && grep -qsix 1df7 /sys/bus/usb/devices/*/idVendor &&
-  sdrplay_hint=" (an SDRplay is on USB but not set up: run ./install_and_upgrade.sh and accept SDRplay's licence, docs/sdrplay.md)"
+sdr_hint=""
+on_usb() { grep -qsix "$1" /sys/bus/usb/devices/*/idVendor && grep -qsix "$2" /sys/bus/usb/devices/*/idProduct; }
+[ ! -x "$AIRSPY_RX" ] && on_usb 1d50 60a1 && sdr_hint=" (an Airspy is on USB but not set up: run ./install_and_upgrade.sh, docs/airspy_mirisdr.md)"
+[ ! -x "$SDRPLAY_RX" ] && [ ! -x "$MIRISDR_RX" ] && grep -qsix 1df7 /sys/bus/usb/devices/*/idVendor &&
+  sdr_hint=" (an SDRplay is on USB but not set up: run ./install_and_upgrade.sh and accept SDRplay's licence, docs/sdrplay.md; a MiriSDR needs the install only, docs/airspy_mirisdr.md)"
 for n in $sat_names; do
   grep -qx "$n" "$SAT_TLE" 2>/dev/null || { log "No orbit for ${n} yet - its passes are not scheduled" "WARN"; continue; }
   read -r b1 b2 <<< "$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" bands "$n")"
   read -r idx mode <<< "$(band_sdr "$b1" "$n")"
   if [ "$mode" == "none" ]; then
-    log "${n}: no RTL-SDR or SDRplay is connected - not scheduled$sdrplay_hint" "WARN"
+    log "${n}: no receiver is connected - not scheduled$sdr_hint" "WARN"
     continue
   fi
-  where="$([ "$(sdr_kind "$idx")" == sdrplay ] && echo SDRplay || echo RTL-SDR) #${idx} ($([ "$mode" == shared ] && echo "Raspberry-SatWX's Meteor dongle, its Meteor passes come first" || band_label "$b1"))"
+  where="$(sdr_name "$(sdr_kind "$idx")") #${idx} ($([ "$mode" == shared ] && echo "Raspberry-SatWX's Meteor dongle, its Meteor passes come first" || band_label "$b1"))"
   if [ -n "$b2" ]; then
     read -r idx2 mode2 <<< "$(band_sdr "$b2" "$n")"
     if [ "$mode2" == "none" ] || [ "$idx2" == "$idx" ]; then

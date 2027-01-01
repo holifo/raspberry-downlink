@@ -4,7 +4,8 @@ Since v1.25.0 Raspberry-Downlink records with an SDRplay RSP (RSP1, RSP1A, RSP1B
 RSPdx-R2), alone or beside RTL-SDRs. It was built against SDRplay's API 3.15 and tested with a made-up
 receiver, **not yet on a real one**: please open an issue and say how yours does, good or bad.
 
-"SDRplay clones" with an MSi2500/MSi001 chip (MiriSDR) are not supported: they don't work with SDRplay's own API.
+"SDRplay clones" with an MSi2500/MSi001 chip (MiriSDR) don't work with SDRplay's own API: they have
+[their own driver](airspy_mirisdr.md) since v1.26.0.
 
 ## Setting it up
 

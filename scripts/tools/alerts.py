@@ -30,11 +30,12 @@ REPEAT = 24 * 3600
 NOW = int(time.time())
 
 
-def sdrplay_names():
-    """The SDRplay receivers on USB (v1.25.0): one may have no serial in its USB descriptor."""
+def other_names():
+    """The receivers on USB that are not RTL-SDRs, by the names rtlsdr_list.py gives them: not always
+    the serial in the USB descriptor."""
     try:
         import rtlsdr_list
-        return {d[2] for d in rtlsdr_list.sdrplays()}
+        return {d[2] for d in rtlsdr_list.others()}
     except Exception:
         return set()
 
@@ -45,7 +46,7 @@ def sdr_missing():
             listed = json.load(f)
     except (OSError, ValueError):
         return None
-    serials = sdrplay_names() if any(d.get('maker') == 'SDRplay' for d in listed) else set()
+    serials = other_names() if any(d.get('maker') in ('SDRplay', 'Airspy', 'MiriSDR') for d in listed) else set()
     for p in glob.glob('/sys/bus/usb/devices/*/serial'):
         try:
             serials.add(open(p).read().strip())

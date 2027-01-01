@@ -77,7 +77,7 @@ SHARED_DIR="${HOME}/.ground-station"
 PROJECT=downlink
 # The "Meteor dongle" the rest of these scripts know about is Raspberry-SatWX's: its serial, or
 # none (no Raspberry-SatWX here, or it records with another receiver), when every RTL-SDR is ours. Its
-# SDRplay counts too when this project can use SDRplays (v1.25.0); RECEIVER_TYPE below is "rtlsdr" for it as well:
+# SDRplay, Airspy or MiriSDR counts too when this project can use it; RECEIVER_TYPE below is "rtlsdr" for it as well:
 # it only says that there is a receiver shared with Raspberry-SatWX.
 satwx_meteor_serial() {
   [ -f "$SHARED_DIR/claims-satwx.json" ] || [ -f "$HOME/.raspberry-satwx.conf" ] || return 0
@@ -149,9 +149,15 @@ band_label() { case "$1" in 2m) echo "2 m" ;; 70cm) echo "70 cm" ;; *) echo "$1"
 
 # SDRplay receivers (v1.25.0): recorded by scripts/tools/sdrplay_rx.c, which the install builds
 SDRPLAY_RX="${SDRPLAY_RX:-/usr/local/bin/rd1-sdrplay-rx}"
-export SDRPLAY_RX
+# an Airspy's and a MiriSDR's (v1.26.0): scripts/tools/sdr_rx.c, built when the install sees one
+AIRSPY_RX="${AIRSPY_RX:-/usr/local/bin/rd1-airspy-rx}"
+MIRISDR_RX="${MIRISDR_RX:-/usr/local/bin/rd1-mirisdr-rx}"
+export SDRPLAY_RX AIRSPY_RX MIRISDR_RX
+# a receiver kind's recorder and its name in the log
+sdr_recorder() { case "$1" in sdrplay) echo "$SDRPLAY_RX" ;; airspy) echo "$AIRSPY_RX" ;; mirisdr) echo "$MIRISDR_RX" ;; *) echo rtl_sdr ;; esac; }
+sdr_name() { case "$1" in sdrplay) echo SDRplay ;; airspy) echo Airspy ;; mirisdr) echo MiriSDR ;; *) echo RTL-SDR ;; esac; }
 # the commands that record from receiver number INDEX, for pgrep -f and pkill -f
-sdr_users() { echo "(rtl_(sdr|fm)|rd1-sdrplay-rx) .*-d $1( |\$)"; }
+sdr_users() { echo "(rtl_(sdr|fm)|rd1-(sdrplay|airspy|mirisdr)-rx) .*-d $1( |\$)"; }
 sdr_kind() { python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" kind "$1" 2>/dev/null || echo rtlsdr; }
 # sdrplay_antenna BAND: the socket sdrplay_antennas ("70cm=B 2m=A") gives a band, else A
 sdrplay_antenna() {

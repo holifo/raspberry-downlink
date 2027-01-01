@@ -65,7 +65,7 @@ one or two for the amateur satellites (one per band). With Raspberry-Downlink's
 `sdr_2m_device: meteor` its 2 m recordings borrow the Meteor dongle and antenna: such a recording is cut short or skipped before a Meteor pass, and a Meteor
 pass that starts stops such a recording (Meteor passes come first, as they always did).
 
-An **SDRplay** that Raspberry-SatWX records with is shared too (v1.25.0): when no RTL-SDR is free, Raspberry-Downlink
+An **SDRplay**, **Airspy** or **MiriSDR** that Raspberry-SatWX records with is shared too: when no RTL-SDR is free, Raspberry-Downlink
 records with it between the Meteor passes, and stops 20 seconds before the next one ([SDRplay](sdrplay.md)).
 
 ### Raspberry-AeroLink on the same Pi

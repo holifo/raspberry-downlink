@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""The receivers on this station (RTL-SDR dongles, then SDRplay receivers since v1.25.0), and which one
-each band records with (v1.5.0).
+"""The receivers on this station (RTL-SDR dongles, then SDRplay since v1.25.0, Airspy and MiriSDR since
+v1.26.0), and which one each band records with (v1.5.0).
 
   rtlsdr_list.py                       list them: index, maker, model, serial (tab-separated)
   rtlsdr_list.py band BAND WANT70 WANT2 METEOR RX
@@ -21,10 +21,10 @@ each band records with (v1.5.0).
                                        an entry naming the dongle itself wins over its roles'
   rtlsdr_list.py serial WANT           the full serial number of the dongle WANT names
   rtlsdr_list.py holders INDEX         the processes that have that RTL-SDR open, "<pid> <command>"
-  rtlsdr_list.py kind INDEX            rtlsdr or sdrplay
+  rtlsdr_list.py kind INDEX            rtlsdr, sdrplay, airspy or mirisdr
   rtlsdr_list.py satwx                 the serial of the receiver Raspberry-SatWX records the Meteors
                                        with on this computer: its RTL-SDR (claims-satwx.json), or its
-                                       SDRplay (v1.25.0), or nothing
+                                       SDRplay, Airspy or MiriSDR, or nothing
   rtlsdr_list.py claims PROJECT SDR_JSON  the dongles PROJECT (satwx, downlink) records with, as JSON
                                        for the other project on the same Pi
 
@@ -36,10 +36,10 @@ one: then a pass records its main band only). METEOR is the RTL-SDR Raspberry-Sa
 Meteors with on this Pi (its serial, from ~/.ground-station: common.sh); RX is rtlsdr when there is
 one, else none, and then every dongle is free for this project.
 
-SDRplay receivers are numbered after the RTL-SDRs, so an RTL-SDR's index is still the one rtl_sdr -d
+The other receivers are numbered after the RTL-SDRs, so an RTL-SDR's index is still the one rtl_sdr -d
 takes. They are listed only when the install has set up their support (RX below), and chosen
-automatically only when there is no free RTL-SDR: an antenna may hang on an SDRplay used for
-something else. One whose USB descriptor has no serial number is called by its model ("RSP1A", the
+automatically only when there is no free RTL-SDR (an antenna may hang on one used for something else),
+never when Raspberry-SatWX's dish uses it. One whose USB descriptor has no serial number is called by its model ("RSP1A", the
 second one "RSP1A.2").
 
 The names come from librtlsdr without opening the dongle, so a dongle that is recording is listed
@@ -53,20 +53,30 @@ import re
 import sys
 
 RX = os.environ.get('SDRPLAY_RX') or '/usr/local/bin/rd1-sdrplay-rx'         # built by the install (sdrplay_rx.c)
+RX_KIND = {'sdrplay': RX,                                      # and sdr_rx.c, v1.26.0
+           'airspy': os.environ.get('AIRSPY_RX') or '/usr/local/bin/rd1-airspy-rx',
+           'mirisdr': os.environ.get('MIRISDR_RX') or '/usr/local/bin/rd1-mirisdr-rx'}
+MAKERS = {'SDRplay': 'sdrplay', 'Airspy': 'airspy', 'MiriSDR': 'mirisdr'}
+NAMES = dict({k: m for m, k in MAKERS.items()}, rtlsdr='RTL-SDR')
+AIRSPY_USB = ('1d50', '60a1')                                   # R2 and Mini alike
+MIRISDR_USB = {('1df7', '2500'), ('2040', 'd300'), ('07ca', '8591'), ('04bb', '0537'), ('0511', '0037')}
 SDRPLAY_USB = '1df7'
 SDRPLAY_MODELS = {'2500': 'RSP1', '3000': 'RSP1A', '3010': 'RSP2', '3020': 'RSPduo', '3030': 'RSPdx',
                   '3050': 'RSP1B', '3060': 'RSPdx-R2'}
 
 
-def is_sdrplay(dev):
-    return dev[0] == 'SDRplay'
+def kind(dev):
+    """rtlsdr, or a receiver with a recorder of its own (16-bit samples): sdrplay, airspy, mirisdr."""
+    return MAKERS.get(dev[0], 'rtlsdr')
 
 
-def sdrplays():
-    """The SDRplay receivers on USB, like devices(); none without their support."""
-    if not os.access(RX, os.X_OK):
+def others():
+    """The receivers on USB that are not RTL-SDRs, like devices(): only the kinds the install set up. An
+    original RSP1 and a MiriSDR look the same on USB: it is a MiriSDR when that recorder is here."""
+    on = {k for k, rx in RX_KIND.items() if os.access(rx, os.X_OK)}
+    found, seen = {k: [] for k in RX_KIND}, {}
+    if not on:
         return []
-    found, seen = [], {}
     for vf in sorted(glob.glob('/sys/bus/usb/devices/*/idVendor')):
         d = os.path.dirname(vf)
 
@@ -76,20 +86,29 @@ def sdrplays():
                     return f.read().strip()
             except OSError:
                 return ''
-        if read('idVendor').lower() != SDRPLAY_USB:
+        usb = (read('idVendor').lower(), read('idProduct').lower())
+        if usb == AIRSPY_USB and 'airspy' in on:       # "AIRSPY SN:440464C8394A4B4F"
+            serial = read('serial').rpartition('SN:')[2].strip()
+            found['airspy'].append(('Airspy', 'Airspy', serial or 'Airspy'))
             continue
-        model = SDRPLAY_MODELS.get(read('idProduct').lower(), 'RSP')
+        if usb in MIRISDR_USB and 'mirisdr' in on:     # none has a serial number of its own
+            n = len(found['mirisdr']) + 1
+            found['mirisdr'].append(('MiriSDR', 'MSi2500', 'MSi2500' if n == 1 else 'MSi2500.%d' % n))
+            continue
+        if usb[0] != SDRPLAY_USB or 'sdrplay' not in on:
+            continue
+        model = SDRPLAY_MODELS.get(usb[1], 'RSP')
         seen[model] = seen.get(model, 0) + 1
         serial = read('serial') or (model if seen[model] == 1 else '{}.{}'.format(model, seen[model]))
-        found.append(('SDRplay', model, serial))
-    return found
+        found['sdrplay'].append(('SDRplay', model, serial))
+    return [d for k in RX_KIND for d in found[k]]
 
 
 def devices():
     fake = os.environ.get('RD1_FAKE_RTLSDR')
     if fake is not None:
         return [tuple(d.split('|')) for d in fake.split(';') if d]
-    return rtlsdrs() + sdrplays()
+    return rtlsdrs() + others()
 
 
 def rtlsdrs():
@@ -138,8 +157,8 @@ def holders(index, devs):
     look into are seen; a root one shows as nothing."""
     if index >= len(devs) or not devs[index][2]:
         return []
-    if is_sdrplay(devs[index]):
-        return sdrplay_holders(index)
+    if kind(devs[index]) != 'rtlsdr':
+        return other_holders(index, kind(devs[index]))
     nodes = set(usb_nodes(devs[index][2]))
     found = []
     if not nodes:
@@ -163,9 +182,10 @@ def holders(index, devs):
     return found
 
 
-def sdrplay_holders(index):
-    """SDRplay's own service has the receiver open all the time, so its users are found by their
-    commands: this project's recorder on that index, or SatDump recording from an SDRplay."""
+def other_holders(index, what):
+    """SDRplay's own service has the receiver open all the time, and a MiriSDR has no serial number, so their
+    users are found by their commands: this project's recorder on that index, or SatDump recording from
+    one of that kind."""
     found = []
     for pid in os.listdir('/proc'):
         if not pid.isdigit() or int(pid) == os.getpid():
@@ -176,8 +196,8 @@ def sdrplay_holders(index):
         except OSError:
             continue
         name = os.path.basename(args[0])
-        mine = name == os.path.basename(RX) and '-d' in args[:-1] and args[args.index('-d') + 1] == str(index)
-        if mine or (name == 'satdump' and 'sdrplay' in args):
+        mine = name == os.path.basename(RX_KIND[what]) and '-d' in args[:-1] and args[args.index('-d') + 1] == str(index)
+        if mine or (name == 'satdump' and what in args):
             found.append((int(pid), ' '.join(args)[:160]))
     return found
 
@@ -198,7 +218,7 @@ def conf(path):
 
 def satwx(devs=None):
     """The serial of the receiver Raspberry-SatWX records the Meteors with on this computer, or ''.
-    Its claims file names RTL-SDRs only; with an SDRplay its own settings say so, by number."""
+    Its claims file names RTL-SDRs only; with another receiver its own settings say so."""
     import json
     home = os.path.expanduser('~')
     try:
@@ -209,12 +229,40 @@ def satwx(devs=None):
     except (OSError, ValueError, AttributeError):
         pass
     c = conf(os.path.join(home, '.raspberry-satwx.conf'))
-    if c.get('RECEIVER_TYPE') != 'sdrplay':
-        return ''
-    mine = [d for d in (devices() if devs is None else devs) if is_sdrplay(d)]
-    n = c.get('METEOR_M2_3_SDR_DEVICE_ID', '0') if c.get('USE_DEVICE_STRING') == 'true' else '0'
-    n = int(n) if n.isdigit() and int(n) < len(mine) else 0      # as its receive_meteor.sh: else the first
-    return mine[n][2] if mine else ''
+    mine = of_type(c.get('RECEIVER_TYPE'), devices() if devs is None else devs)
+    i = named(c.get('METEOR_M2_3_SDR_DEVICE_ID', '') if c.get('USE_DEVICE_STRING') == 'true' else '', mine)
+    return mine[i or 0][2] if mine else ''                       # as its receive_meteor.sh: else the first
+
+
+def of_type(receiver_type, devs):
+    """The receivers of a kind Raspberry-SatWX's settings name (airspy_r2, sdrplay, …), RTL-SDRs left out."""
+    k = str(receiver_type or '').split('_')[0]
+    if receiver_type == 'airspy_hf_plus_discovery' or k not in RX_KIND:
+        return []
+    return [d for d in devs if kind(d) == k]
+
+
+def named(want, mine):
+    """Which of these receivers of one kind Raspberry-SatWX's device setting names: its number, or an
+    Airspy's serial number (SatDump writes it in decimal). None when it says nothing that fits."""
+    want = str(want or '').strip()
+    for i, d in enumerate(mine):
+        if want and (want.lower() == d[2].lower() or (kind(d) == 'airspy' and want.isdigit() and '%016X' % int(want) == d[2].upper())):
+            return i
+    return int(want) if want.isdigit() and int(want) < len(mine) else None
+
+
+def dish(devs):
+    """The indexes of the receivers Raspberry-SatWX's dishes use (v1.26.0), RTL-SDRs left out: of a kind it
+    names without saying which one, all of them."""
+    c = conf(os.path.join(os.path.expanduser('~'), '.raspberry-satwx.conf'))
+    out = set()
+    for on, rx, dev in (('GEO_SAT', 'GEO_RECEIVER', 'GEO_SDR_DEVICE'), ('HRPT_SATS', 'HRPT_RECEIVER', 'HRPT_SDR_DEVICE')):
+        mine = of_type(c.get(rx), devs) if c.get(on) else []
+        i = named(c.get(dev), mine)
+        for d in mine if i is None else [mine[i]]:
+            out.add(devs.index(d))
+    return out
 
 
 def antenna(setting, band):
@@ -227,10 +275,10 @@ def antenna(setting, band):
 
 
 def recorder(index, serial, kind, rate, hz, gain, n=None, bias=False, socket='A'):
-    """The command that writes a receiver's samples to stdout. kind sdrplay: signed 16-bit I/Q, else
-    rtl_sdr's unsigned 8-bit."""
-    cmd = [RX if kind == 'sdrplay' else 'rtl_sdr', '-s', str(rate), '-f', str(int(hz)), '-g', str(gain), '-d', str(index)]
-    if kind == 'sdrplay':
+    """The command that writes a receiver's samples to stdout: rtl_sdr's unsigned 8-bit I/Q, the other
+    kinds' signed 16-bit."""
+    cmd = [RX_KIND.get(kind, 'rtl_sdr'), '-s', str(rate), '-f', str(int(hz)), '-g', str(gain), '-d', str(index)]
+    if kind in RX_KIND:
         cmd += ['-S', serial or '', '-a', socket]
     if n:
         cmd += ['-n', str(n)]
@@ -268,7 +316,9 @@ def band_pick(band, want70, want2, meteor, receiver, devs):
         return None, 'none'
     meteor_idx = meteor if receiver == 'rtlsdr' else None
     free = [i for i in range(len(devs)) if i != meteor_idx]
-    free = [i for i in free if not is_sdrplay(devs[i])] or free
+    away = dish(devs)
+    free = [i for i in free if i not in away]
+    free = [i for i in free if kind(devs[i]) == 'rtlsdr'] or free
 
     def one(want, auto):
         want = (want or '').strip()
@@ -379,7 +429,7 @@ def main():
         return 0
     if sys.argv[1] == 'kind' and len(sys.argv) == 3:
         i = int(sys.argv[2]) if sys.argv[2].isdigit() else -1
-        print('sdrplay' if 0 <= i < len(devs) and is_sdrplay(devs[i]) else 'rtlsdr')
+        print(kind(devs[i]) if 0 <= i < len(devs) else 'rtlsdr')
         return 0
     if sys.argv[1] == 'satwx' and len(sys.argv) == 2:
         print(satwx(devs))
@@ -434,7 +484,7 @@ def main():
             # a dongle with a weather role is Raspberry-SatWX's, even when 2 m passes borrow it
             if sys.argv[2] == 'downlink':
                 parts = [] if {'meteor', 'geo'} & set(roles) else (['iss'] if parts else [])
-            if r.get('maker') == 'SDRplay':      # the other projects count RTL-SDRs only
+            if r.get('maker') in MAKERS:         # the other projects count RTL-SDRs only
                 continue
             if parts and r.get('serial'):
                 out.append({'role': '+'.join(parts), 'serial': r['serial'], 'index': r.get('index')})

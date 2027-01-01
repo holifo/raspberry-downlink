@@ -106,9 +106,9 @@ prepare_band() {
     return 1
   fi
   B_KIND[$band]=$(sdr_kind "$idx")
-  B_NAME[$band]=$([ "${B_KIND[$band]}" == sdrplay ] && echo SDRplay || echo RTL-SDR)
-  if [ "${B_KIND[$band]}" == "sdrplay" ] && [ "$WIDE" != "true" ]; then
-    log "${LABEL}: an SDRplay needs python3-scipy to record (run ./install_and_upgrade.sh)" "WARN"
+  B_NAME[$band]=$(sdr_name "${B_KIND[$band]}")
+  if [ "${B_KIND[$band]}" != "rtlsdr" ] && [ "$WIDE" != "true" ]; then
+    log "${LABEL}: ${B_NAME[$band]} #${idx} needs python3-scipy to record (run ./install_and_upgrade.sh)" "WARN"
     return 1
   fi
   if [ "$role" == "second" ] && [ "$idx" == "${B_IDX[$MAIN_BAND]}" ]; then
@@ -309,9 +309,9 @@ PY
     else
       pargs=$(sed -E "s/(\.raw|\.cs16)( |$)/\1.part${part}\2/g" <<< "$args") npz="$WORK_DIR/$band/spectrum.part${part}.npz"
     fi
-    if [ "${B_KIND[$band]}" == "sdrplay" ]; then
+    if [ "${B_KIND[$band]}" != "rtlsdr" ]; then
       # shellcheck disable=SC2086
-      timeout $((left + 10)) "$SDRPLAY_RX" -s 2381400 -f "$center" -g "$gain" $p_args -n $((2381400 * left)) -d "$idx" \
+      timeout $((left + 10)) "$(sdr_recorder "${B_KIND[$band]}")" -s 2381400 -f "$center" -g "$gain" $p_args -n $((2381400 * left)) -d "$idx" \
           -S "${B_SERIAL[$band]}" -a "$(sdrplay_antenna "$band")" $bias - 2>> "$DOWNLINK_LOG" |
         python3 "$IMAGE_PROC_DIR/iq_fm.py" "$npz" "$center" "$target" $live $pargs --s16 2>> "$DOWNLINK_LOG"
     elif [ "$WIDE" == "true" ]; then
@@ -365,7 +365,7 @@ PY
 # took it), usb_gone (the dongle left USB), sdr_error (rtl_sdr said so in the log), unknown
 stop_reason() {
   local band=$1 idx=$2 started=$3 at=$4 m i who pid line rec=rtl_sdr
-  [ "${B_KIND[$band]}" == sdrplay ] && rec=sdrplay_rx
+  [ "${B_KIND[$band]}" != rtlsdr ] && rec=${B_KIND[$band]}_rx
   if [ "${B_MODE[$band]}" == "shared" ]; then
     if meteor_sdr_busy || [ -f "$SHARED_DIR/satwx-live.json" ] ||
        python3 -c 'import json,sys,time
@@ -391,7 +391,7 @@ sys.exit(0 if any(t - 120 <= p.get("start", 0) <= time.time() + 120 for p in d.g
   fi
   line=$(tail -c +$((at + 1)) "$DOWNLINK_LOG" 2>/dev/null | grep -aE 'cb transfer status|Failed to submit|usb_claim_interface|Short read|async returned|LIBUSB_ERROR|Failed to open|No supported devices|Signal caught|does not answer' | tail -1 | tr -d "'\"" | cut -c1-160)
   if [ -n "$line" ]; then
-    echo "sdr_error|${rec}: ${line#sdrplay_rx: }"
+    echo "sdr_error|${rec}: ${line#"$rec: "}"
     return
   fi
   echo "unknown|${rec} ended without saying why"

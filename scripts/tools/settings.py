@@ -108,12 +108,15 @@ def shown(key, kind, value):
 
 SDRPLAY_LICENCE = ('     SDRplay\'s API is closed source. The install downloads it from sdrplay.com and installs it under\n'
                    '     SDRplay\'s licence (https://www.sdrplay.com/api/; the text is kept in\n'
-                   '     /usr/local/share/doc/sdrplay_api/ after the install).')
+                   '     /usr/local/share/doc/sdrplay_api/ after the install). A MiriSDR ("SDRplay clone") does not need it:\n'
+                   '     answer no, and the install sets it up with its own driver.')
 
 
 def needs_sdrplay_api():
     """An SDRplay is on USB and its API is not installed (v1.25.0)."""
     if os.path.exists('/usr/local/lib/libsdrplay_api.so') and os.path.exists('/usr/local/include/sdrplay_api.h'):
+        return False
+    if os.path.exists('/usr/local/bin/rd1-mirisdr-rx'):       # that receiver is set up as a MiriSDR
         return False
     for path in glob.glob('/sys/bus/usb/devices/*/idVendor'):
         try:

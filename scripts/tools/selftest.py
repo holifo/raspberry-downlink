@@ -78,7 +78,7 @@ def analyse(raw, centre, s16=False):
     out = {'samples': int(n), 'expected': RATE * SECONDS}
     if n < 65536:
         return out
-    if s16:                                       # an SDRplay (v1.25.0)
+    if s16:                                       # an SDRplay, Airspy or MiriSDR
         clip = float(np.mean((b <= -32700) | (b >= 32700)))
         iq = b[:2 * n].astype(np.float32) / 32768.0
     else:
@@ -123,7 +123,7 @@ def verdict(r):
         notes.append('dropped')
     if r.get('clip_pct', 0) > 0.5:
         notes.append('clipping')
-    elif r.get('level_dbfs', -99) < (-75 if r.get('sdrplay') else -45):      # 14 bits reach deeper than 8
+    elif r.get('level_dbfs', -99) < (-75 if r.get('deep') else -45):      # 12-14 bits reach deeper than 8
         notes.append('low_level')
     if any(p[1] > 30 for p in r.get('peaks', [])):
         notes.append('strong_signal')
@@ -142,18 +142,18 @@ def test_one(dev):
     if bs.conflicts(role, int(time.time()), int(time.time()) + 180):
         r.update(result='skip', notes=['pass'])
         return r
-    sdrplay = dev.get('maker') == 'SDRplay'
-    if sdrplay:
-        r['sdrplay'] = True
+    kind = rtlsdr_list.kind((dev.get('maker'),))
+    if kind != 'rtlsdr':
+        r['deep'] = True
     try:
         band = '2m' if centre < 300e6 else '70cm'
-        cmd = rtlsdr_list.recorder(r['index'], r['serial'], 'sdrplay' if sdrplay else 'rtlsdr', RATE, centre, gain, RATE * SECONDS,
+        cmd = rtlsdr_list.recorder(r['index'], r['serial'], kind, RATE, centre, gain, RATE * SECONDS,
                                    socket=rtlsdr_list.antenna(bs.env('SDRPLAY_ANTENNAS'), band))
         p = subprocess.run(['timeout', str(SECONDS + 15)] + cmd, capture_output=True, timeout=SECONDS + 30)
         raw, err = p.stdout, p.stderr.decode('utf-8', 'replace')
     except (OSError, subprocess.SubprocessError) as e:
         raw, err = b'', str(e)
-    r.update(analyse(raw, centre, sdrplay))
+    r.update(analyse(raw, centre, kind != 'rtlsdr'))
     r['result'], r['notes'] = verdict(r)
     if r['result'] == 'bad':
         r['error'] = ' '.join(l for l in err.splitlines() if l.strip())[-300:]

@@ -247,6 +247,15 @@ if [ -x /usr/local/bin/rd1-sdrplay-rx ]; then
     loggit "WARN" "An SDRplay is on USB, but its service lists none (recording now? else docs/sdrplay.md)"
   fi
 fi
+# an Airspy, a MiriSDR (v1.26.0)
+for k in airspy mirisdr; do
+  [ -x "/usr/local/bin/rd1-${k}-rx" ] || continue
+  if found=$(timeout 20 "/usr/local/bin/rd1-${k}-rx" -l 2>/dev/null) && [ -n "${found}" ]; then
+    loggit "PASS" "${k} receivers: $(paste -sd, - <<< "${found}")"; PASSES=$(expr ${PASSES} + 1)
+  else
+    loggit "WARN" "No ${k} receiver is on USB (docs/airspy_mirisdr.md)"
+  fi
+done
 
 loggit "INFO" ""
 loggit "INFO" "*************************************************"

@@ -1,0 +1,102 @@
+# Airspy (R2, Mini) and MiriSDR (MSi2500/MSi001) receivers (v1.26.0): set up when one is on USB, and kept
+# while it is unplugged. Our recorder, scripts/tools/sdr_rx.c, is built against the driver's library: Debian's
+# package, or for a MiriSDR the owner's own libmirisdr in /usr/local when there is one. Everything else looks for
+# /usr/local/bin/rd1-airspy-rx and rd1-mirisdr-rx to know whether this station can use them.
+# A MiriSDR has the USB number of SDRplay's first RSP1 (1df7:2500): it is taken for an RSP1 when SDRplay's API is
+# here, unless Raspberry-SatWX records with a MiriSDR.
+- name: Airspy and MiriSDR receivers on USB
+  shell: |
+    on() { for d in /sys/bus/usb/devices/*/idVendor; do [ "$(cat "$d" 2>/dev/null):$(cat "${d%Vendor}Product" 2>/dev/null)" = "$1" ] && return 0; done; return 1; }
+    { [ -x /usr/local/bin/rd1-airspy-rx ] || on 1d50:60a1; } && echo airspy
+    satwx=$(sed -n "s/^RECEIVER_TYPE=//p" "$HOME/.raspberry-satwx.conf" 2>/dev/null | tr -d "'\"")
+    if [ "$satwx" = mirisdr ]; then echo mirisdr
+    elif on 2040:d300 || on 07ca:8591 || on 04bb:0537 || on 0511:0037; then echo mirisdr
+    elif [ "{{ sdrplay_api_ok | bool | lower }}" = false ] && { [ -x /usr/local/bin/rd1-mirisdr-rx ] || on 1df7:2500; }; then echo mirisdr
+    fi
+    exit 0
+  register: other_sdrs
+  changed_when: false
+
+- name: Airspy and MiriSDR recorders
+  when: other_sdrs.stdout_lines | length > 0
+  block:
+    - name: The owner's own libmirisdr?
+      stat:
+        path: /usr/local/include/mirisdr.h
+      register: own_mirisdr
+
+    - name: Airspy and MiriSDR driver libraries
+      become: yes
+      apt:
+        name: "{{ (['libairspy-dev'] if 'airspy' in other_sdrs.stdout_lines else [])
+                  + (['libmirisdr-dev'] if 'mirisdr' in other_sdrs.stdout_lines and not own_mirisdr.stat.exists else []) }}"
+        state: present
+
+    - name: Airspy and MiriSDR kernel drivers blacklisted, USB permissions
+      become: yes
+      copy:
+        content: "{{ item.content }}"
+        dest: "{{ item.dest }}"
+        owner: root
+        group: root
+        mode: 0644
+      loop:
+        - dest: /etc/modprobe.d/rd1-sdr.conf
+          content: |
+            # Raspberry-Downlink: the kernel's own drivers would hold the Airspy and MiriSDR receivers
+            blacklist airspy
+            blacklist sdr_msi3101
+            blacklist msi001
+            blacklist msi2500
+        - dest: /etc/udev/rules.d/66-rd1-sdr.rules
+          content: |
+            # Raspberry-Downlink: Airspy and MiriSDR receivers, usable by the station user
+            SUBSYSTEM=="usb", ATTR{idVendor}=="1d50", ATTR{idProduct}=="60a1", MODE="0666"
+            SUBSYSTEM=="usb", ATTR{idVendor}=="1df7", ATTR{idProduct}=="2500", MODE="0666"
+            SUBSYSTEM=="usb", ATTR{idVendor}=="2040", ATTR{idProduct}=="d300", MODE="0666"
+            SUBSYSTEM=="usb", ATTR{idVendor}=="07ca", ATTR{idProduct}=="8591", MODE="0666"
+            SUBSYSTEM=="usb", ATTR{idVendor}=="04bb", ATTR{idProduct}=="0537", MODE="0666"
+            SUBSYSTEM=="usb", ATTR{idVendor}=="0511", ATTR{idProduct}=="0037", MODE="0666"
+      loop_control:
+        label: "{{ item.dest }}"
+      register: other_sdr_files
+
+    - name: Airspy and MiriSDR kernel drivers unloaded, USB permissions applied
+      become: yes
+      shell: |
+        for m in airspy msi2500 msi001; do modprobe -r $m; done
+        udevadm control --reload-rules
+        for v in 1d50 1df7 2040 07ca 04bb 0511; do udevadm trigger --subsystem-match=usb --attr-match=idVendor=$v; done
+      when: other_sdr_files.changed
+      changed_when: false
+      failed_when: false
+
+    - name: Airspy and MiriSDR recorders built (sdr_rx.c)
+      become: yes
+      shell: |
+        set -e
+        src="{{ downlink_home }}/scripts/tools/sdr_rx.c"
+        out=/usr/local/bin/rd1-{{ item }}-rx
+        mark=/usr/local/share/raspberry-downlink/{{ item }}_rx.sha256
+        case {{ item }} in airspy) h=libairspy/airspy.h ;; *) h=mirisdr.h ;; esac
+        [ -e "/usr/local/include/$h" ] && h="/usr/local/include/$h" || h="/usr/include/$h"
+        sum=$({ cat "$src" "$h"; echo "$h"; } | sha256sum | cut -d' ' -f1)
+        [ -x "$out" ] && [ "$(cat $mark 2>/dev/null)" = "$sum" ] && exit 0
+        d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+        ldconfig
+        gcc -O3 -ffast-math -D{{ item | upper }} "$src" -o "$d/rx" -L/usr/local/lib -l{{ item }} -lm -lpthread
+        "$d/rx" -l > /dev/null                   # its library is found
+        install -m 0755 "$d/rx" "$out"
+        mkdir -p /usr/local/share/raspberry-downlink
+        echo "$sum" > $mark
+        echo built
+      loop: "{{ other_sdrs.stdout_lines }}"
+      register: other_rx_built
+      changed_when: "'built' in other_rx_built.stdout"
+
+- name: MiriSDR recorder removed (SDRplay's API is here)
+  become: yes
+  file:
+    path: /usr/local/bin/rd1-mirisdr-rx
+    state: absent
+  when: "'mirisdr' not in other_sdrs.stdout_lines"

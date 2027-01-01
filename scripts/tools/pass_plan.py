@@ -190,7 +190,7 @@ def main(argv):
             s['index'] = idx
             if 0 <= idx < len(devs):
                 s['maker'], s['model'], s['serial'] = devs[idx]
-                s['type'] = 'sdrplay' if rtlsdr_list.is_sdrplay(devs[idx]) else 'rtlsdr'
+                s['type'] = rtlsdr_list.kind(devs[idx])
         if mode == 'shared':
             s['shared'] = True
         anchor_mhz = info['anchor']['mhz']

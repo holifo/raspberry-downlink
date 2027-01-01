@@ -12,7 +12,7 @@
 # stdin   unsigned 8-bit I/Q from rtl_sdr at RATE (2 381 400 S/s = 108 x 22 050: the decimation
 #         steps are whole numbers, and the ISS frequency sits OFFSET (264.6 kHz = RATE / 9) above
 #         the tuned centre, away from the dongle's DC spike, so the mixer is a 9-sample table)
-#         --s16 (v1.25.0): signed 16-bit I/Q instead, from an SDRplay (sdrplay_rx.c)
+#         --s16 (v1.25.0): signed 16-bit I/Q instead, from an SDRplay, Airspy or MiriSDR (sdrplay_rx.c, sdr_rx.c)
 # stdout  FM audio, signed 16-bit mono at 22 050 Hz, scaled like rtl_fm's (direwolf and
 #         sstv_decode.py read it as before)
 # OUT.npz t (epoch per row, every 0.5 s), fft (rows x 8192, dB, centred on the tuned frequency:

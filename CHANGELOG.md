@@ -1,5 +1,17 @@
 # Changelog
 
+## Raspberry-Downlink v1.26.0 (2027-01-01)
+
+### Added
+- **Airspy R2, Airspy Mini and MiriSDR (MSi2500) receivers** ([docs/airspy_mirisdr.md](docs/airspy_mirisdr.md)), on their own or
+  beside RTL-SDRs, asked for in public discussion #18. Plug one in and run the install: it sets up the driver and there is
+  nothing to choose, unless an RTL-SDR is plugged in too (then pick the receiver in Admin > Settings).
+  - A MiriSDR uses your distribution's driver, or your own libmirisdr in `/usr/local` when there is one.
+  - Gain, bias tee, passes, the live panel, the self-test, the interference meter and the Live log know them. The band scan
+    and the gain sweep still need an RTL-SDR.
+  - Beside Raspberry-SatWX its Meteor receiver is shared, and a receiver on its dish is left alone (an SDRplay too).
+  - Built against the real drivers and tested with made-up receivers, **not yet on real ones**: reports are welcome.
+
 ## Raspberry-Downlink v1.25.1 (2027-01-01)
 
 ### Fixed

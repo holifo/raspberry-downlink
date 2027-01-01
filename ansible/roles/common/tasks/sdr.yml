@@ -1,5 +1,5 @@
 ---
-# The RTL-SDR drivers, and SDRplay's (sdrplay.yml, v1.25.0). The other receivers' drivers are
+# The RTL-SDR drivers, SDRplay's (sdrplay.yml, v1.25.0), Airspy's and MiriSDR's (airspy_mirisdr.yml, v1.26.0). The other receivers' drivers are
 # Raspberry-SatWX's, set up by its own install and left alone here.
 - name: RTL-SDR
   block:
@@ -100,6 +100,7 @@
       changed_when: "'removed' in old_rtlsdr.stdout"
 
 - import_tasks: sdrplay.yml
+- import_tasks: airspy_mirisdr.yml
 
 - name: Udev rules reloaded
   become: yes

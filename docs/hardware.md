@@ -21,7 +21,7 @@ go to `/srv`; the [pruning](pruning.md) settings keep it from filling up.
 
 An **RTL-SDR** (an RTL-SDR Blog V3 or V4, or a Nooelec, is a safe choice); best two, one for each
 band ([two RTL-SDRs](two_rtlsdrs.md)). An **SDRplay** RSP works too since v1.25.0
-([how](sdrplay.md)). The other receivers (Airspy, HackRF, MiriSDR) are used by [Raspberry-SatWX](https://github.com/holifo/raspberry-satwx) for the weather satellites.
+([how](sdrplay.md)), and an **Airspy** R2 or Mini and a **MiriSDR** since v1.26.0 ([how](airspy_mirisdr.md)). The Airspy HF+ and HackRF are used by [Raspberry-SatWX](https://github.com/holifo/raspberry-satwx) for the weather satellites.
 
 ## Antennas
 

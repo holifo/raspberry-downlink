@@ -215,7 +215,7 @@ def gain(band, index, shared):
 
 def spectrum(raw, win, s16=False):
     """One second's mean spectrum in dB, the lowest frequency first."""
-    if s16:                                    # an SDRplay (v1.25.0), at the scale of 8 bits
+    if s16:                                    # not an RTL-SDR: at the scale of 8 bits
         x = np.frombuffer(raw, '<i2').astype(np.float32) / 256
     else:
         x = np.frombuffer(raw, np.uint8).astype(np.float32) - 127.5
@@ -271,14 +271,14 @@ def run(info):
             why = 'busy'
             return
         kind = tool('kind', info['index'])
-        size = 4 if kind == 'sdrplay' else 2   # bytes a sample
+        size = 2 if kind == 'rtlsdr' else 4   # bytes a sample
         cmd = rtlsdr_list.recorder(
             info['index'], info['serial'], kind, RATE, info['centre'] * 1e6, info['gain'],
             bias=not info['shared'] and bs.env('BIAS_TEE_2M' if info['band'] == '2m' else 'BIAS_TEE_70CM') == 'true',
             socket=rtlsdr_list.antenna(bs.env('SDRPLAY_ANTENNAS'), info['band']))
         if not stopped:
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            bs.log('Interference meter: {} on {} #{} at {} MHz'.format(info['band'], 'SDRplay' if size == 4 else 'RTL-SDR', info['index'], info['centre']))
+            bs.log('Interference meter: {} on {} #{} at {} MHz'.format(info['band'], rtlsdr_list.NAMES.get(kind, kind), info['index'], info['centre']))
         win = np.hanning(BINS).astype(np.float32)
         first = True
         while proc and not stopped:
