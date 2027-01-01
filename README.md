@@ -14,6 +14,10 @@
 </p>
 
 <p align="center">
+  ⭐ <b>Do you like Raspberry-Downlink?</b> <a href="https://github.com/holifo/raspberry-downlink">Give it a star</a>: it costs nothing and helps other people find it.
+</p>
+
+<p align="center">
   <a href="https://github.com/holifo/raspberry-downlink/releases/latest"><img src="https://img.shields.io/github/v/release/holifo/raspberry-downlink?label=release&color=2f80ed" alt="Latest release"></a>
   <a href="https://github.com/holifo/raspberry-downlink/actions/workflows/checks.yml"><img src="https://img.shields.io/github/actions/workflow/status/holifo/raspberry-downlink/checks.yml?branch=main&label=checks" alt="Checks"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/holifo/raspberry-downlink?color=5fd38a" alt="Licence GPL-3.0"></a>
@@ -33,10 +37,6 @@
   <a href="docs/two_projects.md"><b>With SatWX and AeroLink</b></a>&nbsp;·&nbsp;
   <a href="CHANGELOG.md"><b>Changelog</b></a>&nbsp;·&nbsp;
   <a href="https://github.com/holifo/raspberry-downlink/issues"><b>Issues</b></a>
-</p>
-
-<p align="center">
-  ⭐ <b>Do you like Raspberry-Downlink?</b> <a href="https://github.com/holifo/raspberry-downlink">Give it a star</a>: it costs nothing and helps other people find it.
 </p>
 
 <p align="center">
@@ -576,7 +576,5 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 </details>
 
 ---
-
-<p align="center">⭐ If your station runs on it, <a href="https://github.com/holifo/raspberry-downlink">a star</a> is a nice way to say thanks.</p>
 
 <p align="center"><sub>Questions and bug reports: <a href="https://github.com/holifo/raspberry-downlink/issues">GitHub Issues</a>. 73 de holifo.</sub></p>
