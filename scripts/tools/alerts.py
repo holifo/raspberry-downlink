@@ -5,7 +5,7 @@
                         changed) and write $STATUS_DIR/alerts.json (the problems now)
 
 Problems: an RTL-SDR from sdr.json missing on USB, a disk 95 %
-full, the Pi at 80 °C or more, under-voltage now, orbits (tmp/orbit.tle) older than two days, the
+full, the Pi at 80 °C or more, under-voltage now, orbits (tmp/sats.tle) older than two days, the
 HTTPS certificate (tls_auto) running out within ten days. Each new problem is posted once and
 again every 24 hours while it lasts; a message says when it is fixed. State in tmp/alerts-state.json.
 Settings come from the environment (alerts.sh sources ~/.raspberry-downlink.conf with set -a).

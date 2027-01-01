@@ -1070,6 +1070,8 @@ return array(
   "rd_kept" => "Das frühere Ergebnis war besser und bleibt.",
   "rd_fail" => "Das hat nicht geklappt. Vielleicht steht der Grund im Live-Protokoll.",
   "rd_data" => "Daten",
+  "nf_title" => "Seite nicht gefunden",
+  "nf_text" => "Diese Seite gibt es nicht, oder die Aufnahme wurde gelöscht.",
   "likes_title" => "Likes",
   "likes_top" => "Beliebteste Bilder",
   "rot_tab" => "Rotor",

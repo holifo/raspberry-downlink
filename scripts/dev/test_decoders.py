@@ -16,6 +16,7 @@ is missing is skipped, not failed). What it checks:
   sstv_decode.py      a real, very weak ISS picture (fixtures/iss-robot36-weak.wav, 31/12/2026, Series 36):
                       only the search for weak pictures finds it, and it finds none in noise
   iq_fm.py --follow   a signal 9 kHz off by its Doppler: brought to the middle, with less noise
+  iq_fm.py --notch    a steady line of interference beside packets: taken out, nothing else touched
   genesis             a made-up HADES-SA picture through digital_decode.py (needs ssdv)
 
 Exit status 0 when nothing failed.
@@ -324,6 +325,40 @@ def _():
     r.bytes, r.most = int(644.9 * 2 * iq_fm.RATE), 3
     assert r.report() is None, r.report()
     return 'carrier %.1f Hz off, one table' % hz
+
+
+@test('iq_fm --notch: a steady line in the channel is taken out, packets stay')
+def _():
+    try:
+        import scipy  # noqa: F401
+    except ImportError:
+        return 'skip: no scipy'
+    sys.path.insert(0, IP)
+    import iq_fm
+    # the owner's 2 m channel: a power supply's line 6 kHz below 145.825, 15 dB over the noise of the channel
+    rng, n = np.random.default_rng(3), RATE * 30
+    t = np.arange(n) / RATE
+    noise = (rng.normal(size=n) + 1j * rng.normal(size=n)) * np.sqrt(RATE / 15000 / 2)
+    on = (t % 5) < 1                            # a packet a second long every 5 s, 12 dB over the noise
+    sig = 10 ** (12 / 20) * np.exp(1j * (2 * np.pi * 1500 * t - 3000 / 1700 * np.cos(2 * np.pi * 1700 * t))) * on
+    line = 10 ** (15 / 20) * np.exp(-2j * np.pi * 6000 * t)
+
+    def through(x):
+        k = iq_fm.Notch()
+        out = [k(x[i:i + 4410].astype(np.complex64)) for i in range(0, n, 4410)] + [k.end()]
+        return np.concatenate(out), k.most
+
+    def tone(y):                                # the packets' 1700 Hz tone after the discriminator, dB
+        fm = np.angle(y[1:] * np.conj(y[:-1]))[(on & (t > 10))[1:]][:4 * RATE]
+        f = np.abs(np.fft.rfft(fm * np.hanning(len(fm)))) ** 2
+        k, a, b = (int(h * len(fm) / RATE) for h in (1700, 1000, 2500))
+        return 10 * np.log10(f[k - 8:k + 9].sum() / f[a:b].sum())
+    y, most = through(noise + sig)
+    assert len(y) == n and most == 0 and np.abs(y - noise - sig).max() < 1e-3, 'changed a channel without lines (%s Hz)' % most
+    y, most = through(noise + sig + line)
+    before, after = tone(noise + sig + line), tone(y)
+    assert len(y) == n and 50 < most < 500 and after > before + 5, 'tone %.1f dB, was %.1f dB, %d Hz out' % (after, before, most)
+    return 'tone %.1f dB, was %.1f dB' % (after, before)
 
 
 shutil.rmtree(tmp, ignore_errors=True)

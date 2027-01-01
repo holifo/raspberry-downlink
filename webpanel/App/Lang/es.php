@@ -1070,6 +1070,8 @@ return array(
   "rd_kept" => "El resultado anterior era mejor y se mantiene.",
   "rd_fail" => "No ha funcionado. El registro en vivo puede decir por qué.",
   "rd_data" => "datos",
+  "nf_title" => "Página no encontrada",
+  "nf_text" => "Esta página no existe o la captura se ha eliminado.",
   "likes_title" => "Me gusta",
   "likes_top" => "Imágenes que más gustan",
   "rot_tab" => "Rotor",

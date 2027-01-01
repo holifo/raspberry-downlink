@@ -5,6 +5,12 @@ namespace Lib;
 use Config\Config;
 
 class View {
+  # a page that isn't there, or a deleted capture (v1.21.0): a real 404 with the site's menu
+  public static function notFound() {
+    http_response_code(404);
+    self::renderTemplate('not_found.html', ['page' => 'not_found']);
+  }
+
   # render a template using twig
   public static function renderTemplate($template, $args = []) {
     static $twig = null;

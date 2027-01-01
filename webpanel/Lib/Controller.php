@@ -27,7 +27,7 @@ abstract class Controller {
         $this->after();
       }
     } else {
-      echo '404 - method ' . $method . ' not found<br>';
+      View::notFound();
     }
   }
 

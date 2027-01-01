@@ -31,20 +31,21 @@ class CapturesController extends \Lib\Controller {
 
   public function listImagesAction($args) {
     $capture = $this->loadModel('Capture');
-    if (array_key_exists('pass_id', $args) and $args['pass_id'] > 0) $pass_id = $args['pass_id'];
+    $pass_id = is_scalar($args['pass_id'] ?? null) ? (int)$args['pass_id'] : 0;
+    $capture->getPassInfo($pass_id);
+    if (!$capture->info) { return View::notFound(); }      # deleted, or a wrong address (v1.21.0)
 
     $capture->getEnhancements($pass_id);
     $capture->getImagePath($pass_id);
     $capture->getGain($pass_id);
-    $capture->getPassInfo($pass_id);
     $capture->getRecording();
     $likes = $this->loadModel('Likes');
 
     $args = array_merge($args, array('page' => 'capture', 'capture' => $capture,
-                                     'pass_id' => (int)($pass_id ?? 0),
+                                     'pass_id' => $pass_id,
                                      'is_admin' => \Lib\Security::isAdmin(),     # the "Decode again" button
-                                     'like_counts' => $likes->counts($pass_id ?? 0),
-                                     'liked' => $likes->mine($pass_id ?? 0)));
+                                     'like_counts' => $likes->counts($pass_id),
+                                     'liked' => $likes->mine($pass_id)));
 
     View::renderTemplate('Captures/show.html', $args);
   }

@@ -99,6 +99,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.21: APRS through local interference</b></summary>
+
+- Steady lines from a power supply near the antenna are taken out of the APRS channels, so weak packets decode again.
+- The station works on systems with a decimal comma (Czech, German, French and others).
+- A wrong address or a deleted capture shows a proper "Page not found".
+
+</details>
+<details>
 <summary><b>1.20: decode a pass again from its page</b></summary>
 
 - Signed in as the admin, a capture's page has a "Decode again" button: it runs the pass's saved
@@ -291,7 +299,7 @@ graph, also when it gave nothing.
 - Updating a station that recorded Meteor or a dish installs Raspberry-SatWX beside it and moves the
   weather captures, recordings and settings there. Both share the RTL-SDRs on one Pi, or run on
   their own Pis ([two projects](docs/two_projects.md)).
-- The 2 m satellites can still borrow Raspberry-SatWX's Meteor dongle and antenna (`sdr_2m: meteor`);
+- The 2 m satellites can still borrow Raspberry-SatWX's Meteor dongle and antenna (`sdr_2m_device: meteor`);
   Meteor passes come first.
 
 </details>

@@ -4,6 +4,15 @@
 #          within this framework. Handles things such as a start date/time,
 #          logging, and other various "common" functionality.
 
+# Numbers with a decimal point and dates in English for the programs, whatever the system's language
+# (v1.21.0, public pull request 19 by Boubik): with Czech or German formats awk wrote a gain of 49.6 as
+# 49,6, which SQLite refused, and atq's dates couldn't be read back. LC_ALL would win over both.
+if [ -n "${LC_ALL:-}" ]; then
+  export LANG="$LC_ALL"
+  unset LC_ALL
+fi
+export LC_NUMERIC=C LC_TIME=C
+
 declare -A levels=([DEBUG]=0 [INFO]=1 [WARN]=2 [ERROR]=3)
 log_level=${LOG_LEVEL}
 

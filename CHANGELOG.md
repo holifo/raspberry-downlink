@@ -1,5 +1,19 @@
 # Changelog
 
+## Raspberry-Downlink v1.21.0 (2027-01-01)
+
+### Added
+- **APRS under local interference.** A power supply near the antenna can put steady lines on fixed frequencies. One
+  beside 145.825 MHz took the FM receiver over for whole passes, so weaker packets of every 2 m satellite were lost. Such lines
+  are now taken out of the APRS channels before decoding. In a test with a line like that, 21 packets
+  decoded instead of none. The log names the channel and how much was taken out.
+- A page that doesn't exist, or a deleted capture, now answers with a proper "Page not found" in the site's own look.
+
+### Fixed
+- **Systems with a decimal comma** (Czech, German, French and others). The gain was written as 49,6, which the database refused,
+  so a pass was recorded but never appeared on the site. Dates of scheduled jobs could not be read back
+  either. Found by Boubik (pull request 19).
+
 ## Raspberry-Downlink v1.20.1 (2027-01-01)
 
 ### Fixed

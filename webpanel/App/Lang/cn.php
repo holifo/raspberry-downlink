@@ -1070,6 +1070,8 @@ return array(
   "rd_kept" => "之前的结果更好，已保留。",
   "rd_fail" => "未成功。实时日志可能会说明原因。",
   "rd_data" => "数据",
+  "nf_title" => "找不到页面",
+  "nf_text" => "此页面不存在，或该记录已被删除。",
   "likes_title" => "点赞",
   "likes_top" => "最受欢迎的图片",
   "rot_tab" => "转台",

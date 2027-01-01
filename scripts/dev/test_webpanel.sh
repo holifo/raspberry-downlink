@@ -684,6 +684,16 @@ say "Checking pages on http://127.0.0.1:$PORT"
 # the HADES-SA sample is seeded last: its id depends on how many captures came before it
 hades=$(python3 -c 'import sqlite3,sys; r=sqlite3.connect(sys.argv[1]).execute("SELECT id FROM decoded_passes WHERE file_path LIKE \"%HADES-SA-sample\" LIMIT 1").fetchone(); print(r[0] if r else "")' "$WORK/panel.db" 2>/dev/null)
 PAGES=${PAGES//pass_id=HADES/pass_id=${hades:-1}}
+# pages that aren't there answer 404 with the site's own page (v1.21.0)
+for page in /nonsense /home/nonsense /home/__construct "/captures/listImages?pass_id=999999" "/captures/listImages?pass_id=abc" /captures/listImages; do
+  code=$(curl -s -o "$WORK/page.html" -w '%{http_code}' "http://127.0.0.1:$PORT$page")
+  if [ "$code" == "404" ] && grep -q 'page-title' "$WORK/page.html" && ! grep -qiE '<b>(Warning|Notice|Deprecated|Fatal)' "$WORK/page.html"; then
+    printf "  \033[32mPASS\033[0m  %-36s (404)\n" "$page"
+  else
+    printf "  \033[31mFAIL\033[0m  %-36s HTTP %s, a 404 page expected\n" "$page" "$code"
+    FAILED=1
+  fi
+done
 for page in $PAGES; do
   code=$(curl -s -o "$WORK/page.html" -w '%{http_code}' "http://127.0.0.1:$PORT$page")
   # PHP writes "<b>Deprecated</b>:", so the tags go before the search

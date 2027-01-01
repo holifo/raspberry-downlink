@@ -43,7 +43,8 @@ class Router {
     $controller_name = ucfirst($this->controller) . 'Controller';
     $controller_file = __DIR__ . '/../App/Controllers/' . $controller_name . '.php';
 
-    if (file_exists($controller_file)) {
+    # plain names only (v1.21.0): /home/__construct would call a method that isn't a page
+    if (preg_match('/^[A-Za-z][A-Za-z0-9]*$/', $this->controller . $this->action) && file_exists($controller_file)) {
       # construct instance of controller
       include_once($controller_file);
       $full_controller_name = "App\\Controllers\\" . $controller_name;
@@ -58,7 +59,7 @@ class Router {
       # call controller action with parameters
       $this->controller->{$this->action}($args);
     } else {
-      echo '404 - could not find controller<br>';
+      View::notFound();
     }
   }
 }

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block og_title %}{{ lang['nf_title']|default('Page not found') }} · {{ constant('Config\\Config::STATION_TITLE') }}{% endblock %}
+
+{% block body %}
+<div class="page-head">
+  <h1 class="page-title"><i class="fas fa-satellite" aria-hidden="true"></i> {{ lang['nf_title']|default('Page not found') }}</h1>
+</div>
+<p>{{ lang['nf_text']|default("This page doesn't exist, or the capture was deleted.") }}</p>
+<p><a href="/captures">{{ lang['captures']|default('Captures') }}</a> · <a href="/">{{ lang['nav_home']|default('Home') }}</a></p>
+{% endblock %}

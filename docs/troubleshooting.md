@@ -66,6 +66,12 @@ PC switch-mode power supplies, or nearly anything else. **Admin > Band scan** lo
 70 cm, the whole VHF range, FM broadcast or a range you set ([how](band_scan.md)). It never runs over a scheduled pass:
 a pass that starts stops it, and the partial scan is still drawn.
 
+Thin vertical lines at even distances (every 30 or 60 kHz, for example), on every pass and always at the same
+frequencies, come from a switching power supply nearby, not from a satellite. To find it, watch the live spectrum during a
+pass, or repeat a short band scan, and unplug one thing at a time: chargers, LED lamps, the router, a monitor, solar
+equipment, the station's own power supply. Ferrite rings on the cables and more distance to the antenna help. Since v1.21.0 the station
+takes such lines out of the APRS channels; its log then says "steady lines (local interference) taken out".
+
 # Schedule
 
 This project uses [crontab](https://crontab.guru/) to schedule pass collections. To view the schedule of the scheduler,

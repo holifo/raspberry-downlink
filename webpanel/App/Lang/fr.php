@@ -1070,6 +1070,8 @@ return array(
   "rd_kept" => "Le résultat précédent était meilleur, il reste.",
   "rd_fail" => "Cela n’a pas marché. Le journal en direct dit peut-être pourquoi.",
   "rd_data" => "données",
+  "nf_title" => "Page introuvable",
+  "nf_text" => "Cette page n’existe pas, ou la capture a été supprimée.",
   "likes_title" => "J’aime",
   "likes_top" => "Images les plus aimées",
   "rot_tab" => "Rotor",

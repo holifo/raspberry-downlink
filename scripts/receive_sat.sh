@@ -242,6 +242,8 @@ record_band() {
   mkdir -p "$WORK_DIR/$band"
   while read -r kind mhz proto grsat vf; do
     [ -n "$kind" ] || continue
+    # steady lines of local interference taken out of the APRS channels (v1.21.0)
+    [ "$kind" == "aprs" ] && args="$args --notch $(hz "$mhz")"
     if [ -z "$anchor" ]; then anchor=$mhz; akind=$kind; seen="$seen$mhz "
       follows "$band" "$kind" "$mhz" && { args="$args --follow $(hz "$mhz")"; dop=1; }
       continue

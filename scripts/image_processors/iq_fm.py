@@ -6,7 +6,7 @@
 #
 #   rtl_sdr -s 2381400 -f <ISS MHz - 264.6 kHz> ... - | iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json]
 #                                                     [--extra HZ:AUDIO.raw]... [--iq HZ:IQ.cs16]...
-#                                                     [--doppler DOPPLER.json] [--follow HZ]... > audio
+#                                                     [--doppler DOPPLER.json] [--follow HZ]... [--notch HZ]... > audio
 #
 # stdin   unsigned 8-bit I/Q from rtl_sdr at RATE (2 381 400 S/s = 108 x 22 050: the decimation
 #         steps are whole numbers, and the ISS frequency sits OFFSET (264.6 kHz = RATE / 9) above
@@ -41,6 +41,11 @@
 #         satellite with the same table and narrows it to +/-9 kHz before the discriminator, instead of
 #         +/-19.8 kHz with room for the Doppler: 3.4 dB less noise, for SSTV. Needs --doppler.
 #
+# --notch HZ (v1.21.0) takes steady lines out of the FM channel on HZ before the discriminator. A
+#         switching power supply near the antenna puts carriers on fixed frequencies, and one inside the
+#         channel takes the discriminator over: every weaker packet is lost. For APRS only: packets come
+#         and go, but a picture's or a voice's carrier near the horizon hardly moves and would go too.
+#
 # Chain: mix down by OFFSET -> /9 (264.6 kHz) -> /6 (44.1 kHz, +/-22 kHz: the FM signal and
 # the ISS's +/-10 kHz Doppler on 70 cm) -> FM discriminator -> /2 -> DC removed -> 22 050 Hz.
 # Every filter keeps its state between blocks, so the audio has no clicks at block edges.
@@ -67,6 +72,10 @@ ZN, ZHOP = 1024, 512        # ISS channel (44.1 kHz): 43 Hz a point, 50 % overla
 ZBLOCKS = 2                 # a channel row every 0.2 s
 NARROW = 9000               # Hz, half the width of a followed FM channel (SSTV: 3-5 kHz of deviation)
 AHEAD = 200                 # blocks read ahead at most: 20 s, 95 MB
+LINE_N = 4096               # the lines of a 44.1 kHz channel are looked for in steps of 10.8 Hz
+LINE_ROWS = 40              # ... over this many spectra, one every 0.5 s: 20 s
+LINE_DB = 12                # ... where they stay this much over the noise beside them
+LINE_MOST = 0.25            # never take out more than this part of a channel
 LIVE_BLOCKS = 10            # the live panel's file once a second
 
 
@@ -141,6 +150,66 @@ class Reader(threading.Thread):
     return None
 
 
+class Notch:
+  """Takes the steady lines out of a 44.1 kHz channel (overlapping spectra, added up again). The
+  output is LINE_N samples behind the input until end() gives the rest, and as long as the input."""
+
+  def __init__(self):
+    self.win = np.sqrt(signal.get_window('hann', LINE_N)).astype(np.float32)
+    self.hop = LINE_N // 2
+    self.buf = np.zeros(self.hop, np.complex64)     # half a window ahead, so the first samples count
+    self.tail = np.zeros(self.hop, np.complex64)
+    self.skip = self.hop
+    self.rows, self.n = [], 0
+    self.acc = np.zeros(LINE_N)
+    self.mask = None                                # the bins to take out, or None
+    self.most = 0                                   # Hz taken out at most, for the log
+
+  def look(self):
+    """Which lines are there: the lower quartile over time, so what comes and goes (packets) doesn't
+    count."""
+    low = 10 * np.log10(np.percentile(np.stack(self.rows), 25, axis=0) + 1e-20)
+    floor = np.median(np.lib.stride_tricks.sliding_window_view(np.pad(low, 128, mode='wrap'), 257), axis=1)
+    hot = low > floor + LINE_DB
+    if hot.any():
+      hot = np.convolve(np.pad(hot, 3, mode='wrap'), np.ones(7), 'valid') > 0     # and its skirts
+    if not hot.any() or hot.mean() > LINE_MOST:
+      self.mask = None
+      return
+    self.mask = (~hot).astype(np.float32)
+    self.most = max(self.most, int(hot.sum() * 44100 / LINE_N))
+
+  def __call__(self, y):
+    self.buf = np.concatenate((self.buf, y))
+    out = []
+    while len(self.buf) >= LINE_N:
+      f = fft.fft(self.buf[:LINE_N] * self.win)
+      self.acc += f.real ** 2 + f.imag ** 2
+      self.n += 1
+      if self.n % 11 == 0:                          # a spectrum every 0.51 s
+        self.rows = self.rows[1 - LINE_ROWS:] + [self.acc / 11]
+        self.acc = np.zeros(LINE_N)
+        if len(self.rows) >= LINE_ROWS // 4:        # after 5 s already, then sharper
+          self.look()
+      if self.mask is not None:
+        f *= self.mask
+      z = fft.ifft(f) * self.win
+      out.append(self.tail + z[:self.hop])
+      self.tail = z[self.hop:]
+      self.buf = self.buf[self.hop:]
+    if not out:
+      return y[:0]
+    out = np.concatenate(out).astype(np.complex64)
+    cut = min(self.skip, len(out))
+    self.skip -= cut
+    return out[cut:]
+
+  def end(self):
+    """What is still inside, without the padding that pushes it out."""
+    left = len(self.buf)                            # the samples not given back yet: buf and no more
+    return self(np.zeros(LINE_N, np.complex64))[:left]
+
+
 class Narrow:
   """A 44.1 kHz channel narrowed to +/-NARROW, for a signal kept in its middle; with doppler
   ((times, Hz)) and scale it is brought there first."""
@@ -178,9 +247,10 @@ class Channel:
   """Another FM channel of the recording (--extra): mixer, decimators and discriminator of its
   own, written to a file. near: taken from the 264.6 kHz stage (within +/-40 kHz of the target)."""
 
-  def __init__(self, hz, path, center, target, iq=False, doppler=None, narrow=False):
+  def __init__(self, hz, path, center, target, iq=False, doppler=None, narrow=False, notch=False):
     self.iq = iq
     self.narrow = Narrow() if narrow else None       # feed() already follows the satellite
+    self.notch = Notch() if notch and not iq else None
     self.hz = hz
     self.doppler = doppler            # (times, Hz at target) or None
     self.target = target
@@ -230,20 +300,28 @@ class Channel:
       v[0::2], v[1::2] = y.real, y.imag
       self.out.write(np.clip(v * 16384, -32767, 32767).astype('<i2').tobytes())
       return
-    if self.narrow:
+    self.fm(self.notch(y) if self.notch else y, t)
+
+  def fm(self, y, t):
+    if self.narrow and len(y):
       y = self.narrow(y, t)
-      if not len(y):
-        return
+    if not len(y):
+      return
     prev = np.concatenate(([self.last], y[:-1]))
     self.last = y[-1]
     fm = np.angle(y * np.conj(prev)).astype(np.float32) * ((1 << 14) / np.pi)
     a, self.zi = signal.lfilter([1, -1], [1, -0.9995], self.d3(fm), zi=self.zi)
     self.out.write(np.clip(a, -32767, 32767).astype('<i2').tobytes())
 
+  def close(self, t=None):
+    if self.notch:
+      self.fm(self.notch.end(), t)
+    self.out.close()
+
 
 def main():
   args = sys.argv[1:]
-  extra, iqs, follow, doppler = [], [], [], None
+  extra, iqs, follow, notches, doppler = [], [], [], [], None
   while '--extra' in args:
     i = args.index('--extra')
     extra.append(args[i + 1])
@@ -256,6 +334,10 @@ def main():
     i = args.index('--follow')
     follow.append(float(args[i + 1]))
     del args[i:i + 2]
+  while '--notch' in args:
+    i = args.index('--notch')
+    notches.append(float(args[i + 1]))
+    del args[i:i + 2]
   if '--doppler' in args:
     i = args.index('--doppler')
     try:
@@ -267,7 +349,7 @@ def main():
     del args[i:i + 2]
   if len(args) not in (3, 4):
     sys.exit('usage: iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json] [--extra HZ:AUDIO.raw]... '
-             '[--iq HZ:IQ.cs16]... [--doppler DOPPLER.json] [--follow HZ]...  (u8 I/Q on stdin, audio on stdout)')
+             '[--iq HZ:IQ.cs16]... [--doppler DOPPLER.json] [--follow HZ]... [--notch HZ]...  (u8 I/Q on stdin, audio on stdout)')
   out_file, center, target = args[0], float(args[1]), float(args[2])
   live = args[3] if len(args) == 4 else None
   channels = []
@@ -279,7 +361,8 @@ def main():
       continue
     if abs(hz - center) < RATE * 0.45 and path:     # inside the band the dongle sees
       narrow = not iq and doppler is not None and hz in follow
-      channels.append(Channel(hz, path, center, target, iq, doppler if iq or narrow else None, narrow))
+      channels.append(Channel(hz, path, center, target, iq, doppler if iq or narrow else None, narrow,
+                              hz in notches))
     else:
       print('iq_fm.py: {:.0f} Hz is outside the recorded band, not demodulated'.format(hz), file=sys.stderr)
   far = [ch for ch in channels if not ch.near]
@@ -302,6 +385,7 @@ def main():
   last = np.complex64(1)
   scale = (1 << 14) / np.pi                      # rtl_fm's discriminator scale
 
+  notch = Notch() if target in notches else None
   narrow = Narrow(doppler) if doppler is not None and target in follow else None
   rows, times, zrows, ztimes = [], [], [], []
   acc, nacc = np.zeros(NFFT, np.float64), 0
@@ -309,6 +393,28 @@ def main():
                                       # time; the pipe can deliver its first blocks in a burst)
   row_t = zrow_t = 0.0
   reader, stdout = Reader(sys.stdin.buffer), sys.stdout.buffer
+
+  # FM demodulation of the ISS frequency, to stdout
+  def demodulate(y, t):
+    nonlocal last, zi_dc, stdout, aacc
+    if narrow and len(y):
+      y = narrow(y, t)
+    if len(y):
+      prev = np.concatenate(([last], y[:-1]))
+      last = y[-1]
+      fm = np.angle(y * np.conj(prev)).astype(np.float32) * scale
+      a = d3(fm)
+      a, zi_dc = signal.lfilter(b_dc, a_dc, a, zi=zi_dc)
+      if live:
+        for i in range(0, len(a) - AN + 1, AN):
+          aacc += np.abs(np.fft.rfft(a[i:i + AN] * awin)) ** 2
+      if stdout is not None:
+        try:
+          stdout.write(np.clip(a, -32767, 32767).astype('<i2').tobytes())
+          stdout.flush()
+        except BrokenPipeError:            # the decoder ended early: keep the spectrogram going
+          stdout = None
+
   while True:
     raw = reader.q.get()
     if len(raw) < 2 * 108:
@@ -375,27 +481,16 @@ def main():
       write_live(live, wide, np.fft.fftshift(zacc), aacc[:abins])
       zacc[:], aacc[:] = 0, 0
 
-    # FM demodulation of the ISS frequency
-    if narrow:
-      y = narrow(y, now_t)
-    if len(y):
-      prev = np.concatenate(([last], y[:-1]))
-      last = y[-1]
-      fm = np.angle(y * np.conj(prev)).astype(np.float32) * scale
-      a = d3(fm)
-      a, zi_dc = signal.lfilter(b_dc, a_dc, a, zi=zi_dc)
-      if live:
-        for i in range(0, len(a) - AN + 1, AN):
-          aacc += np.abs(np.fft.rfft(a[i:i + AN] * awin)) ** 2
-      if stdout is not None:
-        try:
-          stdout.write(np.clip(a, -32767, 32767).astype('<i2').tobytes())
-          stdout.flush()
-        except BrokenPipeError:            # the decoder ended early: keep the spectrogram going
-          stdout = None
+    demodulate(notch(y) if notch else y, now_t)
 
+  if blocks and notch:
+    demodulate(notch.end(), now_t)
   for ch in channels:
-    ch.out.close()
+    ch.close(now_t if blocks else None)
+  for hz, n in [(target, notch)] + [(ch.hz, ch.notch) for ch in channels]:
+    if n and n.most:
+      print('iq_fm.py: steady lines (local interference) taken out of {:.3f} MHz, {} Hz wide together'.format(
+        hz / 1e6, n.most), file=sys.stderr)
   if reader.report():
     print(reader.report(), file=sys.stderr)
   if rows:

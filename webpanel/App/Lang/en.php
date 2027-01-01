@@ -1069,6 +1069,8 @@ return array(
   "rd_kept" => "The earlier result was better, so it stays.",
   "rd_fail" => "That did not work. The Live log may say why.",
   "rd_data" => "data",
+  "nf_title" => "Page not found",
+  "nf_text" => "This page doesn't exist, or the capture was deleted.",
   "likes_title" => "Likes",
   "likes_top" => "Most liked pictures",
   "rot_tab" => "Rotator",
