@@ -279,7 +279,7 @@
       $('sl-sdr-pill').innerHTML = missing ? '<span class="sl-pill bad">' + tr('missing', 'Missing') + '</span>'
         : rec ? '<span class="sl-pill warn">' + tr('recording', 'Recording') + '</span>'
         : '<span class="sl-pill good">' + tr('connected', 'Connected') + '</span>';
-      $('sl-sdr-sub').textContent = tr('sdr_count', '{n} RTL-SDRs').replace('{n}', s.sdrs.length);
+      $('sl-sdr-sub').textContent = tr('sdr_count', '{n} SDRs').replace('{n}', s.sdrs.length);
     } else if (s.sdr) {
       $('sl-sdr').textContent = s.sdr;
       $('sl-sdr-pill').innerHTML = s.capturing ? '<span class="sl-pill warn">' + tr('recording', 'Recording') + '</span>' : '<span class="sl-pill good">' + tr('connected', 'Connected') + '</span>';
@@ -287,7 +287,7 @@
     } else {
       $('sl-sdr').textContent = tr('not_found', 'Not found');
       $('sl-sdr-pill').innerHTML = '<span class="sl-pill bad">' + tr('missing', 'Missing') + '</span>';
-      $('sl-sdr-sub').textContent = tr('no_sdr', 'No RTL-SDR on USB');
+      $('sl-sdr-sub').textContent = tr('no_sdr', 'No SDR on USB');
     }
     // no RAM disk (the Pi runs from an SSD): its card is hidden
     $('sl-ramfs-card').hidden = !s.ramfs_total;

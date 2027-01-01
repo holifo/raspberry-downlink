@@ -76,13 +76,12 @@ SHARED_DIR="${HOME}/.ground-station"
 [ -d "$SHARED_DIR/holds" ] || mkdir -p "$SHARED_DIR/holds" 2>/dev/null
 PROJECT=downlink
 # The "Meteor dongle" the rest of these scripts know about is Raspberry-SatWX's: its serial, or
-# none (no Raspberry-SatWX here, or it records with another receiver), when every RTL-SDR is ours.
+# none (no Raspberry-SatWX here, or it records with another receiver), when every RTL-SDR is ours. Its
+# SDRplay counts too when this project can use SDRplays (v1.25.0); RECEIVER_TYPE below is "rtlsdr" for it as well:
+# it only says that there is a receiver shared with Raspberry-SatWX.
 satwx_meteor_serial() {
-  [ -f "$SHARED_DIR/claims-satwx.json" ] || return 0
-  python3 -c 'import json,sys
-d=json.load(open(sys.argv[1]))
-print(next((x["serial"] for x in d.get("dongles", []) if x.get("serial") and "meteor" in x.get("role","").split("+")), ""))' \
-    "$SHARED_DIR/claims-satwx.json" 2>/dev/null
+  [ -f "$SHARED_DIR/claims-satwx.json" ] || [ -f "$HOME/.raspberry-satwx.conf" ] || return 0
+  python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" satwx 2>/dev/null
 }
 SATWX_METEOR_SERIAL=$(satwx_meteor_serial)
 if [ -n "$SATWX_METEOR_SERIAL" ]; then
@@ -147,6 +146,35 @@ band_sdr() {
 }
 band_of_mhz() { if is_2m "$1"; then echo 2m; else echo 70cm; fi; }
 band_label() { case "$1" in 2m) echo "2 m" ;; 70cm) echo "70 cm" ;; *) echo "$1" ;; esac; }
+
+# SDRplay receivers (v1.25.0): recorded by scripts/tools/sdrplay_rx.c, which the install builds
+SDRPLAY_RX="${SDRPLAY_RX:-/usr/local/bin/rd1-sdrplay-rx}"
+export SDRPLAY_RX
+# the commands that record from receiver number INDEX, for pgrep -f and pkill -f
+sdr_users() { echo "(rtl_(sdr|fm)|rd1-sdrplay-rx) .*-d $1( |\$)"; }
+sdr_kind() { python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" kind "$1" 2>/dev/null || echo rtlsdr; }
+# sdrplay_antenna BAND: the socket sdrplay_antennas ("70cm=B 2m=A") gives a band, else A
+sdrplay_antenna() {
+  local e
+  for e in ${SDRPLAY_ANTENNAS:-}; do [ "${e%%=*}" == "$1" ] && { echo "${e#*=}"; return; }; done
+  echo A
+}
+# sdrplay_ready LABEL: does SDRplay's service list a receiver? It can lose one (plugged in after it
+# started, a USB hiccup); then the service is restarted once (sudo rule 040_rd1-sdrplay-restart)
+# unless another recording is using it. 1 when there is still none.
+sdrplay_ready() {
+  timeout 20 "$SDRPLAY_RX" -l 2>/dev/null | grep -q . && return 0
+  if pgrep -f '(^|/)rd1-sdrplay-rx -s ' >/dev/null || pgrep -f '(^|/)satdump .*sdrplay' >/dev/null; then
+    log "$1: SDRplay's service lists no free receiver (one is recording)" "WARN"
+    return 1
+  fi
+  log "$1: SDRplay's service lists no receiver: restarting it" "WARN"
+  sudo -n systemctl restart sdrplay 2>/dev/null || log "Could not restart the sdrplay service (run ./install_and_upgrade.sh once)" "WARN"
+  sleep 5
+  timeout 20 "$SDRPLAY_RX" -l 2>/dev/null | grep -q . && return 0
+  log "$1: still no SDRplay receiver: unplug it for a few seconds and plug it back in, or restart the computer (docs/sdrplay.md)" "ERROR"
+  return 1
+}
 
 # sdr_wait_free INDEX LABEL (v2.23.3): wait up to 45 s while another program has RTL-SDR #INDEX
 # open (a band scan or self-test still letting go of it, a recording of another pass), logging who;

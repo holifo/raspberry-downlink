@@ -91,6 +91,13 @@
     "bias_tee_2m": {
       "type": "boolean"
     },
+    "sdrplay_licence_accepted": {
+      "type": "boolean"
+    },
+    "sdrplay_antennas": {
+      "type": "string",
+      "pattern": "^\\s*((2m|70cm)=[ABC]\\s*)*$"
+    },
     "update_check": {
       "type": "boolean"
     },
@@ -408,6 +415,8 @@
     "sat_sdrs",
     "bias_tee_70cm",
     "bias_tee_2m",
+    "sdrplay_licence_accepted",
+    "sdrplay_antennas",
     "update_check",
     "space_weather",
     "sat_status_check",

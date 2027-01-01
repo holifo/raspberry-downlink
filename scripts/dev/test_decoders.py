@@ -320,6 +320,7 @@ def _():
     assert len(tables) == 1, '%d tables for 20 blocks' % len(tables)
     assert abs(hz) < 5, 'the carrier sits %.0f Hz off' % hz
     r = iq_fm.Reader.__new__(iq_fm.Reader)
+    r.size = 2
     r.first, r.end, r.most, r.bytes = 0.0, 645.0, 200, int(546 * 2 * iq_fm.RATE)
     assert '15 % of the samples were lost' in (r.report() or ''), r.report()
     r.bytes, r.most = int(644.9 * 2 * iq_fm.RATE), 3

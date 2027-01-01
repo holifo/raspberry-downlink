@@ -241,7 +241,8 @@ the web panel: it saves to the same `settings.local.yml` and applies most settin
 | `min_elevation`, `default_gain` | 20, 40 | Lowest pass worth recording; the RTL-SDRs' gain |
 | `sdr_70cm_device`, `sdr_2m_device` | "", "" | The RTL-SDR of each band: empty = automatic, a serial, an index, or `meteor` (Raspberry-SatWX's Meteor dongle and antenna) ([two RTL-SDRs](two_rtlsdrs.md)) |
 | `sat_sdrs` | "" | A satellite's own RTL-SDR (`SO-50=3`, `ISS/2m=1`) |
-| `bias_tee_70cm`, `bias_tee_2m` | false | Bias tee on each band's RTL-SDR |
+| `bias_tee_70cm`, `bias_tee_2m` | false | Bias tee on each band's receiver |
+| `sdrplay_licence_accepted`, `sdrplay_antennas` | false, "" | An SDRplay as the receiver: its licence, and the antenna socket of each band (`2m=A 70cm=B`) ([SDRplay](sdrplay.md)) |
 | `ham_digital` | false | Install GNU Radio and gr-satellites for the pictures sent as data (USP, Geoscan) |
 | `sat_gains`, `sdr_gains` | "" | Gain per satellite or band, and per receiver ([gain](gain.md)) |
 | `days_to_schedule_passes` | 7 | How far ahead passes are scheduled |

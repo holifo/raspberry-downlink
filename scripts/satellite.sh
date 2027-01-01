@@ -24,12 +24,12 @@ status() {
   for band in 70cm 2m; do
     read -r idx mode <<< "$(band_sdr "$band")"
     case "$mode" in
-      dedicated) echo "$(band_label "$band"): RTL-SDR #${idx}$(python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" serial "$idx" | sed 's/^./ (serial &/; s/$/)/;/^$/d')" ;;
-      shared)    echo "$(band_label "$band"): RTL-SDR #${idx}, Raspberry-SatWX's Meteor dongle (its passes come first)" ;;
-      *)         echo "$(band_label "$band"): no RTL-SDR" ;;
+      dedicated) echo "$(band_label "$band"): receiver #${idx}$(python3 "$DOWNLINK_HOME/scripts/tools/rtlsdr_list.py" serial "$idx" | sed 's/^./ (serial &/; s/$/)/;/^$/d')" ;;
+      shared)    echo "$(band_label "$band"): receiver #${idx}, Raspberry-SatWX's Meteor dongle (its passes come first)" ;;
+      *)         echo "$(band_label "$band"): no receiver" ;;
     esac
   done
-  echo "A satellite with both bands records both at once when they are on two RTL-SDRs."
+  echo "A satellite with both bands records both at once when they are on two receivers."
   echo "Events are announced on community.libre.space and AMSAT's news (ans)."
 }
 

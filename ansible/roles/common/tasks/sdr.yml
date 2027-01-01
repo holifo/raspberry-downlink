@@ -1,6 +1,6 @@
 ---
-# The RTL-SDR drivers (the amateur recordings use RTL-SDRs only since the split, v1.0.0; the other
-# receivers' drivers are Raspberry-SatWX's, set up by its own install and left alone here).
+# The RTL-SDR drivers, and SDRplay's (sdrplay.yml, v1.25.0). The other receivers' drivers are
+# Raspberry-SatWX's, set up by its own install and left alone here.
 - name: RTL-SDR
   block:
     - name: RTL-SDR kernel driver blacklisted
@@ -99,13 +99,7 @@
       register: old_rtlsdr
       changed_when: "'removed' in old_rtlsdr.stdout"
 
-# SDRplay (its API and SatDump's plugin) is Raspberry-SatWX's since the split; a 2.x station's
-# restart rule for it goes
-- name: SDRplay service restart rule removed
-  become: yes
-  file:
-    path: /etc/sudoers.d/040_rd1-sdrplay-restart
-    state: absent
+- import_tasks: sdrplay.yml
 
 - name: Udev rules reloaded
   become: yes

@@ -26,6 +26,7 @@ PARTS = {
     'configs.yml': 'Settings and config',
     'ntp.yml': 'Time (NTP)',
     'sdr.yml': 'SDR drivers',
+    'sdrplay.yml': 'SDRplay',
     'decoders.yml': 'Amateur picture decoders',
     'tools.yml': 'Scheduler and folders',
     'rotator.yml': 'Antenna rotator',

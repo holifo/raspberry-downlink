@@ -31,6 +31,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import rtlsdr_list          # noqa: E402
 import band_scan as bs      # roles(), conflicts(), recording(), running(), gain_for(), env()
 
 RATE = 2400000
@@ -70,15 +71,19 @@ def pid_alive(pid):
         return False
 
 
-def analyse(raw, centre):
+def analyse(raw, centre, s16=False):
     import numpy as np
-    b = np.frombuffer(raw, dtype=np.uint8)
+    b = np.frombuffer(raw[:len(raw) // 4 * 4], '<i2') if s16 else np.frombuffer(raw, dtype=np.uint8)
     n = len(b) // 2
     out = {'samples': int(n), 'expected': RATE * SECONDS}
     if n < 65536:
         return out
-    clip = float(np.mean((b == 0) | (b == 255)))
-    iq = (b[:2 * n].astype(np.float32) - 127.4) / 128.0
+    if s16:                                       # an SDRplay (v1.25.0)
+        clip = float(np.mean((b <= -32700) | (b >= 32700)))
+        iq = b[:2 * n].astype(np.float32) / 32768.0
+    else:
+        clip = float(np.mean((b == 0) | (b == 255)))
+        iq = (b[:2 * n].astype(np.float32) - 127.4) / 128.0
     x = iq[0::2] + 1j * iq[1::2]
     nfft, segs = 4096, min(400, n // 4096)
     win = np.hanning(nfft).astype(np.float32)
@@ -118,7 +123,7 @@ def verdict(r):
         notes.append('dropped')
     if r.get('clip_pct', 0) > 0.5:
         notes.append('clipping')
-    elif r.get('level_dbfs', -99) < -45:
+    elif r.get('level_dbfs', -99) < (-75 if r.get('sdrplay') else -45):      # 14 bits reach deeper than 8
         notes.append('low_level')
     if any(p[1] > 30 for p in r.get('peaks', [])):
         notes.append('strong_signal')
@@ -137,13 +142,18 @@ def test_one(dev):
     if bs.conflicts(role, int(time.time()), int(time.time()) + 180):
         r.update(result='skip', notes=['pass'])
         return r
+    sdrplay = dev.get('maker') == 'SDRplay'
+    if sdrplay:
+        r['sdrplay'] = True
     try:
-        p = subprocess.run(['timeout', str(SECONDS + 15), 'rtl_sdr', '-d', str(r['index']), '-f', str(int(centre)), '-s', str(RATE),
-                            '-g', str(gain), '-n', str(RATE * SECONDS), '-'], capture_output=True, timeout=SECONDS + 30)
+        band = '2m' if centre < 300e6 else '70cm'
+        cmd = rtlsdr_list.recorder(r['index'], r['serial'], 'sdrplay' if sdrplay else 'rtlsdr', RATE, centre, gain, RATE * SECONDS,
+                                   socket=rtlsdr_list.antenna(bs.env('SDRPLAY_ANTENNAS'), band))
+        p = subprocess.run(['timeout', str(SECONDS + 15)] + cmd, capture_output=True, timeout=SECONDS + 30)
         raw, err = p.stdout, p.stderr.decode('utf-8', 'replace')
     except (OSError, subprocess.SubprocessError) as e:
         raw, err = b'', str(e)
-    r.update(analyse(raw, centre))
+    r.update(analyse(raw, centre, sdrplay))
     r['result'], r['notes'] = verdict(r)
     if r['result'] == 'bad':
         r['error'] = ' '.join(l for l in err.splitlines() if l.strip())[-300:]
@@ -234,7 +244,7 @@ def sweep_line(devs):
 
 
 def run_sweep():
-    devs = bs.roles()
+    devs = bs.scannable()
     cur = read() or {}
     sw = {'running': True, 'pid': os.getpid(), 'started': int(time.time()), 'devices': []}
     cur['sweep'] = sw
@@ -260,7 +270,7 @@ def start_sweep():
             bs.out({'ok': False, 'error': 'running'})
     if bs.running():
         bs.out({'ok': False, 'error': 'scan'})
-    if not bs.roles():
+    if not bs.scannable():
         bs.out({'ok': False, 'error': 'no_device'})
     bs.stop_meter()
     subprocess.Popen([sys.executable, os.path.abspath(__file__), 'run-sweep'], start_new_session=True,

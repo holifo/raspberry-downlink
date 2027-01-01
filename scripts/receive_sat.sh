@@ -77,7 +77,7 @@ WIDE=false
 command -v rtl_sdr >/dev/null && python3 -c 'import scipy' 2>/dev/null && WIDE=true
 [ "$WIDE" == "true" ] || OTHER_BAND=""          # rtl_fm: the main band's anchor only
 
-declare -A B_IDX B_MODE B_GAIN B_TIME B_BIAS B_CH B_SERIAL B_PPM B_PPM_FROM
+declare -A B_IDX B_KIND B_NAME B_MODE B_GAIN B_TIME B_BIAS B_CH B_SERIAL B_PPM B_PPM_FROM
 WORK_DIR=$(work_dir "sat-${FILENAME_BASE}")
 live_sstv_pid=""
 second_pid=""
@@ -102,11 +102,17 @@ prepare_band() {
   PREP_WHY=sdr_busy
   if [ "$mode" == "none" ] || [ "$idx" == "-" ]; then
     PREP_WHY=no_sdr
-    log "${LABEL}: no RTL-SDR for its $(band_label "$band") downlinks" "WARN"
+    log "${LABEL}: no receiver for its $(band_label "$band") downlinks" "WARN"
+    return 1
+  fi
+  B_KIND[$band]=$(sdr_kind "$idx")
+  B_NAME[$band]=$([ "${B_KIND[$band]}" == sdrplay ] && echo SDRplay || echo RTL-SDR)
+  if [ "${B_KIND[$band]}" == "sdrplay" ] && [ "$WIDE" != "true" ]; then
+    log "${LABEL}: an SDRplay needs python3-scipy to record (run ./install_and_upgrade.sh)" "WARN"
     return 1
   fi
   if [ "$role" == "second" ] && [ "$idx" == "${B_IDX[$MAIN_BAND]}" ]; then
-    log "${LABEL}: its $(band_label "$band") downlinks need a second RTL-SDR (sdr_${band}_device; both bands are on #${idx}), left out" "INFO"
+    log "${LABEL}: its $(band_label "$band") downlinks need a second receiver (sdr_${band}_device; both bands are on #${idx}), left out" "INFO"
     return 1
   fi
   B_TIME[$band]=$CAPTURE_TIME
@@ -115,7 +121,7 @@ prepare_band() {
     # most), and the recording ends 20 s before its next Meteor pass
     for _ in $(seq 12); do meteor_sdr_busy || break; sleep 5; done
     if meteor_sdr_busy; then
-      log "${LABEL} $(band_label "$band"): a Meteor capture is still using RTL-SDR #${idx}" "WARN"
+      log "${LABEL} $(band_label "$band"): a Meteor capture is still using ${B_NAME[$band]} #${idx}" "WARN"
       return 1
     fi
     now=$(date +%s)
@@ -123,7 +129,7 @@ prepare_band() {
     if [ -n "$next" ] && [ "$next" -lt $((now + CAPTURE_TIME + 20)) ]; then
       left=$(( next - now - 20 ))
       if [ "$left" -lt 60 ]; then
-        log "${LABEL} $(band_label "$band"): a Meteor pass starts at $(date -d "@$next" +%H:%M:%S) on RTL-SDR #${idx}" "INFO"
+        log "${LABEL} $(band_label "$band"): a Meteor pass starts at $(date -d "@$next" +%H:%M:%S) on ${B_NAME[$band]} #${idx}" "INFO"
         return 1
       fi
       log "${LABEL} $(band_label "$band") cut to ${left} s: a Meteor pass starts at $(date -d "@$next" +%H:%M:%S)" "INFO"
@@ -137,14 +143,18 @@ prepare_band() {
       read -r i _ who < "$m"
       pid=$(basename "$m" | sed -E 's/^sat-sdr-([0-9]+)-.*/\1/')
       if [ "$i" == "$idx" ] && [ "$who" == "second" ] && [ "$pid" != "$$" ]; then
-        log "${LABEL}: RTL-SDR #${idx} is recording another pass's second band - stopping that" "INFO"
-        pkill -f "rtl_(sdr|fm) .*-d ${idx}( |$)" 2>/dev/null
+        log "${LABEL}: ${B_NAME[$band]} #${idx} is recording another pass's second band - stopping that" "INFO"
+        pkill -f "$(sdr_users "$idx")" 2>/dev/null
         sleep 2
       fi
     done
   fi
   band_scan_yield "$idx"
   if ! sdr_wait_free "$idx" "${LABEL} $(band_label "$band")"; then
+    return 1
+  fi
+  if [ "${B_KIND[$band]}" == "sdrplay" ] && ! sdrplay_ready "$LABEL $(band_label "$band")"; then
+    PREP_WHY=no_sdr
     return 1
   fi
   echo "$idx $mode $role" > "${SAT_SDR_MARK}-$$-${band}"
@@ -286,7 +296,7 @@ PY
   local ppm=${B_PPM[$band]:-0} p_args="" t_end part=1 started stopped left gap=0 log_at pargs npz stop why detail i
   [ "$ppm" != "0" ] && p_args="-p $ppm"
   # (stdout is the audio pipe here: the log lines go to the log file only)
-  log "Recording ${LABEL} on $(band_label "$band") for ${secs} s on RTL-SDR #${idx}: $(cut -d' ' -f1,2 <<< "${B_CH[$band]}" | awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), toupper($1), $2 } END { print " MHz" }') (max elevation ${SAT_MAX_ELEVATION}°, gain ${gain} dB$([ "$ppm" != 0 ] && echo ", ${ppm} ppm ${B_PPM_FROM[$band]}")$([ "${B_MODE[$band]}" == shared ] && echo ", Raspberry-SatWX's dongle"))" "INFO" > /dev/null
+  log "Recording ${LABEL} on $(band_label "$band") for ${secs} s on ${B_NAME[$band]} #${idx}: $(cut -d' ' -f1,2 <<< "${B_CH[$band]}" | awk '{ printf "%s%s %s", (NR > 1 ? ", " : ""), toupper($1), $2 } END { print " MHz" }') (max elevation ${SAT_MAX_ELEVATION}°, gain ${gain} dB$([ "$ppm" != 0 ] && echo ", ${ppm} ppm ${B_PPM_FROM[$band]}")$([ "${B_MODE[$band]}" == shared ] && echo ", Raspberry-SatWX's dongle"))" "INFO" > /dev/null
   # A recording that ends early (v1.9.0) is logged with why, and the rest of the pass is recorded
   # (up to 3 parts): the parts' files are joined with silence for the gap, so times still match
   t_end=$(( $(date +%s) + secs ))
@@ -299,7 +309,12 @@ PY
     else
       pargs=$(sed -E "s/(\.raw|\.cs16)( |$)/\1.part${part}\2/g" <<< "$args") npz="$WORK_DIR/$band/spectrum.part${part}.npz"
     fi
-    if [ "$WIDE" == "true" ]; then
+    if [ "${B_KIND[$band]}" == "sdrplay" ]; then
+      # shellcheck disable=SC2086
+      timeout $((left + 10)) "$SDRPLAY_RX" -s 2381400 -f "$center" -g "$gain" $p_args -n $((2381400 * left)) -d "$idx" \
+          -S "${B_SERIAL[$band]}" -a "$(sdrplay_antenna "$band")" $bias - 2>> "$DOWNLINK_LOG" |
+        python3 "$IMAGE_PROC_DIR/iq_fm.py" "$npz" "$center" "$target" $live $pargs --s16 2>> "$DOWNLINK_LOG"
+    elif [ "$WIDE" == "true" ]; then
       # shellcheck disable=SC2086
       timeout $((left + 10)) rtl_sdr -s 2381400 -f "$center" -g "$gain" $p_args -n $((2381400 * left)) -d "$idx" $bias - 2>> "$DOWNLINK_LOG" |
         python3 "$IMAGE_PROC_DIR/iq_fm.py" "$npz" "$center" "$target" $live $pargs 2>> "$DOWNLINK_LOG"
@@ -315,7 +330,7 @@ PY
     [ "$left" -le 30 ] && break
     stop=$(stop_reason "$band" "$idx" "$started" "$log_at")
     why=${stop%%|*} detail=${stop#*|}
-    log "${LABEL} $(band_label "$band"): the recording on RTL-SDR #${idx} stopped $(( stopped - started )) s into part ${part}, ${left} s before the end: ${detail}" "WARN" > /dev/null
+    log "${LABEL} $(band_label "$band"): the recording on ${B_NAME[$band]} #${idx} stopped $(( stopped - started )) s into part ${part}, ${left} s before the end: ${detail}" "WARN" > /dev/null
     rec_stop "$band" "$secs" "$(( secs - left ))" "$why" "$detail"
     case "$why" in satwx|other_pass) break ;; esac
     { [ "$part" -ge 3 ] || [ "$left" -lt 40 ]; } && break
@@ -327,7 +342,7 @@ PY
         sleep 3
       done
       if [ -z "$i" ]; then
-        log "${LABEL} $(band_label "$band"): RTL-SDR ${B_SERIAL[$band]} did not come back" "WARN" > /dev/null
+        log "${LABEL} $(band_label "$band"): ${B_NAME[$band]} ${B_SERIAL[$band]} did not come back" "WARN" > /dev/null
         break
       fi
       idx=$i
@@ -349,7 +364,8 @@ PY
 # satwx (Raspberry-SatWX took its dongle for a Meteor pass), other_pass (another pass's main band
 # took it), usb_gone (the dongle left USB), sdr_error (rtl_sdr said so in the log), unknown
 stop_reason() {
-  local band=$1 idx=$2 started=$3 at=$4 m i who pid line
+  local band=$1 idx=$2 started=$3 at=$4 m i who pid line rec=rtl_sdr
+  [ "${B_KIND[$band]}" == sdrplay ] && rec=sdrplay_rx
   if [ "${B_MODE[$band]}" == "shared" ]; then
     if meteor_sdr_busy || [ -f "$SHARED_DIR/satwx-live.json" ] ||
        python3 -c 'import json,sys,time
@@ -370,15 +386,15 @@ sys.exit(0 if any(t - 120 <= p.get("start", 0) <= time.time() + 120 for p in d.g
     fi
   done
   if [ -n "${B_SERIAL[$band]}" ] && [ -z "$(python3 "$TOOLS/rtlsdr_list.py" index "${B_SERIAL[$band]}" 2>/dev/null)" ]; then
-    echo "usb_gone|RTL-SDR ${B_SERIAL[$band]} is no longer on USB (cable, power or hub)"
+    echo "usb_gone|${B_NAME[$band]} ${B_SERIAL[$band]} is no longer on USB (cable, power or hub)"
     return
   fi
-  line=$(tail -c +$((at + 1)) "$DOWNLINK_LOG" 2>/dev/null | grep -aE 'cb transfer status|Failed to submit|usb_claim_interface|Short read|async returned|LIBUSB_ERROR|Failed to open|No supported devices|Signal caught' | tail -1 | tr -d "'\"" | cut -c1-160)
+  line=$(tail -c +$((at + 1)) "$DOWNLINK_LOG" 2>/dev/null | grep -aE 'cb transfer status|Failed to submit|usb_claim_interface|Short read|async returned|LIBUSB_ERROR|Failed to open|No supported devices|Signal caught|does not answer' | tail -1 | tr -d "'\"" | cut -c1-160)
   if [ -n "$line" ]; then
-    echo "sdr_error|rtl_sdr: ${line}"
+    echo "sdr_error|${rec}: ${line#sdrplay_rx: }"
     return
   fi
-  echo "unknown|rtl_sdr ended without saying why"
+  echo "unknown|${rec} ended without saying why"
 }
 
 # rec_stop BAND PLANNED GOT REASON DETAIL: keep a recording that ended early (Admin > Reception, /stats)
@@ -439,11 +455,11 @@ MERGE
 
 # --- the dongles -------------------------------------------------------------------------------
 if ! prepare_band "$MAIN_BAND" main; then
-  log "${LABEL} pass skipped: its $(band_label "$MAIN_BAND") RTL-SDR can't be used (see above)" "WARN"
+  log "${LABEL} pass skipped: its $(band_label "$MAIN_BAND") receiver can't be used (see above)" "WARN"
   pass_skipped "$PREP_WHY"
   exit 0
 fi
-log "${LABEL} records on RTL-SDR #${B_IDX[$MAIN_BAND]} ($(band_label "$MAIN_BAND")$([ "${B_MODE[$MAIN_BAND]}" == shared ] && echo ", shared with Raspberry-SatWX's Meteors, which come first"))" "INFO"
+log "${LABEL} records on ${B_NAME[$MAIN_BAND]} #${B_IDX[$MAIN_BAND]} ($(band_label "$MAIN_BAND")$([ "${B_MODE[$MAIN_BAND]}" == shared ] && echo ", shared with Raspberry-SatWX's Meteors, which come first"))" "INFO"
 if [ -n "$OTHER_BAND" ] && ! prepare_band "$OTHER_BAND" second; then
   OTHER_BAND=""
 fi
@@ -509,7 +525,7 @@ other_recorded=0
 if [ "$recorded" -le 1000 ] && [ "$other_recorded" -eq 0 ]; then
   why=""
   grep -q "usb_claim_interface error" <(tail -c 20000 "$DOWNLINK_LOG" 2>/dev/null) && why=" (it was in use by another program)"
-  log "${LABEL}: nothing was recorded: RTL-SDR #${B_IDX[$MAIN_BAND]} could not be opened${why}" "WARN"
+  log "${LABEL}: nothing was recorded: ${B_NAME[$MAIN_BAND]} #${B_IDX[$MAIN_BAND]} could not be opened${why}" "WARN"
   pass_skipped sdr_busy
   exit 0
 fi
@@ -572,11 +588,11 @@ freq_check() {
           "$SAT_NAME" "$LAT" "$LON" 2>> "$DOWNLINK_LOG")
   read -r off snr mhz <<< "$(python3 -c 'import json,sys; d=json.loads(sys.argv[1] or "{}"); print(d.get("offset_hz", ""), d.get("snr", ""), d.get("mhz", ""))' "$out" 2>/dev/null)"
   if [ -z "$off" ] || [ -z "$mhz" ]; then
-    log "${LABEL} $(band_label "$band"): no signal clear enough to check RTL-SDR #${B_IDX[$band]}'s frequency" "DEBUG"
+    log "${LABEL} $(band_label "$band"): no signal clear enough to check ${B_NAME[$band]} #${B_IDX[$band]}'s frequency" "DEBUG"
     return 0
   fi
   ideal=$(ppm_tool record "$EPOCH_START" "$SAT_NAME" "$band" "${B_SERIAL[$band]}" "$mhz" "$off" "$snr" "${B_PPM[$band]:-0}")
-  log "${LABEL} $(band_label "$band"): the signal sat ${off} Hz from its expected frequency (recorded at ${B_PPM[$band]:-0} ppm; this pass suggests ${ideal} ppm for RTL-SDR ${B_SERIAL[$band]:-#${B_IDX[$band]}})" "INFO"
+  log "${LABEL} $(band_label "$band"): the signal sat ${off} Hz from its expected frequency (recorded at ${B_PPM[$band]:-0} ppm; this pass suggests ${ideal} ppm for ${B_NAME[$band]} ${B_SERIAL[$band]:-#${B_IDX[$band]}})" "INFO"
 }
 
 # interference_check BAND: steady lines inside the satellite's channels (interference.py, v1.22.0), for

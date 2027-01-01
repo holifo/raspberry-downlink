@@ -14,6 +14,7 @@
 #   settings.py set KEY VALUE  set one setting in settings.local.yml
 
 import getpass
+import glob
 import json
 import os
 import re
@@ -36,6 +37,7 @@ QUESTIONS = [
     ('latitude',                'Latitude in decimal degrees (north +)',             'number'),
     ('longitude',               'Longitude in decimal degrees (east +)',             'number'),
     ('altitude',                'Altitude in metres',                                'number'),
+    ('sdrplay_licence_accepted', 'Accept SDRplay\'s API licence, to record with your SDRplay',   'bool'),
     ('storage',                 'The {machine} runs from (sd = SD card, ssd = SSD)',          'choice'),
     ('web_port',                'Web panel port',                                    'integer'),
     ('admin_username',          'Admin user name (for /admin/passes)',               'text'),
@@ -54,7 +56,7 @@ QUESTIONS = [
 QUESTIONS = [(k, machine.fill(q), t) for k, q, t in QUESTIONS]
 
 # questions added after stations were first set up: an upgrade asks them once (ask-new)
-NEW_QUESTIONS = ('storage', 'discord_webhook', 'discord_site_url',
+NEW_QUESTIONS = ('sdrplay_licence_accepted', 'storage', 'discord_webhook', 'discord_site_url',
                  'tls_auto', 'web_server_name', 'letsencrypt_email', 'duckdns_token',
                  'cloudflare_tunnel', 'cloudflare_hostname', 'cloudflare_token')
 DUCKDNS = re.compile(r'^[a-z0-9-]+\.duckdns\.org$')
@@ -104,8 +106,29 @@ def shown(key, kind, value):
     return '' if value is None else str(value)
 
 
+SDRPLAY_LICENCE = ('     SDRplay\'s API is closed source. The install downloads it from sdrplay.com and installs it under\n'
+                   '     SDRplay\'s licence (https://www.sdrplay.com/api/; the text is kept in\n'
+                   '     /usr/local/share/doc/sdrplay_api/ after the install).')
+
+
+def needs_sdrplay_api():
+    """An SDRplay is on USB and its API is not installed (v1.25.0)."""
+    if os.path.exists('/usr/local/lib/libsdrplay_api.so') and os.path.exists('/usr/local/include/sdrplay_api.h'):
+        return False
+    for path in glob.glob('/sys/bus/usb/devices/*/idVendor'):
+        try:
+            with open(path) as f:
+                if f.read().strip().lower() == '1df7':
+                    return True
+        except OSError:
+            pass
+    return False
+
+
 def skip(key, data):
     """Questions that don't apply (HTTPS and tunnel details asked only when they are on)."""
+    if key == 'sdrplay_licence_accepted':
+        return not needs_sdrplay_api()
     if key in TLS_KEYS:
         return not data.get('tls_auto')
     if key in CF_KEYS:
@@ -155,6 +178,8 @@ def setup(only=None):
             continue
         if kind == 'duckdns' and not DUCKDNS.match(str(now or '')):
             now = None                       # e.g. the example "localhost": no default to keep
+        if key == 'sdrplay_licence_accepted':
+            print(SDRPLAY_LICENCE)
         while True:
             if kind == 'password':
                 sys.stdout.flush()

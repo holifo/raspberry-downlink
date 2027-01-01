@@ -28,7 +28,7 @@ it is marked in red with what you typed. Otherwise:
 ## Settings that need the install
 
 Some settings change things only the install can: nginx (`web_port`, `enable_tls`, ...), the clock (`ntp_server`),
-predict's location (`latitude`, `longitude`, `altitude`), GNU Radio (`ham_digital`), the Cloudflare Tunnel,
+predict's location (`latitude`, `longitude`, `altitude`), GNU Radio (`ham_digital`), SDRplay's API (`sdrplay_licence_accepted`), the Cloudflare Tunnel,
 a rotator plugged in here (`rotator_model`), the RAM disk (`storage`) and `disable_wifi_power_mgmt`. They are marked
 **needs the install**. They are saved, but the station keeps using the installed values until you run
 

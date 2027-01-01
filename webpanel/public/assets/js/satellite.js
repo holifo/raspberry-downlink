@@ -90,8 +90,8 @@
     if (plan && plan.down) {
       var downs = Array.isArray(plan.down) ? plan.down : Object.keys(plan.down).map(function (k) { return plan.down[k]; });
       var lines = downs.map(function (d) {
-        var use = d.use === 'main' ? (PT.main || 'recorded') : ((d.use === 'other' || d.use === 'second') ? (PT.other || 'at the same time on the other band\'s RTL-SDR') : (PT.extra || 'also decoded'));
-        var off = d.off === 'wide' ? PT.off_wide : (d.off === 'grsat' ? PT.off_grsat : (d.off === 'sdr' ? PT.off_sdr || 'left out: this band has no RTL-SDR of its own' : ''));
+        var use = d.use === 'main' ? (PT.main || 'recorded') : ((d.use === 'other' || d.use === 'second') ? (PT.other || 'at the same time on the other band\'s SDR') : (PT.extra || 'also decoded'));
+        var off = d.off === 'wide' ? PT.off_wide : (d.off === 'grsat' ? PT.off_grsat : (d.off === 'sdr' ? PT.off_sdr || 'left out: this band has no SDR of its own' : ''));
         return '<div class="pp-down' + (d.use === 'main' ? ' main' : '') + (off ? ' off' : '') + '"><b>' + (+d.mhz).toFixed(3) + ' MHz</b> ' +
                pesc(d.mode || '') + '<span class="pp-note">' + pesc(use) + (d.dec ? ' · ' + pesc(PT.decoder || 'Decoder') + ': ' + pesc(d.dec) : '') +
                (off ? ' · ' + pesc(off) : '') + '</span></div>';
@@ -103,19 +103,19 @@
         var sd = sdrs[b], t = b ? '<b>' + (b === '70cm' ? '70 cm' : (b === '2m' ? '2 m' : pesc(b))) + '</b> ' : '';
         if (sd.index != null) {
           // by serial, like Admin > Settings' drop-downs; the USB position (rtl_sdr -d) after it
-          t += 'RTL-SDR ' + (sd.serial ? pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '#' + sd.index) +
+          t += (sd.type === 'sdrplay' ? '' : 'RTL-SDR ') + (sd.serial ? pesc(PT.serial || 'serial') + ' ' + pesc(sd.serial) : '#' + sd.index) +
                (sd.maker || sd.model ? ' · ' + pesc(((sd.maker || '') + ' ' + (sd.model || '')).trim()) : '') +
                (sd.serial ? ' · USB #' + sd.index : '');
         } else { t += '–'; }
         var g = [];
         if (sd.gain !== undefined && sd.gain !== null && sd.gain !== '') { g.push(pesc(sd.gain) + ' dB'); }
         if (sd.bias) { g.push(pesc(PT.bias || 'Bias tee') + ' ' + pesc(PT.yes || 'on')); }
-        var note = sd.off === 'sdr' ? PT.off_sdr || 'left out: this band has no RTL-SDR of its own' : (sd.shared ? PT.shared : PT.own);
+        var note = sd.off === 'sdr' ? PT.off_sdr || 'left out: this band has no SDR of its own' : (sd.shared ? PT.shared : PT.own);
         return '<div class="pp-down' + (sd.off ? ' off' : '') + '">' + t + (g.length ? ' · ' + g.join(' · ') : '') +
                '<span class="pp-note">' + pesc(note || '') + '</span></div>';
       });
       if (rx.length) { h += prow(PT.sdr || 'Receiver', rx.join('')); }
-      var rec = plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }) :
+      var rec = plan.rec === 'wide' ? fill(PT.rec_wide || 'whole band, {rate} MS/s (rtl_sdr)', { rate: plan.rate }).replace(' (rtl_sdr)', (plan.sdr || {}).type === 'sdrplay' ? ' (SDRplay)' : ' (rtl_sdr)') :
                 (plan.rec === 'rtl_fm' ? PT.rec_fm || 'FM audio (rtl_fm)' : '');
       if (rec) { h += prow(PT.rec || 'Recording', pesc(rec)); }
       if (plan.doppler) { h += prow(PT.doppler || 'Doppler', pesc(fill(PT.doppler_v || 'up to about ±{khz} kHz', { khz: plan.doppler }))); }

@@ -1,0 +1,126 @@
+---
+# SDRplay receivers (v1.25.0). Set up when SDRplay's API is on this computer already (Raspberry-SatWX
+# installs it for its own SDRplay) or the owner accepted SDRplay's licence in the setup questions
+# (sdrplay_licence_accepted). Two parts:
+#  1. the API: closed source, downloaded from sdrplay.com (checked against its SHA-256) and installed the way
+#     its own install_lib.sh does (install_sdrplay_api.sh, the same as Raspberry-SatWX's);
+#  2. our recorder, scripts/tools/sdrplay_rx.c, built against the API's headers. Everything else looks for
+#     /usr/local/bin/rd1-sdrplay-rx to know whether this station can use an SDRplay.
+- name: SDRplay API check
+  stat:
+    path: "{{ item }}"
+  loop:
+    - /usr/local/lib/libsdrplay_api.so
+    - /usr/local/include/sdrplay_api.h
+  register: sdrplay_api_files
+
+- name: SDRplay API installed?
+  set_fact:
+    sdrplay_api_ok: "{{ sdrplay_api_files.results | rejectattr('stat.exists') | list | length == 0 }}"
+
+- name: SDRplay API
+  when: not sdrplay_api_ok and (sdrplay_licence_accepted | default(false) | bool)
+  block:
+    - name: SDRplay API installer downloaded (sdrplay.com)
+      get_url:
+        url: "{{ sdrplay_api_url }}"
+        dest: /tmp/sdrplay_api.run
+        checksum: "sha256:{{ sdrplay_api_sha256 }}"
+        mode: 0644
+        timeout: 120
+
+    - name: SDRplay API installed
+      become: yes
+      script: >-
+        install_sdrplay_api.sh {{ {'arm64': 'arm64', 'amd64': 'amd64', 'armhf': 'armhf'}[system_architecture] }}
+        {{ sdrplay_api_version.split('.')[:2] | join('.') }}
+
+    - name: SDRplay API service unit
+      become: yes
+      copy:
+        src: sdrplay.service
+        dest: /etc/systemd/system/sdrplay.service
+        owner: root
+        group: root
+        mode: 0644
+
+    - name: SDRplay udev rules reloaded
+      become: yes
+      shell: udevadm control --reload-rules && udevadm trigger --subsystem-match=usb --attr-match=idVendor=1df7
+
+    - name: SDRplay API service started
+      become: yes
+      systemd:
+        name: sdrplay
+        enabled: yes
+        state: restarted
+        daemon_reload: yes
+
+    - name: SDRplay API ready
+      set_fact:
+        sdrplay_api_ok: true
+
+- name: SDRplay recorder
+  when: sdrplay_api_ok
+  block:
+    # a file of our own: Raspberry-SatWX removes its blacklist-msi.conf when it records with another receiver
+    - name: SDRplay kernel drivers blacklisted
+      become: yes
+      copy:
+        content: |
+          # Raspberry-Downlink: the kernel's own drivers would hold the SDRplay receivers
+          blacklist sdr_msi3101
+          blacklist msi001
+          blacklist msi2500
+        dest: /etc/modprobe.d/rd1-sdrplay.conf
+        owner: root
+        group: root
+        mode: 0644
+
+    - name: SDRplay kernel drivers unloaded
+      become: yes
+      command: modprobe -r msi2500 msi001
+      changed_when: false
+      failed_when: false
+
+    - name: SDRplay recorder built (sdrplay_rx.c)
+      become: yes
+      shell: |
+        set -e
+        src="{{ downlink_home }}/scripts/tools/sdrplay_rx.c"
+        mark=/usr/local/share/raspberry-downlink/sdrplay_rx.sha256
+        sum=$(cat "$src" /usr/local/include/sdrplay_api.h | sha256sum | cut -d' ' -f1)
+        [ -x /usr/local/bin/rd1-sdrplay-rx ] && [ "$(cat $mark 2>/dev/null)" = "$sum" ] && exit 0
+        d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
+        gcc -O2 -I/usr/local/include "$src" -o "$d/rx" -L/usr/local/lib -lsdrplay_api -lpthread
+        install -m 0755 "$d/rx" /usr/local/bin/rd1-sdrplay-rx
+        mkdir -p /usr/local/share/raspberry-downlink
+        echo "$sum" > $mark
+        echo built
+      register: sdrplay_rx_built
+      changed_when: "'built' in sdrplay_rx_built.stdout"
+
+    # the station user may restart SDRplay's service, and nothing else: it can lose a receiver
+    # (sdrplay_ready in common.sh)
+    - name: Station user may restart the sdrplay service
+      become: yes
+      copy:
+        content: |
+          # Raspberry-Downlink: a pass restarts SDRplay's service when it lists no receiver
+          {{ target_user }} ALL=(root) NOPASSWD: /usr/bin/systemctl restart sdrplay, /bin/systemctl restart sdrplay
+        dest: /etc/sudoers.d/040_rd1-sdrplay-restart
+        owner: root
+        group: root
+        mode: 0440
+        validate: visudo -cf %s
+
+- name: SDRplay recorder removed (no API here)
+  become: yes
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /usr/local/bin/rd1-sdrplay-rx
+    - /etc/modprobe.d/rd1-sdrplay.conf
+    - /etc/sudoers.d/040_rd1-sdrplay-restart
+  when: not sdrplay_api_ok

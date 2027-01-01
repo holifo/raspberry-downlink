@@ -155,7 +155,7 @@ class AdminController extends \Lib\Controller {
       $opts[] = array('value' => $mine ? $cur : $d['serial'], 'label' => \Lib\Dongles::label($d, $lang));
     }
     if ($cur !== '' && !$now) {
-      $opts[] = array('value' => $cur, 'label' => $cur . ' (' . ($lang['set_dongle_unknown'] ?? 'no RTL-SDR with this serial') . ')');
+      $opts[] = array('value' => $cur, 'label' => $cur . ' (' . ($lang['set_dongle_unknown'] ?? 'no SDR with this serial') . ')');
     }
     return $opts;
   }

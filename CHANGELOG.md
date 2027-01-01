@@ -1,5 +1,21 @@
 # Changelog
 
+## Raspberry-Downlink v1.25.0 (2027-01-01)
+
+### Added
+- **SDRplay receivers** (RSP1, RSP1A, RSP1B, RSP2, RSPduo, RSPdx, RSPdx-R2; [docs/sdrplay.md](docs/sdrplay.md)), on their own
+  or beside RTL-SDRs. Passes, the live panel, the self-test, the interference meter, the Live log and
+  Admin > Settings know them.
+  - **With Raspberry-SatWX on the same SDRplay** there is nothing to set: update, and Downlink finds it. The Meteor
+    passes come first, and Downlink records the satellites between them.
+  - Without Raspberry-SatWX the install asks you to accept SDRplay's licence, then downloads their API from sdrplay.com.
+  - New settings `sdrplay_licence_accepted` and `sdrplay_antennas` (the antenna socket for each band: `2m=A 70cm=B`).
+  - The band scan and the gain sweep still need an RTL-SDR.
+  - Built against SDRplay's API 3.15 and tested with a made-up receiver, **not yet on a real SDRplay**: reports are welcome.
+
+### Changed
+- The log and the pages say "receiver" where they said "RTL-SDR" and mean either kind.
+
 ## Raspberry-Downlink v1.24.0 (2027-01-01)
 
 ### Added

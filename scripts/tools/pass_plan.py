@@ -190,6 +190,7 @@ def main(argv):
             s['index'] = idx
             if 0 <= idx < len(devs):
                 s['maker'], s['model'], s['serial'] = devs[idx]
+                s['type'] = 'sdrplay' if rtlsdr_list.is_sdrplay(devs[idx]) else 'rtlsdr'
         if mode == 'shared':
             s['shared'] = True
         anchor_mhz = info['anchor']['mhz']
@@ -207,7 +208,7 @@ def main(argv):
                 e['off'] = 'sdr'
             down.append(e)
     m = sdrs.get(p['main'], {})
-    out['sdr'] = {'type': 'rtlsdr', **{k: m[k] for k in ('index', 'maker', 'model', 'serial', 'shared') if k in m}}
+    out['sdr'] = {'type': m.get('type', 'rtlsdr'), **{k: m[k] for k in ('index', 'maker', 'model', 'serial', 'shared') if k in m}}
     out['sdrs'] = sdrs
     out.update({'gain': m.get('gain'), 'bias': m.get('bias', False),
                 'rec': 'wide' if wide else 'rtl_fm', 'rate': 2.3814 if wide else 0.048})

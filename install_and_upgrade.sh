@@ -348,6 +348,7 @@ next=$(sqlite3 "$DB_FILE" "SELECT sat_name || ' at ' || strftime('%d/%m %H:%M', 
                             ORDER BY pass_start LIMIT 1;" 2>/dev/null)
 # the RTL-SDRs on USB
 sdr_count=$(lsusb 2>/dev/null | grep -ciE "RTL28|0bda:28")
+rsp=$(lsusb 2>/dev/null | grep -ciE " 1df7:")                         # SDRplay receivers (v1.25.0)
 secs=$(( $(date +%s) - START ))
 
 echo ""
@@ -366,7 +367,11 @@ fi
 if [ -n "$next" ]; then echo "   Next pass : $next"
 else echo "   Next pass : ${YELLOW}none scheduled${RESET} - run ${BOLD}./scripts/schedule.sh -t${RESET} and see /log (it also retries at boot and at 00:01)"; fi
 if [ "${sdr_count:-0}" -gt 0 ]; then echo "   SDR       : ${GREEN}found${RESET} ${DIM}${sdr_count} RTL-SDR(s) on USB${RESET}"
-else echo "   SDR       : ${YELLOW}no RTL-SDR found on USB${RESET}"; fi
+elif [ "${rsp:-0}" -eq 0 ]; then echo "   SDR       : ${YELLOW}no RTL-SDR or SDRplay found on USB${RESET}"; fi
+if [ "${rsp:-0}" -gt 0 ]; then
+  if [ -x /usr/local/bin/rd1-sdrplay-rx ]; then echo "   SDRplay   : ${GREEN}found${RESET} ${DIM}${rsp} on USB${RESET}, $(svc sdrplay)"
+  else echo "   SDRplay   : ${YELLOW}on USB, not set up${RESET} - accept SDRplay's licence in the setup questions to record with it (docs/sdrplay.md)"; fi
+fi
 php_fpm=$(systemctl list-unit-files --no-legend 'php*-fpm.service' 2>/dev/null | awk '{print $1}' | sort -V | tail -1)
 php_fpm=${php_fpm%.service}
 # the time service: ntpsec, or the Pi's own chrony / openntpd, which the install leaves alone

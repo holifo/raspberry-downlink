@@ -24,6 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import band_scan as bs
 import ham_sats
 import interference
+import rtlsdr_list
 import shared_passes
 
 MINUTES = 15
@@ -212,9 +213,12 @@ def gain(band, index, shared):
     return '%g' % (v if v > 0 else 40.0)
 
 
-def spectrum(raw, win):
+def spectrum(raw, win, s16=False):
     """One second's mean spectrum in dB, the lowest frequency first."""
-    x = np.frombuffer(raw, np.uint8).astype(np.float32) - 127.5
+    if s16:                                    # an SDRplay (v1.25.0), at the scale of 8 bits
+        x = np.frombuffer(raw, '<i2').astype(np.float32) / 256
+    else:
+        x = np.frombuffer(raw, np.uint8).astype(np.float32) - 127.5
     z = (x[0::2] + 1j * x[1::2])[:len(x) // 2 // BINS * BINS].reshape(-1, BINS)[::2]
     p = np.zeros(BINS)
     for i in range(0, len(z), 32):
@@ -266,29 +270,31 @@ def run(info):
         if tool('holders', info['index']) and not stopped:
             why = 'busy'
             return
-        cmd = ['rtl_sdr', '-s', str(RATE), '-f', str(int(info['centre'] * 1e6)), '-g', str(info['gain']), '-d', str(info['index'])]
-        if not info['shared'] and bs.env('BIAS_TEE_2M' if info['band'] == '2m' else 'BIAS_TEE_70CM') == 'true':
-            cmd.append('-T')
-        cmd.append('-')
+        kind = tool('kind', info['index'])
+        size = 4 if kind == 'sdrplay' else 2   # bytes a sample
+        cmd = rtlsdr_list.recorder(
+            info['index'], info['serial'], kind, RATE, info['centre'] * 1e6, info['gain'],
+            bias=not info['shared'] and bs.env('BIAS_TEE_2M' if info['band'] == '2m' else 'BIAS_TEE_70CM') == 'true',
+            socket=rtlsdr_list.antenna(bs.env('SDRPLAY_ANTENNAS'), info['band']))
         if not stopped:
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            bs.log('Interference meter: {} on RTL-SDR #{} at {} MHz'.format(info['band'], info['index'], info['centre']))
+            bs.log('Interference meter: {} on {} #{} at {} MHz'.format(info['band'], 'SDRplay' if size == 4 else 'RTL-SDR', info['index'], info['centre']))
         win = np.hanning(BINS).astype(np.float32)
         first = True
         while proc and not stopped:
             if time.time() >= info['ends']:
                 why = 'pass' if info['pass'] else 'time'
                 break
-            raw = proc.stdout.read(RATE * 2)
+            raw = proc.stdout.read(RATE * size)
             if stopped:
                 break
-            if len(raw) < RATE * 2:            # rtl_sdr ended: Raspberry-SatWX took it, or no dongle
+            if len(raw) < RATE * size:            # rtl_sdr ended: Raspberry-SatWX took it, or no dongle
                 why = 'taken' if not first else 'error'
                 break
             if first:                          # the tuner settles in the first second
                 first = False
                 continue
-            last = dict(base, state='on', t=round(time.time(), 1), **measure(spectrum(raw, win), info['centre'], info['band'], chans))
+            last = dict(base, state='on', t=round(time.time(), 1), **measure(spectrum(raw, win, size == 4), info['centre'], info['band'], chans))
             write(LIVE, last)
         if stopped:
             why = load(STATE).get('stop') or 'stopped'

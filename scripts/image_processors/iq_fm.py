@@ -6,11 +6,13 @@
 #
 #   rtl_sdr -s 2381400 -f <ISS MHz - 264.6 kHz> ... - | iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json]
 #                                                     [--extra HZ:AUDIO.raw]... [--iq HZ:IQ.cs16]...
-#                                                     [--doppler DOPPLER.json] [--follow HZ]... [--notch HZ]... > audio
+#                                                     [--doppler DOPPLER.json] [--follow HZ]... [--notch HZ]...
+#                                                     [--s16] > audio
 #
 # stdin   unsigned 8-bit I/Q from rtl_sdr at RATE (2 381 400 S/s = 108 x 22 050: the decimation
 #         steps are whole numbers, and the ISS frequency sits OFFSET (264.6 kHz = RATE / 9) above
 #         the tuned centre, away from the dongle's DC spike, so the mixer is a 9-sample table)
+#         --s16 (v1.25.0): signed 16-bit I/Q instead, from an SDRplay (sdrplay_rx.c)
 # stdout  FM audio, signed 16-bit mono at 22 050 Hz, scaled like rtl_fm's (direwolf and
 #         sstv_decode.py read it as before)
 # OUT.npz t (epoch per row, every 0.5 s), fft (rows x 8192, dB, centred on the tuned frequency:
@@ -117,9 +119,9 @@ class Reader(threading.Thread):
   """Reads rtl_sdr's samples ahead in their own thread, up to AHEAD blocks (v1.20.1): when the station is
   busy for a moment they wait here instead of being lost in the dongle."""
 
-  def __init__(self, stream):
+  def __init__(self, stream, size=2):
     super().__init__(daemon=True)
-    self.stream, self.q = stream, queue.Queue(AHEAD)
+    self.stream, self.q, self.size = stream, queue.Queue(AHEAD), size      # size: bytes a sample
     self.first = self.end = None
     self.most = self.bytes = 0
     self.start()
@@ -127,13 +129,13 @@ class Reader(threading.Thread):
   def run(self):
     try:
       while True:
-        raw = self.stream.read(BLOCK * 2)
+        raw = self.stream.read(BLOCK * self.size)
         self.end = time.monotonic()
-        self.first = self.first or self.end - len(raw) / 2 / RATE
+        self.first = self.first or self.end - len(raw) / self.size / RATE
         self.bytes += len(raw)
         self.q.put(raw)
         self.most = max(self.most, self.q.qsize())
-        if len(raw) < BLOCK * 2:
+        if len(raw) < BLOCK * self.size:
           break
     finally:
       self.q.put(b'')
@@ -141,7 +143,7 @@ class Reader(threading.Thread):
   def report(self):
     """A line for the log when samples were lost (the recording is shorter than the time it took)
     or the station only just kept up."""
-    took, got = (self.end or 0) - (self.first or 0), self.bytes / 2 / RATE
+    took, got = (self.end or 0) - (self.first or 0), self.bytes / self.size / RATE
     if took > 20 and got < 0.98 * took:
       return ('iq_fm.py: {:.0f} % of the samples were lost ({:.0f} s recorded in {:.0f} s): this computer could '
               'not keep up, pictures and data will be damaged').format(100 * (1 - got / took), got, took)
@@ -338,6 +340,9 @@ def main():
     i = args.index('--notch')
     notches.append(float(args[i + 1]))
     del args[i:i + 2]
+  s16 = '--s16' in args
+  if s16:
+    args.remove('--s16')
   if '--doppler' in args:
     i = args.index('--doppler')
     try:
@@ -392,7 +397,7 @@ def main():
   blocks, got, t0 = 0, 0, None        # rows are timed by the samples read (rtl_sdr runs in real
                                       # time; the pipe can deliver its first blocks in a burst)
   row_t = zrow_t = 0.0
-  reader, stdout = Reader(sys.stdin.buffer), sys.stdout.buffer
+  reader, stdout = Reader(sys.stdin.buffer, 4 if s16 else 2), sys.stdout.buffer
 
   # FM demodulation of the ISS frequency, to stdout
   def demodulate(y, t):
@@ -417,9 +422,9 @@ def main():
 
   while True:
     raw = reader.q.get()
-    if len(raw) < 2 * 108:
+    if len(raw) < reader.size * 108:
       break
-    n = (len(raw) // 2) // 108 * 108
+    n = (len(raw) // reader.size) // 108 * 108
     if t0 is None:
       t0 = time.time()
     now_t = t0 + got / RATE                 # time of this block's first sample
@@ -428,9 +433,13 @@ def main():
     if blocks % ZBLOCKS == 0:
       zrow_t = now_t
     got += n
-    u = np.frombuffer(raw, np.uint8, 2 * n).astype(np.float32)
-    u -= 127.5
-    u *= 1 / 127.5
+    if s16:
+      u = np.frombuffer(raw, '<i2', 2 * n).astype(np.float32)
+      u *= 1 / 32768
+    else:
+      u = np.frombuffer(raw, np.uint8, 2 * n).astype(np.float32)
+      u -= 127.5
+      u *= 1 / 127.5
     x = u.view(np.complex64)                # I, Q side by side are a complex number already
 
     blocks += 1

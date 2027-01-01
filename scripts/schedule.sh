@@ -220,19 +220,22 @@ command -v gr_satellites >/dev/null && PLAN_GRSAT=true
 
 # create schedules to call respective receive scripts
 log "Scheduling new capture jobs..." "INFO"
+sdrplay_hint=""
+[ ! -x "$SDRPLAY_RX" ] && grep -qsix 1df7 /sys/bus/usb/devices/*/idVendor &&
+  sdrplay_hint=" (an SDRplay is on USB but not set up: run ./install_and_upgrade.sh and accept SDRplay's licence, docs/sdrplay.md)"
 for n in $sat_names; do
   grep -qx "$n" "$SAT_TLE" 2>/dev/null || { log "No orbit for ${n} yet - its passes are not scheduled" "WARN"; continue; }
   read -r b1 b2 <<< "$(python3 "$DOWNLINK_HOME/scripts/tools/ham_sats.py" bands "$n")"
   read -r idx mode <<< "$(band_sdr "$b1" "$n")"
   if [ "$mode" == "none" ]; then
-    log "${n} records with an RTL-SDR and none is connected - not scheduled" "WARN"
+    log "${n}: no RTL-SDR or SDRplay is connected - not scheduled$sdrplay_hint" "WARN"
     continue
   fi
-  where="RTL-SDR #${idx} ($([ "$mode" == shared ] && echo "Raspberry-SatWX's Meteor dongle, its Meteor passes come first" || band_label "$b1"))"
+  where="$([ "$(sdr_kind "$idx")" == sdrplay ] && echo SDRplay || echo RTL-SDR) #${idx} ($([ "$mode" == shared ] && echo "Raspberry-SatWX's Meteor dongle, its Meteor passes come first" || band_label "$b1"))"
   if [ -n "$b2" ]; then
     read -r idx2 mode2 <<< "$(band_sdr "$b2" "$n")"
     if [ "$mode2" == "none" ] || [ "$idx2" == "$idx" ]; then
-      where="$where; its $(band_label "$b2") downlinks need a second RTL-SDR (sdr_${b2}_device), left out"
+      where="$where; its $(band_label "$b2") downlinks need a second receiver (sdr_${b2}_device), left out"
     else
       where="$where and #${idx2} for $(band_label "$b2")"
     fi

@@ -217,7 +217,7 @@ while IFS= read -r line; do
   fi
 done < ${PACKAGE_LIST}
 
-# the RTL-SDR drivers (the amateur recordings use RTL-SDRs only)
+# the RTL-SDR drivers
 loggit "INFO" ""
 loggit "INFO" "*** Checking the RTL-SDR drivers ***"
 receiver_packages="rtl-sdr librtlsdr0"
@@ -237,6 +237,16 @@ for line in $receiver_packages; do
   fi
 done
 
+# an SDRplay (v1.25.0): its service, and a receiver listed by it
+if [ -x /usr/local/bin/rd1-sdrplay-rx ]; then
+  if ! systemctl is-active --quiet sdrplay; then
+    loggit "FAIL" "SDRplay's service is not running (sudo systemctl restart sdrplay)"; FAILURES=$(expr ${FAILURES} + 1)
+  elif found=$(timeout 20 /usr/local/bin/rd1-sdrplay-rx -l 2>/dev/null) && [ -n "${found}" ]; then
+    loggit "PASS" "SDRplay's service lists $(paste -sd, - <<< "${found}")"; PASSES=$(expr ${PASSES} + 1)
+  elif lsusb | grep -qi ' 1df7:'; then
+    loggit "WARN" "An SDRplay is on USB, but its service lists none (recording now? else docs/sdrplay.md)"
+  fi
+fi
 
 loggit "INFO" ""
 loggit "INFO" "*************************************************"

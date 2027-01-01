@@ -189,8 +189,8 @@
     {% if stops %}
       {% set why = {'satwx': lang['rx_why_satwx']|default('Raspberry-SatWX took the dongle for a Meteor pass'),
                     'other_pass': lang['rx_why_other']|default('another pass needed the dongle'),
-                    'usb_gone': lang['rx_why_usb']|default('the RTL-SDR left USB (cable, power or hub)'),
-                    'sdr_error': lang['rx_why_sdr']|default('rtl_sdr reported an error'),
+                    'usb_gone': lang['rx_why_usb']|default('the SDR left USB (cable, power or hub)'),
+                    'sdr_error': lang['rx_why_sdr']|default('the SDR reported an error'),
                     'unknown': lang['rx_why_unknown']|default('no reason given')} %}
       <table class="rx-table">
         <thead><tr><th>{{ lang['rx_stop_when']|default('When') }}</th><th>{{ lang['rx_sat']|default('Satellite') }}</th><th>{{ lang['rx_stop_got']|default('Recorded') }}</th><th>{{ lang['rx_stop_why']|default('Why') }}</th></tr></thead>

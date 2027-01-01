@@ -134,12 +134,15 @@ class LogController extends \Lib\Controller {
         break;
       }
     }
-    $busy = array('satdump' => false, 'rtl_fm' => false, 'rtl_sdr' => false);
+    $rsp = \Lib\Dongles::sdrplays();                 # an SDRplay instead (v1.25.0)
+    if (!$s['sdr'] && $rsp) { $s['sdr'] = 'SDRplay ' . reset($rsp)['model']; }
+    # (a process's name is cut to 15 letters)
+    $busy = array('satdump' => false, 'rtl_fm' => false, 'rtl_sdr' => false, 'rd1-sdrplay-rx' => false);
     foreach (glob('/proc/[0-9]*/comm') ?: array() as $cf) {
       $comm = trim(@file_get_contents($cf));
       if (isset($busy[$comm])) { $busy[$comm] = true; }
     }
-    $rtl = $busy['rtl_fm'] || $busy['rtl_sdr'];
+    $rtl = $busy['rtl_fm'] || $busy['rtl_sdr'] || $busy['rd1-sdrplay-rx'];
     $s['capturing'] = $rtl;
 
     # two or more RTL-SDRs: each with its role (schedule.sh writes sdr.json; "meteor" is
@@ -147,7 +150,7 @@ class LogController extends \Lib\Controller {
     # recorder is running (SatDump: Raspberry-SatWX's Meteor pass; rtl_fm or rtl_sdr here)
     $list = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/sdr.json'), true);
     if (is_array($list) && count($list) > 1) {
-      $serials = array();
+      $serials = array_map('strval', array_keys($rsp));
       foreach (glob('/sys/bus/usb/devices/*/serial') ?: array() as $sf) {
         $serials[] = trim((string) @file_get_contents($sf));
       }

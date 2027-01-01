@@ -99,13 +99,9 @@ def preset(pid):
 
 
 def satwx_meteor():
-    """The serial of the RTL-SDR Raspberry-SatWX records the Meteors with on this Pi, or ''."""
-    try:
-        d = json.load(open(os.path.expanduser('~/.ground-station/claims-satwx.json')))
-        return next((x['serial'] for x in d.get('dongles', [])
-                     if x.get('serial') and 'meteor' in str(x.get('role', '')).split('+')), '')
-    except (OSError, ValueError):
-        return ''
+    """The serial of the receiver Raspberry-SatWX records the Meteors with on this Pi, or ''."""
+    import rtlsdr_list
+    return rtlsdr_list.satwx()
 
 
 def roles():
@@ -121,6 +117,12 @@ def roles():
     except Exception:
         return []
     return [d for d in rows if 'meteor' not in str(d.get('role', '')).split('+')]
+
+
+def scannable():
+    """roles() without the SDRplay receivers (v1.25.0): rtl_power and the gain sweep's limits are for
+    RTL-SDRs."""
+    return [d for d in roles() if d.get('maker') != 'SDRplay']
 
 
 def running():
@@ -200,7 +202,7 @@ def remove(sid):
 
 
 def status():
-    devs = roles()
+    devs = scannable()
     now = time.time()
     for d in devs:
         d['next_pass'] = (conflicts(d['role'], now, now + 3600) or [''])[0]
@@ -255,7 +257,7 @@ def start():
         out({'ok': False, 'error': 'bad_request'}, 1)
     if running():
         out({'ok': False, 'error': 'running'}, 2)
-    dev = next((d for d in roles() if int(d.get('index', -1)) == index), None)
+    dev = next((d for d in scannable() if int(d.get('index', -1)) == index), None)
     if not dev:
         out({'ok': False, 'error': 'no_device'}, 1)
     if recording(dev['role']):

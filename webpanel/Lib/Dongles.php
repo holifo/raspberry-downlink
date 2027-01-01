@@ -4,13 +4,17 @@ namespace Lib;
 
 use Config\Config;
 
-# The RTL-SDRs on this Pi, by serial number, for Admin > Settings' dongle drop-downs.
+# The RTL-SDRs (and SDRplay receivers, v1.25.0) on this Pi, by serial number, for Admin > Settings' dongle drop-downs.
 # Two sources: the list schedule.sh last wrote (live/sdr.json: maker, model, serial and role,
 # also the dongles the other project uses) and the RTL-SDRs on USB now (/sys/bus/usb/devices).
 # A dongle in one only is still listed; 'present' says whether it is on USB.
 class Dongles {
   const FAKE_ENV = 'RD1_FAKE_RTLSDR';   # "maker|model|serial;…" stands in for USB (tests)
   const RTL_IDS = ['0bda:2832', '0bda:2838'];
+  # SDRplay receivers, only with the recorder the install builds (rtlsdr_list.py's sdrplays())
+  const SDRPLAY_RX = '/usr/local/bin/rd1-sdrplay-rx';
+  const SDRPLAY_MODELS = ['2500' => 'RSP1', '3000' => 'RSP1A', '3010' => 'RSP2', '3020' => 'RSPduo', '3030' => 'RSPdx',
+                          '3050' => 'RSP1B', '3060' => 'RSPdx-R2'];
 
   public static function all() {
     static $cached = null;
@@ -29,6 +33,23 @@ class Dongles {
       if (!isset($out[$serial])) { $out[$serial] = $d + array('role' => '', 'present' => true); }
     }
     return $cached = array_values($out);
+  }
+
+  # the SDRplay receivers on USB, by serial: one without it in its USB descriptor is called by its
+  # model ("RSP1A", the second one "RSP1A.2"), in the same order as rtlsdr_list.py
+  public static function sdrplays() {
+    $found = array(); $seen = array();
+    if (!is_executable(self::SDRPLAY_RX)) { return $found; }
+    foreach (glob('/sys/bus/usb/devices/*/idVendor') ?: array() as $vf) {
+      if (strtolower(trim((string) @file_get_contents($vf))) !== '1df7') { continue; }
+      $dir = dirname($vf);
+      $model = self::SDRPLAY_MODELS[strtolower(trim((string) @file_get_contents("$dir/idProduct")))] ?? 'RSP';
+      $seen[$model] = ($seen[$model] ?? 0) + 1;
+      $serial = is_readable("$dir/serial") ? trim((string) @file_get_contents("$dir/serial")) : '';
+      if ($serial === '') { $serial = $model . ($seen[$model] > 1 ? '.' . $seen[$model] : ''); }
+      $found[$serial] = array('serial' => $serial, 'maker' => 'SDRplay', 'model' => $model);
+    }
+    return $found;
   }
 
   private static function usb() {
@@ -53,7 +74,7 @@ class Dongles {
                               'maker' => trim((string) @file_get_contents("$dir/manufacturer")),
                               'model' => trim((string) @file_get_contents("$dir/product")));
     }
-    return $found;
+    return $found + self::sdrplays();
   }
 
   # The dongle a setting's value names, like rtlsdr_list.py's resolve(): the exact serial, the

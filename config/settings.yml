@@ -120,6 +120,13 @@ sat_sdrs: ""
 # Raspberry-SatWX's setting)
 bias_tee_70cm: false
 bias_tee_2m: false
+# an SDRplay (RSP1A, RSPdx, ...) as a receiver (v1.25.0, docs/sdrplay.md): the install downloads SDRplay's
+# closed-source API from sdrplay.com once its licence is accepted here (the install asks when it
+# sees one on USB). Not needed when Raspberry-SatWX has installed the API on the same computer.
+sdrplay_licence_accepted: false
+# the antenna socket of each band on an SDRplay with several: space-separated BAND=SOCKET, socket A, B or
+# C (RSP2 A-B, RSPdx A-C, RSPduo tuner A-B). Empty = A. Example: "2m=A 70cm=B"
+sdrplay_antennas: ""
 
 # pass graphs
 #   produce_polar_az_el_graph - a graph of the pass's azimuth and elevation over time
