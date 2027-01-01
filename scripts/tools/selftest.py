@@ -262,6 +262,7 @@ def start_sweep():
         bs.out({'ok': False, 'error': 'scan'})
     if not bs.roles():
         bs.out({'ok': False, 'error': 'no_device'})
+    bs.stop_meter()
     subprocess.Popen([sys.executable, os.path.abspath(__file__), 'run-sweep'], start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     bs.out({'ok': True})
@@ -276,6 +277,7 @@ def start():
         bs.out({'ok': False, 'error': 'scan'})
     if not bs.roles():
         bs.out({'ok': False, 'error': 'no_device'})
+    bs.stop_meter()
     subprocess.Popen([sys.executable, os.path.abspath(__file__), 'run'], start_new_session=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     bs.out({'ok': True})

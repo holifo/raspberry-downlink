@@ -295,6 +295,32 @@ class AdminController extends \Lib\Controller {
   # receiver self-test (scripts/selftest.sh status|start as the station user, sudo rule
   # 030_www-data-switch). POST act=selftest starts one, then back to /admin/reception?r=<result>.
   const RECEPTION_RESULTS = ['started', 'running', 'scan', 'no_device', 'fail', 'gains_saved', 'gains_busy', 'gains_fail', 'sweep_started'];
+  # Admin > Interference (v1.22.0, docs/interference.md): the page, POST act=start (band=2m|70cm) |
+  # stop → scripts/noise_meter.sh as the station user (sudo rule 030_www-data-switch), and
+  # ?json=live, asked once a second while it runs: the file noise_meter.py rewrites.
+  public function meterAction($args) {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+      $act = $_POST['act'] ?? '';
+      $band = $_POST['band'] ?? '';
+      if (!$this->postOk() || !in_array($act, ['start', 'stop'], true) || ($act === 'start' && !in_array($band, ['2m', '70cm'], true))) {
+        $this->rotJson(['ok' => false, 'error' => 'fail']);
+      }
+      list($res, $code) = $this->stationRun('noise_meter.sh', $act, json_encode(['band' => $band]));
+      $this->rotJson(is_array($res) ? $res : ['ok' => false, 'error' => 'fail']);
+    }
+    if (($args['json'] ?? '') === 'live') {
+      $d = @json_decode((string) @file_get_contents(Config::IMAGE_PATH . '/live/noise-meter.json'), true);
+      if (!is_array($d)) { $d = ['state' => 'ended', 'why' => '']; }
+      if (($d['state'] ?? '') !== 'ended' && ($d['t'] ?? 0) < time() - 20) { $d = ['state' => 'ended', 'why' => 'error']; }
+      $this->rotJson($d + ['now' => time()]);
+    }
+    list($st, $code) = $this->stationRun('noise_meter.sh', 'status');
+    View::renderTemplate('Admin/meter.html', array_merge($args, array(
+      'bands' => is_array($st) ? ($st['bands'] ?? array()) : array(),
+      'seen' => \Lib\Interference::all(),
+      'admin_action' => 'meter')));
+  }
+
   # Admin > Rotator (v1.16.0, docs/rotator.md): scripts/rotator.sh --web status|stop|park|plan|goto as
   # the station user (sudo rule 030_www-data-switch). The page's script (assets/js/rotator.js) polls
   # ?json=status and POSTs act=goto (az, el), stop or park with the page's token; both answer JSON.

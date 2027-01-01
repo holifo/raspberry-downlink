@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block stylesheets %}
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/meter.css') }}">
+{% endblock %}
+
+{% block body %}
+  {% include('Admin/nav.html') %}
+
+  {# Admin > Interference (docs/interference.md): a live number for the steady lines over a band, to
+     watch on the phone while unplugging things. AdminController::meterAction starts and stops
+     scripts/noise_meter.sh; assets/js/meter.js reads ?json=live once a second. #}
+  <p class="set-intro">{{ lang['int_intro'] }}</p>
+
+  {% set names = {'2m': '2 m', '70cm': '70 cm'} %}
+  <div class="im" id="im"
+       {% for k in ['none', 'some', 'strong', 'max', 'floor', 'lines', 'left', 'left_pass', 'waiting', 'w_time', 'w_pass', 'w_stopped', 'w_taken', 'w_busy', 'w_error',
+                    'e_pass', 'e_recording', 'e_scan', 'e_no_device', 'e_fail'] %}data-t-{{ k|replace({'_': '-'}) }}="{{ lang['int_' ~ k]|e('html_attr') }}" {% endfor %}>
+    <form class="im-bar" id="im-form" method="post" action="/admin/meter">
+      <input type="hidden" name="rd1_csrf" value="{{ csrf_token }}">
+      {% for b in bands %}
+      <button type="button" class="im-start" data-band="{{ b.band }}"
+              title="RTL-SDR {{ b.serial ? 'SN ' ~ b.serial : '#' ~ b.index }}"><i class="fas fa-play" aria-hidden="true"></i> {{ names[b.band] }}</button>
+      {% else %}
+      <p class="im-msg is-bad">{{ lang['int_e_no_device'] }}</p>
+      {% endfor %}
+      <button type="button" class="im-stop" hidden><i class="fas fa-stop" aria-hidden="true"></i> {{ lang['int_stop'] }}</button>
+      <label class="im-snd"><input type="checkbox" id="im-sound"> {{ lang['int_sound'] }}</label>
+    </form>
+    <p class="im-msg" id="im-msg" role="status"></p>
+
+    <div class="im-card" id="im-card" hidden>
+      <div class="im-what">{{ lang['int_level'] }} <span class="im-band"></span></div>
+      <div class="im-num"><span class="im-n">–</span><small>dB</small></div>
+      <div class="im-meter"><i></i></div>
+      <div class="im-word"></div>
+      <div class="im-sub"><span class="im-max"></span><span class="im-lines"></span><span class="im-floor"></span></div>
+      <h2>{{ lang['int_hist'] }}</h2>
+      <svg class="im-hist" viewBox="0 0 300 80" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+      <h2>{{ lang['int_spec'] }}</h2>
+      <svg class="im-spec" viewBox="0 0 400 80" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
+      <div class="im-axis"><span class="im-lo"></span><span class="im-hi"></span></div>
+    </div>
+  </div>
+
+  <p class="im-hint">{{ lang['int_tip'] }}</p>
+
+  <h2 class="im-h2">{{ lang['int_sats'] }}</h2>
+  <p class="im-hint">{{ lang['int_sats_hint'] }}</p>
+  <table class="im-table" id="im-table">
+    <thead><tr><th>{{ lang['int_c_sat'] }}</th><th>MHz</th><th>{{ lang['int_c_passes'] }}</th><th>{{ lang['home_now']|default('now') }}</th></tr></thead>
+    <tbody>
+    {% for c in seen %}
+      <tr data-k="{{ c.sat }} {{ '%.3f'|format(c.mhz) }}">
+        <td><span class="{{ sat_cls(c.sat) }} im-sat">{{ c.sat }}</span></td><td class="num">{{ '%.3f'|format(c.mhz) }}</td>
+        <td class="num{{ c.warn ? ' is-bad' }}">{{ c.db|round }} dB</td><td class="num im-now">–</td>
+      </tr>
+    {% else %}
+      <tr class="im-empty"><td colspan="4">{{ lang['int_no_seen'] }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% endblock %}
+
+{% block js_includes %}
+  <script src="{{ asset('/assets/js/meter.js') }}"></script>
+{% endblock %}

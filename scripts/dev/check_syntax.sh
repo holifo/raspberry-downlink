@@ -24,7 +24,7 @@ echo "python: $n files"
 if command -v node >/dev/null; then
   n=0
   while IFS= read -r -d '' f; do n=$((n + 1)); node --check "$f" 2>/dev/null || fail "node --check $f"; done \
-    < <(git ls-files -z 'webpanel/public/*.js')
+    < <(git ls-files -z 'webpanel/public/*.js' ':!webpanel/public/assets/lib')
   echo "javascript: $n files"
 fi
 n=0
@@ -43,6 +43,7 @@ scripts/dev/test_uninstall.sh || fail "scripts/dev/test_uninstall.sh"
 python3 scripts/dev/test_shared.py || fail "scripts/dev/test_shared.py"
 python3 scripts/dev/test_machine.py || fail "scripts/dev/test_machine.py"
 python3 scripts/dev/test_sat_status.py || fail "scripts/dev/test_sat_status.py"
+python3 scripts/dev/test_interference.py || fail "scripts/dev/test_interference.py"
 scripts/dev/test_locale.sh || fail "scripts/dev/test_locale.sh"
 scripts/dev/test_clock.sh || fail "scripts/dev/test_clock.sh"
 scripts/dev/test_redecode.sh || fail "scripts/dev/test_redecode.sh"

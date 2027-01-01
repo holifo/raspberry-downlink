@@ -170,7 +170,7 @@
       <button type="button" class="ant-wide" id="ant-wide" aria-pressed="false" title="{{ lang['ant_wide_hint']|default('The model across the whole page, the settings under it') }}"><i class="fas fa-arrows-alt-h"></i> {{ lang['ant_wide']|default('Wide') }}</button>
     </div>
     {# the 3D model and its gain pattern (antennas3d.js, three.js loaded only when shown) #}
-    <div class="ant-3d" id="ant-3d" data-three="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" hidden></div>
+    <div class="ant-3d" id="ant-3d" data-three="{{ asset('/assets/lib/three/build/three.module.min.js') }}" hidden></div>
     <div class="ant-svg mi-box" id="ant-svg"></div>
     <div class="ant-lam" id="ant-lam"></div>
     <table class="ant-parts" id="ant-parts">

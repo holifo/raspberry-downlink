@@ -124,9 +124,9 @@
 <div id="aprs" aria-live="polite"></div>
 <div id="status">Loading map…</div>
 
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
+<script src="/assets/lib/d3/dist/d3.min.js"></script>
+<script src="/assets/lib/topojson-client/dist/topojson-client.min.js"></script>
+<script src="/assets/lib/satellite.js/dist/satellite.min.js"></script>
 <script>
 (function () {
   'use strict';
@@ -190,7 +190,7 @@
   var ALT_KM = 500, R_EARTH = 6371;                   // a typical amateur satellite's height
   var TRACK_EVERY_MS = 10000, NIGHT_EVERY_MS = 60000, LEGEND_EVERY_MS = 5000;
   var CACHE_KEY = 'rd1-orbits-tle', CACHE_MAX_MS = 12 * 3600 * 1000;
-  var WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json';
+  var WORLD_URL = '/assets/lib/world-atlas/countries-50m.json';
 
   var rad = Math.PI / 180;
   var statusEl = document.getElementById('status');

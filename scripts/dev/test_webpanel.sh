@@ -9,14 +9,13 @@
 #   3. Seeds a SQLite database from db_migrations/ with sample passes and captures,
 #      writes a sample output.log and sample images, and copies sample orbits
 #      from scripts/dev/fixtures/orbits.tle.
-#   4. Points the CDN links (Bootstrap, Font Awesome, jQuery, d3, topojson,
-#      satellite.js, world-atlas) at local npm copies, because a sandbox or an
-#      offline machine can't reach the CDNs.
+#   4. Checks that no page loads a script, style or font from another site, and that the
+#      libraries in public/assets/lib are all there (scripts/dev/fetch_lib.sh).
 #   5. Serves it with `php -S`, checks every page returns 200 with no PHP/Twig
 #      errors, and takes screenshots in light and dark mode at 1000 px and 390 px.
 #
 # Requirements: php (sqlite3, mbstring, intl), composer, python3 with PyYAML and
-#               Jinja2, npm, and Chrome or Chromium. ImageMagick is optional
+#               Jinja2, and Chrome or Chromium. ImageMagick is optional
 #               (sample images).
 #
 # Usage:
@@ -32,8 +31,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /passes?view=timeline /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /admin/rotator /rotator/plan /rotator/live /stats /stats?days=7 /admin/analytics /admin/analytics?days=7 /admin/security /log"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/rd1-webtest"
+PAGES="/ /home /passes /passes?view=timeline /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /admin/meter /admin/rotator /rotator/plan /rotator/live /stats /stats?days=7 /admin/analytics /admin/analytics?days=7 /admin/security /log"
 
 while getopts ":o:kp:" opt; do
   case $opt in
@@ -48,7 +46,7 @@ say()  { echo -e "\033[1;34m==>\033[0m $*"; }
 fail() { echo -e "\033[1;31mERROR:\033[0m $*" >&2; exit 2; }
 
 # ---- requirements -------------------------------------------------------------
-for bin in php composer python3 npm; do
+for bin in php composer python3; do
   command -v $bin >/dev/null || fail "$bin is not installed"
 done
 for ext in sqlite3 mbstring intl; do
@@ -77,18 +75,32 @@ cp "$REPO/VERSION" "$WORK/wp/VERSION"
 cp "$REPO/CHANGELOG.md" "$WORK/wp/CHANGELOG.md"
 (cd "$WORK/wp" && composer install -q --no-interaction) || fail "composer install failed"
 
-# ---- local copies of the CDN libraries (cached between runs) --------------------
-say "Preparing local front-end libraries"
-mkdir -p "$CACHE"
-if [ ! -d "$CACHE/node_modules/three" ]; then
-  (cd "$CACHE" && npm init -y >/dev/null 2>&1 &&
-   npm install --silent bootstrap@4.6.0 @fortawesome/fontawesome-free@5.7.0 jquery@3.5.1 \
-     d3@7.9.0 topojson-client@3.1.0 satellite.js@5.0.0 world-atlas@2 three@0.170.0) || fail "npm install failed"
-fi
-mkdir -p "$WORK/wp/public/vendor"
-cp -r "$CACHE/node_modules/." "$WORK/wp/public/vendor/"
+# ---- the libraries are the site's own (v1.22.0) ---------------------------------
+# no page may load a script, style, font or map from another site: when that one is down, this one
+# loses its look. scripts/dev/fetch_lib.sh puts them in public/assets/lib.
+python3 - "$REPO/webpanel" <<'PY' || fail "the pages' libraries"
+import glob, os, re, sys
+wp, bad = sys.argv[1], 0
+def no(msg):
+    global bad
+    bad = 1
+    print('  ' + msg)
+pages = glob.glob(wp + '/App/**/*.html', recursive=True) + glob.glob(wp + '/public/*.html')
+for f in pages + glob.glob(wp + '/public/assets/js/*.js'):
+    s = open(f, encoding='utf-8').read()
+    for m in re.findall(r'<script[^>]+src="(?:https?:)?//[^"]+|<link[^>]+stylesheet[^>]+href="(?:https?:)?//[^"]+|https?://(?:cdn\.|code\.jquery|use\.fontawesome|unpkg)[^\'"]+', s):
+        no('%s loads from another site: %s' % (os.path.relpath(f, wp), m))
+    for m in re.findall(r'/assets/lib/[A-Za-z0-9_./-]+', s):
+        if not os.path.isfile(wp + '/public' + m):
+            no('%s: %s is missing' % (os.path.relpath(f, wp), m))
+css = wp + '/public/assets/lib/fontawesome-free/css/all.css'
+for u in re.findall(r'url\(([^)]+\.woff2)\)', open(css).read()):
+    if not os.path.isfile(os.path.join(os.path.dirname(css), u.strip('"\''))):
+        no('font missing: ' + u)
+sys.exit(bad)
+PY
 
-# ---- config, sample data, CDN rewrite ----------------------------------------------
+# ---- config, sample data -----------------------------------------------------------
 say "Rendering Config.php and seeding sample data"
 python3 - "$REPO" "$WORK" "$HAVE_IM" <<'PY' || fail "preparing the test copy failed"
 import sys, os, re, json, glob, sqlite3, time, subprocess, shutil, yaml, jinja2
@@ -125,27 +137,6 @@ cfg = cfg.replace("const STATION_USER = 'tester'", "const STATION_USER = '%s'" %
 cfg = cfg.replace("const DOWNLINK_HOME = '%s'" % v['downlink_home'], "const DOWNLINK_HOME = '%s'" % repo)
 os.makedirs(os.path.join(wp, 'Config'), exist_ok=True)
 open(os.path.join(wp, 'Config/Config.php'), 'w').write(cfg)
-
-# CDN links -> local copies
-cdn = {
-  'https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/css/bootstrap.min.css': '/vendor/bootstrap/dist/css/bootstrap.min.css',
-  'https://use.fontawesome.com/releases/v5.7.0/css/all.css': '/vendor/@fortawesome/fontawesome-free/css/all.css',
-  'https://code.jquery.com/jquery-3.5.1.slim.min.js': '/vendor/jquery/dist/jquery.slim.min.js',
-  'https://cdn.jsdelivr.net/npm/bootstrap@4.6.0/dist/js/bootstrap.bundle.min.js': '/vendor/bootstrap/dist/js/bootstrap.bundle.min.js',
-  'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js': '/vendor/d3/dist/d3.min.js',
-  'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js': '/vendor/topojson-client/dist/topojson-client.min.js',
-  'https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js': '/vendor/satellite.js/dist/satellite.min.js',
-  'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json': '/vendor/world-atlas/countries-50m.json',
-  'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js': '/vendor/three/build/three.module.min.js',
-  'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json': '/vendor/world-atlas/countries-110m.json',
-}
-for f in glob.glob(os.path.join(wp, 'App/Views/**/*.html'), recursive=True) + glob.glob(os.path.join(wp, 'App/Static/*.html')):
-    s = open(f, encoding='utf-8').read(); o = s
-    for a, b in cdn.items():
-        s = s.replace(a, b)
-    s = re.sub(r'\s+integrity="[^"]+"', '', s)
-    if s != o:
-        open(f, 'w', encoding='utf-8').write(s)
 
 # orbits for the live map (a fixed sample: the map propagates it to now)
 shutil.copy(os.path.join(repo, 'scripts/dev/fixtures/orbits.tle'), os.path.join(wp, 'App/Static/orbits.tle'))
@@ -378,6 +369,15 @@ if os.environ.get('TEST_SAT_STATUS', '1') != '0':
         'MONITOR-4': {'norad': 57182, 'status': 'alive', 'problems': [{'what': 'tx_off', 'mhz': 436.08, 'kind': 'sstv'}]},
         'NO-44': {'norad': 26931, 'status': 'alive', 'problems': [{'what': 'tx_unknown', 'mhz': 145.825, 'kind': 'aprs'}]}}},
               open(os.path.join(srv, 'images', 'live', 'sat-status.json'), 'w'))
+# local interference (interference.py, v1.22.0): TEST_INTERF=0 leaves it out
+if os.environ.get('TEST_INTERF', '1') != '0':
+    json.dump({'made': now, 'channels': {
+        '%s %.3f' % (s, m): {'sat': s, 'mhz': m, 'band': '2m' if m < 300 else '70cm', 'kind': k,
+                             'seen': [[now - 90000, db - 2, line], [now - 50000, db, line], [now - 7000, db + 1.5, line]]}
+        for s, m, k, db, line in (('ISS', 145.825, 'aprs', 24.0, 145.8191), ('NO-44', 145.825, 'aprs', 23.0, 145.8191),
+                                  ('ISS', 145.8, 'sstv', 8.0, 145.7962), ('UMKA-1', 437.625, 'sstv', 2.0, 437.62))}},
+              open(os.path.join(srv, 'images', 'live', 'interference.json'), 'w'))
+    json.dump({'band': '2m', 'state': 'ended', 'why': 'time', 't': now - 600}, open(os.path.join(srv, 'images', 'live', 'noise-meter.json'), 'w'))
 # TEST_SDRS=1: two RTL-SDRs (schedule.sh's sdr.json), the Meteors and 2 m on the Blog V4, 70 cm on the
 # other; the dev machine has neither on USB, so the card shows them as missing
 if os.environ.get('TEST_SDRS') == '1':

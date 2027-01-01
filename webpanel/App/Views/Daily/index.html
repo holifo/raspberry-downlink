@@ -54,7 +54,7 @@
 <div class="dm-layout">
   <div class="dm-map-box">
     <div id="dm-map" class="dm-map"
-         data-world="https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json"
+         data-world="{{ asset('/assets/lib/world-atlas/countries-50m.json') }}"
          data-day="{{ {'date': date, 'today': is_today, 'passes': passes, 'observer': observer, 'tle': tle}|json_encode|e('html_attr') }}">
       <div class="dm-loading">{{ lang['dm_loading']|default('Loading map…') }}</div>
     </div>
@@ -132,9 +132,9 @@
 {% endblock %}
 
 {% block js_includes %}
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/satellite.js@5.0.0/dist/satellite.min.js"></script>
+<script src="{{ asset('/assets/lib/d3/dist/d3.min.js') }}"></script>
+<script src="{{ asset('/assets/lib/topojson-client/dist/topojson-client.min.js') }}"></script>
+<script src="{{ asset('/assets/lib/satellite.js/dist/satellite.min.js') }}"></script>
 <script src="{{ asset('/assets/js/viewer.js') }}"></script>
 <script src="{{ asset('/assets/js/daymap.js') }}"></script>
 {% endblock %}

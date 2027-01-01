@@ -1,5 +1,20 @@
 # Changelog
 
+## Raspberry-Downlink v1.22.0 (2027-01-01)
+
+### Added
+- **Interference meter** (Admin > Interference, [docs/interference.md](docs/interference.md)). A big live number on your
+  phone shows how strong the steady signals on 2 m or 70 cm are. Unplug one thing after another: when the number falls, you
+  have found the source. A tone can follow the number. The meter makes way for every pass.
+- **A warning on the Home page** when a steady signal covers a satellite's frequency, with the frequency, the
+  satellites and its strength. Every pass is checked; two passes are needed before it warns.
+- **The site serves its own page files** (Bootstrap, jQuery, the icons, the maps and the 3D view). It looks
+  right when other sites are down, and visitors' browsers no longer ask other sites for them.
+
+### Fixed
+- Words in an address (`/home?lang=x`) could replace the page's own texts.
+- On a phone, the Admin menu now shows the tab you are on.
+
 ## Raspberry-Downlink v1.21.0 (2027-01-01)
 
 ### Added

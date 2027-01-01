@@ -77,7 +77,7 @@
       <p class="rx-note">{{ lang['an_geo_missing']|default('The country list isn\'t on the station yet: it is downloaded once a month (scripts/geoip_update.sh). Views before that have no country.') }}</p>
     {% endif %}
     <div class="an-geo">
-      <div id="an-map" class="an-map" data-world="https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json"
+      <div id="an-map" class="an-map" data-world="{{ asset('/assets/lib/world-atlas/countries-110m.json') }}"
            data-label="{{ lang['an_countries']|default('Countries') }}"
            data-tip="{{ lang['an_map_tip']|default('{n}: {v} views, {u} visitors') }}"></div>
       <div class="an-bars an-cc">
@@ -97,8 +97,8 @@
     <p class="rx-note an-credit">{{ lang['an_geo_credit']|default('Countries looked up on the station with') }} <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a> (CC BY 4.0).</p>
   </section>
   <script>window.RD1_AN_COUNTRIES = {{ an.map|json_encode|raw }};</script>
-  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="{{ asset('/assets/lib/d3/dist/d3.min.js') }}"></script>
+  <script src="{{ asset('/assets/lib/topojson-client/dist/topojson-client.min.js') }}"></script>
   <script src="{{ asset('/assets/js/analytics.js') }}"></script>
 
   <div class="an-grid">

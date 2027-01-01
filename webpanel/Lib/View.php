@@ -63,7 +63,8 @@ class View {
       }));
     }
 
-    echo $twig->render($template, $args);
+    # an address's own words (/home?lang=x) are among $args: they never replace the site's values (v1.22.0)
+    echo $twig->render($template, array_diff_key($args, $twig->getGlobals()));
   }
 }
 

@@ -579,9 +579,22 @@ freq_check() {
   log "${LABEL} $(band_label "$band"): the signal sat ${off} Hz from its expected frequency (recorded at ${B_PPM[$band]:-0} ppm; this pass suggests ${ideal} ppm for RTL-SDR ${B_SERIAL[$band]:-#${B_IDX[$band]}})" "INFO"
 }
 
+# interference_check BAND: steady lines inside the satellite's channels (interference.py, v1.22.0), for
+# the Home page's warning and Admin > Interference
+interference_check() {
+  local band=$1 npz="$WORK_DIR/$1/spectrum.npz" kind mhz db line
+  [ -s "$npz" ] || return 0
+  while read -r kind mhz db line; do
+    [ "${db:-0}" -ge 15 ] 2>/dev/null &&
+      log "${LABEL} ${kind^^} ${mhz} MHz: a steady signal ${db} dB over the noise was in its channel (${line} MHz): local interference" "WARN"
+  done < <(nice -n 10 python3 "$TOOLS/interference.py" pass "$npz" "$SAT_NAME" "$EPOCH_START" "$STATUS_DIR/interference.json" \
+             $(awk 'NF { printf "%s:%s ", $1, $2 }' <<< "${B_CH[$band]}") 2>> "$DOWNLINK_LOG")
+}
+
 for band in $MAIN_BAND $OTHER_BAND; do
   band_spectrogram "$band"
   freq_check "$band"
+  interference_check "$band"
   while read -r kind mhz proto grsat vf; do
     [ -n "$kind" ] || continue
     case "$kind" in

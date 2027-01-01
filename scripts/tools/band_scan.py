@@ -141,6 +141,12 @@ def running():
         return None
 
 
+def stop_meter():
+    """The interference meter gives its RTL-SDR back to a scan or a self-test (v1.22.0)."""
+    if os.path.exists(os.path.join(HOME, 'tmp', 'noise-meter.json')):
+        subprocess.run([sys.executable, os.path.join(HOME, 'scripts', 'tools', 'noise_meter.py'), 'stop'], capture_output=True)
+
+
 def conflicts(role, start, end):
     """Scheduled passes on this dongle between start and end (epoch), as 'sat hh:mm' texts."""
     sats = []
@@ -258,6 +264,7 @@ def start():
     clash = conflicts(dev['role'], now, now + minutes * 60)
     if clash:
         out({'ok': False, 'error': 'pass', 'pass': clash[0]}, 2)
+    stop_meter()
     os.makedirs(SCAN_DIR, exist_ok=True)
     try:
         subprocess.run(['chgrp', 'www-data', SCAN_DIR], capture_output=True)

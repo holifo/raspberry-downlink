@@ -1,7 +1,7 @@
 /* The 3D model on the About page's Antennas tab (#ant-3d): the antenna's wires from the same wire
    model as the gain pattern (RD1_ANT.model() in antennas.js), a mast, the feed coax and phasing
    line, the reflector screen, sizes as labels and the gain pattern drawn as a balloon around it.
-   three.js comes from the CDN (data-three) and is loaded only when the 3D view is shown.
+   three.js is in assets/lib (data-three) and is loaded only when the 3D view is shown.
    Axes of the model: x north, y east, z up (mm); in three.js: X east, Y up, Z south, in
    wavelengths. Drag turns it, pinch or Ctrl+wheel (any wheel in full screen) zooms. */
 (function () {

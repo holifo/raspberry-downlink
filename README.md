@@ -99,6 +99,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.22: find what disturbs your reception</b></summary>
+
+- Admin > Interference: a live number (and a tone) on your phone falls when you unplug the thing that disturbs the band.
+- The Home page warns when a steady signal covers a satellite's frequency.
+- The site no longer needs other sites for its look, icons and maps.
+
+</details>
+<details>
 <summary><b>1.21: APRS through local interference</b></summary>
 
 - Steady lines from a power supply near the antenna are taken out of the APRS channels, so weak packets decode again.
@@ -410,6 +418,7 @@ cd ~ && git clone https://github.com/holifo/raspberry-aerolink && cd raspberry-a
 **The Admin panel** (`/admin/passes`, behind a sign-in)
 - **Passes** and **Captures** to delete, and **Settings**: every station setting, in tabs by section ([how](docs/admin_settings.md)).
 - **Band scan:** a waterfall and spectrum of four bands or a range you set ([how](docs/band_scan.md)).
+- **Interference meter:** watch the number on your phone while you unplug things, until it falls ([how](docs/interference.md)).
 - **Reception:** a self-test of each RTL-SDR, a gain sweep that suggests each receiver's gain ([gain](docs/gain.md)), each RTL-SDR's frequency correction and the recordings that ended early.
 - **Rotator** (when one is set up): where the antenna points, buttons to point, park and stop it, and the passes it will follow.
 - **Analytics:** page views per day and hour, pages, countries on a world map, counted on the Pi.
@@ -486,7 +495,7 @@ without asking. About > Station and the footer say when an update is out.
 | **Start here** | [User guide](docs/USER_GUIDE.md) · [the sibling projects](docs/two_projects.md) · [troubleshooting](docs/troubleshooting.md) · [screenshots](docs/webpanel_screenshots.md) · [changelog](CHANGELOG.md) |
 | **Station** | [hardware](docs/hardware.md) · [two RTL-SDRs](docs/two_rtlsdrs.md) · [antenna rotator](docs/rotator.md) · [gain](docs/gain.md) · [Trixie](docs/trixie.md) · [what the install changes](docs/install_changes.md) · [where the files are](docs/folders.md) |
 | **Satellites** | [satellites](docs/ham_sats.md) · [the ISS](docs/iss_sstv.md) |
-| **Web panel** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [posting to Discord](docs/discord.md) |
+| **Web panel** | [Admin settings](docs/admin_settings.md) · [band scan](docs/band_scan.md) · [finding interference](docs/interference.md) · [posting to Discord](docs/discord.md) |
 | **Upkeep** | [backups](docs/backups.md) · [pruning](docs/pruning.md) · [HTTPS](docs/tls_webserver.md) · [Cloudflare Tunnel](docs/cloudflare_tunnel.md) |
 
 ## Licence

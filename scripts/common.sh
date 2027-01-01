@@ -223,7 +223,11 @@ throttle() {
 
 # band_scan_yield INDEX: a pass needs RTL-SDR #INDEX: stop a band scan running on it (Admin >
 # Band scan). What the scan recorded is still drawn.
+# The interference meter (noise_meter.py, v1.22.0) too.
 band_scan_yield() {
+  if [ -f "$DOWNLINK_HOME/tmp/noise-meter.json" ]; then
+    DOWNLINK_HOME="$DOWNLINK_HOME" DOWNLINK_LOG="$DOWNLINK_LOG" IMAGE_OUTPUT="$IMAGE_OUTPUT" python3 "$DOWNLINK_HOME/scripts/tools/noise_meter.py" yield "$1" > /dev/null 2>&1
+  fi
   [ -f "$DOWNLINK_HOME/tmp/band-scan.json" ] || return 0
   DOWNLINK_HOME="$DOWNLINK_HOME" DOWNLINK_LOG="$DOWNLINK_LOG" python3 "$DOWNLINK_HOME/scripts/tools/band_scan.py" yield "$1" > /dev/null 2>&1
   sleep 1

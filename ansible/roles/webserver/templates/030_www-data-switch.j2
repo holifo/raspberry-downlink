@@ -1,10 +1,11 @@
 # The web panel's settings page (Admin > Settings),
-# its band scan (Admin > Band scan), its capture deletion (Admin > Captures), its receiver self-test (Admin > Reception), "Decode again" on a capture's page and its antenna rotator (Admin > Rotator): www-data may run only these commands, as the station user. The scripts and the settings
+# its band scan (Admin > Band scan), its interference meter (Admin > Interference), its capture deletion (Admin > Captures), its receiver self-test (Admin > Reception), "Decode again" on a capture's page and its antenna rotator (Admin > Rotator): www-data may run only these commands, as the station user. The scripts and the settings
 # belong to that user, not to www-data.
 Cmnd_Alias RD1_SETTINGS = {{ downlink_home }}/scripts/settings_web.sh show, {{ downlink_home }}/scripts/settings_web.sh apply
 Cmnd_Alias RD1_SCAN = {{ downlink_home }}/scripts/band_scan.sh status, {{ downlink_home }}/scripts/band_scan.sh start, {{ downlink_home }}/scripts/band_scan.sh stop, {{ downlink_home }}/scripts/band_scan.sh delete
+Cmnd_Alias RD1_METER = {{ downlink_home }}/scripts/noise_meter.sh status, {{ downlink_home }}/scripts/noise_meter.sh start, {{ downlink_home }}/scripts/noise_meter.sh stop
 Cmnd_Alias RD1_DELETE = {{ downlink_home }}/scripts/delete_captures.sh --web
 Cmnd_Alias RD1_SELFTEST = {{ downlink_home }}/scripts/selftest.sh status, {{ downlink_home }}/scripts/selftest.sh start, {{ downlink_home }}/scripts/selftest.sh sweep
 Cmnd_Alias RD1_ROTATOR = {{ downlink_home }}/scripts/rotator.sh --web status, {{ downlink_home }}/scripts/rotator.sh --web stop, {{ downlink_home }}/scripts/rotator.sh --web park, {{ downlink_home }}/scripts/rotator.sh --web plan, {{ downlink_home }}/scripts/rotator.sh --web goto
 Cmnd_Alias RD1_REDECODE = {{ downlink_home }}/scripts/redecode.sh --web status, {{ downlink_home }}/scripts/redecode.sh --web start
-www-data ALL=({{ target_user }}) NOPASSWD: RD1_SETTINGS, RD1_SCAN, RD1_DELETE, RD1_SELFTEST, RD1_ROTATOR, RD1_REDECODE
+www-data ALL=({{ target_user }}) NOPASSWD: RD1_SETTINGS, RD1_SCAN, RD1_METER, RD1_DELETE, RD1_SELFTEST, RD1_ROTATOR, RD1_REDECODE
