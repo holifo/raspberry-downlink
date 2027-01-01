@@ -103,6 +103,7 @@ graph, also when it gave nothing.
 
 - Signed in as the admin, a capture's page has a "Decode again" button: it runs the pass's saved
   recordings through the decoders again and updates the site.
+- ISS recordings keep up on slower computers again: since 1.19 some lost part of the signal (1.20.1).
 
 </details>
 

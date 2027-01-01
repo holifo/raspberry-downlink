@@ -293,6 +293,39 @@ def _():
     return 'tone %.1f dB, was %.1f dB' % (snr['follow'], snr['wide'])
 
 
+
+@test('iq_fm: a changing Doppler costs no new mixer table at the full rate')
+def _():
+    try:
+        import scipy  # noqa: F401
+    except ImportError:
+        return 'skip: no scipy'
+    sys.path.insert(0, IP)
+    import iq_fm
+    # v1.19.0 rebuilt it for every block: the owner's station lost 15 % of two ISS passes
+    dop = (np.array([0.0, 100.0]), np.array([9000.0, -9000.0]))
+    c = iq_fm.Channel(437550000.0, os.path.join(tmp, 'c.cs16'), 437560400.0, 437825000.0, iq=True, doppler=dop)
+    n, k, tables = iq_fm.BLOCK, np.arange(iq_fm.BLOCK), set()
+    f, ph = 0.0, 0.0
+    for i in range(20):                       # a carrier that moves with the Doppler: it stays in the middle
+        f = -10400 + np.interp(i / 10, *dop) * 437.55 / 437.825
+        c.feed(np.exp(1j * (ph + 2 * np.pi * f / iq_fm.RATE * k)).astype(np.complex64), i / 10)
+        ph += 2 * np.pi * f / iq_fm.RATE * n
+        tables.add(id(c.table))
+    c.out.close()
+    v = np.fromfile(os.path.join(tmp, 'c.cs16'), '<i2').astype(float)
+    z = (v[0::2] + 1j * v[1::2])[4410:]
+    hz = np.angle((z[1:] * np.conj(z[:-1])).mean()) * 44100 / 2 / np.pi
+    assert len(tables) == 1, '%d tables for 20 blocks' % len(tables)
+    assert abs(hz) < 5, 'the carrier sits %.0f Hz off' % hz
+    r = iq_fm.Reader.__new__(iq_fm.Reader)
+    r.first, r.end, r.most, r.bytes = 0.0, 645.0, 200, int(546 * 2 * iq_fm.RATE)
+    assert '15 % of the samples were lost' in (r.report() or ''), r.report()
+    r.bytes, r.most = int(644.9 * 2 * iq_fm.RATE), 3
+    assert r.report() is None, r.report()
+    return 'carrier %.1f Hz off, one table' % hz
+
+
 shutil.rmtree(tmp, ignore_errors=True)
 failed = results.count('FAIL')
 print('%d passed, %d skipped, %d failed' % (results.count('pass'), results.count('skip'), failed))

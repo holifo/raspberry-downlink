@@ -1,5 +1,15 @@
 # Changelog
 
+## Raspberry-Downlink v1.20.1 (2027-01-01)
+
+### Fixed
+- **ISS pictures damaged by a recording that couldn't keep up.** Since v1.19.0 the ISS's SSTV channel follows
+  the Doppler shift, and the way that was worked out took a third more processor time. On a slower
+  computer the recording lost about 15 % of the signal, in pieces of a few hundredths of a second, which breaks a
+  picture's lines. The correction now costs next to nothing, channels far from the main one are worked out on another
+  processor core, and up to 20 s of signal waits in memory when the computer is busy.
+- The log says so when samples were lost, and how many.
+
 ## Raspberry-Downlink v1.20.0 (2026-12-31)
 
 ### Added

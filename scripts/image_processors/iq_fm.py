@@ -47,11 +47,14 @@
 
 import json
 import os
+import queue
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
-from scipy import signal
+from scipy import fft, signal
 
 RATE = 2381400
 OFFSET = RATE // 9          # 264 600 Hz
@@ -63,6 +66,7 @@ BLOCKS_PER_ROW = 5          # a whole-band row every 0.5 s
 ZN, ZHOP = 1024, 512        # ISS channel (44.1 kHz): 43 Hz a point, 50 % overlap
 ZBLOCKS = 2                 # a channel row every 0.2 s
 NARROW = 9000               # Hz, half the width of a followed FM channel (SSTV: 3-5 kHz of deviation)
+AHEAD = 200                 # blocks read ahead at most: 20 s, 95 MB
 LIVE_BLOCKS = 10            # the live panel's file once a second
 
 
@@ -85,6 +89,56 @@ class Decimator:
     out = full[(L - 1) // d:(L - 1) // d + n]
     self.buf = buf[n * d:]
     return out.astype(buf.dtype, copy=False)
+
+
+class Mixer:
+  """Moves a signal at rate down by hz, its phase kept from block to block."""
+
+  def __init__(self, rate):
+    self.rate, self.phase = rate, 0.0
+
+  def __call__(self, y, hz):
+    step = -2 * np.pi * hz / self.rate
+    y = y * np.exp(1j * (self.phase + step * np.arange(len(y)))).astype(np.complex64)
+    self.phase = float((self.phase + step * len(y)) % (2 * np.pi))
+    return y
+
+
+class Reader(threading.Thread):
+  """Reads rtl_sdr's samples ahead in their own thread, up to AHEAD blocks (v1.20.1): when the station is
+  busy for a moment they wait here instead of being lost in the dongle."""
+
+  def __init__(self, stream):
+    super().__init__(daemon=True)
+    self.stream, self.q = stream, queue.Queue(AHEAD)
+    self.first = self.end = None
+    self.most = self.bytes = 0
+    self.start()
+
+  def run(self):
+    try:
+      while True:
+        raw = self.stream.read(BLOCK * 2)
+        self.end = time.monotonic()
+        self.first = self.first or self.end - len(raw) / 2 / RATE
+        self.bytes += len(raw)
+        self.q.put(raw)
+        self.most = max(self.most, self.q.qsize())
+        if len(raw) < BLOCK * 2:
+          break
+    finally:
+      self.q.put(b'')
+
+  def report(self):
+    """A line for the log when samples were lost (the recording is shorter than the time it took)
+    or the station only just kept up."""
+    took, got = (self.end or 0) - (self.first or 0), self.bytes / 2 / RATE
+    if took > 20 and got < 0.98 * took:
+      return ('iq_fm.py: {:.0f} % of the samples were lost ({:.0f} s recorded in {:.0f} s): this computer could '
+              'not keep up, pictures and data will be damaged').format(100 * (1 - got / took), got, took)
+    if self.most > AHEAD // 2:
+      return 'iq_fm.py: up to {:.0f} s behind the receiver, nothing lost'.format(self.most / 10)
+    return None
 
 
 class Narrow:
@@ -137,6 +191,9 @@ class Channel:
     self.step = -2 * np.pi * self.shift / self.rate
     self.phase = 0.0
     self.table = None
+    # the Doppler of a far channel is taken out after its /9, where a new mixer table for every block
+    # costs a ninth: at the full rate the station couldn't keep up (v1.20.1)
+    self.follow = None if self.near or doppler is None else Mixer(RATE // 9)
     self.d1 = None if self.near else Decimator(9, 0.5 / 9, k=4)
     self.d2 = Decimator(6, 1.0 / 6 * 0.9, k=16)
     self.d3 = Decimator(2, 0.5 * 0.85, k=20)
@@ -148,17 +205,23 @@ class Channel:
     n = len(x)
     if not n:
       return
-    step = self.step
+    step, d = self.step, 0.0
     if self.doppler is not None and t is not None:        # follow the satellite: this block's Doppler
       d = float(np.interp(t, self.doppler[0], self.doppler[1])) * self.hz / self.target
-      step = -2 * np.pi * (self.shift + d) / self.rate
+      if self.follow is None:
+        step = -2 * np.pi * (self.shift + d) / self.rate
     if step != self.step or self.table is None or len(self.table) < n:
       self.step = step                                    # the mixer: a table, turned once per block
       self.table = np.exp(1j * self.step * np.arange(max(n, BLOCK // 9 + 64))).astype(np.complex64)
-    y = x * (self.table[:n] * np.complex64(np.exp(1j * self.phase)))
+    table = self.table[:n]
+    if min(self.phase, 2 * np.pi - self.phase) > 1e-4:    # whole turns in a block for most channels
+      table = table * np.complex64(np.exp(1j * self.phase))
+    y = x * table
     self.phase = float((self.phase + self.step * n) % (2 * np.pi))
     if self.d1 is not None:
       y = self.d1(y)
+      if self.follow is not None and len(y):
+        y = self.follow(y, d)
     y = self.d2(y)
     if not len(y):
       return
@@ -219,6 +282,8 @@ def main():
       channels.append(Channel(hz, path, center, target, iq, doppler if iq or narrow else None, narrow))
     else:
       print('iq_fm.py: {:.0f} Hz is outside the recorded band, not demodulated'.format(hz), file=sys.stderr)
+  far = [ch for ch in channels if not ch.near]
+  pool = ThreadPoolExecutor(max(1, len(far)))
   AN = 1024                                       # audio FFT (22.05 kHz) for the live panel
   zwin, awin = np.hanning(ZN).astype(np.float32), np.hanning(AN).astype(np.float32)
   zacc, aacc = np.zeros(ZN), np.zeros(AN // 2 + 1)    # live panel (once a second)
@@ -243,9 +308,9 @@ def main():
   blocks, got, t0 = 0, 0, None        # rows are timed by the samples read (rtl_sdr runs in real
                                       # time; the pipe can deliver its first blocks in a burst)
   row_t = zrow_t = 0.0
-  stdin, stdout = sys.stdin.buffer, sys.stdout.buffer
+  reader, stdout = Reader(sys.stdin.buffer), sys.stdout.buffer
   while True:
-    raw = stdin.read(BLOCK * 2)
+    raw = reader.q.get()
     if len(raw) < 2 * 108:
       break
     n = (len(raw) // 2) // 108 * 108
@@ -257,8 +322,10 @@ def main():
     if blocks % ZBLOCKS == 0:
       zrow_t = now_t
     got += n
-    u = np.frombuffer(raw[:2 * n], np.uint8).astype(np.float32)
-    x = ((u[0::2] - 127.5) + 1j * (u[1::2] - 127.5)).astype(np.complex64) / 127.5
+    u = np.frombuffer(raw, np.uint8, 2 * n).astype(np.float32)
+    u -= 127.5
+    u *= 1 / 127.5
+    x = u.view(np.complex64)                # I, Q side by side are a complex number already
 
     blocks += 1
     # spectrum of the whole band
@@ -266,7 +333,8 @@ def main():
     for i in range(FFTS_PER_BLOCK):
       s = x[i * seg:i * seg + NFFT]
       if len(s) == NFFT:
-        acc += np.abs(np.fft.fft(s * window)) ** 2
+        f = fft.fft(s * window)               # scipy's: single precision, twice as fast
+        acc += f.real ** 2 + f.imag ** 2
         nacc += 1
     wide = None
     if blocks % BLOCKS_PER_ROW == 0 and nacc:
@@ -276,17 +344,20 @@ def main():
       acc[:], nacc = 0, 0
 
     # the ISS channel: FFTs with 50 % overlap, a row every 0.2 s (and the live panel's zoom)
+    if far:
+      # the dongle's DC spike sits in the middle of the band: a channel taken from the full rate
+      # can have it inside (437.550 is 10 kHz from the middle when the recording is tuned for
+      # 437.825, v2.23.0): its slowly changing offset is taken out first
+      dc = 0.8 * dc + 0.2 * complex(x.mean())
+      x -= np.complex64(dc)
+    busy = [pool.submit(ch.feed, x, now_t) for ch in far]      # the far ones on other processor cores
     y1 = d1(x * mix[:n])
     y = d2(y1)
-    xd = None
     for ch in channels:
-      if not ch.near and xd is None:
-        # the dongle's DC spike sits in the middle of the band: a channel taken from the full rate
-        # can have it inside (437.550 is 10 kHz from the middle when the recording is tuned for
-        # 437.825, v2.23.0): its slowly changing offset is taken out first
-        dc = 0.8 * dc + 0.2 * complex(x.mean())
-        xd = x - np.complex64(dc)
-      ch.feed(y1 if ch.near else xd, now_t)
+      if ch.near:
+        ch.feed(y1, now_t)
+    for b in busy:
+      b.result()
     zbuf = np.concatenate((zbuf, y))
     i = 0
     while i + ZN <= len(zbuf):
@@ -325,6 +396,8 @@ def main():
 
   for ch in channels:
     ch.out.close()
+  if reader.report():
+    print(reader.report(), file=sys.stderr)
   if rows:
     extra = {'zt': np.array(ztimes), 'zoom': np.stack(zrows), 'zoom_rate': RATE // 54} if zrows else {}
     np.savez_compressed(out_file, t=np.array(times), fft=np.stack(rows), rate=RATE,
