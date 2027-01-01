@@ -1,5 +1,17 @@
 # Changelog
 
+## Raspberry-Downlink v1.25.1 (2027-01-01)
+
+### Fixed
+- **No ISS pass scheduled ("No orbit for ISS in … sats.tle") when CelesTrak could not be reached.** The first backup source,
+  the TLE API, on some days gives for the ISS an orbit worked out ahead, dated days in the future, which the
+  pass calculator (`predict`) refuses. Such an orbit is now left out and the next source (AMSAT, then the SatNOGS DB) is asked.
+  A station that already has one replaces it at its next scheduling; the update does that.
+
+### Changed
+- When a satellite gets no passes, the log says why: its orbit can't be used, `predict` doesn't start, or the
+  satellite doesn't rise at the station's position.
+
 ## Raspberry-Downlink v1.25.0 (2027-01-01)
 
 ### Added

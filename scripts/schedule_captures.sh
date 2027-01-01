@@ -31,8 +31,16 @@ max_elev=$($PREDICT      -t $TLE_FILE -p "${OBJ_NAME}" "${START_TIME_MS}" | awk 
 azimuth_at_max=$($PREDICT   -t $TLE_FILE -p "${OBJ_NAME}" "${START_TIME_MS}" | awk -v max=0 -v az=0 '{if($5>max){max=$5;az=$6}}END{print az}')
 end_epoch_time=$(echo "${predict_end}" | cut -d " " -f 1)
 starting_azimuth=$(echo "${predict_start}" | awk '{print $6}')
-if ! [[ "$end_epoch_time" =~ ^[0-9]+$ ]]; then   # no orbit for it in the TLE file
-  log "No orbit for ${OBJ_NAME} in ${TLE_FILE} - nothing scheduled for it" "WARN"
+if ! [[ "$end_epoch_time" =~ ^[0-9]+$ ]]; then   # predict gave no pass: say why
+  why=$(python3 "$SCRIPTS_DIR/tools/backup_tle.py" check "$TLE_FILE" "$OBJ_NAME" 2>&1)
+  said=$($PREDICT -t $TLE_FILE -p "${OBJ_NAME}" "${START_TIME_MS}" 2>&1 | tr -d '\a\r' | grep -m1 '[^[:space:]]' | cut -c1-200)
+  if [ -n "$why" ]; then
+    log "The orbit of ${OBJ_NAME} in ${TLE_FILE} can't be used: ${why#"$OBJ_NAME "} - nothing scheduled for it. ./scripts/schedule.sh -t downloads it again" "WARN"
+  elif [ -n "$said" ]; then
+    log "predict, which works out the passes, doesn't run here: ${said} - nothing scheduled for ${OBJ_NAME}" "ERROR"
+  else
+    log "predict finds no pass of ${OBJ_NAME}: does the satellite rise at the station's latitude and longitude (~/.predict/predict.qth)? Nothing scheduled for it" "WARN"
+  fi
   exit 0
 fi
 

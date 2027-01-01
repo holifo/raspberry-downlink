@@ -105,6 +105,7 @@ graph, also when it gave nothing.
 <details open>
 <summary><b>1.25: SDRplay receivers</b></summary>
 
+- 1.25.1: the ISS gets its passes also when CelesTrak can't be reached and the first backup sends an orbit from the future.
 - An SDRplay RSP records the satellites, on its own or beside RTL-SDRs ([how](docs/sdrplay.md)).
 - It can be the same one Raspberry-SatWX uses: the Meteor passes come first, the amateur ones fill the time between.
 - Not yet tried on a real SDRplay: tell us how yours does.

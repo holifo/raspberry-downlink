@@ -57,7 +57,7 @@ pass_dirs() { mkdir -p "$(dirname "$IMAGE_OUTPUT/$1")" "$(dirname "$IMAGE_OUTPUT
 STATUS_DIR="${IMAGE_OUTPUT:-/srv/images}/live"
 [ -d "$STATUS_DIR" ] || mkdir -p "$STATUS_DIR" 2>/dev/null
 SOX="/usr/bin/sox"
-PREDICT="/usr/bin/predict"
+PREDICT="${PREDICT:-/usr/bin/predict}"
 RTL_FM="$(command -v rtl_fm || echo /usr/bin/rtl_fm)"
 SQLITE3="/usr/bin/sqlite3"
 

@@ -84,9 +84,9 @@ fi
 # catalogue's name as its name line (the ISS as plain "ISS": CelesTrak says "ISS (ZARYA)").
 # CelesTrak one by one, then the backups for those still missing; a satellite with no new orbit
 # keeps its previous one (the orbit files before v1.5.0, iss.tle and ham.tle, count too).
-sat_missing() {      # the enabled satellites with no orbit in sats.tle
-  local n
-  for n in $sat_names; do grep -qx "$n" "$SAT_TLE" 2>/dev/null || echo "$n"; done
+tle_check() { python3 "$DOWNLINK_HOME/scripts/tools/backup_tle.py" check "$@"; }
+sat_missing() {      # the enabled satellites with no orbit predict can use in sats.tle
+  tle_check "$SAT_TLE" $sat_names | cut -d' ' -f1
 }
 if [ -n "$sat_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(sat_missing)" ]; }; then
   sat_new=$(mktemp -d)
@@ -96,6 +96,7 @@ if [ -n "$sat_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(sat_missing)" 
     if wget -q -t 1 -T 20 "https://celestrak.org/NORAD/elements/gp.php?CATNR=${norad}&FORMAT=tle" -O "$sat_new/dl" >> $DOWNLINK_LOG 2>&1 &&
        sed -n '2p' "$sat_new/dl" | grep -q "^1 ${tleid}"; then
       { echo "$n"; sed -n '2,3p' "$sat_new/dl"; } | tr -d '\r' > "$sat_new/$n"
+      tle_check "$sat_new/$n" "$n" >/dev/null || rm -f "$sat_new/$n"
     fi
   done
   missing=""
@@ -119,6 +120,7 @@ if [ -n "$sat_names" ] && { [ "${update_tle}" == "1" ] || [ -n "$(sat_missing)" 
   for n in $sat_names; do
     for old in "$SAT_TLE" "${DOWNLINK_HOME}/tmp/ham.tle" "${DOWNLINK_HOME}/tmp/iss.tle"; do
       [ -s "$sat_new/$n" ] || grep -x -A2 "$n" "$old" 2>/dev/null | head -3 > "$sat_new/$n"
+      tle_check "$sat_new/$n" "$n" >/dev/null || rm -f "$sat_new/$n"
     done
     [ -s "$sat_new/$n" ] || log "No orbit for ${n} anywhere - its passes are not scheduled" "WARN"
   done
