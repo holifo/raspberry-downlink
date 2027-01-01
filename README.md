@@ -36,6 +36,10 @@
 </p>
 
 <p align="center">
+  ⭐ <b>Do you like Raspberry-Downlink?</b> <a href="https://github.com/holifo/raspberry-downlink">Give it a star</a>: it costs nothing and helps other people find it.
+</p>
+
+<p align="center">
   <a href="docs/webpanel_screenshots.md"><img src="docs/assets/screenshots/home.jpg" alt="The Home page of the web panel" width="720"></a><br>
   <sub>The Home page: station status, the next passes, the newest pictures and the day's map.</sub>
 </p>
@@ -572,5 +576,7 @@ GPL-3.0, as the project it is based on. See [LICENSE](LICENSE).
 </details>
 
 ---
+
+<p align="center">⭐ If your station runs on it, <a href="https://github.com/holifo/raspberry-downlink">a star</a> is a nice way to say thanks.</p>
 
 <p align="center"><sub>Questions and bug reports: <a href="https://github.com/holifo/raspberry-downlink/issues">GitHub Issues</a>. 73 de holifo.</sub></p>
