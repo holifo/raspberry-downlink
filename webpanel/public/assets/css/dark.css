@@ -113,7 +113,7 @@ html[data-theme="dark"] footer .rd-logo { color: var(--text); }
 /* small phones: the navbar has no room for the timezone next to the toggle */
 @media (max-width: 575.98px) {
   header span.navbar-text.timezone { display: none; }
-  #theme-toggle { margin-right: 0 !important; }
+  #theme-menu { margin-right: 0 !important; }
 }
 
 /* Meteor and ISS switches (Admin > Passes): the off track */

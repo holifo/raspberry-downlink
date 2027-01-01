@@ -99,6 +99,13 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.24: five colour themes, one for OLED screens</b></summary>
+
+- The palette button at the top of every page: Solarized Light, Nord, Dracula, Gruvbox, and Neon on true black for OLED.
+- Light, Dark and "As the device" are still there. Each browser keeps its own choice.
+
+</details>
+<details>
 <summary><b>1.23: easier to read, on every screen and in every language</b></summary>
 
 - About a hundred texts that had fallen back to English are translated again in all eight languages.

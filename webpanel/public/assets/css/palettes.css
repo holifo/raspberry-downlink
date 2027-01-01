@@ -1,0 +1,29 @@
+/* Raspberry-Downlink's own variables and boxes in the five colour themes. The colours (--t-*) and the
+   rules that the three projects share are in themes.css, which is loaded after this file: change them there,
+   in all three. */
+html[data-palette] {
+  --bg: var(--t-bg); --text: var(--t-text); --surface: var(--t-card); --line-strong: var(--t-line);
+  --nav-bg: var(--t-nav); --nav-line: var(--t-line);
+  --accent-bg: color-mix(in srgb, var(--t-accent) 14%, transparent); --accent-text: color-mix(in srgb, var(--t-accent) 65%, var(--t-strong));
+}
+/* boxes that are always dark: the day map, the band scan's pictures, the log */
+html[data-palette] .dm-map, html[data-palette] .scan-live, html[data-palette] div#sat-map.sat-map { background: var(--t-ins); }
+html[data-palette] .pass-tl, html[data-palette] .pv-switch { --tl-accent: var(--t-brand); }
+html[data-palette="neon"] .dm-sea { fill: #000; } html[data-palette="neon"] .dm-land { fill: #0b1420; stroke: #00a7bd; }
+html[data-palette="neon"] .dm-grat { stroke: #17172b; } html[data-palette="neon"] .dm-border { stroke: #0b5f6c; }
+html[data-palette="neon"] .next-card { box-shadow: 0 0 14px rgba(0, 229, 255, .18); }
+/* links that look like a button, a tab or plain text: the text colour, not the link colour */
+html[data-palette] a.dm-chip, html[data-palette] .hm .hm-card-head a, html[data-palette] .hm .hm-note > a, html[data-palette] .sat-side-foot a { color: var(--t-dim); }
+html[data-palette] a.dm-arrow, html[data-palette] a.dm-today, html[data-palette] a.st-day, html[data-palette] .admin-show a.cap-f, html[data-palette] .hm a.hm-next,
+html[data-palette] .hm .hm-list a, html[data-palette] .hm .hm-best a, html[data-palette] .hm a.hm-pill { color: var(--t-text); }
+html[data-palette] a.st-day.is-on, html[data-palette] .hm .is-rec a.hm-pill { color: var(--t-on-brand); }
+html[data-palette] a.dm-chip.is-cur { color: var(--on-accent); }
+html[data-palette] .sstv-note a { color: inherit; }
+html[data-palette] .sat-c.sat-chip, html[data-palette] a.sat-chip { color: var(--sc-text); }
+html[data-palette] .aprs-table .call a { color: var(--accent-text); }
+html[data-palette][data-theme="dark"] .sat-c { --sc-text: color-mix(in srgb, var(--sc) 62%, #fff); }
+html[data-palette] .voice-kind { color: var(--t-strong); }
+html[data-palette] .cap-badges .cap-likes { color: #fff; }
+html[data-palette] code.set-cmd { color: #dbe4ee; background: var(--t-ins); }
+html[data-palette] .sl-line .t, html[data-palette] .sl-foot { color: #9fb0c6; }
+html[data-palette="dracula"] .kpi > small { color: var(--t-dim); }

@@ -1155,7 +1155,6 @@ return array(
   "delete" => "हटाएँ",
   "select" => "चुनें",
   "local_time" => "स्थानीय",
-  "theme_toggle" => "हल्का / गहरा मोड",
   "live_log" => "लाइव लॉग",
   "language" => "भाषा",
   "next_pass_title" => "अगला पास",
@@ -1254,4 +1253,11 @@ return array(
   "next_image" => "अगली",
   "connection_lost" => "कनेक्शन टूट गया, फिर से कोशिश हो रही है…",
   "quality" => "गुणवत्ता",
+
+  // the theme menu (v1.24.0)
+  "theme" => "थीम",
+  "theme_auto" => "डिवाइस जैसा",
+  "theme_light" => "हल्का",
+  "theme_dark" => "गहरा",
+  "elev" => "ऊँचाई",
 );

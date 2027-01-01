@@ -1148,4 +1148,10 @@ return array(
   "int_e_no_device" => "No receiver for this band was found.",
   "int_e_fail" => "The station did not answer.",
   "home_n_interf" => "Local interference: a steady signal {n} dB over the noise covers {ch} MHz ({sat}), so weak passes there may not decode",
+
+  // the theme menu (v1.24.0)
+  "theme" => "Theme",
+  "theme_auto" => "As the device",
+  "theme_light" => "Light",
+  "theme_dark" => "Dark",
 );

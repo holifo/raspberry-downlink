@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
 
-    {# dark mode: apply the saved choice (or the device setting) before the page paints #}
     <script>
       (function () {
         // v1.59.0 renamed the prefix rl1- to rd1-: carry this browser's saved choices over once
@@ -28,14 +27,10 @@
             document.cookie = 'rl1-lang=; path=/; max-age=0';
           }
         } catch (e) {}
-        var theme = null;
-        try { theme = localStorage.getItem('rd1-theme'); } catch (e) {}
-        if (!theme) {
-          theme = (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
-        }
-        document.documentElement.setAttribute('data-theme', theme);
       })();
     </script>
+    {# light, dark or a colour theme (v1.24.0): set before the page paints, so not deferred #}
+    <script src="{{ asset('/assets/js/themes.js') }}" data-key="rd1-theme"></script>
 
     <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/header.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/footer.css') }}">
@@ -48,6 +43,8 @@
 
     <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/site.css') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/dark.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/palettes.css') }}">
+    <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/themes.css') }}">
 
     <title>Raspberry-Downlink · {{ constant('Config\\Config::STATION_TITLE') }}</title>
     {# link previews (v1.9.0): what a chat app or social site shows for a shared page; pages can
@@ -124,10 +121,8 @@
             {% endfor %}
           </div>
         </div>
-        <button type="button" id="theme-toggle" class="btn btn-sm btn-outline-light mr-3"
-                aria-label="{{ lang['theme_toggle']|default('Light / dark mode') }}" title="{{ lang['theme_toggle']|default('Light / dark mode') }}">
-          <i class="fas fa-moon" aria-hidden="true"></i>
-        </button>
+        <div id="theme-menu" class="mr-3" data-label="{{ lang['theme']|default('Theme') }}" data-auto="{{ lang['theme_auto']|default('As the device') }}"
+             data-light="{{ lang['theme_light']|default('Light') }}" data-dark="{{ lang['theme_dark']|default('Dark') }}"></div>
       </div>
     </header>
     {% block full_width %}
@@ -157,25 +152,6 @@
 
     <script src="{{ asset('/assets/lib/jquery/dist/jquery.slim.min.js') }}"></script>
     <script src="{{ asset('/assets/lib/bootstrap/dist/js/bootstrap.bundle.min.js') }}"></script>
-
-    <script>
-      (function () {
-        var btn = document.getElementById('theme-toggle');
-        var root = document.documentElement;
-        function sync() {
-          var dark = root.getAttribute('data-theme') === 'dark';
-          btn.querySelector('i').className = dark ? 'fas fa-sun' : 'fas fa-moon';
-          btn.setAttribute('aria-pressed', dark ? 'true' : 'false');
-        }
-        btn.addEventListener('click', function () {
-          var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-          root.setAttribute('data-theme', next);
-          try { localStorage.setItem('rd1-theme', next); } catch (e) {}
-          sync();
-        });
-        sync();
-      })();
-    </script>
 
     <script>
       // the page's strings for scripts: tr('key', 'English default')

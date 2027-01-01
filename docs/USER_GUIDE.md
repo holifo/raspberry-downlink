@@ -68,7 +68,7 @@ flowchart LR
 | **Admin** | `/admin/passes` (type it) | Delete passes and captures, **Settings** (every station setting, in tabs; [how](admin_settings.md)), **Band scan** ([how](band_scan.md)), **Interference** (a live meter for finding what disturbs a band; [how](interference.md)), **Rotator** (when one is set up; [how](rotator.md)), **Reception** (a self-test of each RTL-SDR, a gain sweep, frequency checks and recordings that ended early; [gain](gain.md)), **Security** (wrong sign-ins, bans) and **Analytics** (page views, countries); needs the admin password, asked on a sign-in page. Use it over HTTPS ([HTTPS](tls_webserver.md)) |
 
 **On every page:** the language menu (flag, top right: English, Deutsch, Français, Italiano,
-Español, Ελληνικά, 中文, हिन्दी, العربية), the moon / sun button for dark mode, and the UTC and local
+Español, Ελληνικά, 中文, हिन्दी, العربية), the palette button for the look (as the device, light, dark, Solarized Light, Nord, Dracula, Gruvbox, or Neon on true black for OLED screens), and the UTC and local
 clocks. The browser remembers your language and theme. The top menu names each page; on
 a phone or a narrow window it shows icons instead (hold or hover for the name). The footer shows the station's
 version, linked to the project on GitHub, and says "vX available" when an update is out.

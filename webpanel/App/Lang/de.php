@@ -1155,7 +1155,6 @@ return array(
   "delete" => "Löschen",
   "select" => "Auswählen",
   "local_time" => "Ortszeit",
-  "theme_toggle" => "Hell / dunkel",
   "live_log" => "Live-Log",
   "language" => "Sprache",
   "next_pass_title" => "Nächster Überflug",
@@ -1254,4 +1253,11 @@ return array(
   "next_image" => "Nächstes",
   "connection_lost" => "Verbindung verloren, neuer Versuch…",
   "quality" => "Qualität",
+
+  // the theme menu (v1.24.0)
+  "theme" => "Design",
+  "theme_auto" => "Wie das Gerät",
+  "theme_light" => "Hell",
+  "theme_dark" => "Dunkel",
+  "elev" => "Elevation",
 );

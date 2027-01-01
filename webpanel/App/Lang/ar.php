@@ -1155,7 +1155,6 @@ return array(
   "delete" => "حذف",
   "select" => "تحديد",
   "local_time" => "المحلي",
-  "theme_toggle" => "الوضع الفاتح / الداكن",
   "live_log" => "السجل المباشر",
   "language" => "اللغة",
   "next_pass_title" => "المرور التالي",
@@ -1254,4 +1253,11 @@ return array(
   "next_image" => "التالية",
   "connection_lost" => "انقطع الاتصال، جارٍ إعادة المحاولة…",
   "quality" => "الجودة",
+
+  // the theme menu (v1.24.0)
+  "theme" => "المظهر",
+  "theme_auto" => "مثل الجهاز",
+  "theme_light" => "فاتح",
+  "theme_dark" => "داكن",
+  "elev" => "الارتفاع",
 );

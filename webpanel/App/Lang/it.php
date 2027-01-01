@@ -1155,7 +1155,6 @@ return array(
   "delete" => "Elimina",
   "select" => "Seleziona",
   "local_time" => "Locale",
-  "theme_toggle" => "Modalità chiara / scura",
   "live_log" => "Log in diretta",
   "language" => "Lingua",
   "next_pass_title" => "Prossimo passaggio",
@@ -1254,4 +1253,11 @@ return array(
   "next_image" => "Successiva",
   "connection_lost" => "Connessione persa, nuovo tentativo…",
   "quality" => "Qualità",
+
+  // the theme menu (v1.24.0)
+  "theme" => "Tema",
+  "theme_auto" => "Come il dispositivo",
+  "theme_light" => "Chiaro",
+  "theme_dark" => "Scuro",
+  "elev" => "Elevazione",
 );

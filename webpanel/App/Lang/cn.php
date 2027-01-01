@@ -1155,7 +1155,6 @@ return array(
   "delete" => "删除",
   "select" => "选择",
   "local_time" => "本地",
-  "theme_toggle" => "浅色 / 深色模式",
   "live_log" => "实时日志",
   "language" => "语言",
   "next_pass_title" => "下一次过境",
@@ -1254,4 +1253,11 @@ return array(
   "next_image" => "下一张",
   "connection_lost" => "连接已断开，正在重试…",
   "quality" => "质量",
+
+  // the theme menu (v1.24.0)
+  "theme" => "主题",
+  "theme_auto" => "跟随设备",
+  "theme_light" => "浅色",
+  "theme_dark" => "深色",
+  "elev" => "仰角",
 );

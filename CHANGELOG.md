@@ -1,5 +1,16 @@
 # Changelog
 
+## Raspberry-Downlink v1.24.0 (2027-01-01)
+
+### Added
+- **Five colour themes**: Solarized Light, Nord, Dracula, Gruvbox and Neon. Neon is made for OLED screens: a true black
+  page, whose pixels are off, with thin glowing lines in cyan, magenta and green; the maps turn black too. The palette
+  button at the top of every page opens the menu, where "As the device", Light and Dark are still first. Each browser
+  keeps its own choice. Raspberry-SatWX and Raspberry-AeroLink get the same five.
+
+### Fixed
+- A satellite without orbit data yet sat as a coloured dot in the top left corner of the live map.
+
 ## Raspberry-Downlink v1.23.0 (2027-01-01)
 
 Every page was measured on a phone, a tablet and a computer, light and dark, in English, Greek, German and Arabic.

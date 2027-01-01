@@ -86,7 +86,7 @@
           <p id="contents">
             <strong>{{ lang.satellite }}: </strong><span id="satellite-name"></span><br>
             <strong>{{ lang.pass_start }}: </strong><span id="pass-start"></span><br>
-            <strong>{{ lang.elev }}: </strong><span id="capture-elevation"></span>&#176;<br>
+            <strong>{{ lang.elev|default('Elevation') }}: </strong><span id="capture-elevation"></span>&#176;<br>
           </p>
         </div>
         <div class="modal-footer">

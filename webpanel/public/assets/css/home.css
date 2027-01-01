@@ -107,11 +107,11 @@
 .kp-storm .hm-kp-tag, .kp-storm .hm-kp { color: var(--rec); }
 .hm-note-s { color: var(--pl-dim); font-size: .8rem; margin: 10px 0 0; }
 
-html[data-theme="dark"] .hm a.hm-pic { color: #fff; }
-html[data-theme="dark"] .hm a.hm-next, html[data-theme="dark"] .hm .hm-list a, html[data-theme="dark"] .hm .hm-best a,
-html[data-theme="dark"] .hm a.hm-pill { color: inherit; }
-html[data-theme="dark"] .hm .hm-card-head a, html[data-theme="dark"] .hm .hm-note > a { color: var(--pl-dim); }
-html[data-theme="dark"] .hm .hm-status.is-rec a.hm-pill { color: #fff; }
+html .hm a.hm-pic { color: #fff; }
+html .hm a.hm-next, html .hm .hm-list a, html .hm .hm-best a,
+html .hm a.hm-pill { color: inherit; }
+html .hm .hm-card-head a, html .hm .hm-note > a { color: var(--pl-dim); }
+html .hm .hm-status.is-rec a.hm-pill { color: #fff; }
 @media (max-width: 479.98px) {
   .hm-next { grid-template-columns: minmax(0, 1fr); }
   .hm-count { grid-row: auto; }

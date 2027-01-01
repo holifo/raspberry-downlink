@@ -1,0 +1,209 @@
+/*
+  Colour themes (the same file in Raspberry-Downlink, Raspberry-SatWX and Raspberry-AeroLink; edit it in one
+  and copy it). Loaded after every other style of the site. themes.js sets <html data-palette="...">,
+  with data-theme="light" or "dark" beside it for the site's own light and dark rules, which these colours
+  then go over. Without data-palette the site looks as before.
+
+  Each theme is one list of --t-* colours; text on bg, card and raise has a contrast of 4.5 or more.
+    bg page · card boxes · raise hover, table heads · nav top bar · line borders · dim, faint small text
+    brand links, buttons · ok, warn, bad states · c1, c2, c3 the site's own kinds (satellites, aircraft)
+    ins, ins-line boxes that are always dark (live view, maps, log)
+*/
+
+html[data-palette="solarized"] {
+  color-scheme: light;
+  --t-bg: #fdf6e3; --t-card: #fffbf0; --t-raise: #eee8d5; --t-nav: #073642;
+  --t-line: #ddd6c1; --t-text: #46585f; --t-strong: #073642; --t-dim: #50626a;
+  --t-faint: #56686f; --t-brand: #1b6ca8; --t-brand-hover: #114e7c; --t-on-brand: #ffffff;
+  --t-ok: #5f6f00; --t-warn: #7d5b00; --t-bad: #c22b28; --t-accent: #a82a72;
+  --t-c1: #7d5b00; --t-c2: #196d66; --t-c3: #1b6ca8; --t-ins: #002b36;
+  --t-ins-line: #0d4250; --t-brand-soft: rgba(27, 108, 168, 0.1); --t-ok-soft: rgba(95, 111, 0, 0.1); --t-warn-soft: rgba(125, 91, 0, 0.1);
+  --t-bad-soft: rgba(194, 43, 40, 0.1); --t-c1-soft: rgba(125, 91, 0, 0.1); --t-c2-soft: rgba(25, 109, 102, 0.1); --t-c3-soft: rgba(27, 108, 168, 0.1);
+}
+
+html[data-palette="nord"] {
+  color-scheme: dark;
+  --t-bg: #2e3440; --t-card: #353c4a; --t-raise: #3e4657; --t-nav: #242933;
+  --t-line: #4c566a; --t-text: #e5e9f0; --t-strong: #eceff4; --t-dim: #b6c0d1;
+  --t-faint: #adb8ca; --t-brand: #88c0d0; --t-brand-hover: #a3d4e2; --t-on-brand: #242933;
+  --t-ok: #a3be8c; --t-warn: #ebcb8b; --t-bad: #e9a6ac; --t-accent: #cdacc7;
+  --t-c1: #e5b07f; --t-c2: #9ac6c5; --t-c3: #a5c1de; --t-ins: #242933;
+  --t-ins-line: #4c566a; --t-brand-soft: rgba(136, 192, 208, 0.12); --t-ok-soft: rgba(163, 190, 140, 0.12); --t-warn-soft: rgba(235, 203, 139, 0.12);
+  --t-bad-soft: rgba(233, 166, 172, 0.12); --t-c1-soft: rgba(229, 176, 127, 0.12); --t-c2-soft: rgba(154, 198, 197, 0.12); --t-c3-soft: rgba(165, 193, 222, 0.12);
+}
+
+html[data-palette="dracula"] {
+  color-scheme: dark;
+  --t-bg: #282a36; --t-card: #303341; --t-raise: #383b4c; --t-nav: #1e1f29;
+  --t-line: #4b4f66; --t-text: #f8f8f2; --t-strong: #ffffff; --t-dim: #b3bcd9;
+  --t-faint: #9aa4c6; --t-brand: #bd93f9; --t-brand-hover: #d3b6ff; --t-on-brand: #1e1f29;
+  --t-ok: #50fa7b; --t-warn: #f1fa8c; --t-bad: #ff8080; --t-accent: #ff79c6;
+  --t-c1: #ffb86c; --t-c2: #8be9fd; --t-c3: #b8a6ff; --t-ins: #1e1f29;
+  --t-ins-line: #44475a; --t-brand-soft: rgba(189, 147, 249, 0.12); --t-ok-soft: rgba(80, 250, 123, 0.12); --t-warn-soft: rgba(241, 250, 140, 0.12);
+  --t-bad-soft: rgba(255, 128, 128, 0.12); --t-c1-soft: rgba(255, 184, 108, 0.12); --t-c2-soft: rgba(139, 233, 253, 0.12); --t-c3-soft: rgba(184, 166, 255, 0.12);
+}
+
+html[data-palette="gruvbox"] {
+  color-scheme: dark;
+  --t-bg: #282828; --t-card: #32302f; --t-raise: #3c3836; --t-nav: #1d2021;
+  --t-line: #504945; --t-text: #ebdbb2; --t-strong: #fbf1c7; --t-dim: #bdae93;
+  --t-faint: #b3a491; --t-brand: #fe9a3c; --t-brand-hover: #ffb76b; --t-on-brand: #1d2021;
+  --t-ok: #b8bb26; --t-warn: #fabd2f; --t-bad: #ff8273; --t-accent: #d3a0b0;
+  --t-c1: #fabd2f; --t-c2: #8ec07c; --t-c3: #8fb4a8; --t-ins: #1d2021;
+  --t-ins-line: #504945; --t-brand-soft: rgba(254, 154, 60, 0.12); --t-ok-soft: rgba(184, 187, 38, 0.12); --t-warn-soft: rgba(250, 189, 47, 0.12);
+  --t-bad-soft: rgba(255, 130, 115, 0.12); --t-c1-soft: rgba(250, 189, 47, 0.12); --t-c2-soft: rgba(142, 192, 124, 0.12); --t-c3-soft: rgba(143, 180, 168, 0.12);
+}
+
+html[data-palette="neon"] {
+  color-scheme: dark;
+  --t-bg: #000000; --t-card: #05050a; --t-raise: #10101c; --t-nav: #000000;
+  --t-line: #26263d; --t-text: #e6f4ff; --t-strong: #ffffff; --t-dim: #9fb0cf;
+  --t-faint: #8593b6; --t-brand: #00e5ff; --t-brand-hover: #7df3ff; --t-on-brand: #001014;
+  --t-ok: #39ff14; --t-warn: #ffe600; --t-bad: #ff4d7d; --t-accent: #ff3df0;
+  --t-c1: #ffb000; --t-c2: #00ffc2; --t-c3: #5aa8ff; --t-ins: #000000;
+  --t-ins-line: #2b2b46; --t-brand-soft: rgba(0, 229, 255, 0.12); --t-ok-soft: rgba(57, 255, 20, 0.12); --t-warn-soft: rgba(255, 230, 0, 0.12);
+  --t-bad-soft: rgba(255, 77, 125, 0.12); --t-c1-soft: rgba(255, 176, 0, 0.12); --t-c2-soft: rgba(0, 255, 194, 0.12); --t-c3-soft: rgba(90, 168, 255, 0.12);
+}
+
+/* ---- the site's own variables ---- */
+html[data-palette] {
+  background-color: var(--t-bg);
+  --pl-line: var(--t-line); --pl-dim: var(--t-dim); --pl-faint: var(--t-faint); --pl-track: var(--t-raise);
+  --pl-low: var(--t-faint); --pl-hover: var(--t-raise); --pl-card: var(--t-card); --pl-bg2: var(--t-raise); --pl-text: var(--t-text);
+  --brand: var(--t-brand); --brand-soft: var(--t-brand-soft); --accent: var(--t-accent); --rec: var(--t-bad); --shadow: none;
+  --link: var(--t-brand); --link-hover: var(--t-brand-hover); --btn: var(--t-brand); --btn-hover: var(--t-brand-hover);
+  --on-btn: var(--t-on-brand); --on-accent: var(--t-bg); --ok: var(--t-ok); --ok-fill: var(--t-ok); --on-ok: var(--t-bg);
+  --bad: var(--t-bad); --warn: var(--t-warn); --sw-on: var(--t-ok);
+  --m23: var(--t-c1); --m23-bg: var(--t-c1-soft); --m23-text: var(--t-c1);
+  --m24: var(--t-c2); --m24-bg: var(--t-c2-soft); --m24-text: var(--t-c2);
+  --geo: var(--t-c3); --geo-bg: var(--t-c3-soft); --geo-text: var(--t-c3);
+}
+html[data-palette] body { background-color: var(--t-bg); color: var(--t-text); }
+html[data-palette] a { color: var(--t-brand); }
+html[data-palette] a:hover { color: var(--t-brand-hover); }
+html[data-palette] hr { border-top-color: var(--t-line); }
+html[data-palette] .text-muted { color: var(--t-dim) !important; }
+html[data-palette] code { color: var(--t-accent); }
+html[data-palette] h1, html[data-palette] h2, html[data-palette] h3, html[data-palette] .card-title { color: var(--t-strong); }
+html[data-palette] ::selection { background: var(--t-brand); color: var(--t-on-brand); }
+
+/* top bar, tabs, menus */
+html[data-palette] .navbar.bg-dark { background-color: var(--t-nav) !important; border-bottom: 1px solid var(--t-line); }
+html[data-palette="solarized"] .navbar.bg-dark { border-bottom-color: #073642; }
+html[data-palette] header ul.navbar-nav li.active a { border-bottom-color: var(--t-nav-mark, var(--t-brand)); }
+html[data-palette="solarized"] { --t-nav-mark: #b58900; }
+html[data-palette] .nav-tabs { border-bottom-color: var(--t-line); }
+html[data-palette] .nav-tabs .nav-link:hover { border-color: var(--t-line) var(--t-line) transparent; }
+html[data-palette] .nav-tabs .nav-link.active, html[data-palette] .nav-tabs .nav-item.show .nav-link {
+  background-color: var(--t-card); border-color: var(--t-line) var(--t-line) var(--t-card); color: var(--t-strong); }
+html[data-palette] .subnav a, html[data-palette] .back-link, html[data-palette] .set-tabs a { color: var(--t-dim); }
+html[data-palette] .subnav a.active, html[data-palette] .subnav a:hover,
+html[data-palette] .set-tabs a.active, html[data-palette] .set-tabs a:hover { color: var(--t-strong); }
+html[data-palette] .dropdown-menu { background: var(--t-card) !important; border-color: var(--t-line) !important; color: var(--t-text); }
+html[data-palette] .dropdown-item { color: var(--t-text) !important; }
+html[data-palette] .dropdown-item:hover, html[data-palette] .dropdown-item:focus { background: var(--t-raise) !important; }
+html[data-palette] .dropdown-item.active, html[data-palette] .dropdown-item:active { background: var(--t-brand) !important; color: var(--t-on-brand) !important; }
+html[data-palette] .dropdown-divider { border-top-color: var(--t-line) !important; }
+
+/* boxes, tables, forms */
+html[data-palette] .card, html[data-palette] .bg-light, html[data-palette] div.card-group.capture-image-cards div.image-card {
+  background-color: var(--t-card) !important; border-color: var(--t-line) !important; color: var(--t-text); }
+html[data-palette] .table { color: var(--t-text); }
+html[data-palette] .table td, html[data-palette] .table th, html[data-palette] .table thead th { border-color: var(--t-line); }
+html[data-palette] .table-striped tbody tr:nth-of-type(odd) { background-color: var(--t-brand-soft); }
+html[data-palette] .table-hover tbody tr:hover { background-color: var(--t-raise); color: var(--t-strong); }
+html[data-palette] .table .thead-dark th, html[data-palette] .table .thead-light th {
+  background-color: var(--t-raise); color: var(--t-strong); border-color: var(--t-line); }
+html[data-palette] .modal-content { background-color: var(--t-card); color: var(--t-text); border-color: var(--t-line); }
+html[data-palette] .modal-header, html[data-palette] .modal-footer { border-color: var(--t-line); }
+html[data-palette] .close { color: var(--t-text); text-shadow: none; opacity: .8; }
+html[data-palette] .alert { background-color: var(--t-card); color: var(--t-text); border-color: var(--t-line); border-left-width: 4px; }
+html[data-palette] .alert-success { border-color: var(--t-ok); background-color: var(--t-ok-soft); }
+html[data-palette] .alert-danger { border-color: var(--t-bad); background-color: var(--t-bad-soft); }
+html[data-palette] .alert-warning { border-color: var(--t-warn); background-color: var(--t-warn-soft); }
+html[data-palette] .alert-info { border-color: var(--t-brand); background-color: var(--t-brand-soft); }
+html[data-palette] .form-control, html[data-palette] .custom-select, html[data-palette] .form-control:focus {
+  background-color: var(--t-bg); border-color: var(--t-line); color: var(--t-text); }
+html[data-palette] .form-control:focus { border-color: var(--t-brand); }
+html[data-palette] .form-control::placeholder { color: var(--t-faint); }
+
+/* buttons */
+html[data-palette] .btn-primary, html[data-palette] .btn-primary:disabled { background-color: var(--t-brand); border-color: var(--t-brand); color: var(--t-on-brand); }
+html[data-palette] .btn-primary:hover, html[data-palette] .btn-primary:focus { background-color: var(--t-brand-hover); border-color: var(--t-brand-hover); color: var(--t-on-brand); }
+html[data-palette] .btn-outline-primary { color: var(--t-brand); border-color: var(--t-brand); }
+html[data-palette] .btn-outline-primary:hover { background-color: var(--t-brand); color: var(--t-on-brand); }
+html[data-palette] .btn-outline-secondary { color: var(--t-text); border-color: var(--t-faint); }
+html[data-palette] .btn-outline-secondary:hover { background-color: var(--t-raise); color: var(--t-strong); }
+html[data-palette] .btn-danger { background-color: var(--t-bad); border-color: var(--t-bad); color: var(--t-bg); }
+html[data-palette] #set-save, html[data-palette] #set-undo { filter: none; }
+
+/* states */
+html[data-palette] .q-good:not(.hm-hero-q), html[data-palette] .q-exp.q-good, html[data-palette] .st-done { color: var(--t-ok); }
+html[data-palette] .q-fair:not(.hm-hero-q), html[data-palette] .q-exp.q-fair, html[data-palette] .st-conflict { color: var(--t-warn); }
+html[data-palette] .q-poor:not(.hm-hero-q), html[data-palette] .q-exp.q-poor, html[data-palette] .t-fail, html[data-palette] .st-fail, html[data-palette] .set-error { color: var(--t-bad); }
+html[data-palette] .t-fail.t-dark, html[data-palette] .st-dark { color: var(--t-dim); }
+html[data-palette] .state-dot { background: var(--t-ok); }
+html[data-palette] .health-warn, html[data-palette] .hm-note.is-danger { background: var(--t-bad-soft); border-color: var(--t-bad); color: var(--t-text); }
+html[data-palette] .health-warn .fa-exclamation-triangle { color: var(--t-bad); }
+html[data-palette] .btn-icon:hover { color: var(--t-bad); }
+
+/* footer */
+html[data-palette] footer .rd-logo { color: var(--t-text); }
+html[data-palette] footer .footer-credit, html[data-palette] footer .footer-credit a { color: var(--t-dim); }
+
+/* neon: true black switches the pixels of an OLED screen off; the light is in thin lines and a glow */
+html[data-palette="neon"] .navbar.bg-dark { border-bottom-color: var(--t-accent); box-shadow: 0 0 14px rgba(255, 61, 240, .45); }
+html[data-palette="neon"] header .active .nav-ic, html[data-palette="neon"] header .active .nav-long { color: var(--t-brand); text-shadow: 0 0 10px var(--t-brand); }
+html[data-palette="neon"] header ul.navbar-nav li.active a { box-shadow: 0 6px 10px -6px var(--t-brand); }
+html[data-palette="neon"] h1 { text-shadow: 0 0 14px rgba(0, 229, 255, .55); }
+html[data-palette="neon"] .btn-primary { box-shadow: 0 0 12px rgba(0, 229, 255, .45); }
+html[data-palette="neon"] .card:hover, html[data-palette="neon"] a.cap-card:hover, html[data-palette="neon"] a.best-card:hover {
+  border-color: var(--t-brand) !important; box-shadow: 0 0 14px rgba(0, 229, 255, .35); }
+html[data-palette="neon"] .q-good, html[data-palette="neon"] .st-done { text-shadow: 0 0 8px rgba(57, 255, 20, .5); }
+
+/* ---- the theme menu (themes.js) ---- */
+.theme-menu .dropdown-menu { min-width: 12.5rem; font-size: .9rem; }
+.theme-menu .dropdown-item { display: flex; align-items: center; gap: .6rem; padding: .4rem .9rem; }
+.theme-menu .dropdown-item.active, .theme-menu .dropdown-item:active { background: var(--brand, #2f80ed); color: #fff; }
+.theme-sw { display: inline-flex; flex: none; width: 34px; height: 18px; border-radius: 5px; overflow: hidden; box-shadow: 0 0 0 1px rgba(127, 127, 127, .5); }
+.theme-sw i { flex: 1; } .theme-sw i:first-child { flex: 2; }
+html[dir="rtl"] .theme-menu .dropdown-menu { right: auto; left: 0; text-align: right; }
+@media print { .theme-menu { display: none; } }
+
+/* ---- parts that only some of the sites have ---- */
+html[data-palette] { --sl-text: var(--t-text); --sl-accent: var(--t-brand); --sl-good: var(--t-ok); --sl-warn: var(--t-warn); --sl-bad: var(--t-bad); }
+/* the live views stay dark in every theme */
+html[data-palette] .live-card, html[data-palette] .rot-live, html[data-palette] .live-box, html[data-palette] .sl-console, html[data-palette] .sl-tools, html[data-palette] .sl-foot {
+  background: var(--t-ins); border-color: var(--t-ins-line); }
+html[data-palette] .ch-list .ch-vis { background: var(--t-warn-soft); color: var(--t-warn); }
+html[data-palette] .ch-list .ch-ir { background: var(--t-bad-soft); color: var(--t-bad); }
+html[data-palette] .geo-status.gs-bad { background: var(--t-bad-soft); color: var(--t-bad); }
+html[data-palette] .st-damaged.mi-st { background: var(--t-warn-soft); color: var(--t-warn); }
+html[data-palette] .st-failed.mi-st { background: var(--t-bad-soft); color: var(--t-bad); }
+html[data-palette] .st-operational.mi-st, html[data-palette] .cl-tag { background: var(--t-ok); color: var(--t-bg); }
+html[data-palette] .st-planned.mi-st { color: var(--t-brand); border-color: var(--t-brand); }
+html[data-palette] .pv-btn.is-on, html[data-palette] .rot-form .rot-go, html[data-palette] .set-badge.pending { color: var(--t-on-brand); }
+html[data-palette] .set-badge.pending { background: var(--t-warn); border-color: var(--t-warn); }
+html[data-palette] .set-badge.install { color: var(--t-warn); }
+html[data-palette] .rx-ok, html[data-palette] .rx-r-ok .rx-res, html[data-palette] .rot-use-track, html[data-palette] .rot-msg.is-ok, html[data-palette] .hm-kp-tag,
+html[data-palette] .sat-info dd.si-good { color: var(--t-ok); }
+html[data-palette] .rx-r-warn .rx-res, html[data-palette] .kp-active .hm-kp-tag, html[data-palette] .sat-info dd.si-warn { color: var(--t-warn); }
+html[data-palette] .rx-bad, html[data-palette] .rx-r-bad .rx-res, html[data-palette] .rot-msg.is-bad, html[data-palette] .si-pass .pp-fail { color: var(--t-bad); }
+/* text over pictures keeps its white */
+html[data-palette] .hm a.hm-hero, html[data-palette] .hm a.hm-pic, html[data-palette] .hm .hm-hero-title { color: #fff; }
+html[data-palette] a.best-card, html[data-palette] a.cap-card, html[data-palette] .pager a, html[data-palette] .rec-link { color: var(--t-text); }
+html[data-palette] .lg-tag, html[data-palette] .set-toggle input:checked + span { color: var(--t-bg); }
+html[data-palette] footer .footer-credit a.footer-update { color: var(--t-warn); }
+html[data-palette] .theme-menu .dropdown-item.active .theme-sw { box-shadow: 0 0 0 1px var(--t-on-brand); }
+html[data-palette] .cap-likes, html[data-palette] .btn-outline-danger, html[data-palette] .rot-form .rot-stop, html[data-palette] .btn-link.text-danger.text-danger { color: var(--t-bad); border-color: var(--t-bad); }
+html[data-palette] .btn-outline-danger:hover { background: var(--t-bad); color: var(--t-bg); }
+html[data-palette] .btn-link { color: var(--t-brand); }
+html[data-palette] .rot-form .rot-go { background: var(--t-brand); border-color: var(--t-brand); }
+html[data-palette] .ant-vtabs button.active, html[data-palette] .ant-wide.active { background: var(--t-ins); color: #e8eef8; }
+html[data-palette] .cx-tag-c { fill: var(--t-c1); }
+html[data-palette] .cx-tag-b { fill: var(--t-dim); }
+html[data-palette] .rd-logo-2 { fill: var(--t-c1); }
+html[data-palette] .st-lk-meta b, html[data-palette] .st-heart { color: var(--t-bad); }
+html[data-palette] .btn-link[name], html[data-palette] .scan-del .btn-link { color: var(--t-bad); }
+html[data-palette] .ant-vtabs button, html[data-palette] .ant-wide { opacity: 1; }
+html[data-palette] .text-danger { color: var(--t-bad) !important; }

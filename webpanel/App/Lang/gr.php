@@ -1165,7 +1165,6 @@ return array(
   "delete" => "Διαγραφή",
   "select" => "Επιλογή",
   "local_time" => "Τοπική",
-  "theme_toggle" => "Φωτεινό / σκοτεινό θέμα",
   "live_log" => "Καταγραφή",
   "language" => "Γλώσσα",
   "next_pass_title" => "Επόμενο πέρασμα",
@@ -1264,4 +1263,11 @@ return array(
   "next_image" => "Επόμενη",
   "connection_lost" => "Η σύνδεση χάθηκε, νέα προσπάθεια…",
   "quality" => "Ποιότητα",
+
+  // the theme menu (v1.24.0)
+  "theme" => "Θέμα",
+  "theme_auto" => "Όπως η συσκευή",
+  "theme_light" => "Φωτεινό",
+  "theme_dark" => "Σκούρο",
+  "elev" => "Ύψος",
 );

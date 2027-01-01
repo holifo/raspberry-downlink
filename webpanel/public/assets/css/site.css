@@ -286,7 +286,7 @@ a.cap-card.sat-c:hover { border-color: var(--sc); }
 .voice-segs button { border: 0; border-radius: 14px; padding: 2px 8px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
 .voice-segs button:hover, .voice-segs li.playing button { background: var(--accent); color: var(--on-accent); }
 .voice-segs .fa-play { font-size: .7em; margin-right: 2px; }
-.voice-dur { opacity: .8; }
+.voice-dur { font-weight: 400; }
 .voice-kind { margin-left: .4em; padding: 0 .45em; border-radius: 8px; font-size: .78em; background: rgba(224, 137, 43, .16); color: var(--warn); }
 .aprs-list { margin: 18px 0 8px; }
 .aprs-h { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }

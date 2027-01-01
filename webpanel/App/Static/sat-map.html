@@ -25,6 +25,13 @@
     2. a browser cache of the last CelesTrak download (max 12 hours old)
     3. a fresh download from CelesTrak
 -->
+<script>
+  (function () {
+    function look() { var v = null; try { v = localStorage.getItem('rd1-theme'); } catch (e) {} document.documentElement.classList.toggle('neon', v === 'neon'); }
+    look();
+    try { if (window.parent !== window) { window.parent.document.addEventListener('themechange', look); } } catch (e) {}
+  })();
+</script>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1220;
     font: 13px/1.4 -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #dbe4ee; }
@@ -97,6 +104,10 @@
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5fd38a; margin-right: 4px; }
   /* a narrow map: the station list stands above the status line, not behind it */
   @media (max-width: 640px) { #aprs { bottom: 28px; } }
+  /* the OLED theme (themes.js on the site's pages): the map on true black */
+  html.neon, html.neon body, html.neon #map { background: #000; }
+  .neon .ocean { fill: #000; } .neon .grat { stroke: #17172b; }
+  .neon .land { fill: #0b1420; stroke: #00a7bd; } .neon #legend, .neon #zoom, .neon #aprs { background: rgba(0, 0, 0, .85); border-color: #2b2b46; }
   /* ?live=<satellite>: the small map in the Passes page's live panels, one satellite, its pass
      fitted to the frame, no controls */
   body.live-mode #legend, body.live-mode #zoom, body.live-mode #status { display: none; }
@@ -651,8 +662,9 @@
   function drawSats(now) {
     var w = mapEl.clientWidth, h = mapEl.clientHeight;
     SATS.forEach(function (s) {
-      if (!s.satrec) { return; }
-      var p = propagate(s.satrec, new Date(now));
+      var p = s.satrec ? propagate(s.satrec, new Date(now)) : null;
+      // no orbit yet: nothing to draw (its dot used to sit in the map's corner)
+      [s.dotEl, s.labelEl, s.ringEl, s.footEl].forEach(function (el) { el.style('visibility', p ? null : 'hidden'); });
       if (!p) { return; }
       var foot = !s.ham || LIVE || p.el >= HORIZON || (hl && hl.sat === s.name);
       s.footEl.attr('d', foot ? path(d3.geoCircle().center([p.lon, p.lat]).radius(rangeDeg(s.alt))()) : null);
