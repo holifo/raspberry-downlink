@@ -1,0 +1,61 @@
+# Publishes the GitHub release of a new version: runs when VERSION changes on main, and does nothing
+# when that version has its release already. The text is every CHANGELOG.md entry since the last
+# release. The same file in Raspberry-Downlink, Raspberry-SatWX and Raspberry-AeroLink.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [VERSION, .github/workflows/release.yml]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    # not in other people's forks
+    if: github.repository_owner == 'holifo'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          case "$GITHUB_REPOSITORY" in
+            */raspberry-downlink*) prefix=sep- ;;   # its v1.x tags are from an older numbering
+            *) prefix=v ;;
+          esac
+          tag=$prefix$version
+          releases=$(gh release list --limit 100 --json tagName,isLatest)
+          if jq -e --arg t "$tag" 'any(.[]; .tagName == $t)' <<< "$releases" > /dev/null; then
+            echo "$tag has its release already"
+            exit 0
+          fi
+          last=$(jq -r '[.[] | select(.isLatest)][0].tagName // ""' <<< "$releases")
+          python3 -I - "$version" "${last#"$prefix"}" > "$RUNNER_TEMP/release.txt" <<'PY'
+          import re, sys
+          version, last = sys.argv[1:]
+          heading = re.compile(r'^## (.+) v(\d+(?:\.\d+)+)\b.*$', re.M)
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          found = list(heading.finditer(text))
+          at = [i for i, m in enumerate(found) if m[2] == version]
+          if not at:
+              sys.exit('CHANGELOG.md has no entry for v' + version)
+          first = at[0]
+          stop = next((i for i in range(first + 1, len(found)) if found[i][2] == last), first + 1)
+          parts = []
+          for i in range(first, stop):
+              end = found[i + 1].start() if i + 1 < len(found) else len(text)
+              body = text[found[i].end():end].strip()
+              parts.append(body if stop == first + 1 else found[i][0] + '\n\n' + body)
+          print(found[first][1] + ' v' + version)
+          print('\n\n'.join(parts)[:120000])
+          PY
+          title=$(head -n 1 "$RUNNER_TEMP/release.txt")
+          tail -n +2 "$RUNNER_TEMP/release.txt" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file "$RUNNER_TEMP/notes.md" --latest
