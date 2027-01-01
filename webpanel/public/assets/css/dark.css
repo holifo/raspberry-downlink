@@ -7,43 +7,41 @@
   Bootstrap so its rules win.
 */
 
-html[data-theme="dark"] { color-scheme: dark; background-color: #0f1724; }
+html[data-theme="dark"] { color-scheme: dark; background-color: var(--bg); }
 
 html[data-theme="dark"] body {
-  background-color: #0f1724;
-  color: #dbe4ee;
+  background-color: var(--bg);
+  color: var(--text);
 }
 
-html[data-theme="dark"] a { color: #7cc4ff; }
-html[data-theme="dark"] a:hover { color: #a9d8ff; }
-html[data-theme="dark"] hr { border-top-color: #2a3a50; }
-html[data-theme="dark"] .text-muted { color: #8fa3b8 !important; }
+html[data-theme="dark"] hr { border-top-color: var(--line-strong); }
+html[data-theme="dark"] .text-muted { color: var(--pl-dim) !important; }
 
 /* navbar */
-html[data-theme="dark"] .navbar.bg-dark { background-color: #0a111c !important; border-bottom: 1px solid #1f2d40; }
+html[data-theme="dark"] .navbar.bg-dark { background-color: var(--nav-bg) !important; border-bottom: 1px solid var(--nav-line); }
 
 /* tabs (admin) */
-html[data-theme="dark"] .nav-tabs { border-bottom-color: #2a3a50; }
-html[data-theme="dark"] .nav-tabs .nav-link:hover { border-color: #2a3a50 #2a3a50 transparent; }
+html[data-theme="dark"] .nav-tabs { border-bottom-color: var(--line-strong); }
+html[data-theme="dark"] .nav-tabs .nav-link:hover { border-color: var(--line-strong) var(--line-strong) transparent; }
 html[data-theme="dark"] .nav-tabs .nav-link.active,
 html[data-theme="dark"] .nav-tabs .nav-item.show .nav-link {
-  background-color: #16202e;
-  border-color: #2a3a50 #2a3a50 #16202e;
+  background-color: var(--surface);
+  border-color: var(--line-strong) var(--line-strong) var(--surface);
   color: #fff;
 }
 
 /* tables (passes, admin lists) */
-html[data-theme="dark"] .table { color: #dbe4ee; }
+html[data-theme="dark"] .table { color: var(--text); }
 html[data-theme="dark"] .table td,
 html[data-theme="dark"] .table th,
-html[data-theme="dark"] .table thead th { border-color: #2a3a50; }
+html[data-theme="dark"] .table thead th { border-color: var(--line-strong); }
 html[data-theme="dark"] .table-bordered,
 html[data-theme="dark"] .table-bordered td,
-html[data-theme="dark"] .table-bordered th { border-color: #2a3a50; }
+html[data-theme="dark"] .table-bordered th { border-color: var(--line-strong); }
 html[data-theme="dark"] .table-striped tbody tr:nth-of-type(odd) { background-color: rgba(255,255,255,0.04); }
 html[data-theme="dark"] .table-hover tbody tr:hover { background-color: rgba(255,255,255,0.07); color: #fff; }
-html[data-theme="dark"] .table .thead-dark th { background-color: #0a111c; border-color: #2a3a50; }
-html[data-theme="dark"] .table .thead-light th { background-color: #1c2a3d; color: #dbe4ee; border-color: #2a3a50; }
+html[data-theme="dark"] .table .thead-dark th { background-color: var(--nav-bg); border-color: var(--line-strong); }
+html[data-theme="dark"] .table .thead-light th { background-color: var(--pl-track); color: var(--text); border-color: var(--line-strong); }
 
 /* Passes page (pass_list.css): same colours as the Meteor map */
 html[data-theme="dark"] {
@@ -51,80 +49,81 @@ html[data-theme="dark"] {
   --m24: #4fd1c5; --m24-bg: rgba(79,209,197,0.16); --m24-text: #4fd1c5;
   --accent: #a78bfa; --accent-bg: rgba(167,139,250,0.16); --accent-text: #b9a3fb;
   --geo: #60a5fa; --geo-bg: rgba(96,165,250,0.15); --geo-text: #93c5fd;
-  --pl-line: #1f2d40; --pl-dim: #8fa3b8; --pl-faint: #5f7187; --pl-track: #1c2a3d;
+  --pl-line: #1f2d40; --pl-dim: #8fa3b8; --pl-faint: #7f92a8; --pl-track: #1c2a3d;
   --pl-low: #4a5d74; --pl-hover: #131f30; --pl-card: #0e1826; --rec: #ff6b6b;
+  --bg: #0f1724; --text: #dbe4ee; --surface: #16202e; --line-strong: #2a3a50; --nav-bg: #0a111c; --nav-line: #1f2d40;
+  --link: #7cc4ff; --link-hover: #a9d8ff;
+  --btn: #2b6bd0; --btn-hover: #3a7be2; --on-btn: #ffffff; --on-accent: #150f26;
+  --ok: #5fd38a; --ok-fill: #5fd38a; --on-ok: #0a1b11; --bad: #ff8080; --warn: #f2b33d;
 }
 html[data-theme="dark"] .pass-row.live { background: rgba(255,107,107,0.08); }
-html[data-theme="dark"] .st-done { color: #5fd38a; }
-html[data-theme="dark"] .state-dot { background: #5fd38a; }
+html[data-theme="dark"] .st-done { color: var(--ok); }
+html[data-theme="dark"] .state-dot { background: var(--ok); }
 html[data-theme="dark"] .c-dn .fa-sun,
-html[data-theme="dark"] .fa-sun.dn { color: #f2c94c; }
-html[data-theme="dark"] .btn-icon:hover { color: #ff6b6b; }
+html[data-theme="dark"] .fa-sun.dn { color: var(--warn); }
+html[data-theme="dark"] .btn-icon:hover { color: var(--rec); }
 
 /* cards (captures, capture images) */
 html[data-theme="dark"] .card,
 html[data-theme="dark"] .bg-light,
 html[data-theme="dark"] div.card-group.capture-image-cards div.image-card {
-  background-color: #16202e !important;
-  border-color: #2a3a50 !important;
-  color: #dbe4ee;
+  background-color: var(--surface) !important;
+  border-color: var(--line-strong) !important;
+  color: var(--text);
 }
 html[data-theme="dark"] .card-title { color: #fff; }
 
 /* modals, alerts, forms */
-html[data-theme="dark"] .modal-content { background-color: #16202e; color: #dbe4ee; border-color: #2a3a50; }
+html[data-theme="dark"] .modal-content { background-color: var(--surface); color: var(--text); border-color: var(--line-strong); }
 html[data-theme="dark"] .modal-header,
-html[data-theme="dark"] .modal-footer { border-color: #2a3a50; }
-html[data-theme="dark"] .close { color: #dbe4ee; text-shadow: none; opacity: 0.8; }
-html[data-theme="dark"] .alert-success { background-color: #12321f; border-color: #1f5434; color: #9be7b4; }
-html[data-theme="dark"] .alert-danger { background-color: #3a1518; border-color: #5c2328; color: #f5a3aa; }
-html[data-theme="dark"] .alert-warning { background-color: #3a2e10; border-color: #5c4a1a; color: #f2d28b; }
-html[data-theme="dark"] .alert-info { background-color: #10303a; border-color: #1a4b5c; color: #9bd9ef; }
+html[data-theme="dark"] .modal-footer { border-color: var(--line-strong); }
+html[data-theme="dark"] .close { color: var(--text); text-shadow: none; opacity: 0.8; }
+html[data-theme="dark"] .alert-success { background-color: color-mix(in srgb, var(--ok) 16%, var(--bg)); border-color: color-mix(in srgb, var(--ok) 34%, var(--bg)); color: color-mix(in srgb, var(--ok) 75%, var(--text)); }
+html[data-theme="dark"] .alert-danger { background-color: color-mix(in srgb, var(--bad) 16%, var(--bg)); border-color: color-mix(in srgb, var(--bad) 34%, var(--bg)); color: color-mix(in srgb, var(--bad) 75%, var(--text)); }
+html[data-theme="dark"] .alert-warning { background-color: color-mix(in srgb, var(--warn) 16%, var(--bg)); border-color: color-mix(in srgb, var(--warn) 34%, var(--bg)); color: color-mix(in srgb, var(--warn) 75%, var(--text)); }
+html[data-theme="dark"] .alert-info { background-color: color-mix(in srgb, var(--link) 16%, var(--bg)); border-color: color-mix(in srgb, var(--link) 34%, var(--bg)); color: color-mix(in srgb, var(--link) 75%, var(--text)); }
 html[data-theme="dark"] .form-control,
 html[data-theme="dark"] .custom-select {
-  background-color: #0f1724;
-  border-color: #2a3a50;
-  color: #dbe4ee;
+  background-color: var(--bg);
+  border-color: var(--line-strong);
+  color: var(--text);
 }
-html[data-theme="dark"] .form-control:focus { background-color: #0f1724; color: #fff; }
+html[data-theme="dark"] .form-control:focus { background-color: var(--bg); color: #fff; }
 
 /* site.css links that should keep the text colour, not the link blue */
 html[data-theme="dark"] a.cap-card, html[data-theme="dark"] a.cap-card:hover,
 html[data-theme="dark"] .pager a, html[data-theme="dark"] .pager a:hover,
-html[data-theme="dark"] .subnav a.active, html[data-theme="dark"] .subnav a:hover { color: #dbe4ee; }
-html[data-theme="dark"] .subnav a, html[data-theme="dark"] .back-link { color: #8fa3b8; }
-html[data-theme="dark"] .rec-link { color: #c9d6e3; }
+html[data-theme="dark"] .subnav a.active, html[data-theme="dark"] .subnav a:hover { color: var(--text); }
+html[data-theme="dark"] .subnav a, html[data-theme="dark"] .back-link { color: var(--pl-dim); }
+html[data-theme="dark"] .rec-link { color: var(--text); }
 
 /* language menu */
-html[data-theme="dark"] .lang-menu .dropdown-menu { background: #162030; border-color: #2a3a50; }
-html[data-theme="dark"] .lang-menu .dropdown-item { color: #dbe4ee; }
-html[data-theme="dark"] .lang-menu .dropdown-divider { border-top-color: #2a3a50; }
-html[data-theme="dark"] .lang-menu .dropdown-item:hover { background: #1d2b3e; }
-html[data-theme="dark"] .lang-menu .dropdown-item.active { background: #2f80ed; color: #fff; }
+html[data-theme="dark"] .lang-menu .dropdown-menu { background: var(--surface); border-color: var(--line-strong); }
+html[data-theme="dark"] .lang-menu .dropdown-item { color: var(--text); }
+html[data-theme="dark"] .lang-menu .dropdown-divider { border-top-color: var(--line-strong); }
+html[data-theme="dark"] .lang-menu .dropdown-item:hover { background: var(--pl-hover); }
+html[data-theme="dark"] .lang-menu .dropdown-item.active { background: var(--btn); color: #fff; }
 
 /* theme toggle button */
 #theme-toggle { line-height: 1; padding: 0.3rem 0.5rem; }
 
 /* footer logo: its lettering follows the text colour */
-html[data-theme="dark"] footer .rd-logo { color: #dbe4ee; }
-html[data-theme="dark"] footer .footer-credit, html[data-theme="dark"] footer .footer-credit a { color: #5f7187; }
+html[data-theme="dark"] footer .rd-logo { color: var(--text); }
 
 /* small phones: the navbar has no room for the timezone next to the toggle */
 @media (max-width: 575.98px) {
   header span.navbar-text.timezone { display: none; }
   #theme-toggle { margin-right: 0 !important; }
 }
-html[data-theme="dark"] .sat-info dd.si-good { color: #5fd38a; }
-html[data-theme="dark"] .sat-info dd.si-warn { color: #f2b33d; }
 
 /* Meteor and ISS switches (Admin > Passes): the off track */
-html[data-theme="dark"] .sw-track { background: #34475f; }
+html[data-theme="dark"] .sw-track { background: var(--pl-low); }
 html[data-theme="dark"] .set-tabs a { color: var(--pl-dim); }
-html[data-theme="dark"] .set-tabs a.active, html[data-theme="dark"] .set-tabs a:hover { color: #dbe4ee; }
+html[data-theme="dark"] .set-tabs a.active, html[data-theme="dark"] .set-tabs a:hover { color: var(--text); }
 
 /* pass quality, failure reasons, station warning (v1.40.0) */
 
-html[data-theme="dark"] .t-fail { color: #ff8b7e; }
+html[data-theme="dark"] .t-fail { color: var(--bad); }
 
 /* geostationary dish (v2.21.0) */
 

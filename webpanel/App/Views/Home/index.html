@@ -79,7 +79,7 @@
             <span class="hm-count" id="hm-count">{{ p.pass_start|date(tf) }}</span>
             <span class="hm-next-sat"><span class="hm-dot {{ sat_cls(p.sat_name) }}"></span>{{ p.sat_name }}
               {% if p.plan and p.plan.down is defined and p.plan.down %}<span class="hm-mode">{{ p.plan.down[0].mode|default('') }}</span>{% endif %}</span>
-            <span class="hm-next-meta">{{ p.pass_start|date(tf) }}–{{ p.pass_end|date(tf) }} · {{ p.max_elev }}°{% if p.direction %} · {{ p.direction }}{% endif %}</span>
+            <span class="hm-next-meta">{{ p.pass_start|date(tf) }}–{{ p.pass_end|date(tf) }} · {{ p.max_elev }}°{% if p.direction %} · {{ p.direction == 'Northbound' ? lang['northbound']|default('Northbound') : (p.direction == 'Southbound' ? lang['southbound']|default('Southbound') : p.direction) }}{% endif %}</span>
             <span class="hm-bar"><span id="hm-bar"></span></span>
           </a>
           {% if upcoming|length > 1 %}
@@ -105,7 +105,7 @@
         <div class="hm-card-head"><h2><i class="fas fa-star" aria-hidden="true"></i> {{ lang['home_best']|default('Best pass in the next 24 h') }}</h2></div>
         <a href="/satellite#pass={{ best.sat_name|url_encode }}|{{ best.pass_start }}|{{ best.pass_end }}">
           <span class="hm-dot {{ sat_cls(best.sat_name) }}"></span><strong>{{ best.sat_name }}</strong>
-          <span class="hm-dim">{% if best.pass_start|date('Y-m-d') != today %}{{ best.pass_start|weekday }} {% endif %}{{ best.pass_start|date(tf) }} · {{ best.max_elev }}°{% if best.direction %} · {{ best.direction }}{% endif %}</span>
+          <span class="hm-dim">{% if best.pass_start|date('Y-m-d') != today %}{{ best.pass_start|weekday }} {% endif %}{{ best.pass_start|date(tf) }} · {{ best.max_elev }}°{% if best.direction %} · {{ best.direction == 'Northbound' ? lang['northbound']|default('Northbound') : (best.direction == 'Southbound' ? lang['southbound']|default('Southbound') : best.direction) }}{% endif %}</span>
           <span class="hm-elev"><span class="elev-bar"><span style="width: {{ (best.max_elev / 90 * 100)|round }}%"></span></span></span>
         </a>
       </section>

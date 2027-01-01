@@ -11,12 +11,12 @@
 {% block stylesheets %}
 <style>
   :root {
-    --sl-card: var(--pl-card); --sl-border: var(--pl-line); --sl-text: #1f2a36; --sl-muted: var(--pl-dim);
-    --sl-track: var(--pl-track); --sl-accent: #2f80ed; --sl-good: #2e9e5b; --sl-warn: #d9822b; --sl-bad: #d64545;
+    --sl-card: var(--pl-card); --sl-border: var(--pl-line); --sl-text: var(--text); --sl-muted: var(--pl-dim);
+    --sl-track: var(--pl-track); --sl-accent: var(--btn); --sl-good: var(--ok); --sl-warn: var(--warn); --sl-bad: var(--bad);
   }
   html[data-theme="dark"] {
-    --sl-card: var(--pl-card); --sl-border: var(--pl-line); --sl-text: #dbe4ee; --sl-muted: var(--pl-dim);
-    --sl-track: var(--pl-track); --sl-accent: #5aa9ff; --sl-good: #5fd38a; --sl-warn: #f2b33d; --sl-bad: #ff6b6b;
+    --sl-card: var(--pl-card); --sl-border: var(--pl-line); --sl-text: var(--text); --sl-muted: var(--pl-dim);
+    --sl-track: var(--pl-track); --sl-accent: var(--link); --sl-good: var(--ok); --sl-warn: var(--warn); --sl-bad: var(--bad);
   }
   .sl-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1rem; margin: 1rem 0 .75rem; }
   .sl-head h1 { font-size: 1.15rem; margin: 0; font-weight: 600; }
@@ -34,7 +34,7 @@
   .sl-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--sl-muted); display: flex; justify-content: space-between; gap: .5rem; }
   .sl-value { font-size: 1.6rem; font-weight: 600; line-height: 1.2; margin-top: .15rem; font-variant-numeric: tabular-nums; }
   .sl-value small { font-size: .8rem; font-weight: 500; color: var(--sl-muted); margin-left: .2rem; }
-  .sl-sub { font-size: .78rem; color: var(--sl-muted); margin-top: .1rem; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sl-sub { font-size: .78rem; color: var(--sl-muted); margin-top: .1rem; font-variant-numeric: tabular-nums; }
   .sl-bar { height: 6px; border-radius: 3px; background: var(--sl-track); margin-top: .5rem; overflow: hidden; }
   .sl-bar span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--sl-accent); transition: width .6s ease, background-color .6s; }
   .sl-spark { display: block; width: 100%; height: 34px; margin-top: .35rem; }
@@ -46,8 +46,8 @@
   .sl-pill.bad  { background: rgba(214,69,69,.15); color: var(--sl-bad); }
   .sl-small .sl-value { font-size: 1.15rem; }
   /* two or more RTL-SDRs: one line each (name, role, state) */
-  .sl-sdr-row { display: flex; align-items: center; gap: .4rem; font-size: .85rem; line-height: 1.5; }
-  .sl-sdr-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .sl-sdr-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .85rem; line-height: 1.5; }
+  .sl-sdr-name { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
   .sl-sdr-role { color: var(--sl-muted); white-space: nowrap; }
   .sl-sdr-row .sl-pill { margin-left: auto; }
   .sl-grid.sl-five { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
@@ -70,18 +70,18 @@
   .sl-log { height: 60vh; min-height: 320px; overflow: auto; font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #c9d6e3; padding: .4rem 0; }
   .sl-line { display: flex; gap: .6rem; padding: 0 .75rem; white-space: pre-wrap; word-break: break-word; }
   .sl-line:hover { background: rgba(255,255,255,.03); }
-  .sl-line .t { color: #5f7187; flex: none; }
+  .sl-line .t { color: #7f92a8; flex: none; }
   .sl-line .s { color: #4fd1c5; flex: none; }
   .sl-line .l { flex: none; width: 3.6em; font-weight: 700; }
   .sl-line .m { min-width: 0; }
   .sl-line.ERROR .l, .sl-line.ERROR .m { color: #ff8a8a; }
   .sl-line.WARN .l { color: #f2b33d; } .sl-line.WARN .m { color: #f5d38f; }
   .sl-line.INFO .l { color: #5aa9ff; } .sl-line.INFO .m { color: #d6e6f7; }
-  .sl-line.DEBUG .l, .sl-line.DEBUG .m { color: #6f8399; }
+  .sl-line.DEBUG .l, .sl-line.DEBUG .m { color: #8298b0; }
   .sl-line.OTHER .m { color: #9fb1c4; }
   .sl-line.new { animation: sl-new 1.2s ease-out; }
   @keyframes sl-new { from { background: rgba(90,169,255,.18); } to { background: transparent; } }
-  .sl-foot { display: flex; justify-content: space-between; gap: .5rem; padding: .3rem .75rem; border-top: 1px solid #1c2a3d; color: #5f7187; font-size: .72rem; background: #0f1724; }
+  .sl-foot { display: flex; justify-content: space-between; gap: .5rem; padding: .3rem .75rem; border-top: 1px solid #1c2a3d; color: #7f92a8; font-size: .72rem; background: #0f1724; }
   .sl-empty { color: #5f7187; padding: 1rem .75rem; }
   @media (max-width: 575.98px) {
     .sl-grid, .sl-grid.sl-five { grid-template-columns: 1fr 1fr; gap: .5rem; }

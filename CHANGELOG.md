@@ -1,5 +1,21 @@
 # Changelog
 
+## Raspberry-Downlink v1.23.0 (2027-01-01)
+
+Every page was measured on a phone, a tablet and a computer, light and dark, in English, Greek, German and Arabic.
+
+### Fixed
+- **About a hundred texts had lost their translations** in v1.3.0, so parts of the Passes page, the Live log, the maps and
+  the picture viewer were in English in every language. They are back, and a test now finds a missing text.
+- **Small grey text, links, buttons and tags are darker** (lighter in the dark look): every text now has enough contrast.
+- On a phone: the install command in Admin > Settings ran off the screen; satellite names and times lay on top of each
+  other in Admin > Passes and Admin > Captures; wide tables in Admin > Reception and Security widened the page;
+  the legend of the satellite map lay under its buttons; receiver names in the Live log were cut to one letter.
+- On a tablet the Admin menu made the page wider than the screen in the longer languages.
+- In Arabic: the switches in Admin > Settings were hard to tap, the logo at the bottom was broken, and the coloured dots
+  touched the names.
+- A page opened while a pass was being saved could show "database is locked". It now waits a moment.
+
 ## Raspberry-Downlink v1.22.0 (2027-01-01)
 
 ### Added

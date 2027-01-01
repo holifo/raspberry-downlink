@@ -1,8 +1,8 @@
 <?php
 return array(
   "admin_delete_confirm_header" => "Potvrdite brisanje",
-  "admin_capture_delete_warning" => "Kliknite na kanticu pored snimaka koje želite da izbrišete da biste uklonili i dodavanje / snimanje iz baze podataka i sve povezane slike. ** UPOZORENJE **: Ovo je nepovratno, zato se uverite da je to ono što želite!",
-  "admin_pass_delete_warning" => "Kliknite na kanticu pored propusnica koje želite da izbrišete, tako da prelet nije zakazan i uklonjen iz baze podataka. ** UPOZORENJE **: Ovo je nepovratno, pa se uverite da je to ono što želite!",
+  "admin_capture_delete_warning" => "Kliknite na kanticu pored snimaka koje želite da izbrišete da biste uklonili i dodavanje / snimanje iz baze podataka i sve povezane slike.  UPOZORENJE : Ovo je nepovratno, zato se uverite da je to ono što želite!",
+  "admin_pass_delete_warning" => "Kliknite na kanticu pored propusnica koje želite da izbrišete, tako da prelet nije zakazan i uklonjen iz baze podataka.  UPOZORENJE : Ovo je nepovratno, pa se uverite da je to ono što želite!",
   "cancel" => "Poništiti, otkazati",
   "captures" => "Primljeno",
   "completed_pass" => "Završeno procesiranje",

@@ -1,8 +1,8 @@
 <?php
 return array(
   "admin_delete_confirm_header" => "Trinti",
-  "admin_pass_delete_warning" => "Spustelekite X salia leidimu, kuriuos norite istrinti, kad leidimas butu neplanuotas ir pasalintas is duomenu bazes. ** ISPEJIMAS **: tai negriztama, todel isitikinkite, kad to norite!",
-  "admin_capture_delete_warning" => "Spustelekite X salia uzfiksuotu vaizdu, kuriuos norite istrinti, kad pasalinimas ir pasalinimas is duomenu bazes ir visi susije vaizdai butu istrinti. ** ISPEJIMAS **: tai negriztama, todel isitikinkite, kad to norite!",
+  "admin_pass_delete_warning" => "Spustelekite X salia leidimu, kuriuos norite istrinti, kad leidimas butu neplanuotas ir pasalintas is duomenu bazes.  ISPEJIMAS : tai negriztama, todel isitikinkite, kad to norite!",
+  "admin_capture_delete_warning" => "Spustelekite X salia uzfiksuotu vaizdu, kuriuos norite istrinti, kad pasalinimas ir pasalinimas is duomenu bazes ir visi susije vaizdai butu istrinti.  ISPEJIMAS : tai negriztama, todel isitikinkite, kad to norite!",
   "cancel" => "Atsaukti",
   "captures" => "Nuotraukos",
   "completed_pass" => "Veiksmas baiktas",

@@ -1,8 +1,8 @@
 <?php
 return array(
   "admin_delete_confirm_header" => "Törlés megerősítése",
-  "admin_capture_delete_warning" => "Kattints az 'X'-re a felvételek mellett amelyiket törölni szeretnéd az adatbázisból. **FIGYELEM**: A művelet nem visszafordítható, Győződj meg róla hogy biztosan ezt akarod!",
-  "admin_pass_delete_warning" => "Kattints az 'X'-re az áthaladások mellett amelyiket törölni szeretnéd az időzítések közül. **FIGYELEM**: A művelet nem visszafordítható, Győződj meg róla hogy biztosan ezt akarod!",
+  "admin_capture_delete_warning" => "Kattints az 'X'-re a felvételek mellett amelyiket törölni szeretnéd az adatbázisból. FIGYELEM: A művelet nem visszafordítható, Győződj meg róla hogy biztosan ezt akarod!",
+  "admin_pass_delete_warning" => "Kattints az 'X'-re az áthaladások mellett amelyiket törölni szeretnéd az időzítések közül. FIGYELEM: A művelet nem visszafordítható, Győződj meg róla hogy biztosan ezt akarod!",
   "cancel" => "Mégse",
   "captures" => "Felvételek",
   "completed_pass" => "A feldolgozás befejeződött",

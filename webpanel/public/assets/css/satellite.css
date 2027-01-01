@@ -14,7 +14,7 @@ div#sat-map.sat-map { grid-area: map; width: 100%; height: 100%; min-height: 0; 
 .si-tabs { display: flex; border-bottom: 1px solid var(--pl-line); }
 .si-tab { flex: 1; border: 0; background: none; color: var(--pl-dim); padding: 9px 6px 8px; font-weight: 600;
   font-size: 0.9rem; border-bottom: 3px solid transparent; margin-bottom: -1px; }
-.si-tab .sat-dot { margin-right: 6px; }
+.si-tab .sat-dot { margin-inline-end: 6px; }
 .si-tab:hover { color: inherit; }
 .si-tab:focus { outline: none; }
 .si-tab:focus-visible { box-shadow: inset 0 0 0 2px var(--pl-dim); }
@@ -27,17 +27,17 @@ select.si-ham option { color: initial; background: initial; font-weight: 400; }
 .si-body { overflow-y: auto; overflow-x: hidden; min-height: 0; padding: 10px 12px 12px; font-size: 0.86rem; }
 .si-wait { color: var(--pl-dim); font-style: italic; }
 .si-name { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-weight: 600; font-size: 0.98rem; }
-.si-name .sat-dot { margin-right: 0; }
+.si-name .sat-dot { margin-inline-end: 0; }
 .si-badge { margin-inline-start: auto; font-size: 0.72rem; font-weight: 600; border-radius: 999px; padding: 1px 8px;
   color: var(--pl-dim); border: 1px solid var(--pl-line); }
-.si-badge.on { color: #0a1220; background: #5fd38a; border-color: #5fd38a; }
+.si-badge.on { color: #0a1220; background: #5fd38a; border-color: var(--ok); }
 .sat-info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; margin: 0; }
 .si-sec { grid-column: 1 / -1; margin-top: 10px; padding-top: 7px; border-top: 1px solid var(--pl-line);
   color: var(--pl-dim); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .sat-info dt { color: var(--pl-dim); font-weight: 400; }
 .sat-info dd { margin: 0; text-align: end; font-variant-numeric: tabular-nums; white-space: normal; overflow-wrap: anywhere; min-width: 0; }
-.sat-info dd.si-good { color: #2fa866; font-weight: 600; }
-.sat-info dd.si-warn { color: #d08a16; }
+.sat-info dd.si-good { color: var(--ok); font-weight: 600; }
+.sat-info dd.si-warn { color: var(--warn); }
 .sat-info dd.si-dim { color: var(--pl-dim); }
 .sat-info .dn { width: 1em; }
 div#sat-map iframe { border: 0; width: 100%; height: 100%; display: block; }
@@ -61,7 +61,7 @@ div#sat-map iframe { border: 0; width: 100%; height: 100%; display: block; }
 
 .sat-pass.skipped { opacity: 0.55; }
 .sp-top, .sp-bottom { display: flex; align-items: center; gap: 8px; }
-.sp-top .sat-dot { margin-right: 0; }
+.sp-top .sat-dot { margin-inline-end: 0; }
 .sp-sat { font-weight: 600; }
 .sp-day { color: var(--pl-dim); margin-inline-start: auto; font-size: 0.82rem; }
 .sp-live { color: var(--rec); font-size: 0.78rem; font-weight: 600; }
@@ -110,11 +110,11 @@ div#sat-map iframe { border: 0; width: 100%; height: 100%; display: block; }
 .sat-info .si-pass dl { grid-template-columns: auto minmax(0, 1fr); }
 .sat-info .si-pass dd { white-space: normal; }
 .si-pass .pp-down { margin-bottom: 4px; }
-.si-pass .pp-down.main b { color: #2fa866; }
+.si-pass .pp-down.main b { color: var(--ok); }
 .si-pass .pp-down.off { opacity: .55; }
 .si-pass .pp-note { display: block; font-size: 0.78rem; color: var(--pl-dim); }
-.si-pass .pp-fail { color: #c0392b; }
+.si-pass .pp-fail { color: var(--bad); }
 .si-pass .pp-live { color: var(--rec, #e0342b); font-weight: 600; }
-html[data-theme="dark"] .si-pass .pp-down.main b { color: #5fd38a; }
-html[data-theme="dark"] .si-pass .pp-fail { color: #ff8b7e; }
+html[data-theme="dark"] .si-pass .pp-down.main b { color: var(--ok); }
+html[data-theme="dark"] .si-pass .pp-fail { color: var(--bad); }
 .sat-info .si-pass dd { text-align: start; }

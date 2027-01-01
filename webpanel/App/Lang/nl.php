@@ -1,8 +1,8 @@
 <?php
 return array(
   "admin_delete_confirm_header" => "Bevestig verwijderen",
-  "admin_capture_delete_warning" => "Klik op 'X' naast de opname/passage die u wilt verwijderen. Alle gerelateerde afbeeldingen worden verwijderd. **WAARSCHUWING**: Dit kan niet worden hersteld dus ben er zeker van dat dit is wat u wilt!",
-  "admin_pass_delete_warning" => "Klik op de 'X' naast de passen die u wilt verwijderen, zodat de pas niet wordt gepland en uit de database wordt verwijderd. ** WAARSCHUWING **: dit is onomkeerbaar, dus zorg ervoor dat dit is wat u wilt!",
+  "admin_capture_delete_warning" => "Klik op 'X' naast de opname/passage die u wilt verwijderen. Alle gerelateerde afbeeldingen worden verwijderd. WAARSCHUWING: Dit kan niet worden hersteld dus ben er zeker van dat dit is wat u wilt!",
+  "admin_pass_delete_warning" => "Klik op de 'X' naast de passen die u wilt verwijderen, zodat de pas niet wordt gepland en uit de database wordt verwijderd.  WAARSCHUWING : dit is onomkeerbaar, dus zorg ervoor dat dit is wat u wilt!",
   "cancel" => "Annuleer",
   "captures" => "Opnames",
   "completed_pass" => "Verwerking voltooid",

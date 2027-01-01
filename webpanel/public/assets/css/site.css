@@ -14,15 +14,37 @@
   --geo-bg: #e1ebfb;
   --geo-text: #1d4a96;
   --pl-line: #e3e7ec;
-  --pl-dim: #6b7785;
-  --pl-faint: #9aa5b1;
+  --pl-dim: #5a6673;      /* second text: 5.5:1 or more on every background below */
+  --pl-faint: #667280;    /* third text: still 4.5:1 */
   --pl-track: #e9edf1;
   --pl-low: #b3bcc6;
   --pl-hover: #f3f6f9;
   --pl-card: #ffffff;
   --pl-img: #0a1220;     /* backdrop behind satellite images */
-  --rec: #e5484d;
+  --rec: #cf3136;
+  --bg: #ffffff; --text: #212529; --surface: #ffffff; --line-strong: #d5dbe2; --nav-bg: #343a40; --nav-line: #343a40;
+  /* words and buttons: each readable (4.5:1) on the page, a card and --pl-hover */
+  --link: #0b62c4; --link-hover: #084a94;
+  --btn: #1d63cc; --btn-hover: #174fa3; --on-btn: #ffffff;
+  --on-accent: #ffffff;
+  --ok: #1f7a45; --ok-fill: #1f7a45; --on-ok: #ffffff;
+  --bad: #c22f33;
+  --warn: #7d5006;
 }
+html { background-color: var(--bg); }
+body { background-color: var(--bg); color: var(--text); }
+.navbar.bg-dark { background-color: var(--nav-bg) !important; }
+a { color: var(--link); }
+a:hover { color: var(--link-hover); }
+.btn-primary { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+.btn-primary:hover, .btn-primary:focus, .btn-primary:not(:disabled):not(.disabled):active { background: var(--btn-hover); border-color: var(--btn-hover); color: var(--on-btn); }
+.btn-link, .btn-link:hover { color: var(--link); }
+.btn-outline-primary { color: var(--link); border-color: var(--link); }
+.btn-outline-primary:hover { background: var(--btn); border-color: var(--btn); color: var(--on-btn); }
+.btn-outline-secondary { color: var(--pl-dim); border-color: var(--pl-low); }
+.btn-outline-danger, .btn-link.text-danger { color: var(--bad) !important; border-color: var(--bad); }
+.btn-outline-danger:hover:not(:disabled) { background: var(--bad); color: var(--pl-card) !important; }
+code { color: inherit; }
 
 /* ---- page head (same as the Passes station bar) ---- */
 .page-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
@@ -46,7 +68,7 @@
 .sat-chip { border-radius: 4px; padding: 1px 8px; font-size: 0.85rem; font-weight: 600; white-space: nowrap;
   background: var(--m23-bg); color: var(--m23-text); }
 
-.sat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px;
+.sat-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-inline-end: 7px;
   background: var(--m23); vertical-align: 0; }
 
 .c-elev { display: flex; align-items: center; gap: 8px; }
@@ -68,10 +90,10 @@ a.cap-card:hover { color: inherit; text-decoration: none; border-color: var(--m2
 .cap-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cap-img.contain img { object-fit: contain; }
 .cap-body { padding: 9px 11px 11px; display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
-.cap-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cap-time { font-weight: 600; font-variant-numeric: tabular-nums; }
-.cap-meta { color: var(--pl-dim); font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cap-label { font-weight: 600; }
+.cap-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
+.cap-time { min-width: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.cap-meta { color: var(--pl-dim); font-size: 0.8rem; }
+.cap-label { font-weight: 600; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .cap-empty { color: var(--pl-dim); font-style: italic; text-align: center; padding: 30px 0; }
 
 /* ---- daily map: two wide cards a day (day / night), then chips linking to the passes ---- */
@@ -97,17 +119,19 @@ a.sat-chip:hover { text-decoration: none; filter: brightness(1.1); }
 .pager { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 14px 0 6px; color: var(--pl-dim); font-size: 0.9rem; }
 .pager a, .pager span.off { border: 1px solid var(--pl-line); border-radius: 6px; padding: 4px 12px; color: inherit; }
 .pager a:hover { background: var(--pl-hover); text-decoration: none; color: inherit; }
-.pager span.off { opacity: 0.4; }
+.pager span.off { color: var(--pl-faint); border-style: dashed; }
 
 /* ---- admin tabs ---- */
 .subnav { display: flex; gap: 22px; border-bottom: 1px solid var(--pl-line); margin-bottom: 14px; }
 .subnav a { white-space: nowrap; color: var(--pl-dim); padding: 6px 0 8px; border-bottom: 2px solid transparent; margin-bottom: -1px; font-weight: 600; }
 .subnav a:hover { color: inherit; text-decoration: none; }
 .subnav a.active { color: inherit; border-bottom-color: currentColor; }
-/* many tabs on a phone (Admin has six): they scroll sideways instead of widening the page */
+/* more tabs than fit (Admin has eleven): they scroll sideways instead of widening the page. At every
+   width: on a tablet in Greek they made the page 200 px too wide */
+.subnav { overflow-x: auto; scrollbar-width: none; }
+.subnav::-webkit-scrollbar { display: none; }
 @media (max-width: 767.98px) {
-  .subnav { gap: 16px; overflow-x: auto; scrollbar-width: none; }
-  .subnav::-webkit-scrollbar { display: none; }
+  .subnav { gap: 16px; }
 }
 
 .note { color: var(--pl-dim); font-size: 0.88rem; margin: 0 2px 10px; }
@@ -118,7 +142,7 @@ a.sat-chip:hover { text-decoration: none; filter: brightness(1.1); }
   .cap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .cap-grid.daily-grid { grid-template-columns: 1fr; }
   .cap-body { padding: 7px 8px 9px; font-size: 0.85rem; }
-  .sat-dot { margin-right: 5px; width: 8px; height: 8px; }
+  .sat-dot { margin-inline-end: 5px; width: 8px; height: 8px; }
   .elev-val { width: 26px; }
   .subnav { gap: 16px; }
 }
@@ -200,7 +224,7 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
   border-radius: 999px; padding: 3px 12px; font-size: .85rem; line-height: 1.5; cursor: pointer; }
 .cap-f:hover, .cap-fold-all:hover { background: var(--pl-hover); }
 .cap-f.is-on { border-color: var(--m24); box-shadow: inset 0 0 0 1px var(--m24); font-weight: 600; }
-.cap-f .sat-dot { margin-right: 5px; }
+.cap-f .sat-dot { margin-inline-end: 5px; }
 .cap-fold-all { margin-inline-start: auto; color: var(--pl-dim); }
 .cap-day-head { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--pl-line);
   color: inherit; text-align: start; cursor: pointer; align-items: center; flex-wrap: wrap; }
@@ -209,7 +233,7 @@ html.fs-lock, html.fs-lock body { overflow: hidden; }
 .cap-day.is-closed .cap-caret { transform: rotate(-90deg); }
 .cap-sum { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-inline-start: auto;
   color: var(--pl-dim); font-size: .82rem; }
-.cap-sum .sat-dot { margin-right: 4px; }
+.cap-sum .sat-dot { margin-inline-end: 4px; }
 
 .cap-peek { display: none; width: 100%; gap: 4px; padding: 6px 0 2px 20px; overflow: hidden; }
 .cap-peek img { height: 44px; width: 60px; object-fit: cover; object-position: center 30%; border-radius: 4px; background: var(--pl-img); }
@@ -260,11 +284,10 @@ a.cap-card.sat-c:hover { border-color: var(--sc); }
 .voice-segs li { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px 2px 2px; border-radius: 16px;
   background: var(--accent-bg); color: var(--accent-text); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .voice-segs button { border: 0; border-radius: 14px; padding: 2px 8px; background: transparent; color: inherit; font-weight: 600; cursor: pointer; }
-.voice-segs button:hover, .voice-segs li.playing button { background: var(--accent); color: #fff; }
+.voice-segs button:hover, .voice-segs li.playing button { background: var(--accent); color: var(--on-accent); }
 .voice-segs .fa-play { font-size: .7em; margin-right: 2px; }
 .voice-dur { opacity: .8; }
-.voice-kind { margin-left: .4em; padding: 0 .45em; border-radius: 8px; font-size: .78em; background: rgba(224, 137, 43, .16); color: #b4661a; }
-html[data-theme="dark"] .voice-kind { color: #f0a85a; }
+.voice-kind { margin-left: .4em; padding: 0 .45em; border-radius: 8px; font-size: .78em; background: rgba(224, 137, 43, .16); color: var(--warn); }
 .aprs-list { margin: 18px 0 8px; }
 .aprs-h { font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }
 .aprs-n { display: inline-block; min-width: 1.6em; padding: 0 6px; border-radius: 10px; text-align: center;
@@ -278,7 +301,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .aprs-table .num { text-align: right; white-space: nowrap; }
 .aprs-table .call { font-weight: 600; white-space: nowrap; }
 .aprs-table .call a { color: var(--accent-text); }
-.aprs-table .cmt { color: var(--pl-dim); word-break: break-word; }
+.aprs-table .cmt { color: var(--pl-dim); min-width: 10em; overflow-wrap: break-word; }
 .aprs-direct { font-size: .72rem; font-weight: 500; color: var(--pl-dim); border: 1px solid var(--pl-line);
   border-radius: 6px; padding: 0 4px; }
 .aprs-raw { margin-top: 10px; }
@@ -298,7 +321,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .ov-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 
 .kpi { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 8px; background: var(--pl-hover); min-width: 0; }
-.kpi-v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; white-space: nowrap; }
+.kpi-v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: break-word; }
 .kpi-v small { font-size: .8rem; font-weight: 600; color: var(--pl-dim); }
 .kpi-v .fas { font-size: .95rem; color: var(--pl-faint); margin-right: 2px; }
 .kpi-l { font-size: .76rem; color: var(--pl-dim); }
@@ -389,6 +412,7 @@ html[data-theme="dark"] .voice-kind { color: #f0a85a; }
 .tlm-desc { margin: 0 0 4px; font-size: .82rem; color: var(--pl-dim); }
 .tlm-table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: .84rem; table-layout: fixed; }
 .tlm-table th:nth-child(1) { width: 50%; } .tlm-table th:nth-child(2) { width: 20%; }
+.tlm-table th { overflow-wrap: anywhere; }
 .tlm-table th, .tlm-table td { padding: 2px 8px 2px 0; border-bottom: 1px solid var(--pl-line); text-align: left; vertical-align: top; }
 .tlm-table td:nth-child(2), .tlm-table td:nth-child(3) { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .tlm-table td:nth-child(3) { color: var(--pl-dim); }

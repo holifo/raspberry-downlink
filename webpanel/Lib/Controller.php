@@ -48,6 +48,8 @@ abstract class Controller {
   # establishes connection with database
   private function connectToDB() {
     $this->db_conn = new \SQLite3(Config::DB_FILE);
+    # wait while a pass or another visitor writes, instead of "database is locked" on the page
+    $this->db_conn->busyTimeout(5000);
   }
 }
 

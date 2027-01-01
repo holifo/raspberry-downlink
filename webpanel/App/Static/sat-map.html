@@ -60,12 +60,13 @@
     @keyframes pulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(3.2); opacity: 0; } }
   }
   #legend { position: absolute; left: 8px; top: 8px; background: rgba(10,18,32,0.82);
-    border: 1px solid #22344d; border-radius: 8px; padding: 6px 10px; }
+    border: 1px solid #22344d; border-radius: 8px; padding: 6px 10px;
+    max-width: calc(100% - 66px); box-sizing: border-box; }   /* never under the zoom buttons */
   .row { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
   .row + .row { margin-top: 3px; }
   .sw { width: 16px; height: 3px; border-radius: 2px; flex: none; }
   .name { font-weight: 600; }
-  .info { color: #8fa3b8; }
+  .info { color: #8fa3b8; white-space: normal; }
   .live { color: #0a1220; background: #5fd38a; border-radius: 8px; padding: 0 6px; font-size: 11px; font-weight: 600; }
   #status { position: absolute; right: 8px; bottom: 6px; font-size: 11px; color: #7f93a8;
     background: rgba(10,18,32,0.7); padding: 1px 6px; border-radius: 4px; }
@@ -94,6 +95,8 @@
   #aprs .calls { color: #8fa3b8; font-size: 11px; margin-top: 2px; overflow: hidden;
     text-overflow: ellipsis; white-space: nowrap; }
   .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #5fd38a; margin-right: 4px; }
+  /* a narrow map: the station list stands above the status line, not behind it */
+  @media (max-width: 640px) { #aprs { bottom: 28px; } }
   /* ?live=<satellite>: the small map in the Passes page's live panels, one satellite, its pass
      fitted to the frame, no controls */
   body.live-mode #legend, body.live-mode #zoom, body.live-mode #status { display: none; }

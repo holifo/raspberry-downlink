@@ -20,7 +20,7 @@ header ul.navbar-nav li.active a {
 header .clocks { display: flex; flex-direction: column; align-items: flex-end; margin-right: 0.9rem;
   font-size: 0.78rem; line-height: 1.05rem; color: rgba(255,255,255,0.75); }
 header .clock { display: flex; gap: 0.4rem; }
-header .clock-label { opacity: 0.7; }
+header .clock-label { opacity: 1; }
 header .clock-time { font-variant-numeric: tabular-nums; font-weight: 600; color: #fff; min-width: 4.1em; text-align: right; }
 
 /* language menu: flag and name, a list of languages with flags */
@@ -41,7 +41,9 @@ html[dir="rtl"] #sat-map, html[dir="rtl"] .sl-log, html[dir="rtl"] .clock-time {
 
 /* menu icons: beside the label on wide screens, alone on phones (the label is the link's title
    and aria-label) */
-header .nav-ic { margin-inline-end: 0.4rem; opacity: 0.85; }
+header .navbar-dark .navbar-nav .nav-link { color: rgba(255, 255, 255, .72); }
+header .navbar-dark .navbar-nav .nav-link:hover, header .navbar-dark .navbar-nav .active > .nav-link { color: #fff; }
+header .nav-ic { margin-inline-end: 0.4rem; opacity: 0.9; }
 header .nav-link:hover .nav-ic, header .active .nav-ic { opacity: 1; }
 /* seven menu items (Home since v2.15.0): labels on one line, a little closer on mid-size screens */
 header ul.navbar-nav li a { white-space: nowrap; }

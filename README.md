@@ -99,6 +99,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.23: easier to read, on every screen and in every language</b></summary>
+
+- About a hundred texts that had fallen back to English are translated again in all eight languages.
+- Small text, links and buttons have more contrast, in the light and the dark look.
+- Nothing runs off a phone's or a tablet's screen any more, in the Admin pages too.
+
+</details>
+<details>
 <summary><b>1.22: find what disturbs your reception</b></summary>
 
 - Admin > Interference: a live number (and a tone) on your phone falls when you unplug the thing that disturbs the band.

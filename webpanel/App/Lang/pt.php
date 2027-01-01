@@ -1,8 +1,8 @@
 <?php
 return array(
   "admin_delete_confirm_header" => "Confirme Apagamento",
-  "admin_capture_delete_warning" => "Clique no 'X' junto do registo que pretende apagar para eliminar a passagem/registo da base de dados bem como as respectivas imagens. **AVISO**: Esta operação é irreversível, assegure-se do que pretende fazer!",
-  "admin_pass_delete_warning" => "Clique no 'X' junto das passagens que pretende apagar para eliminar o respectivo agendamenteto da base de dados. **AVISO**: Esta operação é irreversível, assegure-se do que pretende fazer!",
+  "admin_capture_delete_warning" => "Clique no 'X' junto do registo que pretende apagar para eliminar a passagem/registo da base de dados bem como as respectivas imagens. AVISO: Esta operação é irreversível, assegure-se do que pretende fazer!",
+  "admin_pass_delete_warning" => "Clique no 'X' junto das passagens que pretende apagar para eliminar o respectivo agendamenteto da base de dados. AVISO: Esta operação é irreversível, assegure-se do que pretende fazer!",
   "cancel" => "Cancelar",
   "captures" => "Registos",
   "completed_pass" => "Processamento concluído",

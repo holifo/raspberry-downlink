@@ -1,8 +1,8 @@
 <?php
 return array(
   "admin_delete_confirm_header" => "Confirma Stergerea",
-  "admin_capture_delete_warning" => "Faceti clic pe cosul de gunoi de langa capturile pe care doriti să le stergeti pentru a elimina atat trecerea/captura din baza de date, cat si toate imaginile asociate. **AVERTIZARE**: Acest lucru este ireversibil, asa ca va rugam sa va asigurati ca este ceea ce doriti!",
-  "admin_pass_delete_warning" => "Faceti clic pe cosul de gunoi de langa capturile pe care doriti să le stergeti pentru a elimina atat trecerea/captura din baza de date, cat si toate imaginile asociate. **AVERTIZARE**: Acest lucru este ireversibil, asa ca va rugam sa va asigurati ca este ceea ce doriti!",
+  "admin_capture_delete_warning" => "Faceti clic pe cosul de gunoi de langa capturile pe care doriti să le stergeti pentru a elimina atat trecerea/captura din baza de date, cat si toate imaginile asociate. AVERTIZARE: Acest lucru este ireversibil, asa ca va rugam sa va asigurati ca este ceea ce doriti!",
+  "admin_pass_delete_warning" => "Faceti clic pe cosul de gunoi de langa capturile pe care doriti să le stergeti pentru a elimina atat trecerea/captura din baza de date, cat si toate imaginile asociate. AVERTIZARE: Acest lucru este ireversibil, asa ca va rugam sa va asigurati ca este ceea ce doriti!",
   "cancel" => "Anulare",
   "captures" => "Capturi",
   "completed_pass" => "Procesare terminata",

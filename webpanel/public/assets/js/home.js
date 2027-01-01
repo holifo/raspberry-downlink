@@ -9,6 +9,9 @@
     return s;
   }
 
+  var tr = window.tr || function (k, d) { return d; };
+  var U = { d: tr('unit_d_short', 'd'), h: tr('unit_h', 'h'), min: tr('unit_min', 'min') };
+
   // countdown: "in 23 min", "now · 4 min left" with the bar while it is on
   var next = document.querySelector('.hm-next');
   var count = document.getElementById('hm-count');
@@ -16,9 +19,9 @@
   function span(sec) {
     sec = Math.max(0, Math.round(sec));
     var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
-    if (d) { return d + ' d ' + h + ' h'; }
-    if (h) { return h + ' h ' + (m < 10 ? '0' : '') + m + ' min'; }
-    if (m >= 10) { return m + ' min'; }
+    if (d) { return d + ' ' + U.d + ' ' + h + ' ' + U.h; }
+    if (h) { return h + ' ' + U.h + ' ' + (m < 10 ? '0' : '') + m + ' ' + U.min; }
+    if (m >= 10) { return m + ' ' + U.min; }
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
   function tick() {
@@ -47,7 +50,7 @@
   var pillText = pill.textContent, pillHref = pill.getAttribute('href');
   function days(sec) {
     var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600);
-    return d ? d + ' d ' + h + ' h' : h + ' h';
+    return d ? d + ' ' + U.d + ' ' + h + ' ' + U.h : h + ' ' + U.h;
   }
   function show(s) {
     var state = 'ok', head = t('ok'), bits = [];

@@ -7,7 +7,7 @@
 .station-name strong { font-weight: 600; }
 .station-sub { color: var(--pl-dim); margin-left: 6px; font-size: 0.95rem; }
 .station-state { display: flex; align-items: center; gap: 7px; color: var(--pl-dim); font-size: 0.85rem; white-space: nowrap; }
-.state-dot { width: 8px; height: 8px; border-radius: 50%; background: #2fb36d; display: inline-block; }
+.state-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
 .station-state.rec { color: var(--rec); }
 .station-state.rec .state-dot { background: var(--rec); animation: rec-pulse 1.2s ease-in-out infinite; }
 
@@ -59,14 +59,14 @@
 .pass-row.skipped .t-main { text-decoration: line-through; }
 
 .c-status { text-align: center; }
-.st-done { color: #2fb36d; }
-.st-done:hover { color: #23955a; }
-.st-fail { color: #d9534f; }
-.st-fail:hover { color: #b52b27; }
+.st-done { color: var(--ok); }
+.st-done:hover { color: var(--ok); filter: brightness(.85); }
+.st-fail { color: var(--bad); }
+.st-fail:hover { color: var(--bad); filter: brightness(.85); }
 
-.st-conflict { color: #e0892b; }
+.st-conflict { color: var(--warn); }
 .st-skip { color: var(--pl-faint); }
-.st-live.missed { color: #d9534f; opacity: 0.7; }
+.st-live.missed { color: var(--bad); opacity: 0.7; }
 .st-live.rec { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rec);
   animation: rec-pulse 1.2s ease-in-out infinite; }
 
@@ -97,12 +97,13 @@
 
 /* ---- phones ---- */
 @media (max-width: 575.98px) {
+  .station-bar { flex-wrap: wrap; gap: 2px 12px; }
   .station-name { font-size: 1rem; }
   .next-count { font-size: 1.35rem; }
   .pass-row { grid-template-columns: 18px 76px minmax(0, 1fr) 72px 16px 14px; gap: 7px; padding: 8px 2px;
     font-size: 0.9rem; }
   .dir-from { display: none; }
-  .sat-dot { margin-right: 5px; width: 8px; height: 8px; }
+  .sat-dot { margin-inline-end: 5px; width: 8px; height: 8px; }
   .elev-val { width: 26px; }
   .legend-tip { margin-left: 0; }
 }
@@ -166,16 +167,15 @@
 .pass-row.sat-c.selected { box-shadow: inset 3px 0 0 var(--sc); }
 
 /* why a pass gave nothing (v1.40.0) and the station warning after several such passes */
-.t-fail { font-size: 0.74rem; color: #c0392b; opacity: 0.85; }
+.t-fail { font-size: 0.74rem; color: var(--bad); }
 .t-fail .fa-times { font-size: 0.68rem; }
 
 /* what the pass records (v2.13.0): frequency + mode, RTL-SDR */
 .t-plan { display: flex; flex-wrap: wrap; gap: 0 .6em; font-size: 0.74rem; color: var(--pl-faint); line-height: 1.35; }
-.t-plan i { font-size: 0.66rem; opacity: .75; }
-.t-plan .tp-m { opacity: .85; }
+.t-plan i { font-size: 0.66rem; }
 .t-plan .tp-s.shared i { color: #d08a1e; opacity: 1; }
 .c-time { min-width: 0; }
-.t-plan > span { min-width: 0; overflow-wrap: anywhere; }
+.t-plan > span { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 /* phones: the frequency, receiver and gain only; the mode is in the pass details */
 @media (max-width: 575.98px) { .t-plan .tp-m { display: none; } }
 
@@ -233,7 +233,7 @@
 .pv-btn { border: 0; background: var(--pl-card); color: var(--pl-dim); padding: 4px 12px; font-size: .85rem; font-weight: 600; }
 .pv-btn + .pv-btn { border-inline-start: 1px solid var(--pl-line); }
 .pv-btn:hover { background: var(--pl-hover); }
-.pv-btn.is-on { background: var(--tl-accent); color: #fff; }
+.pv-btn.is-on { background: var(--btn); color: var(--on-btn); }
 .pass-list.tl-on .pass-day { display: none; }
 
 .pass-tl { --tl-day: #fdf3d8; --tl-tw: #c9d6ea; --tl-night: #263449; --tl-lab: 92px; --tl-accent: #2f6fd6;
@@ -246,7 +246,7 @@
 .tl-lab { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
 .tl-lab b { font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-lab small { color: var(--pl-dim); font-size: .75rem; }
-.tl-day.is-today .tl-lab b { color: var(--tl-accent); }
+.tl-day.is-today .tl-lab b { color: var(--link); }
 .tl-track { position: relative; height: 46px; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .06); }
 .tl-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(127, 140, 160, .25); }
 .tl-pass { position: absolute; bottom: 0; min-width: 4px; border-radius: 3px 3px 0 0; background: var(--sc, var(--pl-low)); cursor: pointer;
@@ -273,9 +273,9 @@
 .tl-sky.day { background: var(--tl-day); box-shadow: inset 0 0 0 1px var(--pl-line); }
 .tl-sky.tw { background: var(--tl-tw); } .tl-sky.night { background: var(--tl-night); }
 .tl-legend .legend-tip { flex-basis: 100%; }
-html[data-theme="dark"] .pass-tl, html[data-theme="dark"] .pv-switch { --tl-accent: #3b82f6; }
+html[data-theme="dark"] .pass-tl, html[data-theme="dark"] .pv-switch { --tl-accent: var(--btn); }
 html[data-theme="dark"] .pass-tl { --tl-day: #3a4c66; --tl-tw: #24324a; --tl-night: #0a1220; }
-html[data-theme="dark"] .tl-sky { box-shadow: inset 0 0 0 1px #2a3a50; }
+html[data-theme="dark"] .tl-sky { box-shadow: inset 0 0 0 1px var(--line-strong); }
 html[data-theme="dark"] .tl-track { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
 @media (max-width: 575.98px) {
   .pass-tl { --tl-lab: 64px; padding: 8px 8px 6px; }

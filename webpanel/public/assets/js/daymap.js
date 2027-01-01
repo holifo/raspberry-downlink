@@ -220,7 +220,7 @@
     return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function mins(s) { return s >= 3600 ? Math.floor(s / 3600) + ' h ' + Math.round(s % 3600 / 60) + ' min' : Math.max(1, Math.round(s / 60)) + ' min'; }
+  function mins(s) { return s >= 3600 ? Math.floor(s / 3600) + ' ' + T('unit_h', 'h') + ' ' + Math.round(s % 3600 / 60) + ' ' + T('unit_min', 'min') : Math.max(1, Math.round(s / 60)) + ' ' + T('unit_min', 'min'); }
 
   var STATE = {
     decoded: ['fa-check', T('dm_st_decoded', 'Decoded')],

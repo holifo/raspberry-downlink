@@ -1,17 +1,17 @@
 /* Admin > Interference (meter.js): made for a phone in the hand */
 .im-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
 .im-bar button { min-height: 44px; padding: 8px 20px; font: inherit; font-weight: 600; cursor: pointer; border-radius: 10px;
-  border: 1px solid var(--accent, #3b6fd8); background: var(--accent, #3b6fd8); color: #fff; }
+  border: 1px solid var(--accent, #3b6fd8); background: var(--accent, #3b6fd8); color: var(--on-accent); }
 .im-bar button:disabled { opacity: .45; cursor: default; }
-.im-bar .im-stop { background: none; border-color: #d64545; color: #d64545; }
+.im-bar .im-stop { background: none; border-color: var(--bad); color: var(--bad); }
 .im-bar [hidden], .im-card[hidden] { display: none; }
 .im-snd { display: flex; gap: 8px; align-items: center; margin: 0; min-height: 44px; font-size: .92rem; }
 .im-msg { min-height: 1.4em; margin: 0 0 10px; font-size: .92rem; font-variant-numeric: tabular-nums; }
-.im-msg.is-bad, .im-table .is-bad { color: #d64545; font-weight: 600; }
+.im-msg.is-bad, .im-table .is-bad { color: var(--bad); font-weight: 600; }
 .im-card { --im: #2e9d5b; max-width: 620px; padding: 16px; border-radius: 14px; border: 1px solid var(--pl-line, #e3e6ea);
   background: var(--pl-card, #fff); margin-bottom: 14px; }
 .im-card.is-some { --im: #d08a1d; }
-.im-card.is-strong { --im: #d64545; }
+.im-card.is-strong { --im: var(--bad); }
 .im-what { font-size: .95rem; color: var(--pl-dim, #667); }
 .im-num { font-size: clamp(5rem, 30vw, 8.5rem); line-height: 1; font-weight: 700; color: var(--im); font-variant-numeric: tabular-nums; }
 .im-num small { font-size: .25em; margin-inline-start: .3em; font-weight: 600; }

@@ -1,8 +1,8 @@
 <?php
 return array(
   "admin_delete_confirm_header" => "Confirm Deletion",
-  "admin_capture_delete_warning" => "Click the dust bin next to the captures you want to delete to have both the pass/capture removed from the database and all associated images deleted. **WARNING**: This is irreversible, so please ensure this is what you want!",
-  "admin_pass_delete_warning" => "Click the dust bin next to the passes you want to delete to have the pass unscheduled and removed from the database. **WARNING**: This is irreversible, so please ensure this is what you want!",
+  "admin_capture_delete_warning" => "Click the dust bin next to the captures you want to delete to have both the pass/capture removed from the database and all associated images deleted. WARNING: This is irreversible, so please ensure this is what you want!",
+  "admin_pass_delete_warning" => "Click the dust bin next to the passes you want to delete to have the pass unscheduled and removed from the database. WARNING: This is irreversible, so please ensure this is what you want!",
   "cancel" => "Cancel",
   "captures" => "Captures",
   "completed_pass" => "Processing finished",
