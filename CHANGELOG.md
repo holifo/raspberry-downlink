@@ -1,5 +1,16 @@
 # Changelog
 
+## Raspberry-Downlink v1.28.0 (2027-01-02)
+
+### Added
+- **Picture data is decoded around its real signal too** (Geoscan-2/4/5, 239Alferov, AO-123 and the USP satellites). After the pass
+  the station finds the packets in the channel, even single ones of 0.06 s, moves them to its middle, filters off the noise
+  beside them and decodes again. The packets of both decodings count, so nothing that decoded before is lost. HADES-SA's
+  decoder already followed its signal.
+- In simulations with the signal 2.2 kHz off, 20 single packets at 9600 baud give 18 instead of 3, and at 4800 baud 18
+  instead of none. A very weak signal still can't be read: for that the antenna and an LNA count ([docs/hardware.md](docs/hardware.md)).
+- The log says where the signal was and how many packets this added. "Decode again" does it for recordings already kept.
+
 ## Raspberry-Downlink v1.27.0 (2027-01-02)
 
 ### Added

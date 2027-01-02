@@ -30,6 +30,11 @@ picture side of usp and geoscan is SatsDecoder's (Alexander Baskikh, github.com/
 image receivers, whose files Ansible fetches; ssdv-ccsds uses gr-satellites' gr_satellites_ssdv
 and the ssdv tool (daniestevez/ssdv, which reads the DSLWP layout).
 
+usp, geoscan and ssdv-ccsds are decoded twice (v1.28.0): as recorded, and with the signal found in the
+channel (signal_find.py), moved to its middle and the noise beside it filtered off. A centred FSK
+signal needs no DC blocker in gr-satellites, which spoils short and slow packets. The frames of both count.
+genesis.py follows its signal by itself.
+
 Environment: DIGITAL_GRSAT (gr_satellites command, default "gr_satellites"), DIGITAL_SATSDECODER
 (SatsDecoder checkout, default /usr/local/share/raspberry-downlink/SatsDecoder), DIGITAL_SSDV (the
 ssdv tool, default "ssdv"). A step that is missing logs why to stderr and the pass simply gets no
@@ -121,9 +126,9 @@ def read_kiss_timed(path):
     return out
 
 
-def run_grsat(iq, rate, yml, kss, start=None):
+def run_grsat(iq, rate, yml, kss, start=None, options=()):
     cmd = [GRSAT_PY, GRSAT, yml, '--rawint16', iq, '--samp_rate', str(rate), '--iq',
-                           '--kiss_out', kss, '--ignore_unknown_args']
+                           '--kiss_out', kss, *options, '--ignore_unknown_args']
     if start:
         import datetime
         cmd[-1:-1] = ['--start_time', datetime.datetime.fromtimestamp(
@@ -143,6 +148,53 @@ def run_grsat(iq, rate, yml, kss, start=None):
             log('gr_satellites failed: ' + (r.stderr.strip().splitlines() or ['?'])[-1][:300])
             return False
     return True
+
+
+def write_kiss(path, timed):
+    """[(Unix time or None, frame)] as gr-satellites writes them (read_kiss_timed)."""
+    def put(o, control, data):
+        o.write(b'\xc0' + bytes([control]) + data.replace(b'\xdb', b'\xdb\xdd').replace(b'\xc0', b'\xdb\xdc') + b'\xc0')
+    with open(path, 'wb') as o:
+        for t, b in timed:
+            if t:
+                put(o, 9, int(round(t * 1000)).to_bytes(8, 'big'))
+            put(o, 0, b)
+
+
+def merge(one, two):
+    """The frames of two decodings of the same recording, each packet once, in the order they came."""
+    from collections import Counter
+    left, out = Counter(b for _, b in one), list(one)
+    for t, b in two:
+        if left[b] > 0:
+            left[b] -= 1
+        else:
+            out.append((t, b))
+    return sorted(out, key=lambda x: x[0]) if all(t for t, _ in out) else out
+
+
+def grsat_frames(iq, rate, proto, yml, tmp, start=None):
+    """[(time, frame)] of a channel: as recorded, and again around the signal found in it."""
+    kss = os.path.join(tmp, 'plain.kss')
+    ok = run_grsat(iq, rate, yml, kss, start)
+    timed = read_kiss_timed(kss) if ok else []
+    try:
+        sys.path.insert(0, HERE)
+        import signal_find
+        mid, fsk = os.path.join(tmp, 'centred.cs16'), proto != 'ssdv-ccsds'
+        found = signal_find.centre_iq(iq, mid, rate, narrow=fsk)
+    except Exception as e:                                 # noqa: BLE001 (no scipy, a broken file)
+        log(f'the signal was not looked for: {e}')
+        found = None
+    if not ok or not found:
+        return timed, None
+    kss = os.path.join(tmp, 'centred.kss')
+    again = read_kiss_timed(kss) if run_grsat(mid, rate, yml, kss, start, ('--disable_dc_block', '--use_agc') if fsk else ()) else []
+    os.remove(mid)
+    both = merge(timed, again)
+    log(f"signal {found['offset_hz']:+d} Hz from where it was expected: {len(timed)} frame(s) as recorded, "
+        f"{len(again)} around the signal, {len(both)} in all")
+    return both, {'offset_hz': found['offset_hz'], 'plain': len(timed), 'centred': len(again)}
 
 
 def stub_tkinter():
@@ -370,9 +422,12 @@ def main(argv):
         else:
             yml = satyaml(grsat)
             kss = os.path.join(tmp, 'frames.kss')
-            if run_grsat(iq, rate, yml, kss, start):
-                fr = read_kiss(kss)
-                timed = read_kiss_timed(kss)
+            timed, sig = grsat_frames(iq, rate, proto, yml, tmp, start)
+            if sig:
+                extra['signal'] = sig
+            if timed:
+                write_kiss(kss, timed)
+                fr = [b for _, b in timed]
                 frames = len(fr)
                 if keep and fr:
                     shutil.copyfile(kss, keep)
@@ -406,7 +461,8 @@ def main(argv):
         for ln in lines:
             print(json.dumps(ln))
         print(json.dumps({'frames': frames, 'pictures': len(lines), 'proto': proto,
-                          'tlm': (extra.get('tlm') or {}).get('messages', 0)}))
+                          'tlm': (extra.get('tlm') or {}).get('messages', 0),
+                          **({'signal': extra['signal']} if extra.get('signal') else {})}))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return 0

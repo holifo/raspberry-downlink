@@ -86,6 +86,9 @@ ISS: 70 cm); the other band is recorded at the same time on its own RTL-SDR.
   doesn't check or calibrate them. Telemetry of the other satellites (GALAPAGOS's AX.25, AO-123's
   BPSK beacon, SONATE-2's on 437.025, HADES-SA's GENESIS telemetry, whose layout is not published)
   is not decoded.
+- **Packets off their frequency** (v1.28.0): the Doppler worked out from the orbit is never exact, and the receiver
+  and the satellite add their own error. After the pass the packets are found in the channel and decoded a second time
+  around their real frequency; the log says where they were and how many packets that added.
 - **Decoding a pass again** (v1.8.0; since v1.20.0 also with the "Decode again" button on the capture's
   page, when you are signed in as the admin): the raw signal of each data channel (44 100 samples/s,
   complex int16, the input the decoders take) is kept as `/srv/audio/amateur/<SAT>/<pass>-<MHz>.cs16`

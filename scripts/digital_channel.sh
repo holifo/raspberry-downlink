@@ -31,6 +31,12 @@ digital_channel() {
         n=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["frames"])' "$line")
         tm=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("tlm", 0))' "$line")
         log "${LABEL}: ${n} data frame(s) decoded on ${mhz} MHz$([ "${tm:-0}" -gt 0 ] && echo ", ${tm} telemetry message(s)")" "INFO"
+        # where the signal was, and what decoding around it added (v1.28.0)
+        what=$(python3 -c 'import json,sys
+s = json.loads(sys.argv[1]).get("signal")
+n = json.loads(sys.argv[1])["frames"]
+if s and n: print("the signal was %+.1f kHz from where it was expected: %d frame(s) as recorded, %d more around it" % (s["offset_hz"] / 1e3, s["plain"], n - s["plain"]))' "$line")
+        [ -n "$what" ] && log "${LABEL} ${mhz} MHz: ${what}" "INFO"
         DIGI_FRAMES=$(( DIGI_FRAMES + n ))
         DIGI_TLM=$(( DIGI_TLM + ${tm:-0} )) ;;
     esac

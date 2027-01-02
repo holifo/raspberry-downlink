@@ -228,6 +228,97 @@ def _():
     assert left['elevation'] == ['GEOSCAN-5'], 'elevation kept %s' % left['elevation']
 
 
+def geoscan(rng, baud, offset, ebn0, bursts, per):
+    """Made-up Geoscan packets (GFSK, PN9, CC11xx CRC, 66 bytes): (samples, the 64-byte frames sent)."""
+    from scipy.ndimage import gaussian_filter1d
+    def crc(data):
+        c = 0xffff
+        for b in data:
+            for i in range(7, -1, -1):
+                c = (c << 1 ^ (0x8005 if (c >> 15 ^ b >> i) & 1 else 0)) & 0xffff
+        return c
+    pn, r = [], 0x1ff
+    for _ in range(66):
+        pn.append(r & 255)
+        for _ in range(8):
+            r = r >> 1 | ((r >> 5 ^ r) & 1) << 8
+    parts, sent = [], []
+    for _ in range(bursts):
+        raw = []
+        for _ in range(per):
+            d = [int(b) for b in rng.integers(0, 256, 64)]
+            sent.append(bytes(d))
+            c = crc(d)
+            raw += [0xAA] * 8 + [0x93, 0x0B, 0x51, 0xDE] + [a ^ b for a, b in zip(d + [c >> 8, c & 255], pn)]
+        bits = np.unpackbits(np.array(raw, np.uint8)) * 2.0 - 1
+        n = int(len(bits) * RATE / baud)
+        m = gaussian_filter1d(bits[np.minimum((np.arange(n) * baud / RATE).astype(int), len(bits) - 1)], RATE / baud * 0.265)
+        parts += [np.zeros(RATE), np.exp(2j * np.pi * np.cumsum(m * baud / 4 + offset) / RATE)]
+    z = np.concatenate(parts + [np.zeros(RATE)])
+    s = np.sqrt(RATE / baud / 10 ** (ebn0 / 10) / 2)
+    return 1500 * (z + s * (rng.normal(size=len(z)) + 1j * rng.normal(size=len(z)))), sent
+
+
+@test('signal_find follow: short packets found and centred, real and made up, nothing in noise')
+def _():
+    import signal_find
+    got = signal_find.follow(*signal_find.short_rows(os.path.join(FIX, 'geoscan5-packets.cs16')))
+    assert got and 1500 <= got['offset_hz'] <= 3000, 'the real packets: %s' % got
+    f = os.path.join(tmp, 'data.cs16')
+    for baud, offset in ((9600, -3500), (2400, 2200)):
+        write_cs16(geoscan(np.random.default_rng(3), baud, offset, 14, 6, 1)[0], f)
+        r = signal_find.centre_iq(f, f + '.mid')
+        assert r and abs(r['offset_hz'] - offset) < 300, '%d baud: %s' % (baud, r)
+        left = signal_find.follow(*signal_find.short_rows(f + '.mid'))
+        assert os.path.getsize(f) == os.path.getsize(f + '.mid'), 'samples lost'
+        assert r['keep_hz'] >= 0.6 * baud, 'cut to %s Hz' % r['keep_hz']
+        assert left is None or abs(left['offset_hz']) < 300, 'still off: %s' % left['offset_hz']
+    write_cs16(noise(40 * RATE, np.random.default_rng(8)), f)
+    assert signal_find.centre_iq(f, f + '.mid') is None, 'a signal found in noise'
+    return 'GEOSCAN-5 %+d Hz' % got['offset_hz']
+
+
+@test('digital_decode: both decodings count, each packet once (stand-in gr_satellites)')
+def _():
+    import digital_decode as dd
+    fake = os.path.join(tmp, 'fake_grsat.py')
+    with open(fake, 'w') as o:                      # as recorded: A B B; around the signal: B C, C before A
+        o.write("import sys\nsys.path.insert(0, %r)\nimport digital_decode as dd\nmid = '--disable_dc_block' in sys.argv\n"
+                "a, b, c = b'A\\xc0' * 9, b'B\\xdb' * 9, b'C' * 9\n"
+                "dd.write_kiss(sys.argv[sys.argv.index('--kiss_out') + 1], [(99.5, c), (102.0, b)] if mid else "
+                "[(100.0, a), (102.0, b), (104.0, b)])\n" % IP)
+    f, out = os.path.join(tmp, 'two.cs16'), os.path.join(tmp, 'two-frames.json')
+    write_cs16(geoscan(np.random.default_rng(3), 9600, 2000, 16, 4, 2)[0], f)
+    last = last_json(run(os.path.join(IP, 'digital_decode.py'), f, str(RATE), 'geoscan', 'x.yml', os.path.join(tmp, 'two'),
+                         '--start', '100', '--frames', out, env={'DIGITAL_GRSAT': fake, 'DIGITAL_GRSAT_PY': sys.executable}))
+    assert last['frames'] == 4 and last['signal']['plain'] == 3 and last['signal']['centred'] == 2, last
+    assert [bytes.fromhex(x['hex'])[:1] for x in json.load(open(out))] == [b'C', b'A', b'B', b'B'], open(out).read()
+
+
+@test('digital_decode: packets off their frequency through the real gr_satellites')
+def _():
+    import digital_decode as dd
+    py = os.environ.get('DIGITAL_GRSAT_PY', 'python3')
+    if not shutil.which('gr_satellites') or subprocess.run([py, '-c', 'import satellites'], capture_output=True).returncode:
+        return 'skip: no gr-satellites'
+    yml = os.path.join(tmp, 'packets.yml')
+    with open(yml, 'w') as o:
+        o.write('name: X\nnorad: 1\ndata:\n  &t Telemetry:\n    unknown\ntransmitters:\n' + ''.join(
+            '  b%d:\n    frequency: 436.0e+6\n    modulation: FSK\n    baudrate: %d\n    framing: GEOSCAN\n    data:\n'
+            '    - *t\n' % (b, b) for b in (4800, 9600)))
+    said = []
+    for baud in (9600, 4800):
+        z, sent = geoscan(np.random.default_rng(4), baud, 2200, 15, 20, 1)
+        f, d = os.path.join(tmp, 'sat.cs16'), os.path.join(tmp, 'sat%d' % baud)
+        write_cs16(z, f)
+        os.makedirs(d)
+        got, sig = dd.grsat_frames(f, RATE, 'geoscan', yml, d, '1000')
+        good = len({b for _, b in got} & set(sent))
+        assert good >= 12 and good >= sig['plain'] + 5, '%d baud: %d of %d (%s)' % (baud, good, len(sent), sig)
+        said.append('%d baud %d -> %d of %d' % (baud, sig['plain'], good, len(sent)))
+    return ', '.join(said)
+
+
 @test('genesis: a made-up HADES-SA picture decodes')
 def _():
     if not shutil.which('ssdv'):

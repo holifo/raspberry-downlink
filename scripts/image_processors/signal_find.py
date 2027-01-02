@@ -11,6 +11,9 @@ where in the channel each sat; spectrogram.py marks them.
 tune: an SSTV channel's samples (iq_fm.py --tap: the expected Doppler taken out, complex int16) are
 moved by what was found, narrowed to the signal's own width and demodulated again into AUDIO.raw (s16 mono,
 22 050 Hz, like iq_fm.py's), which is written only when a signal was found. stdout: {"signals": [...]}.
+
+follow() and centre_iq() do the same for a data channel (v1.28.0, digital_decode.py): packets are short and
+may come seconds apart, or without a pause, so each 0.05 s is looked at by itself (a Geoscan packet takes 0.06 s).
 """
 import json
 import os
@@ -159,6 +162,102 @@ def tune(path, out, rate=44100):
             au, zi = signal.lfilter([1, -1], [1, -0.9995], au[0::2], zi=zi)
             o.write(np.clip(au, -32767, 32767).astype('<i2').tobytes())
     os.replace(out + '.new', out)
+    return found
+
+
+def short_rows(path, rate=44100, n=512, row_s=0.05):
+    """freq_offset.rows_from_iq for short packets: (rows in dB, offsets, times)."""
+    x = np.memmap(path, dtype='<i2', mode='r')
+    per, w = int(rate * row_s), np.hanning(n).astype(np.float32)
+    m, rows = len(x) // 2 // per, []
+    at = np.arange(0, per - n + 1, (per - n) // max(1, round((per - n) / (n / 2))))
+    for a in range(0, m, 400):
+        v = np.asarray(x[2 * a * per:2 * min(a + 400, m) * per], np.float32)
+        z = (v[0::2] + 1j * v[1::2]).reshape(-1, per) / 32768
+        s = sum(np.abs(np.fft.fft(z[:, i:i + n] * w, axis=1)) ** 2 for i in at) / len(at)
+        rows.append(10 * np.log10(np.fft.fftshift(s, axes=1) + 1e-12).astype(np.float32))
+    return (np.concatenate(rows) if rows else np.zeros((0, n), np.float32),
+            (np.arange(n) - n / 2) * rate / n, (np.arange(m) + 0.5) * row_s)
+
+
+def follow(rows, f, t):
+    """A data channel's signal: {at, off (the offset in Hz at those times), half_hz (98 % of its power), rows,
+    level_db}, or None. rows, f, t as for bursts()."""
+    from scipy.ndimage import uniform_filter1d
+    rows, f, t = np.asarray(rows, np.float32), np.asarray(f, float), np.asarray(t, float)
+    if len(t) < 3 or f[0] > -15000 or f[-1] < 15000:
+        return None
+    step = float(f[1] - f[0])
+    p = _level(rows, f)
+    wide = max(1, int(3000 / step))                 # even 1200 baud fills most of it
+    w = uniform_filter1d(p, wide, axis=1)
+    # the noise's own ups and downs in such a window, from the channel's two edges
+    edges = np.concatenate([w[:, (f > -17000) & (f < -11000)][:, ::wide], w[:, (f > 11000) & (f < 17000)][:, ::wide]], axis=1)
+    base = np.median(edges)
+    dev = 1.4826 * np.median(np.abs(edges - base)) + 1e-6
+    mid = np.abs(f) <= SEARCH
+    e = w[:, mid].max(axis=1) - base
+    on = e > max(6 * dev, 2 * MIN_LEVEL)
+    if on.sum() < 2:
+        return None
+
+    def centre(prof, c, half):
+        for _ in range(8):
+            k = np.abs(f - c) <= half
+            g = np.clip(prof[k] - base, 0, None)
+            if g.sum() <= 0:
+                return c
+            c = float((g * f[k]).sum() / g.sum())
+        return c
+
+    # the middle of them all first, then each moment's own from the signal within 10 s of it
+    q = np.clip(p[on], -1, np.percentile(p[on], 99.5))
+    prof = q.mean(0)
+    first = float(f[mid][int(np.argmax(uniform_filter1d(prof, wide)[mid]))])
+    c0, reach = centre(prof, first, 5000), 5000
+    far = (np.abs(f - c0) > 5000) & (np.abs(f - c0) <= 9000)     # wider than that: both its halves are needed
+    if prof[far].mean() - base > 0.15 * (prof[np.abs(f - c0) <= 5000].mean() - base):
+        c0, reach = centre(prof, c0, 9000), 9000
+    if abs(c0) > SEARCH - 200:                      # at the very edge: something beside the channel
+        return None
+    ton, off = t[on], []
+    for x in ton:
+        g = np.exp(-0.5 * ((ton - x) / 5.0) ** 2)
+        off.append(float(np.clip(centre((q * g[:, None]).sum(0) / g.sum(), c0, reach), c0 - 2000, c0 + 2000)))
+    grid = np.arange(-9000, 9001, step)
+    al = np.mean([np.interp(grid + o, f, r) for o, r in zip(off, q)], axis=0)
+    al = np.clip(al - base - np.abs(al[np.abs(grid) > 8000]).mean(), 0, None)
+    half = 9000.0
+    if al.sum() > 0:
+        o = np.argsort(np.abs(grid))
+        half = float(np.abs(grid)[o][np.searchsorted(np.cumsum(al[o]) / al.sum(), 0.98)])
+    return {'at': ton, 'off': np.array(off), 'offset_hz': round(float(np.median(off))), 'half_hz': round(half),
+            'rows': int(on.sum()), 'level_db': round(float(10 * np.log10(max(np.median(e[on]), 1e-3))), 1)}
+
+
+def centre_iq(path, out, rate=44100, narrow=True):
+    """A data channel's samples moved so that its signal sits in the middle, and only as wide as the signal needs:
+    an FM receiver loses packets to the noise beside them. Returns what follow() found, with the
+    half width kept, or None (nothing found, nothing written)."""
+    from scipy import signal
+    found = follow(*short_rows(path, rate))
+    if not found:
+        return None
+    keep = float(np.clip(found['half_hz'] * 1.5 + 300, 1800, 7000)) if narrow else 9000.0
+    taps = signal.firwin(257, keep / (rate / 2)).astype(np.float32)
+    x = np.memmap(path, dtype='<i2', mode='r')
+    n, phase, zl = len(x) // 2, 0.0, np.zeros(len(taps) - 1, np.complex64)
+    with open(out, 'wb') as o:
+        for a in range(0, n, rate * 10):
+            b = min(a + rate * 10, n)
+            v = np.asarray(x[2 * a:2 * b], np.float32)
+            ph = phase - 2 * np.pi * np.cumsum(np.interp(np.arange(a, b) / rate, found['at'], found['off'])) / rate
+            phase = float(ph[-1] % (2 * np.pi))
+            y, zl = signal.lfilter(taps, 1, ((v[0::2] + 1j * v[1::2]) * np.exp(1j * ph)).astype(np.complex64), zi=zl)
+            w = np.empty(2 * (b - a), np.float32)
+            w[0::2], w[1::2] = y.real, y.imag
+            o.write(np.clip(np.round(w), -32767, 32767).astype('<i2').tobytes())
+    found['keep_hz'] = round(keep)
     return found
 
 

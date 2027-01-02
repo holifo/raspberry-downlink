@@ -103,6 +103,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.28: more packets from the picture data satellites</b></summary>
+
+- The packets of Geoscan, 239Alferov, AO-123 and the USP satellites are found after the pass and decoded again around their real frequency.
+- In simulations most packets off their frequency now decode, where few or none did.
+- "Decode again" does it for kept recordings too.
+
+</details>
+<details>
 <summary><b>1.27: the signal found after the pass, better SSTV pictures</b></summary>
 
 - After a pass the station finds where the signal really was and decodes the SSTV again around it.
