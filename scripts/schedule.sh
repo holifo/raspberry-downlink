@@ -151,6 +151,7 @@ fi
 # re-install or a dongle swap updates them too.
 sdr_roles > "${STATUS_DIR}/sdr.json.tmp" 2>/dev/null && mv "${STATUS_DIR}/sdr.json.tmp" "${STATUS_DIR}/sdr.json"
 shared_claims      # this project's dongles, for Raspberry-SatWX on the same Pi
+note_site Raspberry-Downlink      # and its web panel's address, for links to a running pass
 main_sdrs=""         # NAME=INDEX for the overlap selector
 sdr_json=""
 for n in $sat_names; do

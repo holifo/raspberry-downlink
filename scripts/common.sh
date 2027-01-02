@@ -75,6 +75,7 @@ IMAGE_PROC_DIR="${SCRIPTS_DIR}/image_processors"
 SHARED_DIR="${HOME}/.ground-station"
 [ -d "$SHARED_DIR/holds" ] || mkdir -p "$SHARED_DIR/holds" 2>/dev/null
 PROJECT=downlink
+. "$DOWNLINK_HOME/scripts/recording_note.sh"      # the running recordings and this web panel's address (v1.30.0)
 # The "Meteor dongle" the rest of these scripts know about is Raspberry-SatWX's: its serial, or
 # none (no Raspberry-SatWX here, or it records with another receiver), when every RTL-SDR is ours. Its
 # SDRplay, Airspy or MiriSDR counts too when this project can use it; RECEIVER_TYPE below is "rtlsdr" for it as well:

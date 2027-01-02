@@ -103,6 +103,14 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.30: the station at a glance, and links to the running pass</b></summary>
+
+- A small "Admin" link at the foot of every page opens the admin panel, behind its sign-in as before.
+- The admin panel starts with the station's state in colour: receivers, results of the last 24 hours, disk space, next pass, and what needs a look.
+- "Recording now" opens the running pass, and Raspberry-SatWX's too when both record on the same computer.
+
+</details>
+<details>
 <summary><b>1.29: Morse from the satellites</b></summary>
 
 - Some satellites send their callsign and a few readings in Morse: the text is on the pass's page.

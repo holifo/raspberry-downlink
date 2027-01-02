@@ -47,6 +47,7 @@
   var title = document.getElementById('hm-status-title');
   var line = document.getElementById('hm-status-line');
   var pill = document.getElementById('hm-status-pill');
+  var pills = document.getElementById('hm-pills');
   var pillText = pill.textContent, pillHref = pill.getAttribute('href');
   function days(sec) {
     var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600);
@@ -72,11 +73,24 @@
     } else if (disk != null && disk >= 90) {
       state = 'warn'; head = t('disk-full');
     }
-    if (s.capturing && state !== 'bad') { state = 'rec'; head = t('rec'); }
+    var recs = s.recordings || [];
+    if ((s.capturing || recs.length) && state !== 'bad') { state = 'rec'; head = t('rec'); }
     box.className = 'hm-card hm-status is-' + state;
     title.textContent = head;
     line.textContent = bits.join(' · ');
-    if (state === 'rec') { pill.textContent = t('rec'); pill.href = '/passes'; }
+    // one pill per pass being recorded, opening it: here, or on Raspberry-SatWX's site (v1.30.0)
+    while (pills.children.length > 1) { pills.removeChild(pills.lastChild); }
+    pill.hidden = recs.length > 0;
+    if (recs.length) {
+      recs.forEach(function (r) {
+        var a = document.createElement(r.url ? 'a' : 'span');
+        a.className = 'hm-pill hm-rec';
+        a.textContent = r.sat + (r.mine ? '' : ' · ' + r.name.replace('Raspberry-', ''));
+        if (r.url) { a.href = r.url; }
+        a.title = t('rec') + ': ' + r.sat + (r.name ? ' (' + r.name + ')' : '');
+        pills.appendChild(a);
+      });
+    } else if (state === 'rec') { pill.textContent = t('rec'); pill.href = '/passes'; }
     else { pill.textContent = pillText; pill.href = pillHref; }
   }
   function poll() {

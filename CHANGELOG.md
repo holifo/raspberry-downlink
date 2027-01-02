@@ -1,5 +1,22 @@
 # Changelog
 
+## Raspberry-Downlink v1.30.0 (2027-01-02)
+
+### Added
+- **A small "Admin" link at the foot of every page**, beside the version. It opens the admin panel, after the sign-in as before.
+  The top menu stays without it.
+- **The station at a glance, at the top of the admin panel.** One line says in colour whether all is well, with four small tiles
+  under it: the receivers, how many passes of the last 24 hours gave a result (beside the 30-day average), the disk space and the
+  next pass. Anything that needs a look is listed below them, each with a link to where it is dealt with.
+- **"Recording now" opens the pass.** On Home the label carries the satellite's name and opens its live panel. When
+  Raspberry-SatWX records on the same computer at the same time, its pass has a label of its own that opens it there. The
+  receivers on the Live log and "Now" in the admin panel link to the pass too. From outside your home network the link to
+  Raspberry-SatWX needs each project's `web_server_name` to be its own public address ([two projects](docs/two_projects.md)).
+
+### Fixed
+- In the dark theme the "Recording now" label was white on light red and hard to read.
+- `/admin` alone opens the admin panel; it said that the page doesn't exist.
+
 ## Raspberry-Downlink v1.29.1 (2027-01-02)
 
 ### Fixed

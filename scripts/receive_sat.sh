@@ -91,6 +91,7 @@ cleanup() {
   rm -f "${SAT_SDR_MARK}-$$-"* "$SHARED_DIR/holds/$$"
   [ -n "$LIVE_JSON" ] && [ "$LIVE_JSON" == "${STATUS_DIR}/aprs-live.json" ] && rm -f "$LIVE_JSON" "$LIVE_CSV"
   drop_live
+  recording_done
 }
 trap cleanup EXIT
 
@@ -477,6 +478,9 @@ mkdir -p "$WORK_DIR/$MAIN_BAND"
 # --- recording ---------------------------------------------------------------------------------
 REC_START=$(date +%s)
 LIVE_START=$REC_START
+# the web panels (this one and Raspberry-SatWX's) link to the running pass (Lib\Recordings)
+recording_note "$SAT_NAME" "$EPOCH_START" $((EPOCH_START + CAPTURE_TIME)) "$SAT_MAX_ELEVATION" \
+  "${B_SERIAL[$MAIN_BAND]}${OTHER_BAND:+ ${B_SERIAL[$OTHER_BAND]}}" "/passes#live"
 if [ -n "$OTHER_BAND" ]; then
   mkdir -p "$WORK_DIR/$OTHER_BAND"
   ( record_band "$OTHER_BAND" "$LIVE2_INFO" "$LIVE2" > "$(ch_file "$OTHER_BAND" "$(head -1 <<< "${B_CH[$OTHER_BAND]}" | cut -d' ' -f2)")"
@@ -523,6 +527,7 @@ if [ -n "$second_pid" ]; then
 fi
 shared_unhold
 drop_live
+recording_done
 recorded=$(stat -c %s "$MAIN_RAW" 2>/dev/null || echo 0)
 [ -s "$WORK_DIR/$MAIN_BAND/spectrum.npz" ] && recorded=$((recorded + 100000))
 other_recorded=0

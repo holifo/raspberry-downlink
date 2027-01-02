@@ -225,8 +225,11 @@
     if (d.picture !== picSrc) { picSrc = d.picture; $('il-pic-img').src = d.picture; }
   }
 
+  // /passes#live, from a "Recording now" elsewhere (v1.30.0): bring the panel into view, once
+  var toLive = location.hash === '#live';
   function show(d) {
     card.hidden = false;
+    if (toLive) { toLive = false; card.scrollIntoView({ block: 'start' }); }
     // which satellite: its name in the chip and its own colour (v1.12.0: the ISS like the others)
     satName = d.sat || 'ISS';
     var sc = window.rd1Sc ? window.rd1Sc(satName) : 0;

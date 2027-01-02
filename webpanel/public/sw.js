@@ -2,7 +2,7 @@
 // scripts, icons, thumbnails) for quick starts, shows the last copy of a page when the station
 // can't be reached, and opens the right page when a notification is tapped. Admin pages, the Live
 // log and the live data are never kept.
-const CACHE = 'rd1-v7';
+const CACHE = 'rd1-v8';
 const OFFLINE = '/offline.html';
 const NEVER = [/^\/admin/, /^\/log/, /^\/passes\/(live|isslive|aprs)/, /^\/home\/(upcoming|manifest)/, /\/live\//];
 

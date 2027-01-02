@@ -39,6 +39,8 @@ dop = spectrogram.doppler(repo + '/scripts/dev/fixtures/orbits.tle', 'ISS', '36'
 rng, ph = np.random.default_rng(1), 0.0
 hiss = rng.normal(0, 5.1, (fs, 2)).astype(np.float32)
 for i in range(n):
+    if i == 2:                            # the note of the running pass, for the web panels' links (v1.30.0)
+        os.system('cat "$HOME"/.ground-station/recording/downlink-*.json > "$HOME/note.json"')
     k = np.arange(fs) / fs
     iq = np.roll(hiss, int(rng.integers(fs)), 0)
     s = (i - 5 + k) * r
@@ -60,6 +62,12 @@ start=$(date +%s); base="ISS-$(date -u -d "@$start" +%Y%m%d-%H%M%S)"
 sqlite3 "$t/db" "INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active) VALUES ('ISS', $start, $((start + 50)), 50, 1);"
 "$t/dl/scripts/receive_sat.sh" ISS "$base" "$repo/scripts/dev/fixtures/orbits.tle" "$start" 50 50 Northbound E > "$t/out" 2>&1
 [ -n "${SHOW_LOG:-}" ] && cat "$t/log"
+python3 - "$t/note.json" "$start" <<'N' || fail "the note of the running pass"
+import json, sys
+n, start = json.load(open(sys.argv[1])), int(sys.argv[2])
+assert (n['sat'], n['start'], n['end'], n['elev'], n['serials'], n['path']) == ('ISS', start, start + 50, 50, ['00000001'], '/passes#live'), n
+N
+[ -z "$(ls "$t/.ground-station/recording")" ] || fail "the note of the pass was left behind"
 img=$(dirname "$(find "$t/img/amateur" -name "$base-spectrogram.png")")
 grep -qE "SSTV 437.550 MHz: a signal from .* \+(1\.[7-9]|2\.[0-3]) kHz from where it was expected" "$t/log" || fail "the signal was not found where it was sent"
 [ -s "$img/$base-SSTV_1.jpg" ] || fail "no picture"

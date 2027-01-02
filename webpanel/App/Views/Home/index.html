@@ -63,7 +63,7 @@
           <strong id="hm-status-title">{{ lang['home_checking']|default('Checking the station…') }}</strong>
           <span id="hm-status-line"></span>
         </div>
-        {% if log_admin %}<a class="hm-pill" id="hm-status-pill" href="/log">{{ lang['live_log']|default('Live log') }}</a>{% else %}<a class="hm-pill" id="hm-status-pill" href="/passes">{{ lang['passes']|default('Passes') }}</a>{% endif %}
+        <span class="hm-pills" id="hm-pills">{% if log_admin %}<a class="hm-pill" id="hm-status-pill" href="/log">{{ lang['live_log']|default('Live log') }}</a>{% else %}<a class="hm-pill" id="hm-status-pill" href="/passes">{{ lang['passes']|default('Passes') }}</a>{% endif %}</span>
       </section>
 
       {# next pass and the ones after it #}

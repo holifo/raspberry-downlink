@@ -169,6 +169,9 @@ class LogController extends \Lib\Controller {
       }
     }
 
+    # what is being recorded, here and by Raspberry-SatWX on the same computer, with links (v1.30.0)
+    $s['recordings'] = \Lib\Recordings::now(dirname(Config::DOWNLINK_HOME) . '/.ground-station', 'downlink');
+
     # schedule: next pass, passes left today, last decoded capture
     $now = time();
     $row = $this->db_conn->querySingle("SELECT sat_name, pass_start, pass_end, max_elev FROM predict_passes

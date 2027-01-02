@@ -2,6 +2,7 @@
 
 {% block stylesheets %}
   <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin.css') }}">
+  <link rel="stylesheet" type="text/css" href="{{ asset('/assets/css/admin-status.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -32,6 +33,7 @@
   {% endif %}
 
   {% include('Admin/nav.html') %}
+  {% include('Admin/status.html') %}
 
   {# the satellites recorded (setting satellites; the ISS is one of them since v1.5.0) #}
   <p class="note sats-note"><i class="fas fa-satellite"></i>

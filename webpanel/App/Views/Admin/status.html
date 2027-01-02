@@ -1,0 +1,44 @@
+{# The status strip (Lib\AdminStatus): one health line, four tiles, what needs attention.
+   Its look, admin-status.css, is the same file in Raspberry-SatWX, Raspberry-Downlink and Raspberry-AeroLink. #}
+{% set icons = {'ok': 'fa-check-circle', 'warn': 'fa-exclamation-triangle', 'bad': 'fa-times-circle', 'off': 'fa-pause-circle', 'info': 'fa-info-circle'} %}
+{% set heads = {'ok': lang['ov_ok'], 'warn': lang['ov_warn'], 'bad': lang['ov_bad'], 'off': lang['ov_off']} %}
+<section class="as as-{{ st.level }}" aria-label="{{ lang['ov_status'] }}">
+  <div class="as-head"><i class="fas {{ icons[st.level] }}" aria-hidden="true"></i> {{ heads[st.level] }}</div>
+  <div class="as-tiles">
+    <div class="as-tile as-{{ st.receiver.state }}">
+      <span class="as-label"><i class="fas fa-plug" aria-hidden="true"></i> {{ lang['ov_receiver'] }}</span>
+      <strong>{{ st.receiver.here ? lang['ov_connected'] : lang['ov_missing'] }}{% if st.receiver.here and st.receiver.all > 1 %} <small>{{ st.receiver.here }}/{{ st.receiver.all }}</small>{% endif %}</strong>
+      {% for n in st.receiver.names|slice(0, 3) %}<span class="as-sub">{{ n }}</span>{% endfor %}
+    </div>
+    <div class="as-tile as-{{ st.gave ? 'ok' : 'none' }}">
+      <span class="as-label"><i class="fas fa-signal" aria-hidden="true"></i> {{ lang['ov_gave'] }}</span>
+      <strong>{% if st.gave and st.gave.of %}{{ st.gave.ok }} / {{ st.gave.of }}{% else %}&ndash;{% endif %}</strong>
+      {% if st.gave %}<span class="as-sub">{{ lang['ov_gave_avg']|replace({'{n}': st.gave.avg}) }}</span>{% endif %}
+    </div>
+    {% if st.disk %}
+    <div class="as-tile as-{{ st.disk.state }}">
+      <span class="as-label"><i class="fas fa-hdd" aria-hidden="true"></i> {{ lang['ov_disk'] }}</span>
+      <strong>{{ lang['ov_free']|replace({'{n}': st.disk.free|number_format(st.disk.free < 10 ? 1 : 0)}) }}</strong>
+      <span class="as-bar" role="img" aria-label="{{ st.disk.pct }} %"><span style="width: {{ st.disk.pct }}%"></span></span>
+    </div>
+    {% endif %}
+    <div class="as-tile as-none">
+      <span class="as-label"><i class="fas fa-satellite" aria-hidden="true"></i> {{ lang['ov_next'] }}</span>
+      {% if st.next %}
+        <strong>{% if st.under_way %}<a href="/passes#live">{{ lang['ov_now'] }}</a>{% else %}{% if st.next.pass_start|date('Y-m-d') != 'now'|date('Y-m-d') %}<small>{{ st.next.pass_start|weekday }}</small> {% endif %}{{ st.next.pass_start|date('H:i') }}{% endif %}</strong>
+        <span class="as-sub">{{ st.next.sat_name }} · {{ st.next.max_elev }}&deg;</span>
+      {% else %}
+        <strong>&ndash;</strong><span class="as-sub">{{ lang['no_passes']|default('No passes scheduled') }}</span>
+      {% endif %}
+    </div>
+  </div>
+  {% if st.todo %}
+  <ul class="as-todo">
+    {% for t in st.todo %}
+    <li class="as-{{ t.level }}"><i class="fas {{ icons[t.level] }}" aria-hidden="true"></i>
+      <a href="{{ t.link }}">{{ lang[t.key]|default(t.key == 'no_passes' ? 'No passes scheduled' : t.key)|replace({'{v}': t.note.version|default(''), '{n}': t.note.n|default(''), '{sat}': t.note.sat|default(''), '{ch}': t.note.channels|default('')}) }}</a>
+      {% if t.detail %}<span class="as-sub">{{ t.detail }}</span>{% endif %}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>

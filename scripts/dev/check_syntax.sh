@@ -41,6 +41,7 @@ python3 -I scripts/tools/validate_yaml.py config/settings.yml config/settings_sc
 if php -m 2>/dev/null | grep -q '^sqlite3$'; then php scripts/dev/test_security.php || fail "scripts/dev/test_security.php"; fi
 scripts/dev/test_uninstall.sh || fail "scripts/dev/test_uninstall.sh"
 python3 scripts/dev/test_shared.py || fail "scripts/dev/test_shared.py"
+if command -v php >/dev/null; then python3 scripts/dev/test_recordings.py || fail "scripts/dev/test_recordings.py"; fi
 python3 scripts/dev/test_machine.py || fail "scripts/dev/test_machine.py"
 python3 scripts/dev/test_sat_status.py || fail "scripts/dev/test_sat_status.py"
 python3 scripts/dev/test_interference.py || fail "scripts/dev/test_interference.py"

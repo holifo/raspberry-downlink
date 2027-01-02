@@ -72,11 +72,17 @@ class AdminController extends \Lib\Controller {
         && \Lib\Security::tokenOk($_POST['rd1_csrf'] ?? '');
   }
 
+  # /admin alone (v1.30.0) was a 404
+  public function indexAction($args) {
+    header('Location: /admin/passes');
+  }
+
   public function passesAction($args) {
     $pass = $this->loadModel('Pass');
     $pass->getActiveList();
     $args = array_merge($args, array('pass' => $pass,
                                      'sat_sdrs' => \App\Models\Pass::satSdrs(),
+                                     'st' => \Lib\AdminStatus::build($pass, $this->loadModel('Stats')),
                                      'admin_action' => 'passes'));
     View::renderTemplate('Admin/passes.html', $args);
   }

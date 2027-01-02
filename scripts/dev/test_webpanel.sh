@@ -690,6 +690,21 @@ say "Checking pages on http://127.0.0.1:$PORT"
 # the HADES-SA sample is seeded last: its id depends on how many captures came before it
 hades=$(python3 -c 'import sqlite3,sys; r=sqlite3.connect(sys.argv[1]).execute("SELECT id FROM decoded_passes WHERE file_path LIKE \"%HADES-SA-sample\" LIMIT 1").fetchone(); print(r[0] if r else "")' "$WORK/panel.db" 2>/dev/null)
 PAGES=${PAGES//pass_id=HADES/pass_id=${hades:-1}}
+# the foot of the page links to the admin panel, and /admin alone goes there (v1.30.0)
+to=$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$PORT/admin")
+if [ "$to" == "302 http://127.0.0.1:$PORT/admin/passes" ] && curl -s "http://127.0.0.1:$PORT/" | grep -q 'class="footer-admin" href="/admin/passes"'; then
+  printf "  \033[32mPASS\033[0m  %-36s (link and redirect)\n" "/admin"
+else
+  printf "  \033[31mFAIL\033[0m  %-36s %s\n" "/admin" "$to, or no link on the main page"
+  FAILED=1
+fi
+# Admin opens with the station's status (v1.30.0): four tiles, in the page's language
+if [ "$(curl -s "http://127.0.0.1:$PORT/admin/passes" | grep -c 'class="as-tile as-')" == 4 ]; then
+  printf "  \033[32mPASS\033[0m  %-36s (status strip)\n" "/admin/passes"
+else
+  printf "  \033[31mFAIL\033[0m  %-36s no status strip\n" "/admin/passes"
+  FAILED=1
+fi
 # pages that aren't there answer 404 with the site's own page (v1.21.0)
 for page in /nonsense /home/nonsense /home/__construct "/captures/listImages?pass_id=999999" "/captures/listImages?pass_id=abc" /captures/listImages; do
   code=$(curl -s -o "$WORK/page.html" -w '%{http_code}' "http://127.0.0.1:$PORT$page")

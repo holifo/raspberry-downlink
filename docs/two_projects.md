@@ -59,6 +59,12 @@ Both projects run as the same user and meet in `~/.ground-station`:
 - `downlink-passes.json`: Raspberry-Downlink's passes, each with the serial numbers of the RTL-SDRs it uses
   (v1.13.0), so Raspberry-AeroLink pauses only for the passes that need its dongle.
 - `holds/<pid>`: a Raspberry-Downlink recording on Raspberry-SatWX's dongle.
+- `recording/<project>-<pid>.json`: a pass being recorded now, and `site-<project>.json`: each project's web address. With
+  them "Recording now" on either web panel links to the running passes of both (Raspberry-Downlink v1.30.0, Raspberry-SatWX v1.22.0).
+
+For those links to work from outside your home network, `web_server_name` in each project must be that project's own public
+address (for example `downlink.example.net` and `satwx.example.net`); with a named Cloudflare tunnel its hostname is used
+instead. At home they work without it. When the address isn't known, the satellite is named without a link.
 
 With two dongles there is nothing to share: one for the Meteors (and the dish, if any, on a third),
 one or two for the amateur satellites (one per band). With Raspberry-Downlink's

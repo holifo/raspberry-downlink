@@ -82,6 +82,19 @@ class Pass extends \Lib\Model {
     return $out;
   }
 
+  # the last $n passes that should have been recorded: each with its capture's id or why there is none
+  # (receive_sat.sh's pass_skipped switches such a pass off, so finishedSince leaves it out)
+  public function lastDue($n) {
+    $now = time(); $since = $now - 2 * 86400;
+    $q = $this->db_conn->query("SELECT d.id, p.fail_reason FROM predict_passes p LEFT JOIN decoded_passes d ON p.pass_start = d.pass_start
+                                WHERE p.pass_start > $since AND p.pass_end < $now AND p.sat_name NOT LIKE 'METEOR%'
+                                  AND (d.id IS NOT NULL OR p.fail_reason IS NOT NULL)
+                                ORDER BY p.pass_start DESC LIMIT " . intval($n) . ";");
+    $out = [];
+    while ($q && ($row = $q->fetchArray(SQLITE3_ASSOC))) { $out[] = $row; }
+    return $out;
+  }
+
   # each satellite's main-band RTL-SDR (schedule.sh writes sat-sdr.json, v1.5.0) as "d<index>":
   # passes compete only with the others on the same dongle (Passes and Admin > Passes)
   public static function satSdrs() {

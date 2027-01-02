@@ -1,0 +1,30 @@
+/* The status strip at the top of Admin: the same file in Raspberry-SatWX, Raspberry-Downlink and
+   Raspberry-AeroLink (edit it in one and copy it). It brings its own colours for light, dark and the five
+   colour themes (themes.css), so it needs nothing else from the site. */
+.as { --as-card: #ffffff; --as-line: #e3e7ec; --as-dim: #586472; --as-track: #e9edf1;
+  --as-ok: #1b7a3d; --as-warn: #8f5a00; --as-bad: #b4232a; --as-info: #2563c9; }
+html[data-theme="dark"] .as { --as-card: #16202e; --as-line: #2a3a50; --as-dim: #a3b3c5; --as-track: #2a3a50;
+  --as-ok: #5fd08a; --as-warn: #f2b33d; --as-bad: #ff8a85; --as-info: #7fb2ff; }
+html[data-palette] .as { --as-card: var(--t-card); --as-line: var(--t-line); --as-dim: var(--t-dim); --as-track: var(--t-line);
+  --as-ok: var(--t-ok); --as-warn: var(--t-warn); --as-bad: var(--t-bad); --as-info: var(--t-brand); }
+
+.as { --as-c: var(--as-dim); margin: 4px 0 14px; padding: 12px 14px 14px; background: var(--as-card);
+  border: 1px solid var(--as-line); border-top: 4px solid var(--as-c); border-radius: 8px; }
+.as-ok { --as-c: var(--as-ok); } .as-warn { --as-c: var(--as-warn); } .as-bad { --as-c: var(--as-bad); }
+.as-info { --as-c: var(--as-info); } .as-none, .as-off { --as-c: var(--as-dim); }
+.as-head { font-size: 1.1rem; font-weight: 600; color: var(--as-c); margin-bottom: 10px; }
+.as-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.as-tile { display: flex; flex-direction: column; min-width: 0; padding: 8px 12px; border: 1px solid var(--as-line); border-radius: 8px; }
+.as-label { color: var(--as-dim); font-size: 0.82rem; }
+.as-label .fas { width: 1.5em; color: var(--as-c); }
+.as-tile strong { font-size: 1.15rem; line-height: 1.5; }
+.as-tile.as-warn strong, .as-tile.as-bad strong { color: var(--as-c); }
+.as-tile strong small { font-weight: 600; }
+.as-sub { color: var(--as-dim); font-size: 0.82rem; overflow-wrap: anywhere; }
+.as-bar { height: 6px; margin-top: 7px; border-radius: 3px; background: var(--as-track); overflow: hidden; }
+.as-bar span { display: block; height: 100%; min-width: 2px; background: var(--as-c); }
+.as-todo { list-style: none; margin: 12px 0 0; padding: 0; }
+.as-todo li { display: grid; grid-template-columns: 1.6em minmax(0, 1fr); padding: 7px 0; border-top: 1px solid var(--as-line); }
+.as-todo .fas { color: var(--as-c); padding-top: 4px; }
+.as-todo .as-sub { grid-column: 2; }
+@media (max-width: 767.98px) { .as-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

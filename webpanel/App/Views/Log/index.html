@@ -49,7 +49,7 @@
   .sl-sdr-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; font-size: .85rem; line-height: 1.5; }
   .sl-sdr-name { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
   .sl-sdr-role { color: var(--sl-muted); white-space: nowrap; }
-  .sl-sdr-row .sl-pill { margin-left: auto; }
+  .sl-sdr-row .sl-pill { margin-left: auto; white-space: nowrap; }
   .sl-grid.sl-five { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
 
   /* log console: always dark, like a terminal */
@@ -235,7 +235,18 @@
   }
 
   // ---- system stats ----------------------------------------------------------
+  // a "Recording" label that opens the pass (v1.30.0)
+  function recPill(r) {
+    var p = document.createElement(r && r.url ? 'a' : 'span');
+    p.className = 'sl-pill warn';
+    p.textContent = r ? r.sat : tr('recording', 'Recording');
+    if (r) { p.title = tr('recording', 'Recording') + ': ' + r.sat; }
+    if (r && r.url) { p.href = r.url; }
+    return p;
+  }
+  function bare(serial) { return String(serial || '').replace(/^0+(?=.)/, ''); }
   function renderStats(s) {
+    var recs = s.recordings || [];
     $('sl-host').textContent = [s.host, s.model].filter(Boolean).join(' · ');
     if (s.cpu != null) {
       $('sl-cpu').innerHTML = s.cpu.toFixed(0) + '<small>%</small>';
@@ -265,15 +276,21 @@
       var box = $('sl-sdr'), missing = 0, rec = 0;
       box.textContent = '';
       s.sdrs.forEach(function (d) {
+        // the pass on this dongle: by its serial, else by whose dongle it is
+        var r = recs.filter(function (x) { return d.serial && x.serials.map(bare).indexOf(bare(d.serial)) >= 0; })[0] ||
+                recs.filter(function (x) { return !x.serials.length && d.busy && x.mine === (d.role !== 'meteor'); })[0];
+        var busy = d.busy || !!r;
         var row = document.createElement('div'), name = document.createElement('span'),
-            role = document.createElement('span'), pill = document.createElement('span');
+            role = document.createElement('span'), pill = d.present && busy ? recPill(r) : document.createElement('span');
         row.className = 'sl-sdr-row';
         name.className = 'sl-sdr-name'; name.textContent = d.name;
         name.title = d.serial ? tr('serial', 'Serial') + ' ' + d.serial : '';
         role.className = 'sl-sdr-role'; role.textContent = roles[d.role] || d.role;
-        pill.className = 'sl-pill ' + (!d.present ? 'bad' : d.busy ? 'warn' : 'good');
-        pill.textContent = !d.present ? tr('missing', 'Missing') : d.busy ? tr('recording', 'Recording') : tr('connected', 'Connected');
-        if (!d.present) missing++; if (d.busy) rec++;
+        if (!d.present || !busy) {
+          pill.className = 'sl-pill ' + (d.present ? 'good' : 'bad');
+          pill.textContent = d.present ? tr('connected', 'Connected') : tr('missing', 'Missing');
+        }
+        if (!d.present) missing++; if (busy) rec++;
         row.appendChild(name); row.appendChild(role); row.appendChild(pill); box.appendChild(row);
       });
       $('sl-sdr-pill').innerHTML = missing ? '<span class="sl-pill bad">' + tr('missing', 'Missing') + '</span>'
@@ -282,7 +299,8 @@
       $('sl-sdr-sub').textContent = tr('sdr_count', '{n} SDRs').replace('{n}', s.sdrs.length);
     } else if (s.sdr) {
       $('sl-sdr').textContent = s.sdr;
-      $('sl-sdr-pill').innerHTML = s.capturing ? '<span class="sl-pill warn">' + tr('recording', 'Recording') + '</span>' : '<span class="sl-pill good">' + tr('connected', 'Connected') + '</span>';
+      $('sl-sdr-pill').innerHTML = s.capturing ? '' : '<span class="sl-pill good">' + tr('connected', 'Connected') + '</span>';
+      if (s.capturing) { $('sl-sdr-pill').appendChild(recPill(recs.filter(function (x) { return x.mine; })[0])); }
       $('sl-sdr-sub').textContent = s.capturing ? tr('sdr_capturing', 'A pass is being captured now') : tr('sdr_idle', 'Idle, waiting for the next pass');
     } else {
       $('sl-sdr').textContent = tr('not_found', 'Not found');

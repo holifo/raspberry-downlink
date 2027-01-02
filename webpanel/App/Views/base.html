@@ -144,6 +144,7 @@
           {{ lang['based_on']|default('Based on') }}
           <a href="https://github.com/jekhokie/raspberry-noaa-v2" rel="noopener">raspberry-noaa-v2</a>
           <span class="footer-version">· <a href="{{ downlink_repo }}" rel="noopener" target="_blank" title="{{ lang['about_repo_title']|default('Source code on GitHub') }}"><i class="fab fa-github"></i> Raspberry-Downlink{% if downlink_version %} v{{ downlink_version }}{% endif %}</a></span>
+          <span class="footer-version">· <a class="footer-admin" href="/admin/passes" rel="nofollow">{{ lang['nav_admin']|default('Admin') }}</a></span>
           {% if downlink_update and downlink_update.status == 'update' %}<a class="footer-update" href="/about#station"><i class="fas fa-arrow-circle-up"></i> {{ (lang['upd_footer']|default('v{v} available'))|replace({'{v}': downlink_update.latest}) }}</a>{% endif %}
         </div>
       </div>
