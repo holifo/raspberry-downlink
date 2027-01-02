@@ -3,13 +3,16 @@
 # Purpose: draw the spectrogram (waterfall) of an amateur satellite pass recorded by iq_fm.py.
 #
 # Usage:
-#   spectrogram.py render-iq <data.npz> <out.png> <sat_name> <tle_file> <lat> <lon> <min_elev> [mode]
+#   spectrogram.py render-iq <data.npz> <out.png> <sat_name> <tle_file> <lat> <lon> <min_elev> [mode
+#                            [MHZ=NAME[=IQ.cs16]]...]
 #
 # "render-iq" draws a pass recorded whole-band by iq_fm.py (receive_sat.sh): the
 # whole band the dongle saw (2.38 MHz), the satellite's frequency with its expected Doppler track
 # from the TLE, and below it the level near that frequency with the elevation; next to the card,
 # -spectrogram-full.jpg (the band at full resolution) and -spectrogram-channel.jpg (the channel with
-# the Doppler shift taken out). doppler() and full_waterfall() are used by the receive scripts and
+# the Doppler shift taken out), and -spectrogram-ch-<MHz>.jpg for each other channel named (v1.27.0: the
+# ISS's SSTV on 437.550 was nowhere to be seen beside its APRS on 437.825), with the signals
+# signal_find.py found in them framed. doppler() and full_waterfall() are used by the receive scripts and
 # the band scan too.
 
 import datetime
@@ -57,11 +60,12 @@ def nice_step(span, want):
   return 10 * p
 
 
-def full_waterfall(data, x_vals, x_label, x_fmt, times, out_file, title, colour, marks=(), xscale=1):
+def full_waterfall(data, x_vals, x_label, x_fmt, times, out_file, title, colour, marks=(), xscale=1, spans=()):
   """The waterfall at full resolution: one pixel per frequency point (xscale pixels with
   xscale > 1), one pixel row per spectrum row, newest at the bottom; frequency ticks on top,
   local times on the left, a title line. Written with Pillow (fast at 8192 points wide).
-  data: rows x points in dB (NaN = no data, drawn as the background). marks: (x value, label)."""
+  data: rows x points in dB (NaN = no data, drawn as the background). marks: (x value, label).
+  spans: (time from, time to, x from, x to, label) of a signal found: a frame and its label."""
   from PIL import Image, ImageDraw, ImageFont
   data = np.asarray(data, dtype=np.float32)
   ok = np.isfinite(data)
@@ -118,6 +122,19 @@ def full_waterfall(data, x_vals, x_label, x_fmt, times, out_file, title, colour,
         lab = datetime.datetime.fromtimestamp(m).astimezone().strftime('%H:%M')
         dr.text((6, py - 9), lab, fill=TEXT, font=font)
       m += 60
+  for ta, tb, xa, xb, lab in spans:             # a signal found: corners round it, and its label under it
+    if len(times) < 2:
+      break
+    py = [top + (min(max(v, times[0]), times[-1]) - times[0]) / (times[-1] - times[0]) * (h - 1) for v in (ta, tb)]
+    px = [min(max(left + (v - x0) / (x1 - x0) * (w - 1), left + 2), left + w - 3) for v in (xa, xb)]
+    for x, sx in ((px[0], 1), (px[1], -1)):
+      for y, sy in ((py[0] - 4, 1), (py[1] + 4, -1)):
+        dr.line([(x + 26 * sx, y), (x, y), (x, y + 26 * sy)], fill=TEXT, width=3)
+    tw = dr.textlength(lab, font=font)
+    lx = min(max((px[0] + px[1]) / 2 - tw / 2, left + 4), left + w - tw - 4)
+    ly = py[1] + 12 if py[1] + 36 < top + h else py[0] - 34
+    dr.rectangle([lx - 5, ly - 2, lx + tw + 5, ly + 20], fill=BG)
+    dr.text((lx, ly), lab, fill=TEXT, font=font)
   img.save(out_file, quality=88, optimize=True)
   return img.size
 
@@ -159,7 +176,7 @@ def doppler(tle_file, sat_name, lat, lon, times, freq_hz):
     return None
 
 
-def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode=''):
+def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode='', channels=()):
   import matplotlib
   matplotlib.use('Agg')
   import matplotlib.pyplot as plt
@@ -205,11 +222,25 @@ def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode=
                    marks=[(target / 1e6, '{:.3f}'.format(target / 1e6))])
   except Exception as e:
     print('Full-resolution spectrogram not written: %s' % e)
+  # every channel with its Doppler taken out, and the signals found in it (signal_find.py, v1.27.0)
+  tracks = []
   if 'zoom' in d.files and len(d['zt']) > 1:
     try:
-      channel_waterfall(d, tle_file, sat_name, lat, lon, target, full_name(out_file, 'channel'), label, colour)
+      found = channel_waterfall(d, tle_file, sat_name, lat, lon, target, full_name(out_file, 'channel'), label, colour)
+      tracks.append((target, found))
     except Exception as e:
       print('Channel spectrogram not written: %s' % e)
+  done = {round(target)}
+  for hz, what, iq in channels:
+    if round(hz) in done or abs(hz - center) > 0.48 * rate:
+      continue
+    done.add(round(hz))
+    try:
+      found = other_channel(t, fft, f_mhz, tle_file, sat_name, lat, lon, hz, what, iq,
+                            full_name(out_file, 'ch-%.3f' % (hz / 1e6)), label, colour)
+      tracks.append((hz, found))
+    except Exception as e:
+      print('Spectrogram of %.3f MHz not written: %s' % (hz / 1e6, e))
 
   png = out_file.lower().endswith('.png')
   fig = plt.figure(figsize=(6.4, 9.0), dpi=160)
@@ -244,6 +275,19 @@ def render_iq(data_file, out_file, sat_name, tle_file, lat, lon, min_elev, mode=
   ax.axvline(target / 1e6, color=FAINT, linewidth=0.6, linestyle=(0, (3, 4)))
   if dop is not None:
     ax.plot(track / 1e6 + 0.03, tnum, color=colour, linewidth=0.9, alpha=0.7, linestyle=(0, (2, 3)))
+
+  for hz, found in tracks:                       # the other channels' tracks, and where a signal was found
+    dd = doppler(tle_file, sat_name, lat, lon, t, hz)
+    if dd is None:
+      continue
+    if abs(hz - target) >= 500:
+      ax.plot((hz + dd) / 1e6 + 0.03, tnum, color=colour, linewidth=0.7, alpha=0.45, linestyle=(0, (1, 4)))
+    for b in found:
+      k = (t >= b['start']) & (t <= b['end'])
+      if k.any():
+        ax.plot((hz + dd[k]) / 1e6 + 0.03, tnum[k], color=colour, linewidth=2.6, solid_capstyle='butt')
+        ax.annotate('{:.3f}'.format(hz / 1e6), ((hz + dd[k][0]) / 1e6 + 0.045, tnum[k].mean()), color=TEXT,
+                    fontsize=8, va='center', bbox={'facecolor': BG, 'edgecolor': 'none', 'alpha': 0.8, 'pad': 1.5})
 
   bx = fig.add_axes([0.13, 0.065, 0.80, 0.175])
   bx.set_facecolor(PANEL)
@@ -283,7 +327,7 @@ CHANNEL_SPAN = 12e3      # the channel picture: +/-12 kHz around the ISS frequen
 def channel_waterfall(d, tle_file, sat_name, lat, lon, target, out_file, label, colour):
   """The ISS channel (iq_fm.py's zoom rows, 43 Hz a point, a row every 0.2 s) with the expected
   Doppler shift from the TLE taken out, so the ISS's signal runs straight down the middle:
-  +/-CHANNEL_SPAN, each point drawn 2 pixels wide."""
+  +/-CHANNEL_SPAN, each point drawn 2 pixels wide. Returns the signals found in it."""
   zt, zoom = d['zt'], d['zoom'].astype(np.float32)
   zr = float(d['zoom_rate']) if 'zoom_rate' in d.files else 44100.0
   n = zoom.shape[1]
@@ -300,19 +344,69 @@ def channel_waterfall(d, tle_file, sat_name, lat, lon, target, out_file, label, 
     src = grid + dop[i]
     ok = np.abs(src) <= 0.9 * zr / 2
     out[i, ok] = np.interp(src[ok], f, zoom[i])
+  found = find_signals(out, grid, zt)
   full_waterfall(out, grid / 1e3, 'Offset from the ' + sat_name + ' frequency {:.3f} MHz after the expected Doppler (kHz)'
                  '  ·  {:.0f} Hz a point  ·  a row every {:.1f} s'.format(target / 1e6, step,
                  float(np.median(np.diff(zt)))), lambda v: '{:+g}'.format(v), zt, out_file,
-                 label + '  ·  ' + sat_name + ' channel', colour, marks=[(0, '')], xscale=2)
+                 label + '  ·  ' + sat_name + ' channel', colour, marks=[(0, '')], xscale=2, spans=frames(found))
+  return found
+
+
+def find_signals(rows, grid, times):
+  """signal_find.py's transmissions in a channel; none when it can't be used (no scipy)."""
+  try:
+    import signal_find
+    return signal_find.bursts(rows, grid, times)
+  except Exception as e:
+    print('Signals not looked for: %s' % e)
+    return []
+
+
+def frames(found):
+  out = []
+  for b in found:
+    a, z = (datetime.datetime.fromtimestamp(b[k]).strftime('%H:%M:%S') for k in ('start', 'end'))
+    o = b['offset_hz']
+    out.append((b['start'], b['end'], (o - b['half_hz']) / 1e3, (o + b['half_hz']) / 1e3,
+                'signal {}–{}  ·  {:+.1f} kHz'.format(a, z, o / 1e3)))
+  return out
+
+
+def other_channel(t, fft, f_mhz, tle_file, sat_name, lat, lon, hz, what, iq, out_file, label, colour):
+  """Another channel of the recording with the expected Doppler taken out (v1.27.0): from its own samples when
+  they were kept (iq: signal_find.py's .cs16, 43 Hz a point), else from the whole band's rows (290 Hz a point)."""
+  if iq and _os.path.exists(iq) and _os.path.getsize(iq) > 44100 * 4 * 5:
+    import freq_offset
+    rows, f = freq_offset.rows_from_iq(iq)
+    times = t[0] + np.arange(len(rows)) * 0.2
+    keep = np.abs(f) <= CHANNEL_SPAN
+    out, grid, scale = rows[:, keep], f[keep], 2
+  else:
+    step = float(f_mhz[1] - f_mhz[0]) * 1e6
+    grid = np.arange(-CHANNEL_SPAN, CHANNEL_SPAN + step / 2, step)
+    dop = doppler(tle_file, sat_name, lat, lon, t, hz)
+    if dop is None:
+      dop = np.zeros(len(t))
+    out = np.array([np.interp(hz + grid + s, f_mhz * 1e6, r, left=np.nan, right=np.nan) for s, r in zip(dop, fft)], np.float32)
+    times, scale = t, 13
+  found = find_signals(out, grid, times)
+  full_waterfall(out, grid / 1e3, 'Offset from {:.3f} MHz after the expected Doppler (kHz)  ·  {:.0f} Hz a point  ·  '
+                 'a row every {:.1f} s'.format(hz / 1e6, float(grid[1] - grid[0]), float(np.median(np.diff(times)))),
+                 lambda v: '{:+g}'.format(v), times, out_file, '{}  ·  {}  ·  {:.3f} MHz'.format(
+                   label.split('  ·  ')[0] + '  ·  ' + label.split('  ·  ')[1], what, hz / 1e6),
+                 colour, marks=[(0, '')], xscale=scale, spans=frames(found))
+  print('{:.3f} MHz: {}'.format(hz / 1e6, '; '.join(s[4] for s in frames(found)) or 'no signal found'))
+  return found
 
 
 def main():
   a = sys.argv
-  if len(a) in (9, 10) and a[1] == 'render-iq':
-    render_iq(a[2], a[3], a[4], a[5], a[6], a[7], float(a[8]), a[9] if len(a) == 10 else '')
+  if len(a) >= 9 and a[1] == 'render-iq':
+    channels = [(float(c[0]) * 1e6, c[1], c[2] if len(c) > 2 else '') for c in (x.split('=') for x in a[10:])]
+    render_iq(a[2], a[3], a[4], a[5], a[6], a[7], float(a[8]), a[9] if len(a) > 9 else '', channels)
   else:
     print(__doc__ if __doc__ else 'see the header of this file for usage')
-    print('usage: spectrogram.py render-iq <data.npz> <out.png> <sat_name> <tle_file> <lat> <lon> <min_elev> [mode]')
+    print('usage: spectrogram.py render-iq <data.npz> <out.png> <sat_name> <tle_file> <lat> <lon> <min_elev> [mode [MHZ=NAME[=IQ.cs16]]...]')
     sys.exit(1)
 
 

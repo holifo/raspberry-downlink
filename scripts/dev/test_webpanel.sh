@@ -31,7 +31,7 @@ set -u
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${PWD}/webpanel-test-output"
 KEEP=0
-PAGES="/ /home /passes /passes?view=timeline /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /admin/meter /admin/rotator /rotator/plan /rotator/live /stats /stats?days=7 /admin/analytics /admin/analytics?days=7 /admin/security /log"
+PAGES="/ /home /passes /passes?view=timeline /satellite /about /about#iss /about#changes /about#antennas /captures?page_no=1 /captures/listImages?pass_id=1 /captures/listImages?pass_id=2 /captures/listImages?pass_id=3 /captures/listImages?pass_id=HADES /daily /satellite/map /admin/passes /admin/captures?page_no=1 /admin/settings /admin/scan /admin/reception /admin/meter /admin/rotator /rotator/plan /rotator/live /stats /stats?days=7 /admin/analytics /admin/analytics?days=7 /admin/security /log"
 
 while getopts ":o:kp:" opt; do
   case $opt in
@@ -159,7 +159,7 @@ db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev
            ('ISS', iss_ps, iss_ps + 610, 63, 0, 250, 'Northbound', 170))
 db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sat_type, img_count, gain, '
            'has_spectrogram, has_pristine, has_polar_az_el, has_polar_direction, has_histogram) '
-           'VALUES (?,?,1,3,2,30,0,0,0,0,0)', (iss_ps, 'ISS-sample'))
+           'VALUES (?,?,1,3,2,30,1,0,0,0,0)', (iss_ps, 'ISS-sample'))
 if have_im:
     for n, grad in ((1, 'gradient:navy-orange'), (2, 'gradient:darkgreen-skyblue')):
         img = os.path.join(srv, 'images', 'ISS-sample-SSTV_%d.jpg' % n)
@@ -167,6 +167,10 @@ if have_im:
                         '-pointsize', '36', '-annotate', '+0+20', 'ARISS SSTV %d/12' % n, img], check=False)
         for suffix in ('-SSTV_%d.jpg' % n,) + (('-website-thumbnail.jpg',) if n == 1 else ()):
             subprocess.run(['convert', img, '-resize', '300x', os.path.join(srv, 'images/thumb', 'ISS-sample' + suffix)], check=False)
+    # its spectrogram and the SSTV channel's own picture (v1.27.0)
+    for suffix, size in (('.png', '640x900'), ('-channel.jpg', '1198x900'), ('-ch-437.550.jpg', '1198x900')):
+        for d in ('images', 'images/thumb'):
+            subprocess.run(['convert', '-size', size, 'gradient:navy-teal', os.path.join(srv, d, 'ISS-sample-spectrogram' + suffix)], check=False)
 # other amateur satellites (ham_sats): two coming passes, and a Monitor-4 pass with an SSTV picture
 for k, (sat, s) in enumerate((('MONITOR-4', now + 3 * 3600 + 37), ('NO-44', now + 5 * 3600 + 641))):
     db.execute('INSERT INTO predict_passes (sat_name, pass_start, pass_end, max_elev, is_active, '

@@ -283,11 +283,14 @@ tle_file_ok() {
 # squeezed; -spectrogram-channel.jpg: the satellite's channel, tall); BAND (2m, 70cm) for a
 # pass's second band (-spectrogram-<band>-full.jpg, …)
 spectro_thumbs() {
-  local b=${3:+-$3}
+  local b=${3:+-$3} f
   [ -f "$1-spectrogram${b}-full.jpg" ] && $CONVERT "$1-spectrogram${b}-full.jpg" -resize '300x220!' -strip -interlace Line \
     "$2-spectrogram${b}-full.jpg" >> "$DOWNLINK_LOG" 2>&1
   [ -f "$1-spectrogram${b}-channel.jpg" ] && $CONVERT "$1-spectrogram${b}-channel.jpg" -thumbnail 300x -strip -interlace Line \
     "$2-spectrogram${b}-channel.jpg" >> "$DOWNLINK_LOG" 2>&1
+  for f in "$1-spectrogram${b}"-ch-*.jpg; do             # the other channels (v1.27.0)
+    [ -f "$f" ] && $CONVERT "$f" -thumbnail 300x -strip -interlace Line "$2${f#"$1"}" >> "$DOWNLINK_LOG" 2>&1
+  done
   return 0
 }
 

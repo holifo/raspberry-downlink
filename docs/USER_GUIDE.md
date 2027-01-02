@@ -49,7 +49,7 @@ flowchart LR
 | **Scheduling** | Every pass above `min_elevation` (20°) for the next 7 days, as `at` jobs. Overlapping passes on one RTL-SDR: the one more likely to give something stays, from each satellite's record on this station and the pass's height (`clash_rule`). |
 | **Recording** | `rtl_sdr` records 2.38 MHz around the satellite on each of its bands at once (70 cm and 2 m, one RTL-SDR per band); `iq_fm.py` demodulates its channels on the way, following the Doppler shift. Without `rtl_sdr` or scipy, `rtl_fm` records the one channel. A recording that stops early is logged with the reason and picked up again for the rest of the pass. |
 | **Decoding** | SSTV (the station's own decoder for Robot 36 and the PD modes, plus the `sstv` package), APRS (Dire Wolf), FM voice and repeaters (noise-filtered), pictures sent as data (GENESIS, SSDV, USP, Geoscan). |
-| **Every pass** | A whole-band spectrogram, the channel with the Doppler removed, a sky track and an elevation/azimuth graph; a pass with nothing decoded keeps them too. Where the signal stood out, the station also notes how far off the RTL-SDR's frequency was, and learns its correction ([below](#frequency-correction)). |
+| **Every pass** | A whole-band spectrogram, a picture of each channel with the Doppler removed and the signal found in it framed, a sky track and an elevation/azimuth graph; a pass with nothing decoded keeps them too. Where the signal stood out, the station also notes how far off the RTL-SDR's frequency was, and learns its correction ([below](#frequency-correction)). |
 | **Web panel** | nginx + PHP on the Pi; public at the station's address. |
 
 ## The web panel

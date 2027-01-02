@@ -174,7 +174,8 @@ class Capture extends \Lib\Model {
       if (in_array($e, $enhancements) || in_array($e, ['-website-thumbnail.jpg', '-polar-azel.jpg',
                                                          '-spectrogram-full.jpg', '-spectrogram-channel.jpg',
                                                          '-spectrogram-2m-full.jpg', '-spectrogram-2m-channel.jpg',
-                                                         '-spectrogram-70cm-full.jpg', '-spectrogram-70cm-channel.jpg'])) { continue; }
+                                                         '-spectrogram-70cm-full.jpg', '-spectrogram-70cm-channel.jpg'])
+          || preg_match('/^-spectrogram(-2m|-70cm)?-ch-[0-9.]+\.jpg$/', $e)) { continue; }
       $others[] = $e;
     }
     sort($others, SORT_NATURAL);    # SSTV_2 before SSTV_10
@@ -187,6 +188,7 @@ class Capture extends \Lib\Model {
       foreach (['-spectrogram-channel.jpg', '-spectrogram-full.jpg'] as $e) {
         if (file_exists($prefix . substr($e, 1))) { $enhancements[] = $e; }
       }
+      $enhancements = array_merge($enhancements, self::channels($prefix, '-spectrogram'));
     }
     # the satellite's other band, recorded beside the pass (receive_sat.sh, v1.5.0; the ISS's 2 m
     # voice since v2.6.0)
@@ -196,6 +198,7 @@ class Capture extends \Lib\Model {
         $e = '-spectrogram-' . $b . $x;
         if (file_exists($prefix . substr($e, 1))) { $enhancements[] = $e; }
       }
+      $enhancements = array_merge($enhancements, self::channels($prefix, '-spectrogram-' . $b));
     }
     # capture polar azimuth elevation graph if one exists
     if ($pass['has_polar_az_el'] == '1') {
@@ -207,6 +210,16 @@ class Capture extends \Lib\Model {
     }
 
     $this->enhancements = $enhancements;
+  }
+
+  # the other channels of a band, Doppler removed (-spectrogram-ch-437.550.jpg, v1.27.0)
+  private static function channels($prefix, $name) {
+    $out = array();
+    foreach (glob(addcslashes($prefix . substr($name, 1), '*?[') . '-ch-*.jpg') ?: array() as $f) {
+      $e = '-' . substr($f, strlen($prefix));
+      if (preg_match('/-ch-[0-9]+\.[0-9]+\.jpg$/', $e)) { $out[] = $e; }
+    }
+    return $out;
   }
 
   public $sat_type = 0;

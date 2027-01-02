@@ -305,9 +305,18 @@ def vis_near(f, rate, t, window=1.0):
     return bool((run > 0.85).any())
 
 
+def noisy(img):
+    """Brightness steps from line to line: 1-8 in a clear picture, 13 at 8 dB, where the weak decoder begins to be
+    the better one (v1.27.0), 29 when the text can only just be read."""
+    a = np.asarray(img.convert('L'), np.float32)[:, 4:-14]
+    a = a[a.std(1) > 1]
+    return float(np.median(np.abs(a[1:-1] - (a[:-2] + a[2:]) / 2))) if len(a) > 8 else 0.0
+
+
 def add_weak(results, x, rate, min_rows):
-    """The pictures sstv_weak.py finds, added where none was decoded well. One found both ways with
-    under half of its pulses keeps the weak decoder's picture, which reads noise better."""
+    """The pictures sstv_weak.py finds, added where none was decoded well. One found both ways keeps the
+    weak decoder's picture, which reads noise better, when under half of its pulses were clear or it is
+    full of noise; a clear one keeps the plain decoder's, whose small text is sharper."""
     try:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import sstv_weak
@@ -317,7 +326,7 @@ def add_weak(results, x, rate, min_rows):
     for p in sstv_weak.find(x, rate):
         a, b = p['t0'], p['t0'] + sstv_weak.LINES * sstv_weak.LINE
         same = [r for r in results if r[0] < b - 2 and r[0] + r[6] > a + 2]
-        if any(r[5] is None or r[5] >= 0.5 for r in same):
+        if any((r[5] is None or r[5] >= 0.5) and (r[2] != 'Robot36' or noisy(r[1]) < 14) for r in same):
             continue
         img, rows, share = sstv_weak.decode(x, rate, a)
         if share < min_rows:

@@ -15,6 +15,10 @@ is missing is skipped, not failed). What it checks:
   select_best_...py   two overlapping passes: history keeps the satellite that decodes
   sstv_decode.py      a real, very weak ISS picture (fixtures/iss-robot36-weak.wav, 31/12/2026, Series 36):
                       only the search for weak pictures finds it, and it finds none in noise
+  sstv_decode.py      a clear ISS picture (fixtures/iss-robot36-2027.wav, 02/01/2027) with more recording after it:
+                      from its first line, no stripe along the edge (v1.27.0)
+  signal_find.py      a picture's signal 2.5 kHz off and drifting: found, marked, decoded around; nothing in
+                      noise, in a local line or in a burst of noise over the whole channel (v1.27.0)
   iq_fm.py --follow   a signal 9 kHz off by its Doppler: brought to the middle, with less noise
   iq_fm.py --notch    a steady line of interference beside packets: taken out, nothing else touched
   genesis             a made-up HADES-SA picture through digital_decode.py (needs ssdv)
@@ -261,6 +265,70 @@ def _():
     return 'picture found, %s lines' % last_json(run(dec, wav, os.path.join(tmp, 'w'), '--no-fallback'))['rows']
 
 
+@test('sstv_decode: a whole picture, from its first line, without a stripe')
+def _():
+    try:
+        from scipy.io import wavfile
+        from PIL import Image
+    except ImportError:
+        return 'skip: no scipy or Pillow'
+    rate, x = wavfile.read(os.path.join(FIX, 'iss-robot36-2027.wav'))
+    # v1.26.0 cut 26 lines off it when the recording went on after it
+    x = np.concatenate((x, np.random.default_rng(5).normal(0, 4100, 40 * rate).astype('<i2')))
+    wav = os.path.join(tmp, 'whole.wav')
+    wavfile.write(wav, rate, x)
+    out = last_json(run(os.path.join(IP, 'sstv_decode.py'), wav, os.path.join(tmp, 'full'), '--no-fallback'))
+    assert out.get('rows', 0) >= 238, 'got %s' % out
+    a = np.asarray(Image.open(out['file']).convert('RGB')).astype(float)
+    last = np.abs(np.diff(a[225:].mean(-1), axis=1)).mean()
+    assert last < 15, 'noise in the last lines (%.0f): it started late' % last
+    edge = (a[:, -6:, 1] - a[:, -6:, [0, 2]].mean(-1)).mean()
+    assert edge < 25, 'a green stripe along the right edge (%.0f)' % edge
+    return '%d lines, edge %.0f' % (out['rows'], edge)
+
+
+@test('signal_find: a signal off its frequency is found and decoded around')
+def _():
+    try:
+        from scipy import signal  # noqa: F401
+    except ImportError:
+        return 'skip: no scipy'
+    sys.path.insert(0, IP)
+    import freq_offset
+    import signal_find
+    rng, secs = np.random.default_rng(8), 70
+    n = secs * RATE
+    t = np.arange(n) / RATE
+    hiss = (rng.normal(size=n) + 1j * rng.normal(size=n)) / np.sqrt(2)
+    path, raw = os.path.join(tmp, 'tap.cs16'), os.path.join(tmp, 'tap.raw')
+
+    def look(z):
+        write_cs16(z * 300, path)
+        rows, f = freq_offset.rows_from_iq(path)
+        return signal_find.bursts(rows, f, np.arange(len(rows)) * 0.2)
+    # not signals: noise; a local carrier sliding through as the Doppler is taken out; noise over the whole channel
+    line = 3 * np.exp(2j * np.pi * np.cumsum(9000 - 18000 * t / secs) / RATE)
+    for name, z in (('noise', hiss), ('a local line', hiss + line), ('a burst of noise', hiss * np.where((t > 20) & (t < 45), 1.5, 1))):
+        got = look(z)
+        assert not got, '%s taken for a signal: %s' % (name, got)
+    # a picture's tones (1500-2300 Hz, 3.5 kHz deviation), 3 dB over the noise of 12 kHz
+    on = (t >= 20) & (t < 56)
+    tone = np.repeat(rng.uniform(1500, 2300, n // 200 + 1), 200)[:n]
+    tone[(t % 0.15) < 0.009] = 1200
+    off = 2500 - 45 * (t - 38)
+    s = np.exp(2j * np.pi * np.cumsum(off + 3500 * np.sin(2 * np.pi * np.cumsum(tone) / RATE)) / RATE) * on
+    got = look(hiss + s * 10 ** (3 / 20) * np.sqrt(12000 / RATE))
+    assert len(got) == 1, 'found %s' % got
+    g = got[0]
+    assert abs(g['start'] - 20) < 3 and abs(g['end'] - 56) < 3, 'at the wrong time: %s' % g
+    assert abs(g['offset_hz'] - 2500) < 300 and abs(g['drift'] + 45) < 15, 'at the wrong place: %s' % g
+    out = last_json(run(os.path.join(IP, 'signal_find.py'), 'tune', path, raw))
+    assert len(out['signals']) == 1, out
+    a = np.fromfile(raw, '<i2').astype(float)
+    assert abs(len(a) / 22050 - secs) < 0.01, 'the audio is %.2f s long' % (len(a) / 22050)
+    return '%+d Hz, %+.0f Hz/s' % (g['offset_hz'], g['drift'])
+
+
 @test('iq_fm --follow: a weak channel follows the Doppler, with less noise')
 def _():
     try:
@@ -281,7 +349,7 @@ def _():
     dop = os.path.join(tmp, 'dop.json')
     json.dump([[time.time() - 100, shift], [time.time() + 900, shift]], open(dop, 'w'))
     snr = {}
-    for name, more in (('wide', []), ('follow', ['--doppler', dop, '--follow', str(hz)])):
+    for name, more in (('wide', []), ('follow', ['--doppler', dop, '--follow', str(hz), '--tap', '%d:%s' % (hz, os.path.join(tmp, 't.cs16'))])):
         raw = os.path.join(tmp, name + '.raw')
         p = subprocess.run([sys.executable, '-I', os.path.join(IP, 'iq_fm.py'), os.path.join(tmp, name + '.npz'), str(centre),
                             '437825000', '--extra', '%d:%s' % (hz, raw)] + more, input=data, capture_output=True)
@@ -291,6 +359,8 @@ def _():
         k = 1900 * len(a) // 22050
         snr[name] = 10 * np.log10(f[k - 3:k + 4].sum() / f[1000 * len(a) // 22050:2500 * len(a) // 22050].sum())
     assert snr['follow'] > snr['wide'] + 2, '%s' % snr
+    v = os.path.getsize(os.path.join(tmp, 't.cs16')) / 4 / 44100
+    assert abs(v - secs) < 0.05, 'the samples kept are %.2f s long' % v
     return 'tone %.1f dB, was %.1f dB' % (snr['follow'], snr['wide'])
 
 

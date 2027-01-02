@@ -153,13 +153,14 @@
      data-t-busy="{{ lang['like_busy']|default('Too many likes from here just now: try again later.')|e('html_attr') }}">
   {% for enhancement in capture.enhancements %}
     {% set key = enhancement|trim('-', side='left')|split('.')|slice(0, -1)|join('.') %}
-    {% set graph = key starts with 'polar' or key in ['spectrogram', 'spectrogram-full', 'spectrogram-channel', 'spectrogram-2m', 'spectrogram-2m-full', 'spectrogram-2m-channel', 'spectrogram-70cm', 'spectrogram-70cm-full', 'spectrogram-70cm-channel', 'aprs-map', 'voice', 'repeater'] %}
+    {% set graph = key starts with 'polar' or key in ['spectrogram', 'spectrogram-full', 'spectrogram-channel', 'spectrogram-2m', 'spectrogram-2m-full', 'spectrogram-2m-channel', 'spectrogram-70cm', 'spectrogram-70cm-full', 'spectrogram-70cm-channel', 'aprs-map', 'voice', 'repeater'] or '-ch-' in key %}
+    {% set chan = '-ch-' in key ? lang['spectrogram_channel_sat']|default('{sat} channel, Doppler removed')|replace({'{sat}': key|split('-ch-')|last ~ ' MHz'}) : '' %}
     <a class="cap-card {{ colour }}" href="/images/{{ capture.image_path }}{{ enhancement }}">
       <div class="cap-img{% if graph %} contain{% endif %}">
         <img src="{{ constant('Config\\Config::THUMB_PATH') }}/{{ capture.image_path }}{{ enhancement }}" alt="{{ key }}" loading="lazy">
       </div>
       <div class="cap-body">
-        <span class="cap-label">{{ names[key]|default(key|replace({'_corrected': '', '_projected': ' (map)', '_': ' '})|replace({'.9 um ': '.9 µm ', 'um ': 'µm '})) }}</span>
+        <span class="cap-label">{{ chan ?: names[key]|default(key|replace({'_corrected': '', '_projected': ' (map)', '_': ' '})|replace({'.9 um ': '.9 µm ', 'um ': 'µm '})) }}</span>
         {% set n = like_counts[enhancement]|default(0) %}
         <span class="like-btn{% if liked[enhancement] is defined %} is-liked{% endif %}" role="button" tabindex="0"
               data-image="{{ enhancement }}" aria-pressed="{{ liked[enhancement] is defined ? 'true' : 'false' }}"

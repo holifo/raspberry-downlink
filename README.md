@@ -103,6 +103,15 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.27: the signal found after the pass, better SSTV pictures</b></summary>
+
+- After a pass the station finds where the signal really was and decodes the SSTV again around it.
+- Every channel has its own picture with the Doppler removed, and the signal found is framed ([how](docs/iss_sstv.md#spectrograms)).
+- SSTV pictures start at their first line, without the green edge and with far fewer white streaks.
+- "Decode again" makes the pictures of kept recordings better too.
+
+</details>
+<details>
 <summary><b>1.26: Airspy and MiriSDR receivers</b></summary>
 
 - An Airspy R2 or Mini, or a MiriSDR, records the satellites, on its own or beside RTL-SDRs ([how](docs/airspy_mirisdr.md)).

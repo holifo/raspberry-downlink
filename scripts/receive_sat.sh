@@ -243,6 +243,11 @@ mode_text() {
 # not one that also carries voice (145.800), whose cleaning expects the full width
 follows() { [ "$2" == "sstv" ] && ! grep -q "^voice $3 " <<< "${B_CH[$1]}"; }
 
+# follow_args BAND MHZ: iq_fm.py's arguments for it. The channel's samples are kept until the pass is decoded
+# (v1.27.0): signal_find.py finds the signal's true place in them and demodulates it again there
+tap_file() { echo "$WORK_DIR/$1/tap-$2.cs16"; }
+follow_args() { echo " --follow $(hz "$2") --tap $(hz "$2"):$(tap_file "$1" "$2")"; }
+
 # record_band BAND LIVE_INFO LIVE_FILE: record the band; the anchor's FM audio goes to stdout
 # (also written to its channel file by the caller), the other channels to their files. Nothing
 # else may write to stdout here.
@@ -255,7 +260,7 @@ record_band() {
     # steady lines of local interference taken out of the APRS channels (v1.21.0)
     [ "$kind" == "aprs" ] && args="$args --notch $(hz "$mhz")"
     if [ -z "$anchor" ]; then anchor=$mhz; akind=$kind; seen="$seen$mhz "
-      follows "$band" "$kind" "$mhz" && { args="$args --follow $(hz "$mhz")"; dop=1; }
+      follows "$band" "$kind" "$mhz" && { args="$args$(follow_args "$band" "$mhz")"; dop=1; }
       continue
     fi
     if [ "$kind" == "digital" ]; then
@@ -270,7 +275,7 @@ record_band() {
       seen="$seen$mhz "
     fi
     # SSTV channels follow the satellite's Doppler, narrower (v1.19.0)
-    follows "$band" "$kind" "$mhz" && { args="$args --follow $(hz "$mhz")"; dop=1; }
+    follows "$band" "$kind" "$mhz" && { args="$args$(follow_args "$band" "$mhz")"; dop=1; }
   done <<< "${B_CH[$band]}"
   if [ "$akind" == "digital" ]; then             # a data anchor: its samples, no audio
     args="$args --iq $(hz "$anchor"):$(iq_file "$band" "$anchor")"
@@ -547,15 +552,46 @@ APRS_MHZ=""
 # band_spectrogram BAND: the band's spectrogram (the main band's is the card: -spectrogram.png,
 # the other band's -spectrogram-<band>.png), kept whatever was heard
 band_spectrogram() {
-  local band=$1 npz="$WORK_DIR/$1/spectrum.npz" suffix=""
+  local band=$1 npz="$WORK_DIR/$1/spectrum.npz" suffix="" kind mhz name iq chans=()
   [ -s "$npz" ] || return 1
   [ "$band" != "$MAIN_BAND" ] && suffix="-$band"
+  while read -r kind mhz _ _ name; do
+    case "$kind" in
+      sstv) name=SSTV iq=$(tap_file "$band" "$mhz") ;;
+      digital) name=data iq=$(iq_file "$band" "$mhz") ;;
+      aprs) name=APRS iq="" ;;
+      voice) name=${name:-voice} iq="" ;;
+      *) continue ;;
+    esac
+    chans+=("$mhz=$name=$iq")
+  done <<< "${B_CH[$band]}"
   nice -n 10 python3 "$IMAGE_PROC_DIR/spectrogram.py" render-iq "$npz" "${IMAGE_FILE_BASE}-spectrogram${suffix}.png" \
-    "$SAT_NAME" "$TLE_FILE" "$LAT" "$LON" "${MIN_ELEVATION:-20}" "$(band_label "$band"): $(mode_text "$band")" >> "$DOWNLINK_LOG" 2>&1 || return 1
+    "$SAT_NAME" "$TLE_FILE" "$LAT" "$LON" "${MIN_ELEVATION:-20}" "$(band_label "$band"): $(mode_text "$band")" "${chans[@]}" >> "$DOWNLINK_LOG" 2>&1 || return 1
   "$IMAGE_PROC_DIR/thumbnail.sh" 300 "${IMAGE_FILE_BASE}-spectrogram${suffix}.png" "${IMAGE_THUMB_BASE}-spectrogram${suffix}.png" >> "$DOWNLINK_LOG" 2>&1
   spectro_thumbs "${IMAGE_FILE_BASE}" "${IMAGE_THUMB_BASE}" "${suffix#-}"
   [ -z "$suffix" ] && has_spectrogram=1
   log "Spectrogram of the $(band_label "$band") band saved (with full-resolution pictures)" "INFO"
+}
+
+# sstv_tune BAND MHZ AUDIO: the SSTV channel demodulated again around the signal found in it (v1.27.0);
+# nothing found: the audio stays as it was recorded
+sstv_tune() {
+  local tap out line
+  tap=$(tap_file "$1" "$2")
+  [ -s "$tap" ] || return 0
+  out=$(nice -n 10 python3 "$IMAGE_PROC_DIR/signal_find.py" tune "$tap" "$3" 2>> "$DOWNLINK_LOG")
+  rm -f "$tap"
+  while read -r line; do [ -n "$line" ] && log "${LABEL} SSTV ${2} MHz: ${line}" "INFO"; done < <(
+    python3 -c 'import json, sys, time
+try:
+    import numpy as np
+    began = float(np.load(sys.argv[3])["t"][0])            # when the first sample came
+except (OSError, KeyError, ValueError, IndexError):
+    began = float(sys.argv[2])
+for s in json.loads(sys.argv[1] or "{}").get("signals", []):
+    a, b = (time.strftime("%H:%M:%S", time.localtime(began + s[k])) for k in ("start", "end"))
+    print("a signal from %s to %s, %+.1f kHz from where it was expected: decoded around it" % (a, b, s["offset_hz"] / 1e3))' \
+      "$out" "$REC_START" "$WORK_DIR/$1/spectrum.npz" 2>> "$DOWNLINK_LOG")
 }
 
 . "$SCRIPTS_DIR/sstv_add.sh"            # sstv_add (shared with redecode.sh)
@@ -617,6 +653,7 @@ for band in $MAIN_BAND $OTHER_BAND; do
       sstv)
         f=$(ch_file "$band" "$mhz")
         [ -s "$f" ] || continue
+        sstv_tune "$band" "$mhz" "$f"
         log "Decoding SSTV ($(band_label "$band"), ${mhz} MHz)" "INFO"
         sstv_add "$(band_label "$band")" < <(nice -n 10 python3 "$IMAGE_PROC_DIR/sstv_decode.py" "$f" "$WORK_DIR/sstv-${mhz}" --rate $RATE 2>> "$DOWNLINK_LOG") ;;
       aprs)

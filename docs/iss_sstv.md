@@ -32,9 +32,15 @@ the About tab lists them and the Home tab shows the one that is on or next (Seri
   every line's sync pulse instead of relying on the start code (Robot 36 also tells its
   alternating colour lines apart by their separator tone), fits the pulses' timing (which
   straightens the slant from the receiver's clock error), and reads the pixels between them. A
-  picture too weak for that is looked for by its line rhythm over 80 lines at a time (Robot 36,
-  `sstv_weak.py`): it comes out noisy, with the lines that held nothing left as noise. The 70 cm SSTV
-  channel follows the satellite's Doppler shift and is narrow, so less noise gets in. A
+  picture too weak for that, or full of noise, is looked for by its line rhythm over 80 lines at a time
+  (Robot 36, `sstv_weak.py`): the lines that held nothing stay as noise. Its timing and slant are measured from the
+  sync pulses, and only the white streaks of the receiver's clicks are repaired: the rest is not smoothed
+  away. The 70 cm SSTV channel follows the satellite's Doppler shift and is narrow, so less noise gets in.
+- **Fine tuning after the pass** (v1.27.0, `signal_find.py`): the Doppler worked out from the orbit is never
+  exact, and the dongle and the satellite are a little off too (3 kHz on the ISS's picture of 02/01/2027).
+  The station looks for the signal in the recorded channel, measures where it really was and how it drifted, and
+  decodes the SSTV again around it. The log says what it found. This is done with the pass's own samples, which
+  are then deleted; the recording kept is the re-centred one. A
   weak pass still gives a picture, and a pass that starts in the middle of a picture gives its
   lower part. Other modes (Robot 72, Martin, Scottie) go to the `sstv` Python package. Pictures
   are `SSTV 1`, `SSTV 2`, … on the pass's page.
@@ -67,8 +73,11 @@ After the pass, `spectrogram.py render-iq` draws for each band:
   band with the anchor frequency and its expected Doppler track from the TLE, and below it the
   level there with the elevation;
 - `-full.jpg`: the whole band at full resolution, one pixel per point and row, to zoom into;
-- `-channel.jpg`: the anchor channel, ±12 kHz, with the expected Doppler taken out, so the ISS runs
-  straight down the middle and each APRS burst or SSTV picture shows clearly.
+- `-channel.jpg`: the anchor channel (APRS), ±12 kHz, with the expected Doppler taken out, so the ISS runs
+  straight down the middle and each burst shows clearly;
+- `-ch-<MHz>.jpg` (v1.27.0): the same for every other channel of the band, so the SSTV on 437.550 has its own
+  picture. A signal found in a channel is framed, with its times and how far off it was; on the card it is a thick
+  line beside the channel's track.
 
 The anchor is tuned 264.6 kHz above the dongle's centre, so the dongle's DC spike stays off the
 signal. **Every pass keeps its spectrograms**, even when nothing was decoded: it then stays on the

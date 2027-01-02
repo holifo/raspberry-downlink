@@ -7,7 +7,7 @@
 #   rtl_sdr -s 2381400 -f <ISS MHz - 264.6 kHz> ... - | iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json]
 #                                                     [--extra HZ:AUDIO.raw]... [--iq HZ:IQ.cs16]...
 #                                                     [--doppler DOPPLER.json] [--follow HZ]... [--notch HZ]...
-#                                                     [--s16] > audio
+#                                                     [--tap HZ:IQ.cs16]... [--s16] > audio
 #
 # stdin   unsigned 8-bit I/Q from rtl_sdr at RATE (2 381 400 S/s = 108 x 22 050: the decimation
 #         steps are whole numbers, and the ISS frequency sits OFFSET (264.6 kHz = RATE / 9) above
@@ -42,6 +42,10 @@
 # --follow HZ (v1.19.0) makes the FM channel on HZ (the target or an --extra one) follow the
 #         satellite with the same table and narrows it to +/-9 kHz before the discriminator, instead of
 #         +/-19.8 kHz with room for the Doppler: 3.4 dB less noise, for SSTV. Needs --doppler.
+#
+# --tap HZ:IQ.cs16 (v1.27.0) keeps the samples of a followed FM channel too (44 100 S/s, int16 I and Q),
+#         the expected Doppler taken out but not narrowed yet: signal_find.py finds the signal's true place in
+#         them after the pass and demodulates it again there. Nearly free: the channel is made anyway.
 #
 # --notch HZ (v1.21.0) takes steady lines out of the FM channel on HZ before the discriminator. A
 #         switching power supply near the antenna puts carriers on fixed frequencies, and one inside the
@@ -212,11 +216,19 @@ class Notch:
     return self(np.zeros(LINE_N, np.complex64))[:left]
 
 
+def int16_iq(y):
+  """Complex samples as int16 I/Q (full scale = 1.0 at the input)."""
+  v = np.empty(2 * len(y), np.float32)
+  v[0::2], v[1::2] = y.real, y.imag
+  return np.clip(v * 16384, -32767, 32767).astype('<i2').tobytes()
+
+
 class Narrow:
   """A 44.1 kHz channel narrowed to +/-NARROW, for a signal kept in its middle; with doppler
   ((times, Hz)) and scale it is brought there first."""
 
-  def __init__(self, doppler=None, scale=1.0):
+  def __init__(self, doppler=None, scale=1.0, tap=None):
+    self.tap = open(tap, 'wb') if tap else None
     self.lp = Decimator(1, NARROW / 22050, k=96)
     self.doppler, self.scale, self.phase = doppler, scale, 0.0
 
@@ -226,6 +238,8 @@ class Narrow:
       ph = self.phase - 2 * np.pi * np.cumsum(f) / 44100
       self.phase = float(ph[-1] % (2 * np.pi))
       y = (y * np.exp(1j * ph)).astype(np.complex64)
+    if self.tap and len(y):
+      self.tap.write(int16_iq(y))
     return self.lp(y)
 
 
@@ -249,9 +263,10 @@ class Channel:
   """Another FM channel of the recording (--extra): mixer, decimators and discriminator of its
   own, written to a file. near: taken from the 264.6 kHz stage (within +/-40 kHz of the target)."""
 
-  def __init__(self, hz, path, center, target, iq=False, doppler=None, narrow=False, notch=False):
+  def __init__(self, hz, path, center, target, iq=False, doppler=None, narrow=False, notch=False,
+               tap=None):
     self.iq = iq
-    self.narrow = Narrow() if narrow else None       # feed() already follows the satellite
+    self.narrow = Narrow(tap=tap) if narrow else None       # feed() already follows the satellite
     self.notch = Notch() if notch and not iq else None
     self.hz = hz
     self.doppler = doppler            # (times, Hz at target) or None
@@ -298,9 +313,7 @@ class Channel:
     if not len(y):
       return
     if self.iq:                       # complex 44.1 kHz, int16 I/Q (full scale = 1.0 at the input)
-      v = np.empty(2 * len(y), np.float32)
-      v[0::2], v[1::2] = y.real, y.imag
-      self.out.write(np.clip(v * 16384, -32767, 32767).astype('<i2').tobytes())
+      self.out.write(int16_iq(y))
       return
     self.fm(self.notch(y) if self.notch else y, t)
 
@@ -319,11 +332,13 @@ class Channel:
     if self.notch:
       self.fm(self.notch.end(), t)
     self.out.close()
+    if self.narrow and self.narrow.tap:
+      self.narrow.tap.close()
 
 
 def main():
   args = sys.argv[1:]
-  extra, iqs, follow, notches, doppler = [], [], [], [], None
+  extra, iqs, follow, notches, doppler, taps = [], [], [], [], None, {}
   while '--extra' in args:
     i = args.index('--extra')
     extra.append(args[i + 1])
@@ -331,6 +346,11 @@ def main():
   while '--iq' in args:
     i = args.index('--iq')
     iqs.append(args[i + 1])
+    del args[i:i + 2]
+  while '--tap' in args:
+    i = args.index('--tap')
+    hz, _, path = args[i + 1].partition(':')
+    taps[float(hz)] = path
     del args[i:i + 2]
   while '--follow' in args:
     i = args.index('--follow')
@@ -354,7 +374,7 @@ def main():
     del args[i:i + 2]
   if len(args) not in (3, 4):
     sys.exit('usage: iq_fm.py OUT.npz CENTER_HZ TARGET_HZ [LIVE.json] [--extra HZ:AUDIO.raw]... '
-             '[--iq HZ:IQ.cs16]... [--doppler DOPPLER.json] [--follow HZ]... [--notch HZ]...  (u8 I/Q on stdin, audio on stdout)')
+             '[--iq HZ:IQ.cs16]... [--doppler DOPPLER.json] [--follow HZ]... [--tap HZ:IQ.cs16]... [--notch HZ]...  (u8 I/Q on stdin, audio on stdout)')
   out_file, center, target = args[0], float(args[1]), float(args[2])
   live = args[3] if len(args) == 4 else None
   channels = []
@@ -367,7 +387,7 @@ def main():
     if abs(hz - center) < RATE * 0.45 and path:     # inside the band the dongle sees
       narrow = not iq and doppler is not None and hz in follow
       channels.append(Channel(hz, path, center, target, iq, doppler if iq or narrow else None, narrow,
-                              hz in notches))
+                              hz in notches, taps.get(hz)))
     else:
       print('iq_fm.py: {:.0f} Hz is outside the recorded band, not demodulated'.format(hz), file=sys.stderr)
   far = [ch for ch in channels if not ch.near]
@@ -391,7 +411,7 @@ def main():
   scale = (1 << 14) / np.pi                      # rtl_fm's discriminator scale
 
   notch = Notch() if target in notches else None
-  narrow = Narrow(doppler) if doppler is not None and target in follow else None
+  narrow = Narrow(doppler, tap=taps.get(target)) if doppler is not None and target in follow else None
   rows, times, zrows, ztimes = [], [], [], []
   acc, nacc = np.zeros(NFFT, np.float64), 0
   blocks, got, t0 = 0, 0, None        # rows are timed by the samples read (rtl_sdr runs in real
@@ -496,6 +516,8 @@ def main():
     demodulate(notch.end(), now_t)
   for ch in channels:
     ch.close(now_t if blocks else None)
+  if narrow and narrow.tap:
+    narrow.tap.close()
   for hz, n in [(target, notch)] + [(ch.hz, ch.notch) for ch in channels]:
     if n and n.most:
       print('iq_fm.py: steady lines (local interference) taken out of {:.3f} MHz, {} Hz wide together'.format(

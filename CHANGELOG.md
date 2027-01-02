@@ -1,5 +1,24 @@
 # Changelog
 
+## Raspberry-Downlink v1.27.0 (2027-01-02)
+
+### Added
+- **The signal is found after the pass** (`signal_find.py`). The Doppler worked out from the orbit is never exact: on the ISS
+  pass of 02/01/2027 the SSTV was up to 3 kHz off. The station now measures where the signal was and how it drifted,
+  and demodulates the SSTV channel again around it. In a simulation a weak picture goes from 160 to all 240 lines; a clear one
+  stays the same.
+- **Every channel has its own picture with the Doppler removed**, and the signals found are framed with their times. Before,
+  only the anchor channel had one: an ISS pass showed its APRS on 437.825 and nothing of the SSTV on 437.550. On the
+  spectrogram the channels have their tracks, thick where a signal was found.
+
+### Fixed
+- An SSTV picture with a strong signal could lose its first lines (26 of 240 on that pass) and end in noise.
+- The green stripe along the right edge, and most white streaks: the timing is measured from the sync pulses, and
+  only the receiver's clicks are repaired.
+- A noisy Robot 36 picture is read by the decoder for weak signals also when most of its sync pulses were clear.
+
+"Decode again" on a capture's page gives the last three to recordings already kept.
+
 ## Raspberry-Downlink v1.26.0 (2027-01-01)
 
 ### Added
