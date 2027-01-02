@@ -42,6 +42,7 @@ IP = os.path.join(REPO, 'scripts', 'image_processors')
 TOOLS = os.path.join(REPO, 'scripts', 'tools')
 FIX = os.path.join(HERE, 'fixtures')
 RATE = 44100
+sys.path.insert(0, IP)
 VERBOSE = '-v' in sys.argv
 results = []
 
@@ -49,7 +50,7 @@ results = []
 def run(*args, env=None, check=True):
     e = dict(os.environ)
     e.update(env or {})
-    p = subprocess.run([sys.executable, '-I'] + list(args), capture_output=True, text=True, env=e)
+    p = subprocess.run([sys.executable, '-I'] + list(args), capture_output=True, text=True, env=e, timeout=240)
     if VERBOSE:
         print('   $', ' '.join(os.path.basename(a) if a.startswith(REPO) else a for a in args))
         print('   ', (p.stdout + p.stderr).strip()[:400])
@@ -135,7 +136,6 @@ def _():
         import ephem  # noqa: F401
     except ImportError:
         return 'skip: no ephem'
-    sys.path.insert(0, IP)
     import spectrogram
     import ephem
     import datetime
@@ -276,6 +276,20 @@ def _():
     write_cs16(noise(40 * RATE, np.random.default_rng(8)), f)
     assert signal_find.centre_iq(f, f + '.mid') is None, 'a signal found in noise'
     return 'GEOSCAN-5 %+d Hz' % got['offset_hz']
+
+
+@test('digital_decode: a satellite file nobody has is given up on at once')
+def _():
+    import glob
+    import digital_decode as dd
+    asked, real = [], glob.glob
+    glob.glob = lambda p, **k: asked.append((p, k)) or []
+    try:
+        assert dd.satyaml('no-such.yml') == 'no-such.yml'
+    finally:
+        glob.glob = real
+    # '**' follows links: /usr/bin/X11 -> . made it search for ever on a large /usr
+    assert asked and not [p for p, k in asked if '**' in p or k.get('recursive')], asked
 
 
 @test('digital_decode: both decodings count, each packet once (stand-in gr_satellites)')
@@ -442,7 +456,6 @@ def _():
         from scipy import signal  # noqa: F401
     except ImportError:
         return 'skip: no scipy'
-    sys.path.insert(0, IP)
     import freq_offset
     import signal_find
     rng, secs = np.random.default_rng(8), 70
@@ -520,7 +533,6 @@ def _():
         import scipy  # noqa: F401
     except ImportError:
         return 'skip: no scipy'
-    sys.path.insert(0, IP)
     import iq_fm
     # v1.19.0 rebuilt it for every block: the owner's station lost 15 % of two ISS passes
     dop = (np.array([0.0, 100.0]), np.array([9000.0, -9000.0]))
@@ -553,7 +565,6 @@ def _():
         import scipy  # noqa: F401
     except ImportError:
         return 'skip: no scipy'
-    sys.path.insert(0, IP)
     import iq_fm
     # the owner's 2 m channel: a power supply's line 6 kHz below 145.825, 15 dB over the noise of the channel
     rng, n = np.random.default_rng(3), RATE * 30

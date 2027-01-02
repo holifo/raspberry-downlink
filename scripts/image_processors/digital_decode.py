@@ -76,8 +76,10 @@ def satyaml(name):
         d = ''
     if d and os.path.isfile(os.path.join(d, name)):
         return os.path.join(d, name)
+    # never '/usr/**': it follows links, and /usr/bin/X11 is a link to its own folder
     import glob
-    hits = glob.glob(f'/usr/**/satellites/satyaml/{name}', recursive=True)
+    hits = [h for d in ('/usr/lib', '/usr/local/lib', '/usr/lib/*-linux-gnu') for h in
+            glob.glob(f'{d}/python3*/*-packages/satellites/satyaml/{name}')]
     return hits[0] if hits else name
 
 

@@ -107,6 +107,7 @@ graph, also when it gave nothing.
 
 - Some satellites send their callsign and a few readings in Morse: the text is on the pass's page.
 - "Decode again" reads it from kept recordings too.
+- 1.29.1: decoding no longer hangs when gr-satellites doesn't know the satellite.
 
 </details>
 <details>

@@ -1,5 +1,12 @@
 # Changelog
 
+## Raspberry-Downlink v1.29.1 (2027-01-02)
+
+### Fixed
+- **Decoding a data channel could hang** when the installed gr-satellites doesn't know the satellite: the search for its
+  description went through all of `/usr` and followed folders linked to themselves. It now looks only where Python
+  packages are.
+
 ## Raspberry-Downlink v1.29.0 (2027-01-02)
 
 ### Added
