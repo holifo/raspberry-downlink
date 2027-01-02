@@ -161,7 +161,9 @@ class Capture extends \Lib\Model {
                          'telemetry' => (int) ($c['kinds']['telemetry'] ?? 0), 'ssdv' => (int) ($c['kinds']['ssdv'] ?? 0),
                          'baud' => (int) ($c['baud'] ?? 0),
                          # usp / geoscan (v1.1.0): the satellite's telemetry, read by SatsDecoder
-                         'tlm' => self::telemetry($c['tlm'] ?? null));
+                         'tlm' => self::telemetry($c['tlm'] ?? null),
+                         # Morse heard in the channel (morse.py, v1.29.0)
+                         'morse' => self::morse($c['morse'] ?? null));
         foreach (array_slice($c['pictures'] ?? array(), 0, 100) as $p) {
           $names['DIGI_' . (int) ($p['n'] ?? 0)] = (string) ($p['what'] ?? '');
         }
@@ -226,6 +228,19 @@ class Capture extends \Lib\Model {
   public $aprs = [];
   public $voices = [];
   public $digital = [];
+
+  # a channel's Morse: its texts, when each began, its speed
+  private static function morse($m) {
+    $out = array();
+    foreach (array_slice(is_array($m) ? $m : array(), 0, 8) as $x) {
+      if (!is_array($x) || !is_string($x['text'] ?? null)) { continue; }
+      $text = mb_substr(preg_replace('#[^A-Z0-9 _.,?/=+:@-]#', '', $x['text']), 0, 600);
+      if ($text === '') { continue; }
+      $out[] = array('text' => $text, 't' => (int) ($x['t'] ?? 0), 'wpm' => (int) ($x['wpm'] ?? 0),
+                     'seconds' => (int) round((float) ($x['end'] ?? 0) - (float) ($x['start'] ?? 0)));
+    }
+    return $out;
+  }
 
   # a channel's telemetry summary (digital_decode.py's Telemetry.summary) as plain strings, or null
   private static function telemetry($t) {

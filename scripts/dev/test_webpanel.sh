@@ -197,6 +197,8 @@ db.execute('INSERT INTO decoded_passes (pass_start, file_path, daylight_pass, sa
            'VALUES (?,?,1,3,1,40,0,0,0,0,0)', (ham_ps, 'MONITOR-4-sample'))
 # its USP data channel with telemetry (digital_decode.py's Telemetry.summary, v1.1.0); values made up
 json.dump({'channels': [{'mhz': 436.08, 'proto': 'usp', 'frames': 42, 'pictures': [],
+                         'morse': [{'start': 31.0, 'end': 79.0, 't': ham_ps + 31, 'offset_hz': 1994, 'wpm': 13, 'sure': 0.98,
+                                    'text': 'RS15S RS15S VB83 IB0 IS0 TBP19 ID_ TMP22 TSP20 QS0'}],
                          'tlm': {'messages': 37, 'other': 0, 'calls': ['RS15S'], 'types': [
                              {'type': 'regular_common', 'title': 'Regular common', 'count': 14,
                               'desc': 'Common current and voltage telemetry', 'first': None, 'last': None,

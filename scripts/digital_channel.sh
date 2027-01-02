@@ -37,6 +37,12 @@ s = json.loads(sys.argv[1]).get("signal")
 n = json.loads(sys.argv[1])["frames"]
 if s and n: print("the signal was %+.1f kHz from where it was expected: %d frame(s) as recorded, %d more around it" % (s["offset_hz"] / 1e3, s["plain"], n - s["plain"]))' "$line")
         [ -n "$what" ] && log "${LABEL} ${mhz} MHz: ${what}" "INFO"
+        # Morse in the channel (morse.py, v1.29.0): each transmission counts as a telemetry message
+        while read -r what; do
+          [ -n "$what" ] || continue
+          log "${LABEL}: Morse on ${mhz} MHz: ${what}" "INFO"
+          DIGI_TLM=$(( DIGI_TLM + 1 ))
+        done < <(python3 -c 'import json,sys; print("\n".join(json.loads(sys.argv[1]).get("morse") or []))' "$line")
         DIGI_FRAMES=$(( DIGI_FRAMES + n ))
         DIGI_TLM=$(( DIGI_TLM + ${tm:-0} )) ;;
     esac
@@ -54,7 +60,7 @@ have = json.load(open(dst)) if os.path.isfile(dst) else {'channels': []}
 first = int(total) - d['pictures'] + 1
 ch = {'mhz': float(mhz), 'proto': d['proto'], 'frames': d['frames'],
       'pictures': [{'n': first + i, 'what': p['what']} for i, p in enumerate(d['list'])]}
-for k in ('kinds', 'baud', 'tlm'):    # genesis: packets by kind, the baud rate; usp/geoscan: telemetry
+for k in ('kinds', 'baud', 'tlm', 'morse'):    # genesis: packets by kind, the baud rate; usp/geoscan: telemetry
     if d.get(k):
         ch[k] = d[k]
 have['channels'].append(ch)

@@ -1,5 +1,14 @@
 # Changelog
 
+## Raspberry-Downlink v1.29.0 (2027-01-02)
+
+### Added
+- **The Morse the satellites send is read.** Some of the picture data satellites key their callsign and a few readings between
+  their packets. The station finds it in the recorded channel after the pass and shows the text on the pass's page, with when it
+  was sent. First read from Geoscan-2's passes of 02/01/2027: "RS92S2 VB83 IB0 IS0 TBP19 ID3 TMP22 TSP20 QS0". A letter that
+  can't be read is shown as `_`. Such a pass now counts as decoded, also when no packet came through.
+- "Decode again" reads it from recordings already kept.
+
 ## Raspberry-Downlink v1.28.0 (2027-01-02)
 
 ### Added

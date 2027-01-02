@@ -91,7 +91,7 @@ data_sum() {
 try: c = json.load(open(sys.argv[1]))["channels"]
 except Exception: c = []
 print(sum(len(x.get("pictures") or []) for x in c), sum(x.get("frames") or 0 for x in c),
-      sum((x.get("tlm") or {}).get("messages") or 0 for x in c))' "$1"
+      sum(((x.get("tlm") or {}).get("messages") or 0) + len(x.get("morse") or []) for x in c))' "$1"
 }
 
 # state STATE [KEY=NUMBER…]: the last run, for the web panel (written in one step)

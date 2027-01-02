@@ -406,6 +406,8 @@ a.cap-card.sat-c:hover { border-color: var(--sc); }
 .digi-list li { margin: 3px 0; }
 .tlm-box { margin-top: 10px; border-top: 1px solid var(--pl-line); padding-top: 8px; }
 .tlm-box > summary { cursor: pointer; font-weight: 600; font-size: .92rem; }
+.morse-box h3 { font-size: .92rem; font-weight: 600; margin: 0 0 4px; }
+.morse-text { margin: 6px 0 2px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1rem; line-height: 1.5; overflow-wrap: anywhere; }
 .tlm-type { margin: 10px 0 0; }
 .tlm-type h3 { font-size: .95rem; margin: 0 0 2px; }
 .tlm-n, .tlm-t { font-weight: 400; font-size: .8rem; color: var(--pl-dim); margin-left: 4px; }

@@ -122,6 +122,16 @@
       {% if c.frames > 0 and c.pictures == 0 and not c.tlm %}<span class="voice-kind">{{ lang['digi_none']|default('no picture in them: telemetry, or a format not known yet; the frames are kept with the recording') }}</span>{% endif %}</li>
   {% endfor %}
   </ul>
+  {% for c in capture.digital.channels|filter(c => c.morse) %}
+  <div class="tlm-box morse-box">
+    <h3><i class="fas fa-broadcast-tower"></i> {{ (lang['morse_title']|default('Morse on {mhz} MHz'))|replace({'{mhz}': '%.3f'|format(c.mhz)}) }}</h3>
+    {% for m in c.morse %}
+    <p class="morse-text" dir="ltr">{{ m.text }}</p>
+    <p class="voice-note">{% if m.t %}{{ m.t|date('H:i:s') }} · {% endif %}{{ m.seconds }} s · {{ (lang['morse_wpm']|default('{n} words a minute'))|replace({'{n}': m.wpm}) }}</p>
+    {% endfor %}
+    <p class="voice-note">{{ lang['morse_note']|default('The satellite keys its callsign and a few readings in Morse. The text is as it was heard; _ stands for a letter that could not be read.') }}</p>
+  </div>
+  {% endfor %}
   {% for c in capture.digital.channels|filter(c => c.tlm) %}
   <details class="tlm-box"{% if loop.first and capture.digital.names is empty %} open{% endif %}>
     <summary><i class="fas fa-tachometer-alt"></i> {{ (lang['tlm_title']|default('Telemetry on {mhz} MHz: {n} message(s)'))|replace({'{mhz}': '%.3f'|format(c.mhz), '{n}': c.tlm.messages}) }}{% if c.tlm.calls %} · {{ c.tlm.calls|join(', ') }}{% endif %}</summary>

@@ -319,6 +319,64 @@ def _():
     return ', '.join(said)
 
 
+def keyed(text, wpm, offset, drift, snr, rng):
+    """Made-up Morse, fading, snr dB in 100 Hz."""
+    import morse
+    code = {v: k for k, v in morse.CODE.items()}
+    u, runs = 1.2 / wpm, []
+    for word in text.split():
+        for ch in word:
+            for s in code[ch]:
+                runs += [(1, 1 if s == '.' else 3), (0, 1)]
+            runs[-1] = (0, 3)
+        runs[-1] = (0, 7)
+    key = np.concatenate([np.zeros(3 * RATE)] + [np.full(int(n * u * RATE), float(on)) for on, n in runs] + [np.zeros(3 * RATE)])
+    t = np.arange(len(key)) / RATE
+    z = key * (0.75 + 0.25 * np.sin(2 * np.pi * t / 9)) * np.exp(2j * np.pi * (offset * t + drift * t * t / 2))
+    s = np.sqrt(RATE / 100 / 10 ** (snr / 10) / 2)
+    return 300 * (z + s * (rng.normal(size=len(t)) + 1j * rng.normal(size=len(t))))
+
+
+@test('morse: a real Geoscan-2 beacon, made-up ones, nothing in noise, carriers or packets')
+def _():
+    import morse
+    from scipy import signal
+    f = os.path.join(tmp, 'cw.cs16')
+    v = np.fromfile(os.path.join(FIX, 'geoscan2-morse.cs8'), np.int8).astype(np.float32)        # 2450 S/s, 2 kHz down
+    z = signal.resample_poly(v[0::2] + 1j * v[1::2], 18, 1)
+    z = 20 * z * np.exp(2j * np.pi * 2000 * np.arange(len(z)) / RATE)
+    write_cs16(z + noise(len(z), np.random.default_rng(1), 40), f)
+    got = morse.find(f)
+    # (its very first dot is weaker than the rest: the transmitter is just starting)
+    assert len(got) == 1 and got[0]['text'].endswith('S92S2 RS92S2 VB83 IB0 IS0 TBP19 ID3 TMP22 TSP20 QS0'), got
+    assert abs(got[0]['offset_hz'] - 2000) < 100 and got[0]['wpm'] == 13, got
+    text = 'DE RS92S2 RS92S2 VB83 IB0'
+    for wpm, offset, drift in ((8, -3000, 20), (25, 1500, -40)):
+        write_cs16(keyed(text, wpm, offset, drift, 16, np.random.default_rng(wpm)), f)
+        m = morse.find(f)
+        assert [x['text'] for x in m] == [text], '%d wpm: %s' % (wpm, m)
+    n = 60 * RATE
+    t = np.arange(n) / RATE
+    z = noise(n, np.random.default_rng(6), 900) + 400 * np.exp(2j * np.pi * (-4000 * t + 60 * t * t))   # a local line
+    z += 400 * np.exp(2j * np.pi * 2500 * t) * (np.sin(2 * np.pi * t / 1.3) > 0)                         # a steady beat
+    write_cs16(z, f)
+    assert morse.find(f) == [], morse.find(f)
+    write_cs16(geoscan(np.random.default_rng(3), 1200, 1000, 20, 20, 1)[0], f)
+    assert morse.find(f) == [], morse.find(f)
+    return got[0]['text']
+
+
+@test('digital_decode: Morse alone makes the channel worth showing')
+def _():
+    f, out = os.path.join(tmp, 'cw2.cs16'), os.path.join(tmp, 'cw2')
+    write_cs16(keyed('RS92S2 VB83', 15, 800, 0, 18, np.random.default_rng(2)), f)
+    last = last_json(run(os.path.join(IP, 'digital_decode.py'), f, str(RATE), 'geoscan', 'x.yml', out, '--start', '1000',
+                         env={'DIGITAL_GRSAT': '/nonexistent', 'DIGITAL_GRSAT_PY': '/nonexistent'}))
+    assert last['morse'] == ['RS92S2 VB83'] and last['frames'] == 0, last
+    m = json.load(open(out + '-digital.json'))['morse'][0]
+    assert 1002 <= m['t'] <= 1004, m
+
+
 @test('genesis: a made-up HADES-SA picture decodes')
 def _():
     if not shutil.which('ssdv'):

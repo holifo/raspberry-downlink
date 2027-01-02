@@ -35,6 +35,9 @@ channel (signal_find.py), moved to its middle and the noise beside it filtered o
 signal needs no DC blocker in gr-satellites, which spoils short and slow packets. The frames of both count.
 genesis.py follows its signal by itself.
 
+Morse in the channel, whatever the protocol, is read too (v1.29.0, morse.py): "morse" in OUT_PREFIX-digital.json, with
+each transmission's Unix times when --start is given, and its texts in the last line.
+
 Environment: DIGITAL_GRSAT (gr_satellites command, default "gr_satellites"), DIGITAL_SATSDECODER
 (SatsDecoder checkout, default /usr/local/share/raspberry-downlink/SatsDecoder), DIGITAL_SSDV (the
 ssdv tool, default "ssdv"). A step that is missing logs why to stderr and the pass simply gets no
@@ -453,15 +456,25 @@ def main(argv):
             with open(frames_out, 'w') as f:
                 json.dump([{'t': t if t else (float(start) if start else None), 'hex': b.hex().upper()}
                            for t, b in timed], f)
+        try:
+            sys.path.insert(0, HERE)
+            import morse
+            heard = [dict(m, t=round(float(start) + m['start'])) if start else m for m in morse.find(iq, rate)][:8]
+        except Exception as e:                             # noqa: BLE001 (no scipy, a broken file)
+            log(f'Morse was not looked for: {e}')
+            heard = []
+        if heard:
+            extra['morse'] = heard
         summary = {'frames': frames, 'pictures': len(lines), 'proto': proto, 'list': lines}
         summary.update(extra)                     # genesis: packets by kind, the baud rate heard
-        if lines or frames:
+        if lines or frames or heard:
             with open(prefix + '-digital.json', 'w') as f:
                 json.dump(summary, f)
         for ln in lines:
             print(json.dumps(ln))
         print(json.dumps({'frames': frames, 'pictures': len(lines), 'proto': proto,
                           'tlm': (extra.get('tlm') or {}).get('messages', 0),
+                          **({'morse': [m['text'] for m in heard]} if heard else {}),
                           **({'signal': extra['signal']} if extra.get('signal') else {})}))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

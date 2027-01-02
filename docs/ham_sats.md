@@ -86,6 +86,9 @@ ISS: 70 cm); the other band is recorded at the same time on its own RTL-SDR.
   doesn't check or calibrate them. Telemetry of the other satellites (GALAPAGOS's AX.25, AO-123's
   BPSK beacon, SONATE-2's on 437.025, HADES-SA's GENESIS telemetry, whose layout is not published)
   is not decoded.
+- **Morse** (v1.29.0): Morse in a data channel is read and shown on the pass's page, as it was heard (`_` = a letter that couldn't
+  be read). Geoscan-2 sends about a minute of it: its callsign twice, then short readings such as `VB83` and `TBP19`.
+  What each one means is the satellite team's: the station doesn't interpret them.
 - **Packets off their frequency** (v1.28.0): the Doppler worked out from the orbit is never exact, and the receiver
   and the satellite add their own error. After the pass the packets are found in the channel and decoded a second time
   around their real frequency; the log says where they were and how many packets that added.

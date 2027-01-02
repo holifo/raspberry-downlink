@@ -103,6 +103,13 @@ graph, also when it gave nothing.
 ## What is new
 
 <details open>
+<summary><b>1.29: Morse from the satellites</b></summary>
+
+- Some satellites send their callsign and a few readings in Morse: the text is on the pass's page.
+- "Decode again" reads it from kept recordings too.
+
+</details>
+<details>
 <summary><b>1.28: more packets from the picture data satellites</b></summary>
 
 - The packets of Geoscan, 239Alferov, AO-123 and the USP satellites are found after the pass and decoded again around their real frequency.
